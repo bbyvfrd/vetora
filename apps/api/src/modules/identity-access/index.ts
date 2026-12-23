@@ -3,6 +3,7 @@
  * which every login and every membership of a practice is made (spec #18, "Identity and access").
  */
 export {
+  activeStaffMember,
   addStaff,
   type ResetInput,
   resetInput,

@@ -1,13 +1,31 @@
 import { sql } from 'drizzle-orm'
-import { boolean, check, integer, pgTable, text, uuid } from 'drizzle-orm/pg-core'
+import {
+  boolean,
+  check,
+  date,
+  index,
+  integer,
+  numeric,
+  pgTable,
+  text,
+  timestamp,
+  unique,
+  uniqueIndex,
+  uuid,
+} from 'drizzle-orm/pg-core'
 import { currencyCode, minorUnits, sqlList } from '../../platform/db/domains.js'
-import { standardColumns } from '../../platform/db/platform-tables.js'
+import { location, staffMember, standardColumns } from '../../platform/db/platform-tables.js'
 
 /**
  * The Inventory tables (spec 0002, "Data model sketch": Inventory): `service` (slice 1, #25), `product`,
- * `stock_location`, `lot`, `stock_movement` with `apply_stock_movement()` (slice 2), `goods_receipt`,
- * `goods_receipt_line`, `stock_count`, `stock_count_line`, `stock_transfer` (slice 4).
+ * `product_species_dose`, `stock_location`, `lot`, `stock_movement`, `goods_receipt` and `goods_receipt_line` (slice
+ * 2, #42; the receipts by ADR 0010), `stock_count`, `stock_count_line`, `stock_transfer` (slice 4). What drizzle-kit
+ * does not model is written by hand in the migration: the key to the Patient module's species, the movement trigger,
+ * the lot freeze, the deferred check on a receipt line, and the Store of each location that existed.
  */
+
+/** The key a supplier's document runs into when it is received twice (violatedKeyOf()). */
+export const GOODS_RECEIPT_DOCUMENT_KEY = 'goods_receipt_document_idx'
 
 /** What a service is, for the price list's grouping (spec 0002's sketch). */
 export const SERVICE_CATEGORIES = ['consultation', 'procedure', 'lab', 'grooming', 'boarding', 'other'] as const
@@ -46,5 +64,285 @@ export const service = pgTable(
     ),
     check('service_price_check', sql`${table.priceMinor} >= 0`),
     check('service_duration_check', sql`${table.defaultDurationMin} is null or ${table.defaultDurationMin} > 0`),
+  ],
+)
+
+/** What a product is (spec 0002's sketch): a drug is prescribed or given, a consumable is used up, a retail product is sold. */
+export const PRODUCT_KINDS = ['drug', 'consumable', 'retail'] as const
+
+/** What a product is counted in: every quantity, price and cost of it is per one of these (spec 0002, "Conventions": Quantities). */
+export const STOCK_UNITS = ['ml', 'tablet', 'piece', 'gram', 'ampoule'] as const
+
+/**
+ * What an active substance is measured in, for a concentration and a dose per kg (spec #41, "The dose calculator"):
+ * micrograms, milligrams, grams, international units. Plain letters rather than the symbol, since the micro sign has
+ * two code points that look the same and an operator's file may hold either.
+ */
+export const SUBSTANCE_UNITS = ['mcg', 'mg', 'g', 'iu'] as const
+
+/** How a medicine is given (spec #41, "Schema"). */
+export const ROUTES = ['oral', 'subcutaneous', 'intramuscular', 'intravenous', 'topical', 'eye', 'ear'] as const
+
+/**
+ * Something the clinic uses or sells from stock (docs/domain.md §7.3: Product), mutable: retired with `active`, never
+ * deleted (IN-6). Loaded by `load-products` until feature 15's screen. Its price is per stock unit, in integer minor
+ * units with its currency (IN-4), and an invoice line snapshots it, so a later change touches no line. `concentration`
+ * is the active substance in one stock unit (0.5 mg in a millilitre, 50 mg in a tablet), which the dose calculator
+ * divides by (RX-5). A controlled product needs a prescription; the loader refuses one until feature 7's register.
+ */
+export const product = pgTable(
+  'product',
+  {
+    id: uuid('id').primaryKey().default(sql`uuidv7()`),
+    kind: text('kind', { enum: PRODUCT_KINDS }).notNull(),
+    nameAz: text('name_az'),
+    nameRu: text('name_ru'),
+    nameEn: text('name_en'),
+    sku: text('sku'),
+    stockUnit: text('stock_unit', { enum: STOCK_UNITS }).notNull(),
+    /** Stock units in a pack as it is received. */
+    packSize: numeric('pack_size', { mode: 'number' }),
+    /** As the label says it, "0.5 mg/ml": text for people, never worked with. */
+    strength: text('strength'),
+    concentration: numeric('concentration', { mode: 'number' }),
+    concentrationUnit: text('concentration_unit', { enum: SUBSTANCE_UNITS }),
+    isControlled: boolean('is_controlled').notNull(),
+    requiresPrescription: boolean('requires_prescription').notNull(),
+    minStock: numeric('min_stock', { mode: 'number' }),
+    currentPriceMinor: minorUnits('current_price_minor').notNull(),
+    currency: currencyCode('currency').notNull().default(sql`'AZN'`),
+    active: boolean('active').notNull().default(true),
+    notes: text('notes'),
+    ...standardColumns(),
+  },
+  (table) => [
+    check('product_name_check', sql`coalesce(${table.nameAz}, ${table.nameRu}, ${table.nameEn}) is not null`),
+    check('product_kind_check', sql`${table.kind} in (${sqlList(PRODUCT_KINDS)})`),
+    check('product_stock_unit_check', sql`${table.stockUnit} in (${sqlList(STOCK_UNITS)})`),
+    check('product_pack_size_check', sql`${table.packSize} is null or ${table.packSize} > 0`),
+    check('product_concentration_check', sql`${table.concentration} is null or ${table.concentration} > 0`),
+    check(
+      'product_concentration_unit_check',
+      sql`(${table.concentration} is null) = (${table.concentrationUnit} is null) and (${table.concentrationUnit} is null or ${table.concentrationUnit} in (${sqlList(SUBSTANCE_UNITS)}))`,
+    ),
+    check('product_controlled_check', sql`${table.requiresPrescription} or not ${table.isControlled}`),
+    check('product_min_stock_check', sql`${table.minStock} is null or ${table.minStock} >= 0`),
+    check('product_price_check', sql`${table.currentPriceMinor} >= 0`),
+  ],
+)
+
+/**
+ * The usual and the maximum dose of a product for a species and a route (spec 0002's sketch), mutable: what the dose
+ * calculator starts from, the maximum a warning and never applied (PT-3). A row without a route covers any route; one
+ * row per product, species and route, the missing route counted as one. `species_id` is the Patient module's table, a
+ * plain uuid here with its key in the migration.
+ */
+export const productSpeciesDose = pgTable(
+  'product_species_dose',
+  {
+    id: uuid('id').primaryKey().default(sql`uuidv7()`),
+    productId: uuid('product_id')
+      .notNull()
+      .references(() => product.id),
+    speciesId: uuid('species_id').notNull(),
+    route: text('route', { enum: ROUTES }),
+    defaultDosePerKg: numeric('default_dose_per_kg', { mode: 'number' }).notNull(),
+    maxDosePerKg: numeric('max_dose_per_kg', { mode: 'number' }),
+    doseUnit: text('dose_unit', { enum: SUBSTANCE_UNITS }).notNull(),
+    note: text('note'),
+    ...standardColumns(),
+  },
+  (table) => [
+    check('product_species_dose_route_check', sql`${table.route} is null or ${table.route} in (${sqlList(ROUTES)})`),
+    check('product_species_dose_default_check', sql`${table.defaultDosePerKg} > 0`),
+    check(
+      'product_species_dose_max_check',
+      sql`${table.maxDosePerKg} is null or ${table.maxDosePerKg} >= ${table.defaultDosePerKg}`,
+    ),
+    check('product_species_dose_unit_check', sql`${table.doseUnit} in (${sqlList(SUBSTANCE_UNITS)})`),
+    unique('product_species_dose_key').on(table.productId, table.speciesId, table.route).nullsNotDistinct(),
+    index('product_species_dose_species_idx').on(table.speciesId),
+  ],
+)
+
+/** What a stock location is (spec 0002's sketch); provisioning makes a store, a bag goes on a house call. */
+export const STOCK_LOCATION_KINDS = ['cabinet', 'fridge', 'counter', 'store', 'bag'] as const
+
+/**
+ * A place within a location where stock is kept (docs/domain.md §7.3: StockLocation), mutable and location scoped
+ * (IN-5). Every location starts with one Store, named in the practice's default language: provisioning makes it, and
+ * the migration did for the practices that existed.
+ */
+export const stockLocation = pgTable(
+  'stock_location',
+  {
+    id: uuid('id').primaryKey().default(sql`uuidv7()`),
+    locationId: uuid('location_id')
+      .notNull()
+      .references(() => location.id),
+    name: text('name').notNull(),
+    kind: text('kind', { enum: STOCK_LOCATION_KINDS }).notNull(),
+    active: boolean('active').notNull().default(true),
+    ...standardColumns(),
+  },
+  (table) => [
+    check('stock_location_kind_check', sql`${table.kind} in (${sqlList(STOCK_LOCATION_KINDS)})`),
+    index('stock_location_location_idx').on(table.locationId),
+  ],
+)
+
+/** A quarantined lot is neither dispensed nor topped up; an exhausted one is at zero, derived (spec 0002, "State machines"). */
+export const LOT_STATUSES = ['active', 'quarantined'] as const
+
+/**
+ * One manufacturer series of a product at one stock location (docs/domain.md §7.3: Lot, shown as Batch), topped up by
+ * later deliveries, so its key is the three together. `quantity_on_hand` is the cached sum of its movements: it starts
+ * at zero and only `apply_stock_movement()` changes it, the practice role holding neither INSERT nor UPDATE on the
+ * column (table-classes.ts), so request code names the columns it inserts and leaves this one out. Once a movement
+ * other than a receipt names the lot, `freeze_lot()` keeps its product, number, expiry and stock location as they are
+ * (RX-1). What a delivery cost is on its receipt line.
+ */
+export const lot = pgTable(
+  'lot',
+  {
+    id: uuid('id').primaryKey().default(sql`uuidv7()`),
+    productId: uuid('product_id')
+      .notNull()
+      .references(() => product.id),
+    lotNumber: text('lot_number').notNull(),
+    expiryOn: date('expiry_on').notNull(),
+    /** The first delivery. */
+    receivedAt: timestamp('received_at', { withTimezone: true }).notNull(),
+    /** Who made the first delivery. */
+    supplier: text('supplier'),
+    stockLocationId: uuid('stock_location_id')
+      .notNull()
+      .references(() => stockLocation.id),
+    /** In the product's stock unit. */
+    quantityOnHand: numeric('quantity_on_hand', { mode: 'number' }).notNull().default(0),
+    status: text('status', { enum: LOT_STATUSES }).notNull().default('active'),
+    ...standardColumns(),
+  },
+  (table) => [
+    check('lot_number_check', sql`${table.lotNumber} ~ '\\S'`),
+    check('lot_quantity_on_hand_check', sql`${table.quantityOnHand} >= 0`),
+    check('lot_status_check', sql`${table.status} in (${sqlList(LOT_STATUSES)})`),
+    /** Two deliveries of one series at once meet here, so neither doubles the lot. */
+    uniqueIndex('lot_series_idx').on(table.productId, table.lotNumber, table.stockLocationId),
+    index('lot_stock_location_idx').on(table.stockLocationId),
+  ],
+)
+
+/**
+ * A delivery taken in (spec 0002's sketch; pulled into slice 2 by ADR 0010), mutable and location scoped (IN-5),
+ * naming who received it (IN-1). Written by `receive-stock` until feature 9's receiving screen. A supplier's document
+ * is received once, letter case aside, so a rerun never counts stock twice.
+ */
+export const goodsReceipt = pgTable(
+  'goods_receipt',
+  {
+    id: uuid('id').primaryKey().default(sql`uuidv7()`),
+    locationId: uuid('location_id')
+      .notNull()
+      .references(() => location.id),
+    supplier: text('supplier'),
+    documentNumber: text('document_number'),
+    receivedAt: timestamp('received_at', { withTimezone: true }).notNull(),
+    receivedBy: uuid('received_by')
+      .notNull()
+      .references(() => staffMember.id),
+    note: text('note'),
+    ...standardColumns(),
+  },
+  (table) => [
+    uniqueIndex(GOODS_RECEIPT_DOCUMENT_KEY).on(sql`lower(${table.supplier})`, sql`lower(${table.documentNumber})`),
+    index('goods_receipt_location_idx').on(table.locationId),
+    index('goods_receipt_received_by_idx').on(table.receivedBy),
+  ],
+)
+
+/**
+ * What a delivery brought of one lot (spec 0002's sketch), append only: the lot it made or topped up, the quantity in
+ * stock units and what the whole of it cost, null when the cost is not known (the cost per unit is derived, since 7.5
+ * qəpik a tablet is no integer). The deferred `assert_goods_receipt()` refuses a commit without its one receipt
+ * movement, of the same lot and quantity.
+ */
+export const goodsReceiptLine = pgTable(
+  'goods_receipt_line',
+  {
+    id: uuid('id').primaryKey().default(sql`uuidv7()`),
+    goodsReceiptId: uuid('goods_receipt_id')
+      .notNull()
+      .references(() => goodsReceipt.id),
+    productId: uuid('product_id')
+      .notNull()
+      .references(() => product.id),
+    lotId: uuid('lot_id')
+      .notNull()
+      .references(() => lot.id),
+    quantity: numeric('quantity', { mode: 'number' }).notNull(),
+    costTotalMinor: minorUnits('cost_total_minor'),
+    currency: currencyCode('currency').notNull().default(sql`'AZN'`),
+    ...standardColumns(),
+  },
+  (table) => [
+    check('goods_receipt_line_quantity_check', sql`${table.quantity} > 0`),
+    check('goods_receipt_line_cost_check', sql`${table.costTotalMinor} is null or ${table.costTotalMinor} >= 0`),
+    index('goods_receipt_line_receipt_idx').on(table.goodsReceiptId),
+    index('goods_receipt_line_product_idx').on(table.productId),
+    index('goods_receipt_line_lot_idx').on(table.lotId),
+  ],
+)
+
+/** Why stock moved (spec 0002's sketch); this ticket writes receipts, the rest arrive with the work that moves it. */
+export const STOCK_MOVEMENT_KINDS = [
+  'receipt',
+  'dispense',
+  'sale',
+  'administration',
+  'adjustment',
+  'count',
+  'return',
+  'write_off',
+  'transfer',
+] as const
+
+/**
+ * A change to a lot's balance (docs/domain.md §7.3: StockMovement), append only and location scoped (IN-5): a
+ * correction is another movement. `apply_stock_movement()` adds the signed delta to the lot under a row lock as the
+ * row is written (RX-3), refusing a location that is not the lot's and a balance below zero. A receipt names its
+ * receipt line and nothing else does; `dispense_event_id`, `administration_id` (feature 6's later tickets),
+ * `invoice_line_id`, `stock_count_line_id` and `stock_transfer_id` arrive as nullable forward columns, each extending
+ * the check.
+ */
+export const stockMovement = pgTable(
+  'stock_movement',
+  {
+    id: uuid('id').primaryKey().default(sql`uuidv7()`),
+    locationId: uuid('location_id')
+      .notNull()
+      .references(() => location.id),
+    lotId: uuid('lot_id')
+      .notNull()
+      .references(() => lot.id),
+    /** In the product's stock unit: what came in is positive, what left negative. */
+    quantityDelta: numeric('quantity_delta', { mode: 'number' }).notNull(),
+    kind: text('kind', { enum: STOCK_MOVEMENT_KINDS }).notNull(),
+    reason: text('reason'),
+    goodsReceiptLineId: uuid('goods_receipt_line_id').references(() => goodsReceiptLine.id),
+    occurredAt: timestamp('occurred_at', { withTimezone: true }).notNull().defaultNow(),
+    ...standardColumns(),
+  },
+  (table) => [
+    check('stock_movement_quantity_check', sql`${table.quantityDelta} <> 0`),
+    check('stock_movement_kind_check', sql`${table.kind} in (${sqlList(STOCK_MOVEMENT_KINDS)})`),
+    check(
+      'stock_movement_reference_check',
+      sql`(${table.kind} = 'receipt') = (${table.goodsReceiptLineId} is not null)`,
+    ),
+    check('stock_movement_occurred_at_check', sql`${table.occurredAt} <= now()`),
+    uniqueIndex('stock_movement_goods_receipt_line_idx').on(table.goodsReceiptLineId),
+    index('stock_movement_lot_idx').on(table.lotId),
+    index('stock_movement_location_idx').on(table.locationId),
   ],
 )

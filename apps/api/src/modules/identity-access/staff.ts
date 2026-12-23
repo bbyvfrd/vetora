@@ -121,6 +121,23 @@ async function activePractice(session: CommandSession, practiceCode: string): Pr
   return { id: found.id, schema: found.schema_name, defaultLanguage }
 }
 
+/**
+ * The id of the active staff member who signs in with this handle at the practice whose (quoted) schema is given, or
+ * undefined: whom a command names as the actor of what it writes (IN-1; `receive-stock`, #42).
+ */
+export async function activeStaffMember(
+  session: CommandSession,
+  schema: string,
+  { practiceCode, handle }: { practiceCode: string; handle: string },
+): Promise<string | undefined> {
+  const found = await session.query<{ id: string }>(
+    `select s.id from ${schema}.staff_member s join control."user" u on u.id = s.id
+     where u.username = $1 and s.active`,
+    [usernameOf(handle, practiceCode)],
+  )
+  return found.rows[0]?.id
+}
+
 /** The arguments of a password reset, validated. */
 export const resetInput = staffInput.pick({ practiceCode: true, handle: true })
 

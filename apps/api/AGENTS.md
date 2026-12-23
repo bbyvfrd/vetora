@@ -22,9 +22,9 @@ Each file's own comments say what it owns and why; this index finds the file.
 | `src/app.ts` | The `OpenAPIHono` app: middleware, every route, the 404 and 500 handlers |
 | `src/http/` | Routes and middleware: `auth.ts` the three Better Auth routes (the allowlist), `me.ts` `/api/me`, `practice-context.ts` the request context, then a file per ticket's routes (#21 `registration.ts` to #26 `payments.ts`; `walk.test.ts` the whole visit) |
 | `src/openapi.ts` | Writes `packages/contracts/openapi.json` (`pnpm openapi` at the root) |
-| `src/migrate.ts`, `provision-practice.ts`, `add-staff.ts`, `reset-password.ts`, `unlock-login.ts`, `load-services.ts` | The operator commands: arguments and exit codes over their engines |
+| `src/migrate.ts`, `provision-practice.ts`, `add-staff.ts`, `reset-password.ts`, `unlock-login.ts`, `load-services.ts`, `load-products.ts`, `receive-stock.ts` | The operator commands (`docs/commands.md`): arguments and exit codes over their engines; `file-command.ts` is what the three that read a file share |
 | `src/check-migrations.ts`, `src/platform/db/migration-order.ts` | The order half of `db:check` and its check (ADR 0002) |
-| `src/modules/` | One folder per bounded context (`README.md`); `identity-access/` holds the staff service, `client/` and `patient/` registration, `clinical-record/` the visit and its vital signs, `inventory/` prices, `billing/` invoices and payments |
+| `src/modules/` | One folder per bounded context (`README.md`); `identity-access/` holds the staff service, `client/` and `patient/` registration, `clinical-record/` the visit and its vital signs, `inventory/` prices, products and stock, `billing/` invoices and payments |
 | `src/platform/request-context.ts`, `practice-registry.ts` | `practiceContext()`, what a practice route's code reads; the registry cache (`docs/practice-routes.md`) |
 | `src/platform/config.ts` | The validated environment: `loadConfig()`, `loadMigratorConfig()`, `configVariables` |
 | `src/platform/auth/` | Better Auth: the instance (`auth.ts`), logins and passwords, the naming rules, the sign in lock, what `auth:check` loads |
@@ -50,12 +50,9 @@ pnpm exec vitest run --project @vetora/api   # at the root; pnpm test runs every
 pnpm exec vitest run --project @vetora/api apps/api/src/rehearsal.test.ts   # the two practice rehearsal through the commands, whole: its cases are one walk
 pnpm openapi                          # at the root: builds, writes openapi.json, regenerates the contracts types
 pnpm --filter @vetora/api migrate     # reads .env when present; the control set, then every practice schema in registry order, the grants pass inside each schema's transaction; --dry-run lists and changes nothing, --practice <slug> limits the loop
-pnpm --filter @vetora/api provision-practice -- --slug alfa --name "Alfa Vet" --manager-handle dr.aliyeva --manager-name "Dr Aliyeva" --location-name "Nərimanov"   # [--time-zone Asia/Baku] [--languages az,ru], the first language is the default; asks the manager's password; prints the id; safe to rerun
-pnpm --filter @vetora/api add-staff -- --practice alfa --handle dr.leyla --name "Leyla Həsənova" --roles veterinarian   # several roles comma joined; asks the password; prints the login id; safe to rerun
-pnpm --filter @vetora/api reset-password -- --practice alfa --handle dr.leyla   # asks the new password; ends the person's sessions
-pnpm --filter @vetora/api unlock-login -- --practice alfa --handle dr.leyla
 pnpm --filter @vetora/api auth:check  # auth check schema: Better Auth's configuration against the control tables, no database needed; CI runs it beside db:check
 pnpm --filter @vetora/api db:check    # the migration sets in order; db:generate, psql and a run against vetora_test are in docs/database.md, Commands
+pnpm --filter @vetora/api provision-practice -- …   # and add-staff, reset-password, unlock-login, load-services, load-products, receive-stock: docs/commands.md
 kamal deploy -c apps/api/config/deploy.yml -d staging   # at the root; a destination is always required
 ```
 

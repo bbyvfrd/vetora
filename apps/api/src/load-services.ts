@@ -1,8 +1,5 @@
-import { readFile } from 'node:fs/promises'
-import { parseArgs } from 'node:util'
+import { fileCommand } from './file-command.js'
 import { loadInput, loadServices, servicesFile } from './modules/inventory/index.js'
-import { ConfigError, loadMigratorConfig } from './platform/config.js'
-import { log as baseLog, scrubError } from './platform/log.js'
 
 /**
  * `load-services`: loads a practice's price list from a file (spec #18, "Commands"; story 18; #25), until feature 15's
@@ -20,72 +17,16 @@ import { log as baseLog, scrubError } from './platform/log.js'
  * Exit codes: 0 every entry is on the list, 1 an argument or the file is invalid, the practice is unknown, an entry is
  * ambiguous, or the run did not complete (and nothing was written).
  */
-const usage = 'usage: load-services --practice <code> --file <services.json>'
-
-const log = baseLog.child({ command: 'load-services' })
-
-async function main(): Promise<number> {
-  let values: { practice?: string; file?: string }
-  try {
-    const args = process.argv[2] === '--' ? process.argv.slice(3) : process.argv.slice(2)
-    values = parseArgs({
-      args,
-      options: { practice: { type: 'string' }, file: { type: 'string' } },
-      strict: true,
-    }).values
-  } catch (error) {
-    // The parser's message quotes the stray token: log its code only.
-    const code = error instanceof Error && 'code' in error ? String(error.code) : 'unknown'
-    log.fatal({ code }, usage)
-    return 1
-  }
-
-  const input = loadInput.safeParse({ practiceCode: values.practice })
-  if (!input.success || !values.file) {
-    const invalid = input.success
-      ? []
-      : input.error.issues.map((issue) => ({ option: '--practice', problem: issue.message }))
-    if (!values.file) invalid.push({ option: '--file', problem: 'the path of the services file' })
-    log.fatal({ invalid }, usage)
-    return 1
-  }
-
-  let text: string
-  try {
-    text = await readFile(values.file, 'utf8')
-  } catch (error) {
-    const code = error instanceof Error && 'code' in error ? String(error.code) : 'unknown'
-    log.fatal({ code }, 'the services file could not be read')
-    return 1
-  }
-  let json: unknown
-  try {
-    json = JSON.parse(text)
-  } catch {
-    log.fatal('the services file is not JSON')
-    return 1
-  }
-  const services = servicesFile.safeParse(json)
-  if (!services.success) {
-    // Where each problem is (the entry and its field) and what it is; never the value.
-    const invalid = services.error.issues.map((issue) => ({ path: issue.path.join('.'), problem: issue.message }))
-    log.fatal({ invalid }, 'the services file is not a list of services')
-    return 1
-  }
-
-  let migratorUrl: string
-  try {
-    migratorUrl = loadMigratorConfig().DATABASE_URL_MIGRATOR
-  } catch (error) {
-    if (error instanceof ConfigError) {
-      log.fatal({ variables: error.variables }, error.message)
-      return 1
-    }
-    throw error
-  }
-
-  try {
-    const outcome = await loadServices({ migratorUrl, practiceCode: input.data.practiceCode, services: services.data })
+process.exitCode = await fileCommand({
+  command: 'load-services',
+  usage: 'usage: load-services --practice <code> --file <services.json>',
+  options: { practiceCode: 'practice' },
+  input: loadInput,
+  file: servicesFile,
+  fileName: 'services file',
+  fileHolds: 'a list of services',
+  run: async ({ migratorUrl, input, file, log }) => {
+    const outcome = await loadServices({ migratorUrl, practiceCode: input.practiceCode, services: file })
     switch (outcome.status) {
       case 'loaded':
         log.info({ added: outcome.added, updated: outcome.updated, unchanged: outcome.unchanged }, 'services loaded')
@@ -96,14 +37,9 @@ async function main(): Promise<number> {
       case 'ambiguous':
         log.fatal(
           { entry: outcome.entry },
-          'this entry shares a name with an earlier one or with two services on the list; nothing was written',
+          'this entry means the same service as an earlier one, or two services on the list; nothing was written',
         )
         return 1
     }
-  } catch (error) {
-    log.fatal({ err: scrubError(error) }, 'load-services did not complete')
-    return 1
-  }
-}
-
-process.exitCode = await main()
+  },
+})

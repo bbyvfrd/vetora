@@ -6,7 +6,7 @@ import { ensureLogin } from '../auth/logins.js'
 import { HANDLE, PRACTICE_CODE } from '../auth/names.js'
 import { uuidv7 } from '../ids.js'
 import { log as baseLog } from '../log.js'
-import { LANG_CODES } from './domains.js'
+import { LANG_CODES, type LangCode } from './domains.js'
 import { MIGRATE_LOCK_KEY, migratePractice, PRACTICE_MIGRATIONS_FOLDER } from './migrator.js'
 
 /**
@@ -16,8 +16,8 @@ import { MIGRATE_LOCK_KEY, migratePractice, PRACTICE_MIGRATIONS_FOLDER } from '.
  * registry row (status provisioning) → the practice role and vetora_app's membership → the schema → the practice set
  * and the grants pass → the manager's login (Better Auth's createUser) and the practice's organization (its
  * createOrganization as a system action for that login, the hook giving it the registry's id, Better Auth writing the
- * manager's membership) → the manager's staff_member row, the settings row, and the default location, written as the
- * manager → status active. The registry row is written first and the status last, so a crash midway leaves a
+ * manager's membership) → the manager's staff_member row, the settings row, the default location, and its Store,
+ * written as the manager → status active. The registry row is written first and the status last, so a crash midway leaves a
  * provisioning row the rerun completes. Every row the run writes is attributed (IN-1): app.migration marks the source
  * and the manager is the actor.
  */
@@ -131,7 +131,7 @@ export async function provisionPractice(options: ProvisionOptions): Promise<Prov
     const { actor, ...inserted } = await seedPractice(client, schema, input, managerId)
     log.info(
       { slug: input.slug, practiceId, actorId: actor, inserted },
-      'manager, settings and default location in place',
+      'manager, settings, default location and store in place',
     )
 
     const activated = await client.query(
@@ -262,9 +262,16 @@ async function ensureOrganization(
 }
 
 /**
+ * What a location's first stock location is called, in the practice's default language (spec #41, "Schema"); the
+ * products_and_stock migration names those of the practices that existed the same way.
+ */
+const STORE_NAMES: Record<LangCode, string> = { az: 'Anbar', ru: 'Склад', en: 'Store' }
+
+/**
  * The seed rows, each inserted only when missing, so a rerun never overwrites what the clinic has edited since: the
  * first manager's staff_member row (roles {manager}, only while the practice has no staff), the settings row from the
- * arguments, and the default location (IN-5: a location from day one). Every row is written as the practice's first
+ * arguments, the default location (IN-5: a location from day one), and that location's Store while it
+ * has no stock location, so stock has a place from the first delivery (#42). Every row is written as the practice's first
  * manager (IN-1), the one the organization names on the first run and the one already there on a rerun, so a rerun
  * changes nothing and one that completes a missing row still names a staff member (AC-10). The practice set ran
  * before the actor was set, so a data migration's rows carry none, as under migrate.
@@ -274,7 +281,7 @@ async function seedPractice(
   schema: string,
   input: ProvisionInput,
   managerId: string,
-): Promise<{ actor: string; manager: boolean; settings: boolean; location: boolean }> {
+): Promise<{ actor: string; manager: boolean; settings: boolean; location: boolean; store: boolean }> {
   const schemaId = pg.escapeIdentifier(schema)
   const actor = (await firstStaffMember(client, schema)) ?? managerId
   await client.query("select set_config('app.actor_id', $1, false)", [actor])
@@ -296,10 +303,19 @@ async function seedPractice(
      where not exists (select 1 from ${schemaId}.location where is_default)`,
     [input.locationName],
   )
+  // The language is the practice's, not the arguments': a rerun's may differ.
+  const store = await client.query(
+    `insert into ${schemaId}.stock_location (location_id, name, kind)
+     select l.id, $1::jsonb ->> s.default_language, 'store'
+     from ${schemaId}.location l cross join ${schemaId}.practice_settings s
+     where l.is_default and not exists (select 1 from ${schemaId}.stock_location where location_id = l.id)`,
+    [JSON.stringify(STORE_NAMES)],
+  )
   return {
     actor,
     manager: manager.rowCount === 1,
     settings: settings.rowCount === 1,
     location: location.rowCount === 1,
+    store: store.rowCount === 1,
   }
 }

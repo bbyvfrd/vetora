@@ -24,28 +24,35 @@ const TABLE_PRIVILEGES = ['INSERT', 'SELECT', 'UPDATE', 'DELETE', 'TRUNCATE', 'R
 
 /**
  * What spec 0002 ("Conventions": Table classes) lets each class do, stated here apart from grants.ts: the table level
- * privileges, and the columns an UPDATE may touch (every column where the class grants UPDATE on the table).
+ * privileges, and the columns an INSERT and an UPDATE may touch (every column where the class grants it on the table).
  */
-function expectedGrant(entry: TableEntry, columns: string[]): { table: string[]; updatable: string[] } {
+function expectedGrant(
+  entry: TableEntry,
+  columns: string[],
+): { table: string[]; insertable: string[]; updatable: string[] } {
   switch (entry.class) {
     case 'append_only':
-      return { table: ['INSERT', 'SELECT'], updatable: [] }
+      return { table: ['INSERT', 'SELECT'], insertable: columns, updatable: [] }
     case 'set_once':
       return {
         table: ['INSERT', 'SELECT'],
+        insertable: columns,
         updatable: columns.filter((column) =>
           [...entry.setOnce, ...(entry.movesLater ?? []), ...(entry.free ?? [])].includes(column),
         ),
       }
     case 'mutable':
     case 'frozen_by_status': {
-      const noUpdate = entry.noUpdate ?? []
-      return noUpdate.length
-        ? { table: ['INSERT', 'SELECT'], updatable: columns.filter((column) => !noUpdate.includes(column)) }
-        : { table: ['INSERT', 'SELECT', 'UPDATE'], updatable: columns }
+      const noWrite = entry.noWrite ?? []
+      const written = columns.filter((column) => !noWrite.includes(column))
+      return {
+        table: noWrite.length ? ['SELECT'] : ['INSERT', 'SELECT', 'UPDATE'],
+        insertable: written,
+        updatable: written,
+      }
     }
     case 'function_written':
-      return { table: ['SELECT'], updatable: [] }
+      return { table: ['SELECT'], insertable: [], updatable: [] }
   }
 }
 
@@ -104,17 +111,19 @@ describe.skipIf(!databaseTestsEnabled())(
       return result.rows.map((row) => row.column)
     }
 
-    /** Which of a table's columns the practice role may UPDATE, column by column (has_column_privilege). */
-    async function updatableColumns(table: string): Promise<string[]> {
+    /** Which of a table's columns the practice role may INSERT or UPDATE, column by column (has_column_privilege). */
+    async function columnsWith(privilege: 'INSERT' | 'UPDATE', table: string): Promise<string[]> {
       const result = await migrator.query<{ column: string }>(
         `select a.attname as column from pg_attribute a
          where a.attrelid = $1::regclass and a.attnum > 0 and not a.attisdropped
-           and has_column_privilege($2, a.attrelid, a.attnum, 'UPDATE')
+           and has_column_privilege($2, a.attrelid, a.attnum, $3)
          order by a.attnum`,
-        [qualified(table), practice.role],
+        [qualified(table), practice.role, privilege],
       )
       return result.rows.map((row) => row.column)
     }
+    const updatableColumns = (table: string) => columnsWith('UPDATE', table)
+    const insertableColumns = (table: string) => columnsWith('INSERT', table)
 
     /** The functions of the practice schema PUBLIC may execute: a new function's default ACL grants it until the pass revokes it. */
     async function publicExecutable(): Promise<string[]> {
@@ -166,7 +175,7 @@ describe.skipIf(!databaseTestsEnabled())(
       tables: new Map([...tableClassRegistry.tables, ...entries]),
     })
 
-    it('a scratch table of each class gets exactly the class privileges: set_once and noUpdate column by column, DELETE on none (AC-9, IN-6)', async () => {
+    it('a scratch table of each class gets exactly the class privileges: set_once and noWrite column by column, DELETE on none (AC-9, IN-6)', async () => {
       await inScratchTransaction(async () => {
         for (const name of ['append_only', 'set_once', 'mutable', 'frozen_by_status', 'function_written']) {
           await createScratchTable(`scratch_${name}`)
@@ -174,7 +183,7 @@ describe.skipIf(!databaseTestsEnabled())(
         const scratch = withEntries([
           ['scratch_append_only', { class: 'append_only' }],
           ['scratch_set_once', { class: 'set_once', setOnce: ['withdrawn_at'] }],
-          ['scratch_mutable', { class: 'mutable', noUpdate: ['quantity_on_hand'] }],
+          ['scratch_mutable', { class: 'mutable', noWrite: ['quantity_on_hand'] }],
           ['scratch_frozen_by_status', { class: 'frozen_by_status' }],
           ['scratch_function_written', { class: 'function_written' }],
         ])
@@ -186,9 +195,8 @@ describe.skipIf(!databaseTestsEnabled())(
         // Set once: no table level UPDATE, a column level grant on the named columns only (spec 0002, Table classes).
         expect(await tablePrivileges('scratch_set_once')).toEqual(['INSERT', 'SELECT'])
         expect(await updatableColumns('scratch_set_once')).toEqual(['withdrawn_at'])
-        // A noUpdate exception, the shape lot.quantity_on_hand takes: UPDATE on every other column.
-        expect(await tablePrivileges('scratch_mutable')).toEqual(['INSERT', 'SELECT'])
-        expect(await updatableColumns('scratch_mutable')).toEqual([
+        // A noWrite exception, the shape lot.quantity_on_hand takes: INSERT and UPDATE on every other column.
+        const written = [
           'id',
           'status',
           'note',
@@ -198,7 +206,10 @@ describe.skipIf(!databaseTestsEnabled())(
           'updated_at',
           'updated_by',
           'version',
-        ])
+        ]
+        expect(await tablePrivileges('scratch_mutable')).toEqual(['SELECT'])
+        expect(await insertableColumns('scratch_mutable')).toEqual(written)
+        expect(await updatableColumns('scratch_mutable')).toEqual(written)
         expect(await tablePrivileges('scratch_frozen_by_status')).toEqual(['INSERT', 'SELECT', 'UPDATE'])
         expect(await tablePrivileges('scratch_function_written')).toEqual(['SELECT'])
         expect(await updatableColumns('scratch_function_written')).toEqual([])
@@ -384,7 +395,7 @@ describe.skipIf(!databaseTestsEnabled())(
           await createScratchTable('scratch_mutable')
           const scratch = withEntries([
             ['scratch_set_once', { class: 'set_once', setOnce: ['withdrawn_at', 'nope'] }],
-            ['scratch_mutable', { class: 'mutable', noUpdate: ['quantity_on_hand', 'gone'] }],
+            ['scratch_mutable', { class: 'mutable', noWrite: ['quantity_on_hand', 'gone'] }],
           ])
 
           expect(await refusal(scratch)).toMatchObject({
@@ -523,6 +534,7 @@ describe.skipIf(!databaseTestsEnabled())(
         for (const [table, entry] of tableClassRegistry.tables) {
           const expected = expectedGrant(entry, await columnsOf(table))
           expect(await tablePrivileges(table), table).toEqual(expected.table)
+          expect(await insertableColumns(table), table).toEqual(expected.insertable)
           expect(await updatableColumns(table), table).toEqual(expected.updatable)
         }
         expect(await tablePrivileges('__drizzle_migrations')).toEqual([])

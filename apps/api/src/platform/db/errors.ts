@@ -25,6 +25,10 @@ export const ruleErrors = {
   'vetora.reason_for_visit_required': 'VT008',
   /** CR-5: a visit finalised without who told the reason and the history (finalise_encounter()). */
   'vetora.reporter_required': 'VT009',
+  /** RX-3, AC-3: a movement taking more than its lot holds (apply_stock_movement()). */
+  'vetora.stock_below_zero': 'VT010',
+  /** IN-5: a movement at another location than its lot's (apply_stock_movement()). */
+  'vetora.stock_location_mismatch': 'VT011',
 } as const satisfies Record<`vetora.${string}`, `VT${string}`>
 
 /**

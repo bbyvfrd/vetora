@@ -1,4 +1,7 @@
 import { spawn } from 'node:child_process'
+import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { LOCATION_HEADER, type StaffRole } from '@vetora/contracts'
 import { app } from './app.js'
@@ -163,6 +166,8 @@ export type Command =
   | 'reset-password'
   | 'unlock-login'
   | 'load-services'
+  | 'load-products'
+  | 'receive-stock'
 
 /**
  * One command as a subprocess, in an environment of its own: the variables given and PATH, never this process's
@@ -201,6 +206,18 @@ export function runCommand(
     })
     child.stdin.end(stdin ?? '')
   })
+}
+
+/** Run `work` on a file holding `content`, as JSON unless it is a string, in a folder removed afterwards. */
+export async function withJsonFile<T>(content: unknown, work: (file: string) => Promise<T>): Promise<T> {
+  const folder = await mkdtemp(join(tmpdir(), 'vetora-command-'))
+  try {
+    const file = join(folder, 'input.json')
+    await writeFile(file, typeof content === 'string' ? content : JSON.stringify(content))
+    return await work(file)
+  } finally {
+    await rm(folder, { recursive: true, force: true })
+  }
 }
 
 /**

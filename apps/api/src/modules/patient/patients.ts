@@ -1,4 +1,5 @@
 import { and, asc, eq, gt, inArray, isNull, lte, or, sql } from 'drizzle-orm'
+import type { CommandSession } from '../../platform/db/command-session.js'
 import type { LangCode } from '../../platform/db/domains.js'
 import { violatedKeyOf } from '../../platform/db/errors.js'
 import { practiceToday } from '../../platform/db/platform-tables.js'
@@ -8,7 +9,8 @@ import { breed, ownership, patient, type SEXES, species } from './schema.js'
 /**
  * The Patient module's work for a request (spec #18, "Tables": the patient module; #21): the species with their breeds,
  * a breed added inline, a patient registered with its owner from the practice's today, and the patients a client
- * currently owns. Everything runs in the request's transaction (practiceContext()), as the actor.
+ * currently owns. Everything runs in the request's transaction (practiceContext()), as the actor, but
+ * speciesIdsByCode(), which reads on a command's session (#42).
  */
 
 type BreedNames = { az: string | null; ru: string | null; en: string | null }
@@ -18,6 +20,12 @@ const breedNamesOf = (row: { nameAz: string | null; nameRu: string | null; nameE
   ru: row.nameRu,
   en: row.nameEn,
 })
+
+/** The id of each species by its code, in the practice whose (quoted) schema is given: for a command's file (#42). */
+export async function speciesIdsByCode(session: CommandSession, schema: string): Promise<Map<string, string>> {
+  const found = await session.query<{ id: string; code: string }>(`select id, code from ${schema}.species`)
+  return new Map(found.rows.map((row) => [row.code, row.id]))
+}
 
 /** Every species in its order, each with its active breeds. */
 export async function listSpecies() {

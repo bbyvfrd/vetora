@@ -1,9 +1,9 @@
 import { and, asc, eq } from 'drizzle-orm'
 import { z } from 'zod'
-import { PRACTICE_CODE } from '../../platform/auth/names.js'
-import { quoteIdentifier, withCommandSession } from '../../platform/db/command-session.js'
-import { CURRENCY_CODES, type CurrencyCode, LANG_CODES } from '../../platform/db/domains.js'
+import { withCommandSession } from '../../platform/db/command-session.js'
+import { CURRENCY_CODES, type CurrencyCode } from '../../platform/db/domains.js'
 import { practiceContext } from '../../platform/request-context.js'
+import { type AmbiguousEntry, activeSchema, allOrNothing, entryNames, matchEntries, nameColumns } from './entries.js'
 import { SERVICE_CATEGORIES, service } from './schema.js'
 
 /**
@@ -13,17 +13,12 @@ import { SERVICE_CATEGORIES, service } from './schema.js'
  * (practiceContext()).
  */
 
-/** A name on the price list, in one language. */
-const ServiceName = z.string().trim().min(1).max(200)
-
 /**
  * One service of the file: its names in the three languages (at least one, as the table requires), its category, and
  * its price in minor units with the currency (IN-4).
  */
 export const serviceEntry = z.object({
-  names: z
-    .object({ az: ServiceName.optional(), ru: ServiceName.optional(), en: ServiceName.optional() })
-    .refine((names) => Boolean(names.az ?? names.ru ?? names.en), 'at least one name'),
+  names: entryNames,
   category: z.enum(SERVICE_CATEGORIES),
   priceMinor: z.int().nonnegative(),
   currency: z.enum(CURRENCY_CODES),
@@ -34,35 +29,16 @@ export const servicesFile = z.array(serviceEntry).min(1)
 
 export type ServiceEntry = z.output<typeof serviceEntry>
 
-/** The arguments of a load, validated. */
-export const loadInput = z.object({
-  practiceCode: z.string().regex(PRACTICE_CODE, 'a practice code such as alfa'),
-})
-
 export type LoadOutcome =
   /** Every entry is on the list: new ones added, changed ones updated, the rest as they were. */
   | { status: 'loaded'; added: number; updated: number; unchanged: number }
   /** The practice code names no active practice: nothing was written. */
   | { status: 'no-practice' }
   /**
-   * Entry `entry` (counted from 0) shares a name with an earlier entry of the file, or matches two services already on
-   * the list, so which one it means cannot be told: nothing was written.
+   * An entry shares a name with an earlier one of the file, or the services on the list do not tell which one it means:
+   * nothing was written.
    */
-  | { status: 'ambiguous'; entry: number }
-
-/** Whether two entries name the same service: the same name in any one language, letter case aside. */
-const sameService = (a: ServiceEntry, b: ServiceEntry) =>
-  LANG_CODES.some((language) => {
-    const left = a.names[language]
-    const right = b.names[language]
-    return left !== undefined && right !== undefined && left.toLowerCase() === right.toLowerCase()
-  })
-
-class AmbiguousEntry extends Error {
-  constructor(readonly entry: number) {
-    super(`entry ${entry} matches more than one service`)
-  }
-}
+  | AmbiguousEntry
 
 /**
  * Load a practice's price list (story 18): each entry is matched to the service with the same name in any of the
@@ -77,60 +53,40 @@ export async function loadServices(options: {
   services: readonly ServiceEntry[]
 }): Promise<LoadOutcome> {
   const { services } = options
-  for (const [index, entry] of services.entries()) {
-    if (services.slice(0, index).some((earlier) => sameService(earlier, entry))) {
-      return { status: 'ambiguous', entry: index }
-    }
-  }
   return withCommandSession({ url: options.migratorUrl, command: 'load-services' }, async (session) => {
-    const registry = await session.query<{ schema_name: string }>(
-      `select schema_name from control.practice where slug = $1 and status = 'active'`,
-      [options.practiceCode],
-    )
-    const schema = registry.rows[0]?.schema_name
+    const schema = await activeSchema(session, options.practiceCode)
     if (!schema) return { status: 'no-practice' }
-    const table = `${quoteIdentifier(schema)}.service`
-    try {
-      return await session.transaction(async () => {
-        const outcome = { status: 'loaded' as const, added: 0, updated: 0, unchanged: 0 }
-        for (const [index, entry] of services.entries()) {
-          const names = [entry.names.az ?? null, entry.names.ru ?? null, entry.names.en ?? null]
-          const found = await session.query<{ id: string }>(
-            `select id from ${table}
-             where lower(name_az) = lower($1) or lower(name_ru) = lower($2) or lower(name_en) = lower($3)`,
-            names,
+    const table = `${schema}.service`
+    return allOrNothing<LoadOutcome>(session, async () => {
+      const matches = await matchEntries(session, table, services)
+      const outcome = { status: 'loaded' as const, added: 0, updated: 0, unchanged: 0 }
+      for (const [index, entry] of services.entries()) {
+        const id = matches[index]
+        const values = [...nameColumns(entry.names), entry.category, entry.priceMinor, entry.currency]
+        if (!id) {
+          await session.query(
+            `insert into ${table} (name_az, name_ru, name_en, category, price_minor, currency)
+             values ($1, $2, $3, $4, $5, $6)`,
+            values,
           )
-          const [match, another] = found.rows
-          if (another) throw new AmbiguousEntry(index)
-          const values = [...names, entry.category, entry.priceMinor, entry.currency]
-          if (!match) {
-            await session.query(
-              `insert into ${table} (name_az, name_ru, name_en, category, price_minor, currency)
-               values ($1, $2, $3, $4, $5, $6)`,
-              values,
-            )
-            outcome.added += 1
-            continue
-          }
-          // Only a row that differs is written, so a rerun leaves the version and the audit log as they were.
-          const changed = await session.query(
-            `update ${table}
-             set name_az = coalesce($2, name_az), name_ru = coalesce($3, name_ru), name_en = coalesce($4, name_en),
-                 category = $5, price_minor = $6, currency = $7
-             where id = $1
-               and (name_az, name_ru, name_en, category, price_minor, currency) is distinct from
-                   (coalesce($2, name_az), coalesce($3, name_ru), coalesce($4, name_en), $5::text, $6::bigint, $7::text)`,
-            [match.id, ...values],
-          )
-          if (changed.rowCount === 1) outcome.updated += 1
-          else outcome.unchanged += 1
+          outcome.added += 1
+          continue
         }
-        return outcome
-      })
-    } catch (error) {
-      if (error instanceof AmbiguousEntry) return { status: 'ambiguous', entry: error.entry }
-      throw error
-    }
+        // Only a row that differs is written, so a rerun leaves the version and the audit log as they were.
+        const changed = await session.query(
+          `update ${table}
+           set name_az = coalesce($2, name_az), name_ru = coalesce($3, name_ru), name_en = coalesce($4, name_en),
+               category = $5, price_minor = $6, currency = $7
+           where id = $1
+             and (name_az, name_ru, name_en, category, price_minor, currency) is distinct from
+                 (coalesce($2, name_az), coalesce($3, name_ru), coalesce($4, name_en), $5::text, $6::bigint, $7::text)`,
+          [id, ...values],
+        )
+        if (changed.rowCount === 1) outcome.updated += 1
+        else outcome.unchanged += 1
+      }
+      return outcome
+    })
   })
 }
 

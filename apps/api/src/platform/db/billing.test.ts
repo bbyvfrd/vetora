@@ -8,6 +8,7 @@ import {
   databaseTestsEnabled,
   PERMISSION_DENIED,
   provisionTestPractice,
+  refusalOf,
   resetTestDatabase,
   type TestDatabaseUrls,
   type TestPractice,
@@ -58,12 +59,6 @@ describe.skipIf(!databaseTestsEnabled())('the price list, the invoice and the le
 
   /** One request transaction as the practice's manager. */
   const asManager = <T>(run: (client: pg.Client) => Promise<T>) => asPractice(app, practice, run)
-
-  const refusalOf = (work: Promise<unknown>) =>
-    work.then(
-      () => undefined,
-      (error: unknown) => error,
-    )
 
   /** A client who owns a new patient from today; their ids. */
   async function ownedPatient() {

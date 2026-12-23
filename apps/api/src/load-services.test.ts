@@ -1,6 +1,3 @@
-import { mkdtemp, rm, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { migrate } from './platform/db/migrator.js'
 import {
@@ -13,7 +10,7 @@ import {
   testDatabaseUrls,
 } from './platform/db/test-support.js'
 import { uuidv7 } from './platform/ids.js'
-import { type ApiPractice, commandEnv, provisionApiPractice, runCommand } from './test-support.js'
+import { type ApiPractice, commandEnv, provisionApiPractice, runCommand, withJsonFile } from './test-support.js'
 
 /**
  * `load-services` (spec #18, "Commands"; story 18; #25) through the shipped entry point, as `kamal app exec` runs it,
@@ -26,7 +23,6 @@ describe.skipIf(!databaseTestsEnabled())('load-services (spec #18, Commands; #25
   let urls: TestDatabaseUrls
   let migrator: TestClient
   let practice: ApiPractice
-  let folder: string
 
   const priceList = [
     {
@@ -49,21 +45,18 @@ describe.skipIf(!databaseTestsEnabled())('load-services (spec #18, Commands; #25
     await migrate({ url: urls.migrator })
     migrator = await connectTestClient(urls.migrator, 'load-services.test')
     practice = await provisionApiPractice(urls)
-    folder = await mkdtemp(join(tmpdir(), 'vetora-load-services-'))
   }, 30_000)
 
   afterAll(async () => {
     await practice?.drop()
     await migrator?.end()
-    if (folder) await rm(folder, { recursive: true, force: true })
   })
 
-  /** Write `content` to a file of the test's folder and run the command on it for the test practice. */
-  async function load(content: unknown, name = `${uuidv7()}.json`, practiceCode = practice.slug) {
-    const file = join(folder, name)
-    await writeFile(file, typeof content === 'string' ? content : JSON.stringify(content))
-    return runCommand('load-services', ['--practice', practiceCode, '--file', file], commandEnv(urls))
-  }
+  /** Run the command on a file holding `content`, for the test practice. */
+  const load = (content: unknown, practiceCode = practice.slug) =>
+    withJsonFile(content, (file) =>
+      runCommand('load-services', ['--practice', practiceCode, '--file', file], commandEnv(urls)),
+    )
 
   const rows = async () =>
     (
@@ -152,6 +145,13 @@ describe.skipIf(!databaseTestsEnabled())('load-services (spec #18, Commands; #25
     const twice = await load([priceList[0], { ...priceList[0], names: { ru: 'Осмотр' } }])
     expect(twice.code).toBe(1)
     expect(twice.lines.at(-1)).toMatchObject({ entry: 1 })
+    // One service again, though the two entries share no name with each other.
+    const apart = await load([
+      { ...priceList[0], names: { az: 'Müayinə' }, priceMinor: 1 },
+      { ...priceList[0], names: { ru: 'Осмотр' }, priceMinor: 2 },
+    ])
+    expect(apart.code).toBe(1)
+    expect(apart.lines.at(-1)).toMatchObject({ entry: 1 })
     expect(await rows()).toEqual(before)
   }, 30_000)
 
@@ -168,7 +168,7 @@ describe.skipIf(!databaseTestsEnabled())('load-services (spec #18, Commands; #25
       const run = await load(content)
       expect(run.code, JSON.stringify(content)).toBe(1)
     }
-    const unknown = await load(priceList, undefined, 'no-such-practice')
+    const unknown = await load(priceList, 'no-such-practice')
     expect(unknown.code).toBe(1)
     const missing = await runCommand('load-services', ['--practice', practice.slug], commandEnv(urls))
     expect(missing.code).toBe(1)

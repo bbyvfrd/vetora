@@ -14,7 +14,7 @@ import {
  * pg_trigger, pg_proc), never the registry alone, refuses the schema when it and the table class registry
  * (table-classes.ts) disagree, then sets the practice role's privileges from the registry exactly: REVOKE ALL on the
  * schema and every relation and routine in it first, from the practice role, PUBLIC, and vetora_app alike, then the
- * class's privileges, column by column where the class narrows UPDATE. DELETE is granted on no class, so records retire
+ * class's privileges, column by column where the class narrows INSERT or UPDATE. DELETE is granted on no class, so records retire
  * by status (IN-6); no function is executable by PUBLIC and only the registered ones by the practice role; vetora_app
  * holds no grant of its own on any practice table and reaches them only through SET ROLE; vetora_backup reads
  * everything for dumps. GRANT and REVOKE repeat safely, so the pass is idempotent, and it commits with the batch or
@@ -110,16 +110,19 @@ export async function applyGrants(
 
   const tables: Granted['tables'] = {}
   for (const [table, entry] of registry.tables) {
-    const { privileges, updateColumns } = grantOf(entry, catalog.relations.get(table)?.columns ?? [])
+    const { privileges, insertColumns, updateColumns } = grantOf(entry, catalog.relations.get(table)?.columns ?? [])
     await client.query(`grant ${privileges.join(', ')} on table ${qualified(table)} to ${roleId}`)
-    if (updateColumns) {
-      const list = updateColumns.map((column) => pg.escapeIdentifier(column)).join(', ')
-      await client.query(`grant update (${list}) on table ${qualified(table)} to ${roleId}`)
+    const reported: string[] = [...privileges]
+    for (const [privilege, columns] of [
+      ['INSERT', insertColumns],
+      ['UPDATE', updateColumns],
+    ] as const) {
+      if (!columns) continue
+      const list = columns.map((column) => pg.escapeIdentifier(column)).join(', ')
+      await client.query(`grant ${privilege} (${list}) on table ${qualified(table)} to ${roleId}`)
+      reported.push(`${privilege} (${columns.join(', ')})`)
     }
-    tables[table] = {
-      class: entry.class,
-      privileges: updateColumns ? [...privileges, `UPDATE (${updateColumns.join(', ')})`] : [...privileges],
-    }
+    tables[table] = { class: entry.class, privileges: reported }
   }
   for (const view of registry.views) await client.query(`grant select on table ${qualified(view)} to ${roleId}`)
   for (const name of registry.functions) {
