@@ -17,7 +17,7 @@ _These are recommendations to keep your build orderly, not requirements. You dec
 | 3 | Data model | Foundation | done |
 | 4 | Design system & UI foundation | Foundation | done |
 | 5 | First visit from arrival to payment | Slice 1 | done |
-| 6 | Prescribe and dispense from stock | Slice 2 | planned |
+| 6 | Prescribe and dispense from stock | Slice 2 | in progress |
 | 7 | Controlled drug register | Slice 2 | planned |
 | 8 | Payments and client debt | Slice 3 | planned |
 | 9 | Stock receiving and counts | Slice 4 | planned |
@@ -79,12 +79,13 @@ _Built 2026-10-26 to 2026-10-27, #26 last: the whole visit walks through the rea
 
 Where clinical decisions become stock movements and legal records at the same moment, so it comes right after the core loop (basis: domain.md §6.1, Prescription & Dispensing is a core context).
 
-### 6. Prescribe and dispense from stock · decide first · high stakes
+### 6. Prescribe and dispense from stock · in progress · high stakes
 The vet prescribes with a dose worked out from today's weight, and the clinic dispenses from a specific lot; the stock drop and the charge happen in the same step. Lots are entered by hand for now.
 **Done when:** a dispense without lot and expiry cannot be saved (RX-1); dispensing lowers that lot's stock in the same transaction (RX-3); a dose keeps the weight and concentration it was worked out from (RX-5, PT-2); the line lands on the visit's invoice.
+_Grilled on 2026-10-27 to 2026-10-29 (`docs/research/2026-10-27-grilling-feature-6.md`, ADR 0010): two paths, a prescription dispensed from a lot and a medicine given in the room as an administration (ADR 0001), each dropping the lot and landing a line on the visit's invoice in one transaction; the calculator keeps the weight, the species dose default and the product's concentration per stock unit; products and lots come from operator commands (`load-products`, `receive-stock`, with the receipt tables pulled forward from slice 4); an in-room drug is charged pro rata beside an injection service; controlled products are refused until feature 7; no printing, undo, Stock page or retail sale here. Four tracer bullets: products and stock in, prescribe with the calculator, dispense from a lot, given in the room with the walks. `/to-spec` and `/to-tickets` next._
 
 ### 7. Controlled drug register · decide first · high stakes
-An append only register for controlled drugs, built in from the start on domain.md's interim rule (required, per administration, one signature, kept 7 years) until your lawyer answers OPEN-5 (basis: domain.md §5.5, relaxing a strict log later is cheap and retrofitting one is not).
+An append only register for controlled drugs, built in from the start on domain.md's interim rule (required, per administration, one signature, kept 7 years) until your lawyer answers OPEN-5 (basis: domain.md §5.5, relaxing a strict log later is cheap and retrofitting one is not). Until it lands, feature 6's product loader refuses a controlled product, so none exists to move (grilled 2026-10-27).
 **Done when:** every controlled dispense or administration writes a register entry that cannot be edited or deleted and ties back to a finalised visit (RX-2, RX-4); the register prints per drug for an inspection.
 
 ## Slice 3: Money at the desk
@@ -100,6 +101,7 @@ Make front desk money real for a cash market: part payments, running client debt
 ### 9. Stock receiving and counts
 Receive deliveries into lots with cost and expiry, move stock between stock locations, count and adjust stock with a reason, and see what is running low or expiring soon (basis: the data model and dispensing specs already decide lots and movements, so no new decision).
 **Done when:** received lots are available to dispense and sell; every adjustment is a recorded movement with a reason and an author; lots near expiry and items below their minimum are listed.
+_Feature 6 builds `goods_receipt` and `goods_receipt_line` with the `receive-stock` command (ADR 0010); this feature puts the receiving screen on them and adds the counts, the transfers and the lists._
 
 ### 10. Counter sales
 Sell food, preventatives, and accessories over the counter to a known client or to nobody at all, from the same lot tracked stock.
@@ -130,7 +132,7 @@ Print or save as PDF, in the client's language (Azerbaijani, Russian, or English
 Everything the design partner clinic needs to switch over, and the end of the pilot release (basis: your answer, front desk to checkout with one design partner clinic).
 
 ### 15. Practice settings
-The manager adds staff with their own logins and roles (veterinarian, assistant, receptionist, groomer, manager), sets the services and price list, and enters clinic details for printouts. Role scope follows domain.md's interim answer to OPEN-4. Two factor sign in for managers and the platform admin (with recovery from a lost device) and PIN switching are designed and built here (ADR 0008); the staff and price list screens sit on the services feature 5 builds; a manager resets passwords and unlocks logins, and each person changes their own password.
+The manager adds staff with their own logins and roles (veterinarian, assistant, receptionist, groomer, manager), sets the services and price list, and enters clinic details for printouts. Role scope follows domain.md's interim answer to OPEN-4. Two factor sign in for managers and the platform admin (with recovery from a lost device) and PIN switching are designed and built here (ADR 0008); the staff, price list and product list screens sit on the services feature 5 builds and the products feature 6 loads by command (names, units, concentration, price, the species dose defaults); a manager resets passwords and unlocks logins, and each person changes their own password.
 **Done when:** every person has their own login and none are shared; changing a price never touches past invoices; prices are whole minor units in AZN (IN-4).
 
 ### 16. Client and pet import · decide first
