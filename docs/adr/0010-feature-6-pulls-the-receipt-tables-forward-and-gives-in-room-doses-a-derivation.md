@@ -12,6 +12,11 @@ We decide:
 - **`goods_receipt` and `goods_receipt_line` are built in slice 2**, by feature 6's first ticket, written by a `receive-stock` operator command from a file until feature 9 puts the receiving screen, the counts, the transfers and the low and expiring lists on them. Their design is unchanged. This amends the slice 2 and slice 4 lines of spec 0002's build plan.
 - **`dose_calculation` gains `administration_id? → administration`**, nullable, with a check that exactly one of `prescription_line_id` and `administration_id` is set, so `prescription_line_id` is nullable too. The trigger's rule, a weight observation of the same patient with its value snapshotted, is unchanged. This amends the `dose_calculation` row of spec 0002's data model sketch: a nullable column added before the slice ships, nothing dropped or retyped (AC-1).
 
+Writing the spec (issue #41) found two more columns the sketch lacks, agreed on 2026-12-23:
+
+- **`prescription_line` gains `removed_at?`**, set once while the prescription is a draft, as `invoice_line` has. A vet removes a line before issuing, no row is ever deleted, and an append only `dose_calculation` may already reference the line. This amends the `prescription_line` row.
+- **`administration` gains `dose_amount numeric?`**, in stock units, beside `quantity`, which is what left the lot. Part of an ampoule given takes the whole one from stock, so without it a dose typed by hand, or changed after the calculation, is lost. This amends the `administration` row.
+
 ## Considered options
 
 - **An adjustment movement for a hand entered lot**: needs no slice 4 table, but it calls a delivery a correction, carries no cost (the owner daily view values a lot from its receipt lines), and feature 9 would replace it within the pilot.

@@ -50,6 +50,7 @@ Four tracer bullets, one after the other (1 → 2 → 3 → 4: 3 and 4 both edit
 
 - [x] Spec 0002, Build plan, slice 2 and slice 4 lines: `goods_receipt` and `goods_receipt_line` move to slice 2. ADR 0010.
 - [x] Spec 0002, Data model sketch, `dose_calculation` row: `administration_id?` with a check that exactly one reference is set. ADR 0010.
+- [x] Spec 0002, Data model sketch, `prescription_line` and `administration` rows: `removed_at?` and `dose_amount?`, found while writing the spec (issue #41) and agreed on 2026-12-23. ADR 0010.
 
 ## For the tickets (edits that land with the code, not now)
 
