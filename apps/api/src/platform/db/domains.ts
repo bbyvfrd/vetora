@@ -1,3 +1,8 @@
+import {
+  FREQUENCIES as CONTRACT_FREQUENCIES,
+  MEDICINE_ROUTES as CONTRACT_MEDICINE_ROUTES,
+  STOCK_UNITS as CONTRACT_STOCK_UNITS,
+} from '@vetora/contracts'
 import { sql } from 'drizzle-orm'
 import { customType } from 'drizzle-orm/pg-core'
 
@@ -52,3 +57,14 @@ export const currencyCode = customType<{ data: CurrencyCode; driverData: string 
 export const langCode = customType<{ data: LangCode; driverData: string }>({
   dataType: () => 'lang_code',
 })
+
+/**
+ * How a medicine is given and how often, and what a product is counted in, defined once in @vetora/contracts and held by the checks
+ * of the Inventory and the Prescription & Dispensing tables; for a module, which may import only tagged platform exports.
+ * @public
+ */
+export const MEDICINE_ROUTES = CONTRACT_MEDICINE_ROUTES
+/** @public */
+export const FREQUENCIES = CONTRACT_FREQUENCIES
+/** @public */
+export const STOCK_UNITS = CONTRACT_STOCK_UNITS

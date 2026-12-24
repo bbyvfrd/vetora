@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest'
 import { type Action, can, joinRoles, parseRoles, STAFF_ROLES, type StaffRole } from './staff.js'
 
 /**
- * Spec #18's matrix ("Contracts"), written out per role from the spec's table rather than from `permissions`, so a
+ * Spec #18's matrix and spec #41's rows ("Contracts"), written out per role from the specs' tables rather than from `permissions`, so a
  * changed row in the code disagrees with this one.
  */
 const allowedBySpec: Record<StaffRole, Action[]> = {
-  manager: ['registerClientsAndPatients', 'invoiceAndTakePayment', 'readRecords'],
+  manager: ['registerClientsAndPatients', 'invoiceAndTakePayment', 'readRecords', 'readMedicines'],
   veterinarian: [
     'registerClientsAndPatients',
     'recordWeight',
@@ -14,6 +14,8 @@ const allowedBySpec: Record<StaffRole, Action[]> = {
     'conductEncounter',
     'invoiceAndTakePayment',
     'readRecords',
+    'prescribe',
+    'readMedicines',
   ],
   assistant: [
     'registerClientsAndPatients',
@@ -21,8 +23,9 @@ const allowedBySpec: Record<StaffRole, Action[]> = {
     'recordVitalSignsAndNote',
     'invoiceAndTakePayment',
     'readRecords',
+    'readMedicines',
   ],
-  receptionist: ['registerClientsAndPatients', 'recordWeight', 'invoiceAndTakePayment', 'readRecords'],
+  receptionist: ['registerClientsAndPatients', 'recordWeight', 'invoiceAndTakePayment', 'readRecords', 'readMedicines'],
   groomer: [],
 }
 
@@ -33,9 +36,11 @@ const actions: Action[] = [
   'conductEncounter',
   'invoiceAndTakePayment',
   'readRecords',
+  'prescribe',
+  'readMedicines',
 ]
 
-describe('the permission matrix (spec #18, Contracts; story 74)', () => {
+describe('the permission matrix (spec #18 story 74, spec #41 story 39)', () => {
   it('holds exactly the five staff roles', () => {
     expect([...STAFF_ROLES].sort()).toEqual(['assistant', 'groomer', 'manager', 'receptionist', 'veterinarian'])
   })

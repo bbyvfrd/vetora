@@ -204,6 +204,8 @@ describe.skipIf(!databaseTestsEnabled())(
         'payment',
         'payment_allocation',
         'practice_settings',
+        'prescription',
+        'prescription_line',
         'product',
         'product_species_dose',
         'service',

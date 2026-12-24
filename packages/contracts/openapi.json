@@ -1914,7 +1914,7 @@
     "/api/p/{practiceId}/visits/{visitId}/cancel": {
       "post": {
         "summary": "Cancel a draft visit",
-        "description": "Discards a draft visit opened by mistake, against the version in If-Match, with its draft invoice; a completed one is refused, and so is one whose invoice is issued.",
+        "description": "Discards a draft visit opened by mistake, against the version in If-Match, with its draft prescription and its draft invoice; a completed one is refused, and so is one with an issued prescription or whose invoice is issued.",
         "parameters": [
           {
             "schema": {
@@ -1986,7 +1986,7 @@
             "description": "No such visit, or a cancelled one (problem details)"
           },
           "409": {
-            "description": "Refused by a rule of the record (problem details naming the rule: a completed visit), or the visit's invoice is issued"
+            "description": "Refused by a rule of the record (problem details naming the rule: a completed visit, or one with an issued prescription), or the visit's invoice is issued"
           },
           "412": {
             "description": "Another change came first: the version is stale (problem details)"
@@ -4419,6 +4419,2338 @@
           },
           "409": {
             "description": "The amount is above what is still owed (problem details naming `amountMinor` in `errors`), the payment id is another invoice's payment, or a rule of the record refused it (problem details naming the rule)"
+          },
+          "412": {
+            "description": "Another change came first: the version is stale (problem details)"
+          },
+          "503": {
+            "description": "The practice is being updated (problem details)"
+          }
+        }
+      }
+    },
+    "/api/p/{practiceId}/products": {
+      "get": {
+        "summary": "The products",
+        "description": "The active products, each with its names in the three languages, its kind, its stock unit, its pack size and its strength.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "practiceId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "vetora-location",
+            "in": "header"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The products",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "products": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "names": {
+                            "type": "object",
+                            "properties": {
+                              "az": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "ru": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "en": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "az",
+                              "ru",
+                              "en"
+                            ]
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "drug",
+                              "consumable",
+                              "retail"
+                            ]
+                          },
+                          "stockUnit": {
+                            "type": "string",
+                            "enum": [
+                              "ml",
+                              "tablet",
+                              "piece",
+                              "gram",
+                              "ampoule"
+                            ]
+                          },
+                          "packSize": {
+                            "type": [
+                              "number",
+                              "null"
+                            ],
+                            "exclusiveMinimum": 0
+                          },
+                          "strength": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "names",
+                          "kind",
+                          "stockUnit",
+                          "packSize",
+                          "strength"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "products"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed, or no location header or one not of this practice (problem details)"
+          },
+          "401": {
+            "description": "No session (problem details)"
+          },
+          "403": {
+            "description": "Not a member, a practice not active, or an action the roles may not perform (problem details)"
+          },
+          "503": {
+            "description": "The practice is being updated (problem details)"
+          }
+        }
+      }
+    },
+    "/api/p/{practiceId}/visits/{visitId}/prescriptions": {
+      "get": {
+        "summary": "A visit's prescriptions",
+        "description": "The visit's prescriptions with their lines, oldest first: its draft, the issued ones, and the ones issued and then cancelled. A line removed is left out, and so is a draft cancelled with its visit.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "practiceId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "visitId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "vetora-location",
+            "in": "header"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The visit's prescriptions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "prescriptions": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "visitId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "draft",
+                              "issued",
+                              "cancelled"
+                            ]
+                          },
+                          "version": {
+                            "type": "integer",
+                            "exclusiveMinimum": 0
+                          },
+                          "prescriber": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "displayName": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "displayName"
+                            ]
+                          },
+                          "issuedAt": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "date-time"
+                          },
+                          "cancelledAt": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "date-time"
+                          },
+                          "cancelReason": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "lines": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                },
+                                "productId": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                },
+                                "names": {
+                                  "type": "object",
+                                  "properties": {
+                                    "az": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    },
+                                    "ru": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    },
+                                    "en": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "az",
+                                    "ru",
+                                    "en"
+                                  ]
+                                },
+                                "strength": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "unit": {
+                                  "type": "string",
+                                  "enum": [
+                                    "ml",
+                                    "tablet",
+                                    "piece",
+                                    "gram",
+                                    "ampoule"
+                                  ]
+                                },
+                                "dose": {
+                                  "type": [
+                                    "number",
+                                    "null"
+                                  ],
+                                  "exclusiveMinimum": 0
+                                },
+                                "route": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ],
+                                  "enum": [
+                                    "oral",
+                                    "subcutaneous",
+                                    "intramuscular",
+                                    "intravenous",
+                                    "topical",
+                                    "eye",
+                                    "ear",
+                                    null
+                                  ]
+                                },
+                                "frequency": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ],
+                                  "enum": [
+                                    "once",
+                                    "once_a_day",
+                                    "twice_a_day",
+                                    "three_times_a_day",
+                                    "four_times_a_day",
+                                    "every_other_day",
+                                    "weekly",
+                                    null
+                                  ]
+                                },
+                                "days": {
+                                  "type": [
+                                    "integer",
+                                    "null"
+                                  ],
+                                  "exclusiveMinimum": 0
+                                },
+                                "quantity": {
+                                  "type": "number",
+                                  "exclusiveMinimum": 0
+                                },
+                                "note": {
+                                  "type": "string"
+                                },
+                                "suppliedByClinic": {
+                                  "type": "boolean"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "productId",
+                                "names",
+                                "strength",
+                                "unit",
+                                "dose",
+                                "route",
+                                "frequency",
+                                "days",
+                                "quantity",
+                                "note",
+                                "suppliedByClinic"
+                              ]
+                            }
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "visitId",
+                          "status",
+                          "version",
+                          "prescriber",
+                          "issuedAt",
+                          "cancelledAt",
+                          "cancelReason",
+                          "lines"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "prescriptions"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed, or no location header or one not of this practice (problem details)"
+          },
+          "401": {
+            "description": "No session (problem details)"
+          },
+          "403": {
+            "description": "Not a member, a practice not active, or an action the roles may not perform (problem details)"
+          },
+          "503": {
+            "description": "The practice is being updated (problem details)"
+          }
+        }
+      }
+    },
+    "/api/p/{practiceId}/prescriptions/{prescriptionId}": {
+      "put": {
+        "summary": "Create a visit's draft prescription",
+        "description": "Creates the visit's draft prescription with its first line, for the visit's patient, on a draft visit or a completed one. The prescription id is a UUID v7 the client generates: the same request again changes nothing.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "practiceId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "prescriptionId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "vetora-location",
+            "in": "header"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "visitId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "line": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "productId": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "dose": {
+                        "type": "number",
+                        "exclusiveMinimum": 0,
+                        "maximum": 9999
+                      },
+                      "route": {
+                        "type": "string",
+                        "enum": [
+                          "oral",
+                          "subcutaneous",
+                          "intramuscular",
+                          "intravenous",
+                          "topical",
+                          "eye",
+                          "ear"
+                        ]
+                      },
+                      "frequency": {
+                        "type": "string",
+                        "enum": [
+                          "once",
+                          "once_a_day",
+                          "twice_a_day",
+                          "three_times_a_day",
+                          "four_times_a_day",
+                          "every_other_day",
+                          "weekly"
+                        ]
+                      },
+                      "days": {
+                        "type": [
+                          "integer",
+                          "null"
+                        ],
+                        "exclusiveMinimum": 0,
+                        "maximum": 365
+                      },
+                      "quantity": {
+                        "type": "number",
+                        "exclusiveMinimum": 0,
+                        "maximum": 9999
+                      },
+                      "note": {
+                        "type": "string",
+                        "maxLength": 500
+                      },
+                      "suppliedByClinic": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "productId",
+                      "dose",
+                      "route",
+                      "frequency",
+                      "days",
+                      "quantity",
+                      "note",
+                      "suppliedByClinic"
+                    ]
+                  }
+                },
+                "required": [
+                  "visitId",
+                  "line"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "visitId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "draft",
+                        "issued",
+                        "cancelled"
+                      ]
+                    },
+                    "version": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    },
+                    "prescriber": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "displayName": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "displayName"
+                      ]
+                    },
+                    "issuedAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date-time"
+                    },
+                    "cancelledAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date-time"
+                    },
+                    "cancelReason": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "lines": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "productId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "names": {
+                            "type": "object",
+                            "properties": {
+                              "az": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "ru": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "en": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "az",
+                              "ru",
+                              "en"
+                            ]
+                          },
+                          "strength": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "unit": {
+                            "type": "string",
+                            "enum": [
+                              "ml",
+                              "tablet",
+                              "piece",
+                              "gram",
+                              "ampoule"
+                            ]
+                          },
+                          "dose": {
+                            "type": [
+                              "number",
+                              "null"
+                            ],
+                            "exclusiveMinimum": 0
+                          },
+                          "route": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "enum": [
+                              "oral",
+                              "subcutaneous",
+                              "intramuscular",
+                              "intravenous",
+                              "topical",
+                              "eye",
+                              "ear",
+                              null
+                            ]
+                          },
+                          "frequency": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "enum": [
+                              "once",
+                              "once_a_day",
+                              "twice_a_day",
+                              "three_times_a_day",
+                              "four_times_a_day",
+                              "every_other_day",
+                              "weekly",
+                              null
+                            ]
+                          },
+                          "days": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ],
+                            "exclusiveMinimum": 0
+                          },
+                          "quantity": {
+                            "type": "number",
+                            "exclusiveMinimum": 0
+                          },
+                          "note": {
+                            "type": "string"
+                          },
+                          "suppliedByClinic": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "productId",
+                          "names",
+                          "strength",
+                          "unit",
+                          "dose",
+                          "route",
+                          "frequency",
+                          "days",
+                          "quantity",
+                          "note",
+                          "suppliedByClinic"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "visitId",
+                    "status",
+                    "version",
+                    "prescriber",
+                    "issuedAt",
+                    "cancelledAt",
+                    "cancelReason",
+                    "lines"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed, or no location header or one not of this practice (problem details)"
+          },
+          "401": {
+            "description": "No session (problem details)"
+          },
+          "403": {
+            "description": "Not a member, a practice not active, or an action the roles may not perform (problem details)"
+          },
+          "404": {
+            "description": "No such visit, or a cancelled one; or no such active drug (problem details)"
+          },
+          "409": {
+            "description": "The visit already has a draft prescription, or an id is another visit's prescription, or a line written otherwise or elsewhere (problem details)"
+          },
+          "503": {
+            "description": "The practice is being updated (problem details)"
+          }
+        }
+      }
+    },
+    "/api/p/{practiceId}/prescriptions/{prescriptionId}/lines/{lineId}": {
+      "put": {
+        "summary": "Add a medication to a draft prescription",
+        "description": "Adds a line for a drug among the products against the prescription's version in If-Match. The line id is a UUID v7 the client generates: the same line again changes nothing.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "practiceId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "prescriptionId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "lineId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "vetora-location",
+            "in": "header"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^\"[1-9]\\d*\"$"
+            },
+            "required": true,
+            "name": "if-match",
+            "in": "header"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "productId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "dose": {
+                    "type": "number",
+                    "exclusiveMinimum": 0,
+                    "maximum": 9999
+                  },
+                  "route": {
+                    "type": "string",
+                    "enum": [
+                      "oral",
+                      "subcutaneous",
+                      "intramuscular",
+                      "intravenous",
+                      "topical",
+                      "eye",
+                      "ear"
+                    ]
+                  },
+                  "frequency": {
+                    "type": "string",
+                    "enum": [
+                      "once",
+                      "once_a_day",
+                      "twice_a_day",
+                      "three_times_a_day",
+                      "four_times_a_day",
+                      "every_other_day",
+                      "weekly"
+                    ]
+                  },
+                  "days": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "exclusiveMinimum": 0,
+                    "maximum": 365
+                  },
+                  "quantity": {
+                    "type": "number",
+                    "exclusiveMinimum": 0,
+                    "maximum": 9999
+                  },
+                  "note": {
+                    "type": "string",
+                    "maxLength": 500
+                  },
+                  "suppliedByClinic": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "productId",
+                  "dose",
+                  "route",
+                  "frequency",
+                  "days",
+                  "quantity",
+                  "note",
+                  "suppliedByClinic"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Added",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "visitId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "draft",
+                        "issued",
+                        "cancelled"
+                      ]
+                    },
+                    "version": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    },
+                    "prescriber": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "displayName": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "displayName"
+                      ]
+                    },
+                    "issuedAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date-time"
+                    },
+                    "cancelledAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date-time"
+                    },
+                    "cancelReason": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "lines": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "productId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "names": {
+                            "type": "object",
+                            "properties": {
+                              "az": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "ru": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "en": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "az",
+                              "ru",
+                              "en"
+                            ]
+                          },
+                          "strength": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "unit": {
+                            "type": "string",
+                            "enum": [
+                              "ml",
+                              "tablet",
+                              "piece",
+                              "gram",
+                              "ampoule"
+                            ]
+                          },
+                          "dose": {
+                            "type": [
+                              "number",
+                              "null"
+                            ],
+                            "exclusiveMinimum": 0
+                          },
+                          "route": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "enum": [
+                              "oral",
+                              "subcutaneous",
+                              "intramuscular",
+                              "intravenous",
+                              "topical",
+                              "eye",
+                              "ear",
+                              null
+                            ]
+                          },
+                          "frequency": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "enum": [
+                              "once",
+                              "once_a_day",
+                              "twice_a_day",
+                              "three_times_a_day",
+                              "four_times_a_day",
+                              "every_other_day",
+                              "weekly",
+                              null
+                            ]
+                          },
+                          "days": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ],
+                            "exclusiveMinimum": 0
+                          },
+                          "quantity": {
+                            "type": "number",
+                            "exclusiveMinimum": 0
+                          },
+                          "note": {
+                            "type": "string"
+                          },
+                          "suppliedByClinic": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "productId",
+                          "names",
+                          "strength",
+                          "unit",
+                          "dose",
+                          "route",
+                          "frequency",
+                          "days",
+                          "quantity",
+                          "note",
+                          "suppliedByClinic"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "visitId",
+                    "status",
+                    "version",
+                    "prescriber",
+                    "issuedAt",
+                    "cancelledAt",
+                    "cancelReason",
+                    "lines"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed, or no location header or one not of this practice (problem details)"
+          },
+          "401": {
+            "description": "No session (problem details)"
+          },
+          "403": {
+            "description": "Not a member, a practice not active, or an action the roles may not perform (problem details)"
+          },
+          "404": {
+            "description": "No such prescription, or no such active drug (problem details)"
+          },
+          "409": {
+            "description": "Refused by a rule of the record: issued or cancelled (problem details naming the rule); or the line id is a line already, written otherwise or on another prescription (problem details)"
+          },
+          "412": {
+            "description": "Another change came first: the version is stale (problem details)"
+          },
+          "503": {
+            "description": "The practice is being updated (problem details)"
+          }
+        }
+      }
+    },
+    "/api/p/{practiceId}/prescriptions/{prescriptionId}/lines/{lineId}/directions": {
+      "put": {
+        "summary": "Change a draft line's directions",
+        "description": "Replaces a line's dose, route, frequency, days, quantity, note and who supplies it against the prescription's version in If-Match; its medication stays.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "practiceId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "prescriptionId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "lineId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "vetora-location",
+            "in": "header"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^\"[1-9]\\d*\"$"
+            },
+            "required": true,
+            "name": "if-match",
+            "in": "header"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "dose": {
+                    "type": "number",
+                    "exclusiveMinimum": 0,
+                    "maximum": 9999
+                  },
+                  "route": {
+                    "type": "string",
+                    "enum": [
+                      "oral",
+                      "subcutaneous",
+                      "intramuscular",
+                      "intravenous",
+                      "topical",
+                      "eye",
+                      "ear"
+                    ]
+                  },
+                  "frequency": {
+                    "type": "string",
+                    "enum": [
+                      "once",
+                      "once_a_day",
+                      "twice_a_day",
+                      "three_times_a_day",
+                      "four_times_a_day",
+                      "every_other_day",
+                      "weekly"
+                    ]
+                  },
+                  "days": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "exclusiveMinimum": 0,
+                    "maximum": 365
+                  },
+                  "quantity": {
+                    "type": "number",
+                    "exclusiveMinimum": 0,
+                    "maximum": 9999
+                  },
+                  "note": {
+                    "type": "string",
+                    "maxLength": 500
+                  },
+                  "suppliedByClinic": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "dose",
+                  "route",
+                  "frequency",
+                  "days",
+                  "quantity",
+                  "note",
+                  "suppliedByClinic"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Changed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "visitId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "draft",
+                        "issued",
+                        "cancelled"
+                      ]
+                    },
+                    "version": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    },
+                    "prescriber": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "displayName": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "displayName"
+                      ]
+                    },
+                    "issuedAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date-time"
+                    },
+                    "cancelledAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date-time"
+                    },
+                    "cancelReason": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "lines": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "productId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "names": {
+                            "type": "object",
+                            "properties": {
+                              "az": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "ru": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "en": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "az",
+                              "ru",
+                              "en"
+                            ]
+                          },
+                          "strength": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "unit": {
+                            "type": "string",
+                            "enum": [
+                              "ml",
+                              "tablet",
+                              "piece",
+                              "gram",
+                              "ampoule"
+                            ]
+                          },
+                          "dose": {
+                            "type": [
+                              "number",
+                              "null"
+                            ],
+                            "exclusiveMinimum": 0
+                          },
+                          "route": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "enum": [
+                              "oral",
+                              "subcutaneous",
+                              "intramuscular",
+                              "intravenous",
+                              "topical",
+                              "eye",
+                              "ear",
+                              null
+                            ]
+                          },
+                          "frequency": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "enum": [
+                              "once",
+                              "once_a_day",
+                              "twice_a_day",
+                              "three_times_a_day",
+                              "four_times_a_day",
+                              "every_other_day",
+                              "weekly",
+                              null
+                            ]
+                          },
+                          "days": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ],
+                            "exclusiveMinimum": 0
+                          },
+                          "quantity": {
+                            "type": "number",
+                            "exclusiveMinimum": 0
+                          },
+                          "note": {
+                            "type": "string"
+                          },
+                          "suppliedByClinic": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "productId",
+                          "names",
+                          "strength",
+                          "unit",
+                          "dose",
+                          "route",
+                          "frequency",
+                          "days",
+                          "quantity",
+                          "note",
+                          "suppliedByClinic"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "visitId",
+                    "status",
+                    "version",
+                    "prescriber",
+                    "issuedAt",
+                    "cancelledAt",
+                    "cancelReason",
+                    "lines"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed, or no location header or one not of this practice (problem details)"
+          },
+          "401": {
+            "description": "No session (problem details)"
+          },
+          "403": {
+            "description": "Not a member, a practice not active, or an action the roles may not perform (problem details)"
+          },
+          "404": {
+            "description": "No such prescription, or no such line on it (problem details)"
+          },
+          "409": {
+            "description": "Refused by a rule of the record: issued or cancelled (problem details naming the rule)"
+          },
+          "412": {
+            "description": "Another change came first: the version is stale (problem details)"
+          },
+          "503": {
+            "description": "The practice is being updated (problem details)"
+          }
+        }
+      }
+    },
+    "/api/p/{practiceId}/prescriptions/{prescriptionId}/lines/{lineId}/remove": {
+      "post": {
+        "summary": "Remove a medication from a draft prescription",
+        "description": "Removes a line for good against the prescription's version in If-Match; it is left out of what is read.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "practiceId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "prescriptionId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "lineId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "vetora-location",
+            "in": "header"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^\"[1-9]\\d*\"$"
+            },
+            "required": true,
+            "name": "if-match",
+            "in": "header"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Removed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "visitId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "draft",
+                        "issued",
+                        "cancelled"
+                      ]
+                    },
+                    "version": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    },
+                    "prescriber": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "displayName": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "displayName"
+                      ]
+                    },
+                    "issuedAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date-time"
+                    },
+                    "cancelledAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date-time"
+                    },
+                    "cancelReason": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "lines": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "productId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "names": {
+                            "type": "object",
+                            "properties": {
+                              "az": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "ru": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "en": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "az",
+                              "ru",
+                              "en"
+                            ]
+                          },
+                          "strength": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "unit": {
+                            "type": "string",
+                            "enum": [
+                              "ml",
+                              "tablet",
+                              "piece",
+                              "gram",
+                              "ampoule"
+                            ]
+                          },
+                          "dose": {
+                            "type": [
+                              "number",
+                              "null"
+                            ],
+                            "exclusiveMinimum": 0
+                          },
+                          "route": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "enum": [
+                              "oral",
+                              "subcutaneous",
+                              "intramuscular",
+                              "intravenous",
+                              "topical",
+                              "eye",
+                              "ear",
+                              null
+                            ]
+                          },
+                          "frequency": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "enum": [
+                              "once",
+                              "once_a_day",
+                              "twice_a_day",
+                              "three_times_a_day",
+                              "four_times_a_day",
+                              "every_other_day",
+                              "weekly",
+                              null
+                            ]
+                          },
+                          "days": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ],
+                            "exclusiveMinimum": 0
+                          },
+                          "quantity": {
+                            "type": "number",
+                            "exclusiveMinimum": 0
+                          },
+                          "note": {
+                            "type": "string"
+                          },
+                          "suppliedByClinic": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "productId",
+                          "names",
+                          "strength",
+                          "unit",
+                          "dose",
+                          "route",
+                          "frequency",
+                          "days",
+                          "quantity",
+                          "note",
+                          "suppliedByClinic"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "visitId",
+                    "status",
+                    "version",
+                    "prescriber",
+                    "issuedAt",
+                    "cancelledAt",
+                    "cancelReason",
+                    "lines"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed, or no location header or one not of this practice (problem details)"
+          },
+          "401": {
+            "description": "No session (problem details)"
+          },
+          "403": {
+            "description": "Not a member, a practice not active, or an action the roles may not perform (problem details)"
+          },
+          "404": {
+            "description": "No such prescription, or no such line on it (problem details)"
+          },
+          "409": {
+            "description": "Refused by a rule of the record: issued or cancelled (problem details naming the rule)"
+          },
+          "412": {
+            "description": "Another change came first: the version is stale (problem details)"
+          },
+          "503": {
+            "description": "The practice is being updated (problem details)"
+          }
+        }
+      }
+    },
+    "/api/p/{practiceId}/prescriptions/{prescriptionId}/issue": {
+      "post": {
+        "summary": "Issue a prescription",
+        "description": "Issues the prescription against its version in If-Match, in one transaction: the actor's care relationship with the patient found and extended, or created, as completing a visit does; then the prescription issued by the actor under it, which freezes it and its lines. One with no line is refused.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "practiceId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "prescriptionId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "vetora-location",
+            "in": "header"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^\"[1-9]\\d*\"$"
+            },
+            "required": true,
+            "name": "if-match",
+            "in": "header"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Issued",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "visitId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "draft",
+                        "issued",
+                        "cancelled"
+                      ]
+                    },
+                    "version": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    },
+                    "prescriber": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "displayName": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "displayName"
+                      ]
+                    },
+                    "issuedAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date-time"
+                    },
+                    "cancelledAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date-time"
+                    },
+                    "cancelReason": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "lines": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "productId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "names": {
+                            "type": "object",
+                            "properties": {
+                              "az": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "ru": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "en": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "az",
+                              "ru",
+                              "en"
+                            ]
+                          },
+                          "strength": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "unit": {
+                            "type": "string",
+                            "enum": [
+                              "ml",
+                              "tablet",
+                              "piece",
+                              "gram",
+                              "ampoule"
+                            ]
+                          },
+                          "dose": {
+                            "type": [
+                              "number",
+                              "null"
+                            ],
+                            "exclusiveMinimum": 0
+                          },
+                          "route": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "enum": [
+                              "oral",
+                              "subcutaneous",
+                              "intramuscular",
+                              "intravenous",
+                              "topical",
+                              "eye",
+                              "ear",
+                              null
+                            ]
+                          },
+                          "frequency": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "enum": [
+                              "once",
+                              "once_a_day",
+                              "twice_a_day",
+                              "three_times_a_day",
+                              "four_times_a_day",
+                              "every_other_day",
+                              "weekly",
+                              null
+                            ]
+                          },
+                          "days": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ],
+                            "exclusiveMinimum": 0
+                          },
+                          "quantity": {
+                            "type": "number",
+                            "exclusiveMinimum": 0
+                          },
+                          "note": {
+                            "type": "string"
+                          },
+                          "suppliedByClinic": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "productId",
+                          "names",
+                          "strength",
+                          "unit",
+                          "dose",
+                          "route",
+                          "frequency",
+                          "days",
+                          "quantity",
+                          "note",
+                          "suppliedByClinic"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "visitId",
+                    "status",
+                    "version",
+                    "prescriber",
+                    "issuedAt",
+                    "cancelledAt",
+                    "cancelReason",
+                    "lines"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed, or no location header or one not of this practice (problem details)"
+          },
+          "401": {
+            "description": "No session (problem details)"
+          },
+          "403": {
+            "description": "Not a member, a practice not active, or an action the roles may not perform (problem details)"
+          },
+          "404": {
+            "description": "No such prescription, or no such line on it (problem details)"
+          },
+          "409": {
+            "description": "Refused by a rule of the record: issued or cancelled (problem details naming the rule)"
+          },
+          "412": {
+            "description": "Another change came first: the version is stale (problem details)"
+          },
+          "503": {
+            "description": "The practice is being updated (problem details)"
+          }
+        }
+      }
+    },
+    "/api/p/{practiceId}/prescriptions/{prescriptionId}/cancel": {
+      "post": {
+        "summary": "Cancel an issued prescription",
+        "description": "Withdraws an issued prescription with a reason, against its version in If-Match.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "practiceId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "prescriptionId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "vetora-location",
+            "in": "header"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^\"[1-9]\\d*\"$"
+            },
+            "required": true,
+            "name": "if-match",
+            "in": "header"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "reason": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500
+                  }
+                },
+                "required": [
+                  "reason"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Cancelled",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "visitId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "draft",
+                        "issued",
+                        "cancelled"
+                      ]
+                    },
+                    "version": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    },
+                    "prescriber": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "displayName": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "displayName"
+                      ]
+                    },
+                    "issuedAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date-time"
+                    },
+                    "cancelledAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date-time"
+                    },
+                    "cancelReason": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "lines": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "productId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "names": {
+                            "type": "object",
+                            "properties": {
+                              "az": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "ru": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "en": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "az",
+                              "ru",
+                              "en"
+                            ]
+                          },
+                          "strength": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "unit": {
+                            "type": "string",
+                            "enum": [
+                              "ml",
+                              "tablet",
+                              "piece",
+                              "gram",
+                              "ampoule"
+                            ]
+                          },
+                          "dose": {
+                            "type": [
+                              "number",
+                              "null"
+                            ],
+                            "exclusiveMinimum": 0
+                          },
+                          "route": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "enum": [
+                              "oral",
+                              "subcutaneous",
+                              "intramuscular",
+                              "intravenous",
+                              "topical",
+                              "eye",
+                              "ear",
+                              null
+                            ]
+                          },
+                          "frequency": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "enum": [
+                              "once",
+                              "once_a_day",
+                              "twice_a_day",
+                              "three_times_a_day",
+                              "four_times_a_day",
+                              "every_other_day",
+                              "weekly",
+                              null
+                            ]
+                          },
+                          "days": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ],
+                            "exclusiveMinimum": 0
+                          },
+                          "quantity": {
+                            "type": "number",
+                            "exclusiveMinimum": 0
+                          },
+                          "note": {
+                            "type": "string"
+                          },
+                          "suppliedByClinic": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "productId",
+                          "names",
+                          "strength",
+                          "unit",
+                          "dose",
+                          "route",
+                          "frequency",
+                          "days",
+                          "quantity",
+                          "note",
+                          "suppliedByClinic"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "visitId",
+                    "status",
+                    "version",
+                    "prescriber",
+                    "issuedAt",
+                    "cancelledAt",
+                    "cancelReason",
+                    "lines"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed, or no location header or one not of this practice (problem details)"
+          },
+          "401": {
+            "description": "No session (problem details)"
+          },
+          "403": {
+            "description": "Not a member, a practice not active, or an action the roles may not perform (problem details)"
+          },
+          "404": {
+            "description": "No such prescription, or no such line on it (problem details)"
+          },
+          "409": {
+            "description": "Still a draft, or cancelled already (problem details)"
           },
           "412": {
             "description": "Another change came first: the version is stale (problem details)"

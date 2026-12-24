@@ -1,0 +1,67 @@
+import { Banner } from '@vetora/ui'
+import { useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+
+/**
+ * How the visit page's invoice and Prescription cards change a versioned record (#25, #43): one change at a time, each
+ * after the answer of the one before, so quick clicks never refuse each other; and the banner saying why the last one
+ * did not go through.
+ */
+
+/** Not saved, or beaten by a colleague's change. */
+export type Problem = 'save' | 'conflict'
+
+type Change<T> = () => Promise<{ data?: T; response: Response }>
+
+/**
+ * The queue of a card's changes. `apply` puts an answer in the record's place; `conflicts` are the statuses that say
+ * the record moved on: a stale version, and any other the card's routes mean it by.
+ */
+export function useChanges<T>(apply: (answer: T) => void, conflicts: readonly number[] = [412]) {
+  const [problem, setProblem] = useState<Problem>()
+  const queue = useRef<Promise<unknown>>(Promise.resolve())
+
+  /** Send one change after those before it. Whether it went through. */
+  function send(change: Change<T>): Promise<boolean> {
+    const sent = queue.current.then(async () => {
+      try {
+        const { data, response } = await change()
+        if (data) {
+          apply(data)
+          setProblem(undefined)
+          return true
+        }
+        setProblem(conflicts.includes(response.status) ? 'conflict' : 'save')
+      } catch {
+        setProblem('save')
+      }
+      return false
+    })
+    queue.current = sent
+    return sent
+  }
+
+  return { send, problem, clearProblem: () => setProblem(undefined) }
+}
+
+/** Why the last change did not go through; `onReload` reads the record as it now stands. */
+export function ChangeProblem({ problem, onReload }: { problem?: Problem; onReload: () => void }) {
+  const { t } = useTranslation()
+  if (!problem) return null
+  if (problem === 'save') {
+    return (
+      <Banner status="danger" title={t('error.save.title')}>
+        {t('error.save.body')}
+      </Banner>
+    )
+  }
+  return (
+    <Banner
+      status="danger"
+      title={t('error.conflict.title')}
+      action={{ label: t('error.conflict.button'), onClick: onReload }}
+    >
+      {t('error.conflict.body')}
+    </Banner>
+  )
+}

@@ -13,7 +13,7 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core'
-import { currencyCode, minorUnits, sqlList } from '../../platform/db/domains.js'
+import { currencyCode, MEDICINE_ROUTES, minorUnits, STOCK_UNITS, sqlList } from '../../platform/db/domains.js'
 import { location, staffMember, standardColumns } from '../../platform/db/platform-tables.js'
 
 /**
@@ -70,18 +70,12 @@ export const service = pgTable(
 /** What a product is (spec 0002's sketch): a drug is prescribed or given, a consumable is used up, a retail product is sold. */
 export const PRODUCT_KINDS = ['drug', 'consumable', 'retail'] as const
 
-/** What a product is counted in: every quantity, price and cost of it is per one of these (spec 0002, "Conventions": Quantities). */
-export const STOCK_UNITS = ['ml', 'tablet', 'piece', 'gram', 'ampoule'] as const
-
 /**
  * What an active substance is measured in, for a concentration and a dose per kg (spec #41, "The dose calculator"):
  * micrograms, milligrams, grams, international units. Plain letters rather than the symbol, since the micro sign has
  * two code points that look the same and an operator's file may hold either.
  */
 export const SUBSTANCE_UNITS = ['mcg', 'mg', 'g', 'iu'] as const
-
-/** How a medicine is given (spec #41, "Schema"). */
-export const ROUTES = ['oral', 'subcutaneous', 'intramuscular', 'intravenous', 'topical', 'eye', 'ear'] as const
 
 /**
  * Something the clinic uses or sells from stock (docs/domain.md §7.3: Product), mutable: retired with `active`, never
@@ -145,7 +139,7 @@ export const productSpeciesDose = pgTable(
       .notNull()
       .references(() => product.id),
     speciesId: uuid('species_id').notNull(),
-    route: text('route', { enum: ROUTES }),
+    route: text('route', { enum: MEDICINE_ROUTES }),
     defaultDosePerKg: numeric('default_dose_per_kg', { mode: 'number' }).notNull(),
     maxDosePerKg: numeric('max_dose_per_kg', { mode: 'number' }),
     doseUnit: text('dose_unit', { enum: SUBSTANCE_UNITS }).notNull(),
@@ -153,7 +147,10 @@ export const productSpeciesDose = pgTable(
     ...standardColumns(),
   },
   (table) => [
-    check('product_species_dose_route_check', sql`${table.route} is null or ${table.route} in (${sqlList(ROUTES)})`),
+    check(
+      'product_species_dose_route_check',
+      sql`${table.route} is null or ${table.route} in (${sqlList(MEDICINE_ROUTES)})`,
+    ),
     check('product_species_dose_default_check', sql`${table.defaultDosePerKg} > 0`),
     check(
       'product_species_dose_max_check',

@@ -123,14 +123,14 @@ export const cancelRoute = createRoute({
   middleware: [practiceRoute('conductEncounter')],
   summary: 'Cancel a draft visit',
   description:
-    'Discards a draft visit opened by mistake, against the version in If-Match, with its draft invoice; a completed one is refused, and so is one whose invoice is issued.',
+    'Discards a draft visit opened by mistake, against the version in If-Match, with its draft prescription and its draft invoice; a completed one is refused, and so is one with an issued prescription or whose invoice is issued.',
   request: { params: VisitPath, headers: VisitChangeHeaders },
   responses: {
     200: { description: 'Cancelled', content: { 'application/json': { schema: VisitVersion } } },
     ...changeRefusals,
     409: {
       description:
-        "Refused by a rule of the record (problem details naming the rule: a completed visit), or the visit's invoice is issued",
+        "Refused by a rule of the record (problem details naming the rule: a completed visit, or one with an issued prescription), or the visit's invoice is issued",
     },
     ...refusals,
   },

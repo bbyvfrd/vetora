@@ -1,2 +1,24 @@
-/** The public interface of the Prescription & Dispensing module (spec 0001, "Repository layout"): nothing yet, its slice adds it. */
-export {}
+/**
+ * The public interface of the Prescription & Dispensing module (spec 0001, "Repository layout"): a visit's
+ * prescriptions read, a draft created with its first line, its lines changed, issued under the care relationship it is
+ * given, and cancelled with a reason; and the draft Cancel visit takes with it (#43). Every function runs in the
+ * request's transaction. It never calls the Clinical Record module, which calls it (spec #41, "Modules and direction").
+ */
+export {
+  addLine,
+  type CancelOutcome,
+  type CreateOutcome,
+  cancelDraftPrescription,
+  cancelPrescription,
+  changeLine,
+  createPrescription,
+  issuePrescription,
+  type LineInput,
+  type LineOutcome,
+  type NewLine,
+  type PrescriptionChange,
+  type PrescriptionView,
+  removeLine,
+  visitOfPrescription,
+  visitPrescriptions,
+} from './prescriptions.js'

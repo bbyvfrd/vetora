@@ -89,6 +89,65 @@
     },
     "lastWeight": "Last weight: {{value}}, {{date}}"
   },
+  "prescription": {
+    "title": "Prescription",
+    "numbered": "Prescription {{number}}",
+    "status": {
+      "draft": "Draft",
+      "issued": "Issued",
+      "cancelled": "Cancelled"
+    },
+    "add": "Add a medication",
+    "issue": "Issue prescription",
+    "cancel": "Cancel prescription",
+    "new": "New prescription",
+    "cancelReason": "Reason for cancelling",
+    "medication": "Medication",
+    "directions": "Directions",
+    "dose": "Dose",
+    "route": "Route",
+    "frequency": "Frequency",
+    "days": "Days",
+    "quantity": "Quantity",
+    "note": "Note",
+    "supply": "Supply",
+    "suppliedBy": {
+      "clinic": "Supplied by the clinic",
+      "pharmacy": "To buy at a pharmacy"
+    }
+  },
+  "route": {
+    "oral": "By mouth",
+    "subcutaneous": "Subcutaneous",
+    "intramuscular": "Intramuscular",
+    "intravenous": "Intravenous",
+    "topical": "On the skin",
+    "eye": "Into the eye",
+    "ear": "Into the ear"
+  },
+  "frequency": {
+    "once": "Once",
+    "once_a_day": "Once a day",
+    "twice_a_day": "Twice a day",
+    "three_times_a_day": "Three times a day",
+    "four_times_a_day": "Four times a day",
+    "every_other_day": "Every other day",
+    "weekly": "Once a week"
+  },
+  "count": {
+    "day": {
+      "one": "day",
+      "other": "days"
+    },
+    "tablet": {
+      "one": "tablet",
+      "other": "tablets"
+    },
+    "ampoule": {
+      "one": "ampoule",
+      "other": "ampoules"
+    }
+  },
   "invoice": {
     "title": "Invoice",
     "numbered": "Invoice No. {{number}}",
@@ -128,6 +187,12 @@
       "body": "The visit is removed from Visits today.",
       "button": "Cancel visit",
       "back": "Keep visit"
+    },
+    "prescriptionCancel": {
+      "title": "Cancel the prescription?",
+      "body": "The prescription stays in the record, marked as cancelled with the reason.",
+      "button": "Cancel prescription",
+      "back": "Keep prescription"
     }
   },
   "empty": {
@@ -139,6 +204,12 @@
     },
     "invoiceLines": {
       "title": "No services added yet"
+    },
+    "prescriptions": {
+      "title": "No prescriptions"
+    },
+    "prescriptionLines": {
+      "title": "No medications added yet"
     }
   },
   "error": {
@@ -180,6 +251,10 @@
       "title": "Someone else changed this note while you were editing",
       "body": "Load the latest version to see their changes. Everything you typed is kept on this computer.",
       "button": "Load latest version"
+    },
+    "visitPrescribed": {
+      "title": "The visit could not be cancelled",
+      "body": "It has an issued prescription. Cancel the prescription first, or complete the visit."
     }
   },
   "notice": {
@@ -206,13 +281,21 @@
     "respiratoryRate": "Enter the respiratory rate per minute, such as 24",
     "amount": "Enter the amount in manat, such as 25.50",
     "amountPositive": "Enter an amount greater than 0",
-    "amountMax": "Enter no more than the balance due: {{amount}}"
+    "amountMax": "Enter no more than the balance due: {{amount}}",
+    "dose": "Enter the dose, such as 0.5",
+    "route": "Choose the route",
+    "frequency": "Choose the frequency",
+    "days": "Enter a number of days from 1 to 365",
+    "quantity": "Enter the quantity, such as 14",
+    "cancelReason": "Enter the reason for cancelling"
   },
   "unit": {
     "kg": "kg",
     "g": "g",
     "celsius": "°C",
-    "perMinute": "/min"
+    "perMinute": "/min",
+    "ml": "ml",
+    "piece": "pcs"
   },
   "newVisit": {
     "title": "New visit",
@@ -260,7 +343,10 @@
     "close": "Close",
     "discard": "Discard",
     "restore": "Restore",
-    "select": "Select"
+    "select": "Select",
+    "edit": "Edit",
+    "remove": "Remove",
+    "save": "Save"
   },
   "toast": {
     "patient": {
@@ -275,6 +361,10 @@
     },
     "payment": {
       "recorded": "Payment recorded"
+    },
+    "prescription": {
+      "issued": "Prescription issued",
+      "cancelled": "Prescription cancelled"
     }
   },
   "warning": {

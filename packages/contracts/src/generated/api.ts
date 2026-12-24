@@ -1297,7 +1297,7 @@ export interface paths {
         put?: never;
         /**
          * Cancel a draft visit
-         * @description Discards a draft visit opened by mistake, against the version in If-Match, with its draft invoice; a completed one is refused, and so is one whose invoice is issued.
+         * @description Discards a draft visit opened by mistake, against the version in If-Match, with its draft prescription and its draft invoice; a completed one is refused, and so is one with an issued prescription or whose invoice is issued.
          */
         post: {
             parameters: {
@@ -1353,7 +1353,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Refused by a rule of the record (problem details naming the rule: a completed visit), or the visit's invoice is issued */
+                /** @description Refused by a rule of the record (problem details naming the rule: a completed visit, or one with an issued prescription), or the visit's invoice is issued */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -2770,6 +2770,1071 @@ export interface paths {
             };
         };
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/p/{practiceId}/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The products
+         * @description The active products, each with its names in the three languages, its kind, its stock unit, its pack size and its strength.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header: {
+                    "vetora-location": string;
+                };
+                path: {
+                    practiceId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The products */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            products: {
+                                /** Format: uuid */
+                                id: string;
+                                names: {
+                                    az: string | null;
+                                    ru: string | null;
+                                    en: string | null;
+                                };
+                                /** @enum {string} */
+                                kind: "drug" | "consumable" | "retail";
+                                /** @enum {string} */
+                                stockUnit: "ml" | "tablet" | "piece" | "gram" | "ampoule";
+                                packSize: number | null;
+                                strength: string | null;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Validation failed, or no location header or one not of this practice (problem details) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No session (problem details) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The practice is being updated (problem details) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/p/{practiceId}/visits/{visitId}/prescriptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A visit's prescriptions
+         * @description The visit's prescriptions with their lines, oldest first: its draft, the issued ones, and the ones issued and then cancelled. A line removed is left out, and so is a draft cancelled with its visit.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header: {
+                    "vetora-location": string;
+                };
+                path: {
+                    practiceId: string;
+                    visitId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The visit's prescriptions */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            prescriptions: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                visitId: string;
+                                /** @enum {string} */
+                                status: "draft" | "issued" | "cancelled";
+                                version: number;
+                                prescriber: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    displayName: string;
+                                };
+                                /** Format: date-time */
+                                issuedAt: string | null;
+                                /** Format: date-time */
+                                cancelledAt: string | null;
+                                cancelReason: string | null;
+                                lines: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** Format: uuid */
+                                    productId: string;
+                                    names: {
+                                        az: string | null;
+                                        ru: string | null;
+                                        en: string | null;
+                                    };
+                                    strength: string | null;
+                                    /** @enum {string} */
+                                    unit: "ml" | "tablet" | "piece" | "gram" | "ampoule";
+                                    dose: number | null;
+                                    /** @enum {string|null} */
+                                    route: "oral" | "subcutaneous" | "intramuscular" | "intravenous" | "topical" | "eye" | "ear" | null;
+                                    /** @enum {string|null} */
+                                    frequency: "once" | "once_a_day" | "twice_a_day" | "three_times_a_day" | "four_times_a_day" | "every_other_day" | "weekly" | null;
+                                    days: number | null;
+                                    quantity: number;
+                                    note: string;
+                                    suppliedByClinic: boolean;
+                                }[];
+                            }[];
+                        };
+                    };
+                };
+                /** @description Validation failed, or no location header or one not of this practice (problem details) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No session (problem details) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The practice is being updated (problem details) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/p/{practiceId}/prescriptions/{prescriptionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Create a visit's draft prescription
+         * @description Creates the visit's draft prescription with its first line, for the visit's patient, on a draft visit or a completed one. The prescription id is a UUID v7 the client generates: the same request again changes nothing.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header: {
+                    "vetora-location": string;
+                };
+                path: {
+                    practiceId: string;
+                    prescriptionId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        visitId: string;
+                        line: {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            productId: string;
+                            dose: number;
+                            /** @enum {string} */
+                            route: "oral" | "subcutaneous" | "intramuscular" | "intravenous" | "topical" | "eye" | "ear";
+                            /** @enum {string} */
+                            frequency: "once" | "once_a_day" | "twice_a_day" | "three_times_a_day" | "four_times_a_day" | "every_other_day" | "weekly";
+                            days: number | null;
+                            quantity: number;
+                            note: string;
+                            suppliedByClinic: boolean;
+                        };
+                    };
+                };
+            };
+            responses: {
+                /** @description Created */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            visitId: string;
+                            /** @enum {string} */
+                            status: "draft" | "issued" | "cancelled";
+                            version: number;
+                            prescriber: {
+                                /** Format: uuid */
+                                id: string;
+                                displayName: string;
+                            };
+                            /** Format: date-time */
+                            issuedAt: string | null;
+                            /** Format: date-time */
+                            cancelledAt: string | null;
+                            cancelReason: string | null;
+                            lines: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                productId: string;
+                                names: {
+                                    az: string | null;
+                                    ru: string | null;
+                                    en: string | null;
+                                };
+                                strength: string | null;
+                                /** @enum {string} */
+                                unit: "ml" | "tablet" | "piece" | "gram" | "ampoule";
+                                dose: number | null;
+                                /** @enum {string|null} */
+                                route: "oral" | "subcutaneous" | "intramuscular" | "intravenous" | "topical" | "eye" | "ear" | null;
+                                /** @enum {string|null} */
+                                frequency: "once" | "once_a_day" | "twice_a_day" | "three_times_a_day" | "four_times_a_day" | "every_other_day" | "weekly" | null;
+                                days: number | null;
+                                quantity: number;
+                                note: string;
+                                suppliedByClinic: boolean;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Validation failed, or no location header or one not of this practice (problem details) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No session (problem details) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No such visit, or a cancelled one; or no such active drug (problem details) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The visit already has a draft prescription, or an id is another visit's prescription, or a line written otherwise or elsewhere (problem details) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The practice is being updated (problem details) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/p/{practiceId}/prescriptions/{prescriptionId}/lines/{lineId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Add a medication to a draft prescription
+         * @description Adds a line for a drug among the products against the prescription's version in If-Match. The line id is a UUID v7 the client generates: the same line again changes nothing.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header: {
+                    "vetora-location": string;
+                    "if-match": string;
+                };
+                path: {
+                    practiceId: string;
+                    prescriptionId: string;
+                    lineId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        productId: string;
+                        dose: number;
+                        /** @enum {string} */
+                        route: "oral" | "subcutaneous" | "intramuscular" | "intravenous" | "topical" | "eye" | "ear";
+                        /** @enum {string} */
+                        frequency: "once" | "once_a_day" | "twice_a_day" | "three_times_a_day" | "four_times_a_day" | "every_other_day" | "weekly";
+                        days: number | null;
+                        quantity: number;
+                        note: string;
+                        suppliedByClinic: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description Added */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            visitId: string;
+                            /** @enum {string} */
+                            status: "draft" | "issued" | "cancelled";
+                            version: number;
+                            prescriber: {
+                                /** Format: uuid */
+                                id: string;
+                                displayName: string;
+                            };
+                            /** Format: date-time */
+                            issuedAt: string | null;
+                            /** Format: date-time */
+                            cancelledAt: string | null;
+                            cancelReason: string | null;
+                            lines: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                productId: string;
+                                names: {
+                                    az: string | null;
+                                    ru: string | null;
+                                    en: string | null;
+                                };
+                                strength: string | null;
+                                /** @enum {string} */
+                                unit: "ml" | "tablet" | "piece" | "gram" | "ampoule";
+                                dose: number | null;
+                                /** @enum {string|null} */
+                                route: "oral" | "subcutaneous" | "intramuscular" | "intravenous" | "topical" | "eye" | "ear" | null;
+                                /** @enum {string|null} */
+                                frequency: "once" | "once_a_day" | "twice_a_day" | "three_times_a_day" | "four_times_a_day" | "every_other_day" | "weekly" | null;
+                                days: number | null;
+                                quantity: number;
+                                note: string;
+                                suppliedByClinic: boolean;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Validation failed, or no location header or one not of this practice (problem details) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No session (problem details) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No such prescription, or no such active drug (problem details) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Refused by a rule of the record: issued or cancelled (problem details naming the rule); or the line id is a line already, written otherwise or on another prescription (problem details) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Another change came first: the version is stale (problem details) */
+                412: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The practice is being updated (problem details) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/p/{practiceId}/prescriptions/{prescriptionId}/lines/{lineId}/directions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change a draft line's directions
+         * @description Replaces a line's dose, route, frequency, days, quantity, note and who supplies it against the prescription's version in If-Match; its medication stays.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header: {
+                    "vetora-location": string;
+                    "if-match": string;
+                };
+                path: {
+                    practiceId: string;
+                    prescriptionId: string;
+                    lineId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        dose: number;
+                        /** @enum {string} */
+                        route: "oral" | "subcutaneous" | "intramuscular" | "intravenous" | "topical" | "eye" | "ear";
+                        /** @enum {string} */
+                        frequency: "once" | "once_a_day" | "twice_a_day" | "three_times_a_day" | "four_times_a_day" | "every_other_day" | "weekly";
+                        days: number | null;
+                        quantity: number;
+                        note: string;
+                        suppliedByClinic: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description Changed */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            visitId: string;
+                            /** @enum {string} */
+                            status: "draft" | "issued" | "cancelled";
+                            version: number;
+                            prescriber: {
+                                /** Format: uuid */
+                                id: string;
+                                displayName: string;
+                            };
+                            /** Format: date-time */
+                            issuedAt: string | null;
+                            /** Format: date-time */
+                            cancelledAt: string | null;
+                            cancelReason: string | null;
+                            lines: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                productId: string;
+                                names: {
+                                    az: string | null;
+                                    ru: string | null;
+                                    en: string | null;
+                                };
+                                strength: string | null;
+                                /** @enum {string} */
+                                unit: "ml" | "tablet" | "piece" | "gram" | "ampoule";
+                                dose: number | null;
+                                /** @enum {string|null} */
+                                route: "oral" | "subcutaneous" | "intramuscular" | "intravenous" | "topical" | "eye" | "ear" | null;
+                                /** @enum {string|null} */
+                                frequency: "once" | "once_a_day" | "twice_a_day" | "three_times_a_day" | "four_times_a_day" | "every_other_day" | "weekly" | null;
+                                days: number | null;
+                                quantity: number;
+                                note: string;
+                                suppliedByClinic: boolean;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Validation failed, or no location header or one not of this practice (problem details) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No session (problem details) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No such prescription, or no such line on it (problem details) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Refused by a rule of the record: issued or cancelled (problem details naming the rule) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Another change came first: the version is stale (problem details) */
+                412: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The practice is being updated (problem details) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/p/{practiceId}/prescriptions/{prescriptionId}/lines/{lineId}/remove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Remove a medication from a draft prescription
+         * @description Removes a line for good against the prescription's version in If-Match; it is left out of what is read.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "vetora-location": string;
+                    "if-match": string;
+                };
+                path: {
+                    practiceId: string;
+                    prescriptionId: string;
+                    lineId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Removed */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            visitId: string;
+                            /** @enum {string} */
+                            status: "draft" | "issued" | "cancelled";
+                            version: number;
+                            prescriber: {
+                                /** Format: uuid */
+                                id: string;
+                                displayName: string;
+                            };
+                            /** Format: date-time */
+                            issuedAt: string | null;
+                            /** Format: date-time */
+                            cancelledAt: string | null;
+                            cancelReason: string | null;
+                            lines: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                productId: string;
+                                names: {
+                                    az: string | null;
+                                    ru: string | null;
+                                    en: string | null;
+                                };
+                                strength: string | null;
+                                /** @enum {string} */
+                                unit: "ml" | "tablet" | "piece" | "gram" | "ampoule";
+                                dose: number | null;
+                                /** @enum {string|null} */
+                                route: "oral" | "subcutaneous" | "intramuscular" | "intravenous" | "topical" | "eye" | "ear" | null;
+                                /** @enum {string|null} */
+                                frequency: "once" | "once_a_day" | "twice_a_day" | "three_times_a_day" | "four_times_a_day" | "every_other_day" | "weekly" | null;
+                                days: number | null;
+                                quantity: number;
+                                note: string;
+                                suppliedByClinic: boolean;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Validation failed, or no location header or one not of this practice (problem details) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No session (problem details) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No such prescription, or no such line on it (problem details) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Refused by a rule of the record: issued or cancelled (problem details naming the rule) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Another change came first: the version is stale (problem details) */
+                412: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The practice is being updated (problem details) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/p/{practiceId}/prescriptions/{prescriptionId}/issue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Issue a prescription
+         * @description Issues the prescription against its version in If-Match, in one transaction: the actor's care relationship with the patient found and extended, or created, as completing a visit does; then the prescription issued by the actor under it, which freezes it and its lines. One with no line is refused.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "vetora-location": string;
+                    "if-match": string;
+                };
+                path: {
+                    practiceId: string;
+                    prescriptionId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Issued */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            visitId: string;
+                            /** @enum {string} */
+                            status: "draft" | "issued" | "cancelled";
+                            version: number;
+                            prescriber: {
+                                /** Format: uuid */
+                                id: string;
+                                displayName: string;
+                            };
+                            /** Format: date-time */
+                            issuedAt: string | null;
+                            /** Format: date-time */
+                            cancelledAt: string | null;
+                            cancelReason: string | null;
+                            lines: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                productId: string;
+                                names: {
+                                    az: string | null;
+                                    ru: string | null;
+                                    en: string | null;
+                                };
+                                strength: string | null;
+                                /** @enum {string} */
+                                unit: "ml" | "tablet" | "piece" | "gram" | "ampoule";
+                                dose: number | null;
+                                /** @enum {string|null} */
+                                route: "oral" | "subcutaneous" | "intramuscular" | "intravenous" | "topical" | "eye" | "ear" | null;
+                                /** @enum {string|null} */
+                                frequency: "once" | "once_a_day" | "twice_a_day" | "three_times_a_day" | "four_times_a_day" | "every_other_day" | "weekly" | null;
+                                days: number | null;
+                                quantity: number;
+                                note: string;
+                                suppliedByClinic: boolean;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Validation failed, or no location header or one not of this practice (problem details) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No session (problem details) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No such prescription, or no such line on it (problem details) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Refused by a rule of the record: issued or cancelled (problem details naming the rule) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Another change came first: the version is stale (problem details) */
+                412: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The practice is being updated (problem details) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/p/{practiceId}/prescriptions/{prescriptionId}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel an issued prescription
+         * @description Withdraws an issued prescription with a reason, against its version in If-Match.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "vetora-location": string;
+                    "if-match": string;
+                };
+                path: {
+                    practiceId: string;
+                    prescriptionId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Cancelled */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            visitId: string;
+                            /** @enum {string} */
+                            status: "draft" | "issued" | "cancelled";
+                            version: number;
+                            prescriber: {
+                                /** Format: uuid */
+                                id: string;
+                                displayName: string;
+                            };
+                            /** Format: date-time */
+                            issuedAt: string | null;
+                            /** Format: date-time */
+                            cancelledAt: string | null;
+                            cancelReason: string | null;
+                            lines: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                productId: string;
+                                names: {
+                                    az: string | null;
+                                    ru: string | null;
+                                    en: string | null;
+                                };
+                                strength: string | null;
+                                /** @enum {string} */
+                                unit: "ml" | "tablet" | "piece" | "gram" | "ampoule";
+                                dose: number | null;
+                                /** @enum {string|null} */
+                                route: "oral" | "subcutaneous" | "intramuscular" | "intravenous" | "topical" | "eye" | "ear" | null;
+                                /** @enum {string|null} */
+                                frequency: "once" | "once_a_day" | "twice_a_day" | "three_times_a_day" | "four_times_a_day" | "every_other_day" | "weekly" | null;
+                                days: number | null;
+                                quantity: number;
+                                note: string;
+                                suppliedByClinic: boolean;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Validation failed, or no location header or one not of this practice (problem details) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No session (problem details) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No such prescription, or no such line on it (problem details) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Still a draft, or cancelled already (problem details) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Another change came first: the version is stale (problem details) */
+                412: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The practice is being updated (problem details) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;

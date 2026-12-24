@@ -56,4 +56,4 @@ Four tracer bullets, one after the other (1 → 2 → 3 → 4: 3 and 4 both edit
 
 - [ ] `docs/design.md`: the two cards on the visit page, the invoice table's Service or product column and unit; the words per ticket under "Words".
 - [ ] The design system: the words and messages feature 6 lacks, added to the artifact's `glossary.md` and `messages.md` first (Dispense and Dispensing among them, `GLOSSARY.md`'s holding section), then re-copied into `packages/i18n`; the VisitPage example's two cards.
-- [ ] The commit of ticket 2 records the Cancel visit reading (a draft prescription goes with the visit; an issued one blocks it).
+- [x] The commit of ticket 2 records the Cancel visit reading (a draft prescription goes with the visit; an issued one blocks it).

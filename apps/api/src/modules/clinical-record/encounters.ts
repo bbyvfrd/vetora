@@ -2,6 +2,7 @@ import { and, desc, eq, gt, isNull, ne, or, sql } from 'drizzle-orm'
 import { practiceSettings, practiceToday, staffMember } from '../../platform/db/platform-tables.js'
 import { practiceContext } from '../../platform/request-context.js'
 import { discardVisitInvoice } from '../billing/index.js'
+import { cancelDraftPrescription } from '../prescription-dispensing/index.js'
 import { careRelationship, encounter } from './schema.js'
 
 /**
@@ -215,24 +216,49 @@ export async function completeEncounter(id: string, version: number): Promise<Ch
   return { status: 'changed', version: done.version }
 }
 
+/**
+ * The care relationship issuing a prescription rests on (CR-4, AC-14; spec #41, "Modules and direction"): the renewal
+ * Complete visit uses, for the patient of a visit that is not cancelled, draft or completed. The visit is locked
+ * before the relationship, the order Complete visit takes them in. Its id, or undefined when there is no such visit.
+ */
+export async function renewVisitCareRelationship(visitId: string): Promise<string | undefined> {
+  const { db } = practiceContext()
+  const [visit] = await db
+    .select({ patientId: encounter.patientId })
+    .from(encounter)
+    .where(and(eq(encounter.id, visitId), ne(encounter.status, 'discarded')))
+    .for('update')
+  return visit && renewCareRelationship(visit.patientId, visitId)
+}
+
 export type CancelOutcome =
   | ChangeOutcome
   /** The visit's invoice is issued: the cancel is refused, and the request's rollback keeps the visit as it was. */
   | { status: 'invoiced' }
 
 /**
- * Cancel a draft visit opened by mistake (spec #18: Cancel visit): it is discarded, and a completed one is frozen. Then
- * billing is asked, through its public interface, to discard the visit's draft invoice (#25); when the invoice is
- * issued billing refuses, and so does the cancel.
+ * Cancel a draft visit opened by mistake (spec #18: Cancel visit): it is discarded, and a completed one is frozen. The
+ * visit is locked against the version the person read, then its draft prescription cancelled with it, through the
+ * Prescription & Dispensing module's public interface (#43; spec #41, story 71); one that is issued is the database's
+ * refusal (vetora.visit_has_medicines). Then billing is asked, through its public interface, to discard the visit's
+ * draft invoice (#25); when the invoice is issued billing refuses, and so does the cancel.
  */
 export async function cancelEncounter(id: string, version: number): Promise<CancelOutcome> {
   const { db } = practiceContext()
+  const [visit] = await db
+    .select({ status: encounter.status, version: encounter.version })
+    .from(encounter)
+    .where(eq(encounter.id, id))
+    .for('update')
+  if (!visit || visit.status === 'discarded') return { status: 'missing' }
+  if (visit.version !== version) return { status: 'stale' }
+  await cancelDraftPrescription(id)
   const [cancelled] = await db
     .update(encounter)
     .set({ status: 'discarded' })
-    .where(and(eq(encounter.id, id), eq(encounter.version, version), ne(encounter.status, 'discarded')))
+    .where(eq(encounter.id, id))
     .returning({ version: encounter.version })
-  if (!cancelled) return unchangedOutcome(id)
+  if (!cancelled) throw new Error('the locked visit was not updated')
   if ((await discardVisitInvoice(id)) === 'issued') return { status: 'invoiced' }
   return { status: 'changed', version: cancelled.version }
 }

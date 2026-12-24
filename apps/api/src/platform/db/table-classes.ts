@@ -20,6 +20,8 @@ import {
   payment,
   paymentAllocation,
   practiceSettings,
+  prescription,
+  prescriptionLine,
   product,
   productSpeciesDose,
   service,
@@ -124,6 +126,26 @@ export const tableClassRegistry: TableClassRegistry = {
     // A payment and what it paid are never changed: a refund or a reversal is a new row (BL-6, AC-9; #26).
     [getTableName(payment), { class: 'append_only' }],
     [getTableName(paymentAllocation), { class: 'append_only' }],
+    // The Prescription & Dispensing module (#43): a prescription freezes at issue, except to cancel it, and its lines
+    // with it; a draft line's directions change and its removal is set once (ADR 0010).
+    [getTableName(prescription), { class: 'frozen_by_status' }],
+    [
+      getTableName(prescriptionLine),
+      {
+        class: 'set_once',
+        setOnce: ['removed_at'],
+        free: [
+          'dose_amount',
+          'route',
+          'frequency',
+          'duration_days',
+          'quantity',
+          'instructions',
+          'dispense_at_clinic',
+          'sort',
+        ],
+      },
+    ],
   ]),
   /** A client's balance, the sum of their ledger rows (BL-6; #25). */
   views: new Set(['client_balance']),
