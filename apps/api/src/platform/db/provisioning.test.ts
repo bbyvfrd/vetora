@@ -98,6 +98,7 @@ describe.skipIf(!databaseTestsEnabled())(
       const registry = await migrator.query('select * from control.practice where id = $1', [practice.practiceId])
       const settings = await migrator.query(`select * from ${schema}.practice_settings`)
       const locations = await migrator.query(`select * from ${schema}.location order by name`)
+      const stores = await migrator.query(`select * from ${schema}.stock_location order by id`)
       const staff = await migrator.query(`select * from ${schema}.staff_member order by id`)
       const audit = await migrator.query(
         `select table_name, row_id, action, actor_id, source, changed from ${schema}.audit_event
@@ -108,6 +109,7 @@ describe.skipIf(!databaseTestsEnabled())(
         registry: registry.rows,
         settings: settings.rows,
         locations: locations.rows,
+        stores: stores.rows,
         staff: staff.rows,
         audit: audit.rows,
         migrations: migrations.rows,
@@ -120,7 +122,7 @@ describe.skipIf(!databaseTestsEnabled())(
     const queryAs = <T extends pg.QueryResultRow>(practice: TestPractice, query: string) =>
       asPractice(app, practice, (client) => client.query<T>(query))
 
-    it("creates the registry row, the role and its membership, the schema with the practice set, the manager's login, the organization with the practice's id and the manager's membership, the manager's staff row, the settings from the arguments, and the default location, each written as the manager, and sets the practice active (AC-8, AC-10)", async () => {
+    it("creates the registry row, the role and its membership, the schema with the practice set, the manager's login, the organization with the practice's id and the manager's membership, the manager's staff row, the settings from the arguments, the default location and its Store, each written as the manager, and sets the practice active (AC-8, AC-10)", async () => {
       const { log, lines } = captureLog()
 
       const alfa = await provision({
@@ -189,19 +191,26 @@ describe.skipIf(!databaseTestsEnabled())(
         'client_contact',
         'clinical_observation',
         'encounter',
+        'goods_receipt',
+        'goods_receipt_line',
         'invoice',
         'invoice_line',
         'invoice_number_seq',
         'ledger_entry',
         'location',
+        'lot',
         'ownership',
         'patient',
         'payment',
         'payment_allocation',
         'practice_settings',
+        'product',
+        'product_species_dose',
         'service',
         'species',
         'staff_member',
+        'stock_location',
+        'stock_movement',
       ])
       // The first manager mirrors their login and its membership, with the one role; the row is its own creator (IN-1).
       const staff = await migrator.query(
@@ -262,7 +271,7 @@ describe.skipIf(!databaseTestsEnabled())(
           version: 1,
         },
       ])
-      // Three inserts in the audit log, the manager as actor, the command as source (AC-8).
+      // Four inserts in the audit log, the manager as actor, the command as source (AC-8).
       const audit = await migrator.query(
         `select table_name, action, actor_id, source from ${pg.escapeIdentifier(alfa.schema)}.audit_event
          where ${NOT_A_DATA_MIGRATION} order by id`,
@@ -276,6 +285,7 @@ describe.skipIf(!databaseTestsEnabled())(
           source: 'migration:provision-practice',
         },
         { table_name: 'location', action: 'insert', actor_id: manager, source: 'migration:provision-practice' },
+        { table_name: 'stock_location', action: 'insert', actor_id: manager, source: 'migration:provision-practice' },
       ])
       // The log carries the slug and the ids, never the names (spec 0002, "Security model": personal data).
       const logged = JSON.stringify(lines)
@@ -291,7 +301,7 @@ describe.skipIf(!databaseTestsEnabled())(
       const alfa = await provision({ slug: 'alfa', name: 'Alfa Vet', locationName: 'Nərimanov' })
       const before = await stateOf(alfa)
       expect(before.staff).toHaveLength(1)
-      expect(before.audit).toHaveLength(3)
+      expect(before.audit).toHaveLength(4)
       expect(before.signIn.logins).toHaveLength(1)
 
       const again = await provisionTestPractice(urls, {
@@ -333,7 +343,7 @@ describe.skipIf(!databaseTestsEnabled())(
       expect(after.staff).toEqual(before.staff)
       expect(after.migrations).toEqual(before.migrations)
       // The hand delete and the rerun's insert are both in the audit log, each attributed (IN-1).
-      expect(after.audit.slice(3).map((row) => [row.table_name, row.action, row.actor_id, row.source])).toEqual([
+      expect(after.audit.slice(4).map((row) => [row.table_name, row.action, row.actor_id, row.source])).toEqual([
         ['practice_settings', 'delete', null, 'migration:provisioning.test'],
         ['practice_settings', 'insert', alfa.managerId, 'migration:provision-practice'],
       ])

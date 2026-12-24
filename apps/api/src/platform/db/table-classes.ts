@@ -7,19 +7,26 @@ import {
   clientContact,
   clinicalObservation,
   encounter,
+  goodsReceipt,
+  goodsReceiptLine,
   invoice,
   invoiceLine,
   invoiceNumberSeq,
   ledgerEntry,
   location,
+  lot,
   ownership,
   patient,
   payment,
   paymentAllocation,
   practiceSettings,
+  product,
+  productSpeciesDose,
   service,
   species,
   staffMember,
+  stockLocation,
+  stockMovement,
 } from './practice-schema.js'
 
 /**
@@ -48,10 +55,10 @@ export type TableEntry =
       movesLater?: readonly string[]
       free?: readonly string[]
     }
-  /** INSERT, SELECT, UPDATE, never DELETE: a record retires by status (IN-6). `noUpdate` names columns the role never updates (`lot.quantity_on_hand`, the movement trigger's alone). */
-  | { class: 'mutable'; noUpdate?: readonly string[] }
+  /** INSERT, SELECT, UPDATE, never DELETE: a record retires by status (IN-6). `noWrite` names columns the role neither inserts nor updates (`lot.quantity_on_hand`, the movement trigger's alone). */
+  | { class: 'mutable'; noWrite?: readonly string[] }
   /** As mutable until the status column reaches its final value; the freeze_record() trigger then refuses every change but the columns it names (and lock_parent() its child rows). */
-  | { class: 'frozen_by_status'; noUpdate?: readonly string[] }
+  | { class: 'frozen_by_status'; noWrite?: readonly string[] }
   /** SELECT only: the rows come from an owner run function (`audit_row()`, later `record_controlled_entry()`). */
   | { class: 'function_written' }
 
@@ -96,6 +103,15 @@ export const tableClassRegistry: TableClassRegistry = {
     [getTableName(clinicalObservation), { class: 'append_only' }],
     // The Inventory module (#25): the price list, edited and retired by `active`.
     [getTableName(service), { class: 'mutable' }],
+    // Products and stock (#42): a delivery's lines and every movement are never changed, a correction being another
+    // movement; a lot's balance is written by apply_stock_movement() alone.
+    [getTableName(product), { class: 'mutable' }],
+    [getTableName(productSpeciesDose), { class: 'mutable' }],
+    [getTableName(stockLocation), { class: 'mutable' }],
+    [getTableName(lot), { class: 'mutable', noWrite: ['quantity_on_hand'] }],
+    [getTableName(goodsReceipt), { class: 'mutable' }],
+    [getTableName(goodsReceiptLine), { class: 'append_only' }],
+    [getTableName(stockMovement), { class: 'append_only' }],
     // The Billing module (#25): the counter only next_invoice_number() advances; an invoice freezes at issue and its
     // lines with it, a draft line's quantity changing and its removal set once; the ledger is never changed (BL-6).
     [getTableName(invoiceNumberSeq), { class: 'function_written' }],
@@ -121,7 +137,9 @@ export type TablePrivilege = 'INSERT' | 'SELECT' | 'UPDATE'
 export type TableGrant = {
   /** The table level privileges. */
   privileges: readonly TablePrivilege[]
-  /** The columns a column level UPDATE covers, when the class narrows it: the set once columns, or every column but the noUpdate ones. */
+  /** The columns a column level INSERT covers, when the entry narrows it: every column but the noWrite ones. */
+  insertColumns?: readonly string[]
+  /** The columns a column level UPDATE covers, when the class narrows it: the set once columns, or every column but the noWrite ones. */
   updateColumns?: readonly string[]
   /** The columns the entry names, which the table must have. */
   namedColumns: readonly string[]
@@ -138,13 +156,10 @@ export function grantOf(entry: TableEntry, columns: readonly string[]): TableGra
     }
     case 'mutable':
     case 'frozen_by_status': {
-      const noUpdate = entry.noUpdate ?? []
-      if (noUpdate.length === 0) return { privileges: ['INSERT', 'SELECT', 'UPDATE'], namedColumns: [] }
-      return {
-        privileges: ['INSERT', 'SELECT'],
-        updateColumns: columns.filter((column) => !noUpdate.includes(column)),
-        namedColumns: noUpdate,
-      }
+      const noWrite = entry.noWrite ?? []
+      if (noWrite.length === 0) return { privileges: ['INSERT', 'SELECT', 'UPDATE'], namedColumns: [] }
+      const written = columns.filter((column) => !noWrite.includes(column))
+      return { privileges: ['SELECT'], insertColumns: written, updateColumns: written, namedColumns: noWrite }
     }
     case 'function_written':
       return { privileges: ['SELECT'], namedColumns: [] }

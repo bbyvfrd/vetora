@@ -1,0 +1,183 @@
+import { z } from 'zod'
+import { type CommandSession, withCommandSession } from '../../platform/db/command-session.js'
+import { CURRENCY_CODES } from '../../platform/db/domains.js'
+import { speciesIdsByCode } from '../patient/index.js'
+import {
+  type AmbiguousEntry,
+  activeSchema,
+  allOrNothing,
+  entryNames,
+  matchEntries,
+  nameColumns,
+  Refused,
+} from './entries.js'
+import { PRODUCT_KINDS, ROUTES, STOCK_UNITS, SUBSTANCE_UNITS } from './schema.js'
+
+/**
+ * The products (spec #41, "Commands": load-products; stories 1 to 6; #42): loaded from a file by the operator until
+ * feature 15's screen, as the migrator, every row audited as `migration:load-products`.
+ */
+
+/** The usual and the maximum dose per kg for a species, and for one route when it is given. */
+const doseEntry = z
+  .strictObject({
+    /** The species' code, as provisioning seeded it: dog, cat. */
+    species: z.string().trim().min(1),
+    route: z.enum(ROUTES).optional(),
+    defaultPerKg: z.number().positive(),
+    maxPerKg: z.number().positive().optional(),
+    unit: z.enum(SUBSTANCE_UNITS),
+  })
+  .refine((dose) => dose.maxPerKg === undefined || dose.maxPerKg >= dose.defaultPerKg, {
+    path: ['maxPerKg'],
+    message: 'not below the usual dose',
+  })
+
+/**
+ * One product of the file. Strict, unlike a service: a misspelt optional field would otherwise load a medicine without
+ * its maximum dose or its concentration and say nothing.
+ */
+const productEntry = z.strictObject({
+  names: entryNames,
+  kind: z.enum(PRODUCT_KINDS),
+  stockUnit: z.enum(STOCK_UNITS),
+  /** Stock units in a pack. */
+  packSize: z.number().positive().optional(),
+  /** As the label says it. */
+  strength: z.string().trim().min(1).max(200).optional(),
+  /** The active substance in one stock unit. */
+  concentration: z.strictObject({ amount: z.number().positive(), unit: z.enum(SUBSTANCE_UNITS) }).optional(),
+  isControlled: z.boolean(),
+  requiresPrescription: z.boolean(),
+  /** Per stock unit (IN-4). */
+  priceMinor: z.int().nonnegative(),
+  currency: z.enum(CURRENCY_CODES),
+  doses: z
+    .array(doseEntry)
+    .refine(
+      (doses) => new Set(doses.map((dose) => `${dose.species}/${dose.route ?? ''}`)).size === doses.length,
+      'one dose per species and route',
+    )
+    .default([]),
+})
+
+/** The file `load-products` reads: a JSON array of products. */
+export const productsFile = z.array(productEntry).min(1)
+
+type ProductEntry = z.output<typeof productEntry>
+
+type ProductsOutcome =
+  /** Every entry is on the list, its doses with it: new ones added, changed ones updated, the rest as they were. */
+  | { status: 'loaded'; added: number; updated: number; unchanged: number }
+  /** The practice code names no active practice: nothing was written. */
+  | { status: 'no-practice' }
+  /** Which product an entry means cannot be told (matchEntries()): nothing was written. */
+  | AmbiguousEntry
+  /** An entry is a controlled product, which waits for feature 7's register: nothing was written. */
+  | { status: 'controlled'; entry: number }
+  /** An entry has a dose for a species code the practice does not know: nothing was written. */
+  | { status: 'unknown-species'; entry: number }
+
+/**
+ * Load a practice's products, all in one transaction, as loadServices() loads its services: each entry is matched to
+ * the product with the same name in any language and updated, or added when none matches, and so is each of its doses
+ * by species and route. The file is the word on what it describes, so an optional field it leaves out is emptied; the
+ * names it leaves out stay, and so do `active` and what the file cannot say (`sku`, `min_stock`, `notes`). A product
+ * or a dose missing from the file stays as it is.
+ */
+export async function loadProducts(options: {
+  migratorUrl: string
+  practiceCode: string
+  products: readonly ProductEntry[]
+}): Promise<ProductsOutcome> {
+  const { products } = options
+  const controlled = products.findIndex((entry) => entry.isControlled)
+  if (controlled !== -1) return { status: 'controlled', entry: controlled }
+  return withCommandSession({ url: options.migratorUrl, command: 'load-products' }, async (session) => {
+    const schema = await activeSchema(session, options.practiceCode)
+    if (!schema) return { status: 'no-practice' }
+    return allOrNothing<ProductsOutcome>(session, async () => {
+      const speciesIds = await speciesIdsByCode(session, schema)
+      const matches = await matchEntries(session, `${schema}.product`, products)
+      const outcome = { status: 'loaded' as const, added: 0, updated: 0, unchanged: 0 }
+      for (const [index, entry] of products.entries()) {
+        const match = matches[index]
+        const written = await writeProduct(session, schema, match, entry)
+        let changed = written.changed
+        for (const dose of entry.doses) {
+          const speciesId = speciesIds.get(dose.species)
+          if (!speciesId) throw new Refused<ProductsOutcome>({ status: 'unknown-species', entry: index })
+          if (await writeDose(session, schema, written.id, speciesId, dose)) changed = true
+        }
+        if (!match) outcome.added += 1
+        else if (changed) outcome.updated += 1
+        else outcome.unchanged += 1
+      }
+      return outcome
+    })
+  })
+}
+
+/** Add the entry's product, or update the one it matched when it differs, so a rerun leaves version and audit alone. */
+async function writeProduct(
+  session: CommandSession,
+  schema: string,
+  match: string | undefined,
+  entry: ProductEntry,
+): Promise<{ id: string; changed: boolean }> {
+  const values = [
+    ...nameColumns(entry.names),
+    entry.kind,
+    entry.stockUnit,
+    entry.packSize ?? null,
+    entry.strength ?? null,
+    entry.concentration?.amount ?? null,
+    entry.concentration?.unit ?? null,
+    entry.isControlled,
+    entry.requiresPrescription,
+    entry.priceMinor,
+    entry.currency,
+  ]
+  const columns = `name_az, name_ru, name_en, kind, stock_unit, pack_size, strength, concentration,
+    concentration_unit, is_controlled, requires_prescription, current_price_minor, currency`
+  if (!match) {
+    const added = await session.query<{ id: string }>(
+      `insert into ${schema}.product (${columns})
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13) returning id`,
+      values,
+    )
+    const id = added.rows[0]?.id
+    if (!id) throw new Error('the product is missing after its insert')
+    return { id, changed: true }
+  }
+  const next = `coalesce($2, name_az), coalesce($3, name_ru), coalesce($4, name_en), $5::text, $6::text, $7::numeric,
+    $8::text, $9::numeric, $10::text, $11::boolean, $12::boolean, $13::bigint, $14::text`
+  const updated = await session.query(
+    `update ${schema}.product set (${columns}) = row(${next})
+     where id = $1 and (${columns}) is distinct from (${next})`,
+    [match, ...values],
+  )
+  return { id: match, changed: updated.rowCount === 1 }
+}
+
+/** Add or update the product's dose for a species and route; whether anything was written. */
+async function writeDose(
+  session: CommandSession,
+  schema: string,
+  productId: string,
+  speciesId: string,
+  dose: ProductEntry['doses'][number],
+): Promise<boolean> {
+  const written = await session.query(
+    `insert into ${schema}.product_species_dose as d
+       (product_id, species_id, route, default_dose_per_kg, max_dose_per_kg, dose_unit)
+     values ($1, $2, $3, $4, $5, $6)
+     on conflict on constraint product_species_dose_key do update
+       set default_dose_per_kg = excluded.default_dose_per_kg, max_dose_per_kg = excluded.max_dose_per_kg,
+           dose_unit = excluded.dose_unit
+       where (d.default_dose_per_kg, d.max_dose_per_kg, d.dose_unit) is distinct from
+             (excluded.default_dose_per_kg, excluded.max_dose_per_kg, excluded.dose_unit)`,
+    [productId, speciesId, dose.route ?? null, dose.defaultPerKg, dose.maxPerKg ?? null, dose.unit],
+  )
+  return written.rowCount === 1
+}

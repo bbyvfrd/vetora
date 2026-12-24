@@ -7,6 +7,7 @@ import {
   databaseTestsEnabled,
   PERMISSION_DENIED,
   provisionTestPractice,
+  refusalOf,
   resetTestDatabase,
   type TestDatabaseUrls,
   type TestPractice,
@@ -138,12 +139,6 @@ describe.skipIf(!databaseTestsEnabled())('the care relationship and the visit (#
           [visitId, finaliser, relationshipId],
         ),
       { actor },
-    )
-
-  const refusalOf = (work: Promise<unknown>) =>
-    work.then(
-      () => undefined,
-      (error: unknown) => error,
     )
 
   const statusOf = async (visitId: string) =>

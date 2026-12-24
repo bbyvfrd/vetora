@@ -374,3 +374,10 @@ async function asMigrator<T>(
     await client.end()
   }
 }
+
+/** What a refused piece of work threw, for a test that reads the error; undefined when it went through. */
+export const refusalOf = (work: Promise<unknown>): Promise<unknown> =>
+  work.then(
+    () => undefined,
+    (error: unknown) => error,
+  )
