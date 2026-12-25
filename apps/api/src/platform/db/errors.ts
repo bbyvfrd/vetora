@@ -96,6 +96,14 @@ export function violatedKeyOf(error: unknown): string | undefined {
   return 'constraint' in root && typeof root.constraint === 'string' ? root.constraint : undefined
 }
 
+/** SQLSTATE character_not_in_repertoire: text holding a NUL, which Postgres stores in no text column. */
+const UNSTORABLE_TEXT = '22021'
+
+/** Whether a query failed because the text sent cannot be stored: the request's fault, not the server's. */
+export function isUnstorableText(error: unknown): boolean {
+  return postgresError(error)?.code === UNSTORABLE_TEXT
+}
+
 /** The Postgres error at the root of the cause chain, when there is one: its SQLSTATE and message. */
 function postgresError(error: unknown): { code: string; message: string } | undefined {
   const root = rootCause(error)

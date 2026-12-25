@@ -552,6 +552,36 @@ describe('the Prescription card on the visit page (#43, seam 3)', () => {
     expect(within(form).getByRole('textbox', { name: /^Miqdar/ })).toHaveValue('30')
   })
 
+  it.each(languages)(
+    'in %s, a quantity in the thousands is suggested, saved and changed as it is',
+    async (language) => {
+      const { asked } = stubPrescriptionApi([], meOf({ language }))
+      setLanguage(language)
+      const user = userEvent.setup()
+      renderApp(`/visits/${visitId}`)
+      const w = words[language]
+      const [dose, route, frequency, days, quantity] = w.fields
+      const region = await card(w.title)
+      const form = await choose(user, region, w.search, w.typed[0], w.names[0])
+      const field = (inside: HTMLElement, name: string | undefined) =>
+        within(inside).getByRole('textbox', { name: new RegExp(`^${name}( \\*)?$`) })
+      await user.type(field(form, dose), '20')
+      await user.selectOptions(within(form).getByRole('combobox', { name: new RegExp(`${route}`) }), w.oral)
+      await user.selectOptions(within(form).getByRole('combobox', { name: new RegExp(`${frequency}`) }), w.twice)
+      await user.type(field(form, days), '30')
+      await user.click(within(form).getByRole('button', { name: w.add }))
+      await waitFor(() => expect(linesOf(region)).toHaveLength(1))
+      expect(asked[0]?.body).toMatchObject({ line: { dose: 20, days: 30, quantity: 1200 } })
+
+      await user.click(within(region).getByRole('button', { name: new RegExp(`^${w.edit}`) }))
+      const change = await within(region).findByRole('form')
+      expect(field(change, quantity)).toHaveValue(language === 'en' ? '1,200' : `1${NBSP}200`)
+      await user.click(within(change).getByRole('button', { name: w.save }))
+      await waitFor(() => expect(asked).toHaveLength(2))
+      expect(asked[1]?.body).toMatchObject({ quantity: 1200 })
+    },
+  )
+
   it('a failed add keeps the form as typed, and trying again sends the same ids', async () => {
     const { server, asked } = stubPrescriptionApi()
     server.refuse = () => 'offline'

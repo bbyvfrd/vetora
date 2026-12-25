@@ -74,7 +74,7 @@ import {
   visitRoute,
   visitsTodayRoute,
 } from './http/visits.js'
-import { ruleOf } from './platform/db/errors.js'
+import { isUnstorableText, ruleOf } from './platform/db/errors.js'
 import { checkDatabase } from './platform/db/index.js'
 import { log, scrubError } from './platform/log.js'
 import { problem, ruleProblem } from './platform/problem.js'
@@ -164,6 +164,7 @@ app.onError((error, c) => {
   // A rule the database enforces refused the request: an answer, not a fault (the request context rolls it back).
   const rule = ruleOf(error)
   if (rule) return ruleProblem(c, rule)
+  if (isUnstorableText(error)) return problem(c, 400, 'Text holds a character that cannot be stored')
   scrubError(error)
   log.error({ err: error, requestId: c.get('requestId') }, 'unhandled error')
   Sentry.captureException(error)

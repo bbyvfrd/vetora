@@ -28,4 +28,14 @@ describe('the directions of a line', () => {
     const refused = LineDirections.safeParse({ ...once, frequency: 'twice_a_day', days: null })
     expect(refused.error?.issues.map((issue) => issue.path)).toEqual([['days']])
   })
+  it('takes a dose and a quantity to a thousandth of the stock unit, never finer than a screen shows', () => {
+    const parse = (amounts: object) => LineDirections.safeParse({ ...once, frequency: 'once', days: null, ...amounts })
+    for (const amount of [0.001, 0.07, 0.125, 0.3, 1.1, 4.35, 1200, 8191.997, 9999]) {
+      expect(parse({ dose: amount, quantity: amount }).success).toBe(true)
+    }
+    for (const amount of [0, -1, 1e-12, 0.0001, 0.0625, 1.0005, 10_000]) {
+      expect(parse({ dose: amount }).success).toBe(false)
+      expect(parse({ quantity: amount }).success).toBe(false)
+    }
+  })
 })

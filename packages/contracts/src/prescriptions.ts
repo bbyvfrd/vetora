@@ -85,15 +85,18 @@ export type PrescriptionChangeHeaders = z.infer<typeof PrescriptionChangeHeaders
 /** A year: longer than any course written on one prescription, and short enough to catch a mistyped number. */
 const MAX_DAYS = 365
 
+/** An amount of a product in its stock unit, to a thousandth: as fine as the screens write a number. */
+const stockAmount = z.number().positive().max(9999).multipleOf(0.001)
+
 const directions = {
   /** One dose, in the product's stock unit: half a tablet is 0.5. */
-  dose: z.number().positive().max(9999),
+  dose: stockAmount,
   route: MedicineRoute,
   frequency: Frequency,
   /** For how many days; null only for a medicine given once. */
   days: z.int().positive().max(MAX_DAYS).nullable(),
   /** How much to supply, in the product's stock unit. */
-  quantity: z.number().positive().max(9999),
+  quantity: stockAmount,
   /** A free note such as "with food"; blank when there is none. */
   note: z.string().trim().max(500),
   /** true: supplied by the clinic; false: to buy at a pharmacy. */

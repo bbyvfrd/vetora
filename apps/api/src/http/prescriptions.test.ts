@@ -355,13 +355,15 @@ describe.skipIf(!databaseTestsEnabled())("a visit's prescriptions (#43, seam 2)"
     expect(await ofVisit(visitId)).toEqual([withLine])
   })
 
-  it('takes a drug among the active products only, and days unless it is given once', async () => {
+  it('takes a drug among the active products only, days unless it is given once, and a note Postgres can store', async () => {
     const visitId = await started()
     for (const productId of [uuidv7(), products.syringe]) {
       expect((await create(visitId, { line: { ...amoxicillin(), productId } })).status).toBe(404)
     }
     const undated = await create(visitId, { line: { ...amoxicillin(), days: null } })
     expect(undated.status).toBe(400)
+    const unstorable = await create(visitId, { line: { ...amoxicillin(), note: 'yeməklə\u0000' } })
+    expect(unstorable.status).toBe(400)
     expect(await ofVisit(visitId)).toEqual([])
   })
 
