@@ -1,0 +1,1029 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "0f44bb85-cfb7-47ef-8566-75117a8cb8c1",
+  "prevIds": [
+    "d4c3f820-a443-4d82-be8b-60d055cd95f7"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "dispense_event"
+      ],
+      "writes": [
+        "s|tbl|public.dispense_event",
+        "n|tbl|public.dispense_event",
+        "e|tbl|public.dispense_event",
+        "n|rel|public.dispense_event",
+        "n|type|public.dispense_event",
+        "n|rel|public.dispense_event_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "invoice_line",
+        "product_id"
+      ],
+      "writes": [
+        "s|col|public.invoice_line.product_id",
+        "n|col|public.invoice_line.product_id",
+        "e|col|public.invoice_line.product_id"
+      ],
+      "reads": [
+        "n|tbl|public.invoice_line",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "invoice_line",
+        "lot_id"
+      ],
+      "writes": [
+        "s|col|public.invoice_line.lot_id",
+        "n|col|public.invoice_line.lot_id",
+        "e|col|public.invoice_line.lot_id"
+      ],
+      "reads": [
+        "n|tbl|public.invoice_line",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "invoice_line",
+        "dispense_event_id"
+      ],
+      "writes": [
+        "s|col|public.invoice_line.dispense_event_id",
+        "n|col|public.invoice_line.dispense_event_id",
+        "e|col|public.invoice_line.dispense_event_id"
+      ],
+      "reads": [
+        "n|tbl|public.invoice_line",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "stock_movement",
+        "dispense_event_id"
+      ],
+      "writes": [
+        "s|col|public.stock_movement.dispense_event_id",
+        "n|col|public.stock_movement.dispense_event_id",
+        "e|col|public.stock_movement.dispense_event_id"
+      ],
+      "reads": [
+        "n|tbl|public.stock_movement",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "invoice_line",
+        "invoice_line_product_idx"
+      ],
+      "writes": [
+        "s|idx|public.invoice_line_product_idx",
+        "n|idx|public.invoice_line_product_idx",
+        "e|idx|public.invoice_line_product_idx",
+        "n|rel|public.invoice_line_product_idx"
+      ],
+      "reads": [
+        "n|tbl|public.invoice_line",
+        "n|sch|public",
+        "n|col|public.invoice_line.product_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "invoice_line",
+        "invoice_line_lot_idx"
+      ],
+      "writes": [
+        "s|idx|public.invoice_line_lot_idx",
+        "n|idx|public.invoice_line_lot_idx",
+        "e|idx|public.invoice_line_lot_idx",
+        "n|rel|public.invoice_line_lot_idx"
+      ],
+      "reads": [
+        "n|tbl|public.invoice_line",
+        "n|sch|public",
+        "n|col|public.invoice_line.lot_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "invoice_line",
+        "invoice_line_dispense_event_idx"
+      ],
+      "writes": [
+        "s|idx|public.invoice_line_dispense_event_idx",
+        "n|idx|public.invoice_line_dispense_event_idx",
+        "e|idx|public.invoice_line_dispense_event_idx",
+        "n|rel|public.invoice_line_dispense_event_idx"
+      ],
+      "reads": [
+        "n|tbl|public.invoice_line",
+        "n|sch|public",
+        "n|col|public.invoice_line.dispense_event_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "stock_movement",
+        "stock_movement_dispense_event_idx"
+      ],
+      "writes": [
+        "s|idx|public.stock_movement_dispense_event_idx",
+        "n|idx|public.stock_movement_dispense_event_idx",
+        "e|idx|public.stock_movement_dispense_event_idx",
+        "n|rel|public.stock_movement_dispense_event_idx"
+      ],
+      "reads": [
+        "n|tbl|public.stock_movement",
+        "n|sch|public",
+        "n|col|public.stock_movement.dispense_event_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "dispense_event",
+        "dispense_event_line_idx"
+      ],
+      "writes": [
+        "s|idx|public.dispense_event_line_idx",
+        "n|idx|public.dispense_event_line_idx",
+        "e|idx|public.dispense_event_line_idx",
+        "n|rel|public.dispense_event_line_idx"
+      ],
+      "reads": [
+        "n|tbl|public.dispense_event",
+        "n|sch|public",
+        "n|col|public.dispense_event.prescription_line_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "dispense_event",
+        "dispense_event_lot_idx"
+      ],
+      "writes": [
+        "s|idx|public.dispense_event_lot_idx",
+        "n|idx|public.dispense_event_lot_idx",
+        "e|idx|public.dispense_event_lot_idx",
+        "n|rel|public.dispense_event_lot_idx"
+      ],
+      "reads": [
+        "n|tbl|public.dispense_event",
+        "n|sch|public",
+        "n|col|public.dispense_event.lot_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "dispense_event",
+        "dispense_event_location_idx"
+      ],
+      "writes": [
+        "s|idx|public.dispense_event_location_idx",
+        "n|idx|public.dispense_event_location_idx",
+        "e|idx|public.dispense_event_location_idx",
+        "n|rel|public.dispense_event_location_idx"
+      ],
+      "reads": [
+        "n|tbl|public.dispense_event",
+        "n|sch|public",
+        "n|col|public.dispense_event.location_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "dispense_event",
+        "dispense_event_dispensed_by_idx"
+      ],
+      "writes": [
+        "s|idx|public.dispense_event_dispensed_by_idx",
+        "n|idx|public.dispense_event_dispensed_by_idx",
+        "e|idx|public.dispense_event_dispensed_by_idx",
+        "n|rel|public.dispense_event_dispensed_by_idx"
+      ],
+      "reads": [
+        "n|tbl|public.dispense_event",
+        "n|sch|public",
+        "n|col|public.dispense_event.dispensed_by"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "dispense_event"
+      ],
+      "writes": [
+        "s|fk|public.dispense_event.dispense_event_location_id_location_id_fkey",
+        "n|fk|public.dispense_event.dispense_event_location_id_location_id_fkey",
+        "e|fk|public.dispense_event.dispense_event_location_id_location_id_fkey",
+        "n|con|public.dispense_event.dispense_event_location_id_location_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.dispense_event",
+        "n|sch|public",
+        "n|tbl|public.location",
+        "n|sch|public",
+        "n|col|public.dispense_event.location_id",
+        "n|col|public.location.id",
+        "e|uniqueness|public.location.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "dispense_event"
+      ],
+      "writes": [
+        "s|fk|public.dispense_event.dispense_event_prescription_line_id_prescription_line_id_fkey",
+        "n|fk|public.dispense_event.dispense_event_prescription_line_id_prescription_line_id_fkey",
+        "e|fk|public.dispense_event.dispense_event_prescription_line_id_prescription_line_id_fkey",
+        "n|con|public.dispense_event.dispense_event_prescription_line_id_prescription_line_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.dispense_event",
+        "n|sch|public",
+        "n|tbl|public.prescription_line",
+        "n|sch|public",
+        "n|col|public.dispense_event.prescription_line_id",
+        "n|col|public.prescription_line.id",
+        "e|uniqueness|public.prescription_line.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "dispense_event"
+      ],
+      "writes": [
+        "s|fk|public.dispense_event.dispense_event_dispensed_by_staff_member_id_fkey",
+        "n|fk|public.dispense_event.dispense_event_dispensed_by_staff_member_id_fkey",
+        "e|fk|public.dispense_event.dispense_event_dispensed_by_staff_member_id_fkey",
+        "n|con|public.dispense_event.dispense_event_dispensed_by_staff_member_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.dispense_event",
+        "n|sch|public",
+        "n|tbl|public.staff_member",
+        "n|sch|public",
+        "n|col|public.dispense_event.dispensed_by",
+        "n|col|public.staff_member.id",
+        "e|uniqueness|public.staff_member.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "dispense_event"
+      ],
+      "writes": [
+        "s|fk|public.dispense_event.dispense_event_created_by_staff_member_id_fkey",
+        "n|fk|public.dispense_event.dispense_event_created_by_staff_member_id_fkey",
+        "e|fk|public.dispense_event.dispense_event_created_by_staff_member_id_fkey",
+        "n|con|public.dispense_event.dispense_event_created_by_staff_member_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.dispense_event",
+        "n|sch|public",
+        "n|tbl|public.staff_member",
+        "n|sch|public",
+        "n|col|public.dispense_event.created_by",
+        "n|col|public.staff_member.id",
+        "e|uniqueness|public.staff_member.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "dispense_event"
+      ],
+      "writes": [
+        "s|fk|public.dispense_event.dispense_event_updated_by_staff_member_id_fkey",
+        "n|fk|public.dispense_event.dispense_event_updated_by_staff_member_id_fkey",
+        "e|fk|public.dispense_event.dispense_event_updated_by_staff_member_id_fkey",
+        "n|con|public.dispense_event.dispense_event_updated_by_staff_member_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.dispense_event",
+        "n|sch|public",
+        "n|tbl|public.staff_member",
+        "n|sch|public",
+        "n|col|public.dispense_event.updated_by",
+        "n|col|public.staff_member.id",
+        "e|uniqueness|public.staff_member.id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "invoice_line"
+      ],
+      "writes": [
+        "s|ck|public.invoice_line.invoice_line_dispense_check",
+        "n|ck|public.invoice_line.invoice_line_dispense_check",
+        "e|ck|public.invoice_line.invoice_line_dispense_check",
+        "n|con|public.invoice_line.invoice_line_dispense_check"
+      ],
+      "reads": [
+        "n|tbl|public.invoice_line",
+        "n|sch|public",
+        "n|col|public.invoice_line.kind",
+        "n|col|public.invoice_line.dispense_event_id",
+        "n|col|public.invoice_line.product_id",
+        "n|col|public.invoice_line.lot_id"
+      ]
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "stock_movement"
+      ],
+      "writes": [
+        "s|ck|public.stock_movement.stock_movement_reference_check"
+      ],
+      "reads": [
+        "n|tbl|public.stock_movement",
+        "n|sch|public",
+        "n|col|public.stock_movement.kind",
+        "n|col|public.stock_movement.goods_receipt_line_id",
+        "n|col|public.stock_movement.dispense_event_id",
+        "e|col|public.stock_movement.kind",
+        "e|col|public.stock_movement.goods_receipt_line_id"
+      ],
+      "sqlHash": "5385169be9663672"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "dispense_event",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invoice_line",
+        "name": "product_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invoice_line",
+        "name": "lot_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invoice_line",
+        "name": "dispense_event_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_movement",
+        "name": "dispense_event_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "dispense_event",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "dispense_event",
+        "name": "location_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "dispense_event",
+        "name": "prescription_line_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "dispense_event",
+        "name": "lot_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "dispense_event",
+        "name": "quantity",
+        "type": "numeric",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "dispense_event",
+        "name": "occurred_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "dispense_event",
+        "name": "dispensed_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "dispense_event",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "dispense_event",
+        "name": "created_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "dispense_event",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "dispense_event",
+        "name": "updated_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "dispense_event",
+        "name": "version",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "1",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invoice_line",
+        "name": "invoice_line_product_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "product_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invoice_line",
+        "name": "invoice_line_lot_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "lot_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invoice_line",
+        "name": "invoice_line_dispense_event_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "dispense_event_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_movement",
+        "name": "stock_movement_dispense_event_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "dispense_event_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "dispense_event",
+        "name": "dispense_event_line_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "prescription_line_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "dispense_event",
+        "name": "dispense_event_lot_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "lot_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "dispense_event",
+        "name": "dispense_event_location_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "location_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "dispense_event",
+        "name": "dispense_event_dispensed_by_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "dispensed_by",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "dispense_event",
+        "name": "dispense_event_location_id_location_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "location_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "location",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "dispense_event",
+        "name": "dispense_event_prescription_line_id_prescription_line_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "prescription_line_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "prescription_line",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "dispense_event",
+        "name": "dispense_event_dispensed_by_staff_member_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "dispensed_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "staff_member",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "dispense_event",
+        "name": "dispense_event_created_by_staff_member_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "created_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "staff_member",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "dispense_event",
+        "name": "dispense_event_updated_by_staff_member_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "updated_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "staff_member",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "dispense_event",
+        "name": "dispense_event_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invoice_line",
+        "name": "invoice_line_dispense_check",
+        "value": "(\"kind\" = 'dispense') = (\"dispense_event_id\" is not null) and (\"kind\" <> 'dispense' or (\"product_id\" is not null and \"lot_id\" is not null))",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "dispense_event",
+        "name": "dispense_event_quantity_check",
+        "value": "\"quantity\" > 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "dispense_event",
+        "name": "dispense_event_occurred_at_check",
+        "value": "\"occurred_at\" <= now()",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"stock_movement\",\"stock_movement_reference_check\"]",
+      "set": {
+        "value": "(\"kind\" = 'receipt') = (\"goods_receipt_line_id\" is not null) and (\"kind\" = 'dispense') = (\"dispense_event_id\" is not null)"
+      }
+    }
+  ]
+}

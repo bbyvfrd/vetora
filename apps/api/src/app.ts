@@ -3,6 +3,7 @@ import * as Sentry from '@sentry/node'
 import { HTTPException } from 'hono/http-exception'
 import { requestId } from 'hono/request-id'
 import { getSession, getSessionRoute, signIn, signInRoute, signOut, signOutRoute } from './http/auth.js'
+import { dispenseRoute, getUsableLots, putDispense, usableLotsRoute } from './http/dispenses.js'
 import type { Env } from './http/env.js'
 import { healthRoute } from './http/health.js'
 import {
@@ -155,6 +156,8 @@ app.openapi(lineDirectionsRoute, putLineDirections)
 app.openapi(removePrescriptionLineRoute, postRemovePrescriptionLine)
 app.openapi(issuePrescriptionRoute, postIssuePrescription)
 app.openapi(cancelPrescriptionRoute, postCancelPrescription)
+app.openapi(usableLotsRoute, getUsableLots)
+app.openapi(dispenseRoute, putDispense)
 
 app.doc31('/api/openapi.json', openApiInfo)
 

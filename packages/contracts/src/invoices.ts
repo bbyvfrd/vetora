@@ -1,5 +1,7 @@
 import { z } from 'zod'
+import { Descriptions } from './descriptions.js'
 import { PracticeHeaders, PracticePath, VersionTag } from './practice.js'
+import { Batch, StockUnit } from './products.js'
 
 /**
  * The price list and a visit's invoice (spec #18, "Visit and money behaviour": the invoice; stories 56 to 61; #25).
@@ -20,14 +22,6 @@ export type Currency = z.infer<typeof Currency>
 /** What a service is, for the price list's grouping. */
 export const ServiceCategory = z.enum(['consultation', 'procedure', 'lab', 'grooming', 'boarding', 'other'])
 export type ServiceCategory = z.infer<typeof ServiceCategory>
-
-/** A name in the three languages the product ships in; at least one is there. */
-export const Descriptions = z.object({
-  az: z.string().nullable(),
-  ru: z.string().nullable(),
-  en: z.string().nullable(),
-})
-export type Descriptions = z.infer<typeof Descriptions>
 
 /** GET /api/p/{practiceId}/services response: the active services of the price list. */
 export const Services = z.object({
@@ -87,6 +81,10 @@ export type LineQuantity = z.infer<typeof LineQuantity>
 export const InvoiceStatus = z.enum(['draft', 'issued'])
 export type InvoiceStatus = z.infer<typeof InvoiceStatus>
 
+/** What a line charges for: a service from the price list, or a medicine dispensed (#45). */
+export const InvoiceLineKind = z.enum(['service', 'dispense'])
+export type InvoiceLineKind = z.infer<typeof InvoiceLineKind>
+
 /**
  * An invoice as the visit page's card shows it, every change to it answering the same. Removed lines are left out;
  * the totals are worked out by the API from the lines (spec 0002, "Value sourcing": Issue an invoice).
@@ -107,11 +105,18 @@ export const Invoice = z.object({
   lines: z.array(
     z.object({
       id: z.uuid(),
+      kind: InvoiceLineKind,
       serviceId: z.uuid().nullable(),
-      /** The service's names when the line was added. */
+      /** The service's or the medicine's names when the line was added. */
       description: Descriptions,
       quantity: z.number().positive(),
-      /** The price list's price per unit when the line was added. */
+      /** What a medicine is counted in; null for a service. */
+      unit: StockUnit.nullable(),
+      /** The batch a medicine came from; null for a service. */
+      batch: Batch.nullable(),
+      /** The line records what was dispensed: it can be neither changed nor removed, on a draft either. */
+      fixed: z.boolean(),
+      /** The price per unit when the line was added: the price list's, or the medicine's per stock unit. */
       unitPriceMinor: MinorUnits.nonnegative(),
       /** Quantity times the unit price, rounded half up to a minor unit. */
       totalMinor: MinorUnits.nonnegative(),

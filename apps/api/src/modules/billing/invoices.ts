@@ -1,17 +1,18 @@
 import { and, asc, eq, inArray, isNull, ne, sql } from 'drizzle-orm'
-import type { CurrencyCode } from '../../platform/db/domains.js'
+import type { CurrencyCode, STOCK_UNITS } from '../../platform/db/domains.js'
 import { practiceContext } from '../../platform/request-context.js'
-import { type PricedService, serviceForLine } from '../inventory/index.js'
+import { batchesById, type PricedService, productForCharge, productsById, serviceForLine } from '../inventory/index.js'
 import { invoice, invoiceLine, ledgerEntry, paymentAllocation } from './schema.js'
 
 /**
  * A visit's invoice (spec #18, "Visit and money behaviour": the invoice; #25): the draft created with its first line
  * from the visit page, lines added from the price list, a quantity changed or a line removed while it is a draft, and
- * Issue invoice, which takes the next number and writes the client's charge. Everything runs in the request's
+ * Issue invoice, which takes the next number and writes the client's charge; and the line of a medicine dispensed
+ * (#45), on the visit's draft, made when there is none. Everything runs in the request's
  * transaction (practiceContext()). Billing never reads clinical internals (BL-2): the visit, patient and client ids
  * are stored as given. The database holds the rules whatever this code does: a line's snapshot fixed at insert, the
  * freeze of an issued invoice and its lines (vetora.frozen_record), and the charge equal to the live lines at commit
- * (vetora.incomplete_invoice), each surfacing as the request's 409.
+ * (vetora.incomplete_invoice), and a dispense's line kept as it is (vetora.incomplete_dispense), each surfacing as the request's 409.
  */
 
 /** The live statuses: a visit has at most one invoice in them (`invoice_encounter_live_idx`). */
@@ -30,9 +31,15 @@ export type InvoiceView = {
   currency: CurrencyCode
   lines: {
     id: string
+    kind: 'service' | 'dispense'
     serviceId: string | null
     description: { az: string | null; ru: string | null; en: string | null }
     quantity: number
+    /** What a medicine is counted in, and the batch it came from; null for a service. */
+    unit: (typeof STOCK_UNITS)[number] | null
+    batch: { number: string; expiryOn: string } | null
+    /** The line records what was dispensed: assert_dispense() refuses a change to it. */
+    fixed: boolean
     unitPriceMinor: bigint
     totalMinor: bigint
   }[]
@@ -76,6 +83,8 @@ export async function readInvoice(id: string): Promise<InvoiceView | undefined> 
     .where(and(eq(invoiceLine.invoiceId, id), isNull(invoiceLine.removedAt)))
     .orderBy(asc(invoiceLine.sort), asc(invoiceLine.id))
   const totalMinor = lines.reduce((sum, line) => sum + line.totalMinor, 0n)
+  const products = await productsById(lines.flatMap((line) => line.productId ?? []))
+  const batches = await batchesById(lines.flatMap((line) => line.lotId ?? []))
   const paidMinor = await allocatedTo(id)
   return {
     id: row.id,
@@ -89,9 +98,13 @@ export async function readInvoice(id: string): Promise<InvoiceView | undefined> 
     currency: row.currency,
     lines: lines.map((line) => ({
       id: line.id,
+      kind: kindShown(line.kind),
       serviceId: line.serviceId,
       description: { az: line.descriptionAz, ru: line.descriptionRu, en: line.descriptionEn },
       quantity: line.quantity,
+      unit: products.get(line.productId ?? '')?.stockUnit ?? null,
+      batch: batches.get(line.lotId ?? '') ?? null,
+      fixed: line.kind === 'dispense',
       unitPriceMinor: line.unitPriceMinor,
       totalMinor: line.totalMinor,
     })),
@@ -99,6 +112,12 @@ export async function readInvoice(id: string): Promise<InvoiceView | undefined> 
     paidMinor,
     remainderMinor: totalMinor - paidMinor,
   }
+}
+
+/** The kinds written so far: a line of another would need its own words on the card. */
+function kindShown(kind: (typeof invoiceLine.$inferSelect)['kind']): 'service' | 'dispense' {
+  if (kind !== 'service' && kind !== 'dispense') throw new Error(`an invoice line of a kind nothing writes: ${kind}`)
+  return kind
 }
 
 /** What payments paid of an invoice: its allocations added up (#26). */
@@ -118,11 +137,27 @@ export async function written(id: string): Promise<InvoiceView> {
   return view
 }
 
+/** After the invoice's other lines, the removed ones counted. */
+const nextSort = (invoiceId: string) =>
+  sql`(select coalesce(max(${invoiceLine.sort}), 0) + 1 from ${invoiceLine} where ${invoiceLine.invoiceId} = ${invoiceId})`
+
 /**
- * Write a service line (spec 0002, "Value sourcing": Add an invoice line): the service's three names and its price
- * now, snapshotted; the total the quantity times the price, rounded half up in the database's numeric arithmetic, so
- * the line's check and the line agree to the minor unit; placed after the invoice's other lines. False when the id is
- * already a line (of this invoice or another).
+ * What is charged for as it stands now, snapshotted on its line (spec 0002, "Value sourcing": Add an invoice line): its
+ * three names, its price, and the total, the quantity times the price, rounded half up in the database's numeric
+ * arithmetic, so the line's check and the line agree to the minor unit.
+ */
+const charged = (priced: Pick<PricedService, 'names' | 'priceMinor'>, quantity: number) => ({
+  descriptionAz: priced.names.az,
+  descriptionRu: priced.names.ru,
+  descriptionEn: priced.names.en,
+  quantity,
+  unitPriceMinor: priced.priceMinor,
+  totalMinor: sql`round(${quantity}::numeric * ${priced.priceMinor})`,
+})
+
+/**
+ * Write a service line (spec 0002, "Value sourcing": Add an invoice line), placed after the invoice's other lines. False
+ * when the id is already a line (of this invoice or another).
  */
 async function insertLine(invoiceId: string, line: { id: string; quantity: number }, priced: PricedService) {
   const { db } = practiceContext()
@@ -133,13 +168,8 @@ async function insertLine(invoiceId: string, line: { id: string; quantity: numbe
       invoiceId,
       kind: 'service',
       serviceId: priced.id,
-      descriptionAz: priced.names.az,
-      descriptionRu: priced.names.ru,
-      descriptionEn: priced.names.en,
-      quantity: line.quantity,
-      unitPriceMinor: priced.priceMinor,
-      totalMinor: sql`round(${line.quantity}::numeric * ${priced.priceMinor})`,
-      sort: sql`(select coalesce(max(${invoiceLine.sort}), 0) + 1 from ${invoiceLine} where ${invoiceLine.invoiceId} = ${invoiceId})`,
+      ...charged(priced, line.quantity),
+      sort: nextSort(invoiceId),
     })
     .onConflictDoNothing({ target: invoiceLine.id })
     .returning({ id: invoiceLine.id })
@@ -222,9 +252,13 @@ async function lockForChange(id: string, version: number): Promise<InvoiceChange
 
 /** A change to the lines moves the invoice's version on, so the next change is made against what it changed. */
 async function bumpVersion(id: string): Promise<InvoiceView> {
+  await moveVersion(id)
+  return written(id)
+}
+
+async function moveVersion(id: string): Promise<void> {
   const { db } = practiceContext()
   await db.update(invoice).set({ updatedAt: sql`now()` }).where(eq(invoice.id, id))
-  return written(id)
 }
 
 /**
@@ -247,6 +281,53 @@ export async function addLine(
   if (!priced) return { status: 'no-service' }
   if (!(await insertLine(invoiceId, line, priced))) return { status: 'taken' }
   return { status: 'changed', invoice: await bumpVersion(invoiceId) }
+}
+
+/**
+ * The visit's draft invoice, locked, for a medicine to be charged on (spec #41, "Dispensing, giving and the invoice"):
+ * made when the visit has none. `issued` when its invoice is: a charge after issue waits for feature 8.
+ */
+export async function lockVisitDraft(visit: {
+  id: string
+  patientId: string
+  clientId: string
+}): Promise<{ status: 'draft'; invoiceId: string } | { status: 'issued' }> {
+  const { db, location } = practiceContext()
+  for (;;) {
+    // Nothing is written when the visit has a live invoice, one another request is making just now included.
+    await db
+      .insert(invoice)
+      .values({ locationId: location.id, encounterId: visit.id, patientId: visit.patientId, clientId: visit.clientId })
+      .onConflictDoNothing()
+    const row = await lockLive(visit.id)
+    if (row) return row.status === 'draft' ? { status: 'draft', invoiceId: row.id } : { status: 'issued' }
+    // The live invoice that held the insert back was discarded before it was locked (Cancel visit): the next makes one.
+  }
+}
+
+/**
+ * Charge a dispense on the draft lockVisitDraft() locked (spec 0002, "Value sourcing": Add an invoice line): the
+ * product's three names, with its strength, and its price per stock unit now, at the quantity dispensed. The invoice's version
+ * moves on, so a change made beside it is made again against what it now holds.
+ */
+export async function addDispenseLine(
+  invoiceId: string,
+  dispense: { id: string; productId: string; lotId: string; quantity: number },
+): Promise<void> {
+  const { db } = practiceContext()
+  const priced = await productForCharge(dispense.productId)
+  // The key holds the product, which is never deleted (IN-6).
+  if (!priced) throw new Error('a product dispensed is not there')
+  await db.insert(invoiceLine).values({
+    invoiceId,
+    kind: 'dispense',
+    productId: priced.id,
+    lotId: dispense.lotId,
+    dispenseEventId: dispense.id,
+    ...charged(priced, dispense.quantity),
+    sort: nextSort(invoiceId),
+  })
+  await moveVersion(invoiceId)
 }
 
 /**
@@ -365,6 +446,17 @@ function paymentState(totalMinor: bigint, paidMinor: bigint): InvoiceState {
   return paidMinor === 0n ? 'unpaid' : 'partly_paid'
 }
 
+/** The visit's live invoice, locked; undefined when it has none. */
+async function lockLive(visitId: string) {
+  const { db } = practiceContext()
+  const [row] = await db
+    .select({ id: invoice.id, status: invoice.status })
+    .from(invoice)
+    .where(and(eq(invoice.encounterId, visitId), inArray(invoice.status, LIVE)))
+    .for('update')
+  return row
+}
+
 /**
  * Cancel visit's question to billing (spec #18: "the clinical record module asks billing, through its public interface,
  * to discard the visit's draft invoice; billing refuses when that invoice is issued"): the visit's live invoice locked,
@@ -372,11 +464,7 @@ function paymentState(totalMinor: bigint, paidMinor: bigint): InvoiceState {
  */
 export async function discardVisitInvoice(visitId: string): Promise<'none' | 'discarded' | 'issued'> {
   const { db } = practiceContext()
-  const [row] = await db
-    .select({ id: invoice.id, status: invoice.status })
-    .from(invoice)
-    .where(and(eq(invoice.encounterId, visitId), inArray(invoice.status, LIVE)))
-    .for('update')
+  const row = await lockLive(visitId)
   if (!row) return 'none'
   if (row.status !== 'draft') return 'issued'
   await db.update(invoice).set({ status: 'discarded' }).where(eq(invoice.id, row.id))

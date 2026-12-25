@@ -71,6 +71,7 @@ const words = {
     enterReason: 'Ləğv səbəbini daxil edin',
     cancelled: 'Resept ləğv edildi',
     another: 'Yeni resept',
+    dispense: 'Burax',
   },
   ru: {
     title: 'Рецепт',
@@ -109,6 +110,7 @@ const words = {
     enterReason: 'Введите причину отмены',
     cancelled: 'Рецепт отменён',
     another: 'Новый рецепт',
+    dispense: 'Отпустить',
   },
   en: {
     title: 'Prescription',
@@ -147,6 +149,7 @@ const words = {
     enterReason: 'Enter the reason for cancelling',
     cancelled: 'Prescription cancelled',
     another: 'New prescription',
+    dispense: 'Dispense',
   },
 } as const satisfies Record<Language, unknown>
 
@@ -243,7 +246,7 @@ describe('the Prescription card on the visit page (#43, seam 3)', () => {
         within(issued)
           .getAllByRole('button')
           .map((button) => button.textContent),
-      ).toEqual([w.cancel, w.another])
+      ).toEqual([`${w.dispense}: ${w.names[0]}`, w.cancel, w.another])
 
       // Cancelled with a reason; without one the dialog says so and sends nothing.
       await user.click(within(issued).getByRole('button', { name: w.cancel }))

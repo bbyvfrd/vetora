@@ -308,9 +308,9 @@ export const STOCK_MOVEMENT_KINDS = [
  * A change to a lot's balance (docs/domain.md §7.3: StockMovement), append only and location scoped (IN-5): a
  * correction is another movement. `apply_stock_movement()` adds the signed delta to the lot under a row lock as the
  * row is written (RX-3), refusing a location that is not the lot's and a balance below zero. A receipt names its
- * receipt line and nothing else does; `dispense_event_id`, `administration_id` (feature 6's later tickets),
- * `invoice_line_id`, `stock_count_line_id` and `stock_transfer_id` arrive as nullable forward columns, each extending
- * the check.
+ * receipt line and a dispense its event (#45), and nothing else does; `administration_id` (#46), `invoice_line_id`,
+ * `stock_count_line_id` and `stock_transfer_id` arrive as nullable forward columns, each extending the check.
+ * `dispense_event_id` is the Prescription & Dispensing module's table: a plain uuid here, its key in the migration.
  */
 export const stockMovement = pgTable(
   'stock_movement',
@@ -327,6 +327,7 @@ export const stockMovement = pgTable(
     kind: text('kind', { enum: STOCK_MOVEMENT_KINDS }).notNull(),
     reason: text('reason'),
     goodsReceiptLineId: uuid('goods_receipt_line_id').references(() => goodsReceiptLine.id),
+    dispenseEventId: uuid('dispense_event_id'),
     occurredAt: timestamp('occurred_at', { withTimezone: true }).notNull().defaultNow(),
     ...standardColumns(),
   },
@@ -335,10 +336,11 @@ export const stockMovement = pgTable(
     check('stock_movement_kind_check', sql`${table.kind} in (${sqlList(STOCK_MOVEMENT_KINDS)})`),
     check(
       'stock_movement_reference_check',
-      sql`(${table.kind} = 'receipt') = (${table.goodsReceiptLineId} is not null)`,
+      sql`(${table.kind} = 'receipt') = (${table.goodsReceiptLineId} is not null) and (${table.kind} = 'dispense') = (${table.dispenseEventId} is not null)`,
     ),
     check('stock_movement_occurred_at_check', sql`${table.occurredAt} <= now()`),
     uniqueIndex('stock_movement_goods_receipt_line_idx').on(table.goodsReceiptLineId),
+    uniqueIndex('stock_movement_dispense_event_idx').on(table.dispenseEventId),
     index('stock_movement_lot_idx').on(table.lotId),
     index('stock_movement_location_idx').on(table.locationId),
   ],

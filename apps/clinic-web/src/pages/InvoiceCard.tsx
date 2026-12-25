@@ -5,7 +5,10 @@ import {
   Button,
   Card,
   Combobox,
+  formatCount,
+  formatDate,
   formatMinorUnits,
+  formatNumber,
   type InvoiceLine,
   InvoiceTable,
   type InvoiceTotal,
@@ -17,10 +20,13 @@ import { useTranslation } from 'react-i18next'
 import { api } from '../api/client'
 import { servicesQuery, visitInvoiceQuery } from '../api/invoices'
 import { practiceParams } from '../api/practice'
+import { visitPrescriptionsQuery } from '../api/prescriptions'
 import { visitQuery, visitsTodayQuery } from '../api/visits'
 import { uuidv7 } from '../ids'
 import { nameIn } from '../names'
+import { unitAfter } from '../units'
 import { ChangeProblem, useChanges } from './changes'
+import { awaitsDispensing } from './prescription-changes'
 
 /**
  * The visit page's invoice card (#25; spec #18, "Web app": the invoice card; stories 56 to 61), as the design system's
@@ -32,7 +38,9 @@ import { ChangeProblem, useChanges } from './changes'
  * Issued, the card is read only and shows Total, Paid and Balance due, and under its title whether it is unpaid,
  * partly paid or paid (#26; Take payment is the visit page's, `TakePaymentDialog.tsx`). Changes go one at a time, each
  * against the version the last one answered, so quick clicks never refuse each other; a change a colleague's beat says
- * so and offers the invoice as it now stands.
+ * so and offers the invoice as it now stands. A medicine dispensed (#45) is a line with its unit and its batch, fixed
+ * while the services can still change; until the invoice is issued, the card warns how many medications of the visit's
+ * prescriptions are not yet dispensed, and stops nothing.
  */
 
 /** An invoice's state as its card names it: a draft, or once issued what its payments cover (story 69). */
@@ -50,6 +58,7 @@ export function InvoiceCard({ me, visit }: { me: Me; visit: Visit }) {
   const current = invoice.data
   const editable = can(me.practice.roles, 'invoiceAndTakePayment') && current?.status !== 'issued'
   const services = useQuery({ ...servicesQuery(me), enabled: editable })
+  const prescriptions = useQuery(visitPrescriptionsQuery(me, visit.id)).data ?? []
   // The draft's id, made once, so a retry of its create changes nothing.
   const [draftId] = useState(uuidv7)
   const [issuing, setIssuing] = useState(false)
@@ -171,8 +180,16 @@ export function InvoiceCard({ me, visit }: { me: Me; visit: Visit }) {
     id: line.id,
     name: nameIn(line.description, language),
     quantity: line.quantity,
+    unit: line.unit ? unitAfter(t, formatNumber(line.quantity), line.unit) : undefined,
+    detail: line.batch
+      ? [
+          t('batch.numbered', { number: line.batch.number }),
+          t('batch.expiry', { date: formatDate(line.batch.expiryOn) }),
+        ].join(' · ')
+      : undefined,
     price: line.unitPriceMinor,
     amount: line.totalMinor,
+    fixed: line.fixed,
   }))
   const totals: InvoiceTotal[] = current
     ? [
@@ -196,6 +213,9 @@ export function InvoiceCard({ me, visit }: { me: Me; visit: Visit }) {
       description: [formatMinorUnits(service.priceMinor, service.currency), ...others].join(' · '),
     }
   })
+  const waiting = issued
+    ? 0
+    : prescriptions.flatMap((item) => item.lines.filter((line) => awaitsDispensing(item, line))).length
   const subtitle = current ? t(`invoice.status.${stateOf(current)}`) : undefined
 
   return (
@@ -212,6 +232,19 @@ export function InvoiceCard({ me, visit }: { me: Me; visit: Visit }) {
       }
     >
       <ChangeProblem problem={problem} onReload={() => void reload()} />
+      {waiting > 0 ? (
+        // Layout glue, as the search below it.
+        <div style={{ padding: '0 var(--space-4) var(--space-3)' }}>
+          <Banner
+            status="warning"
+            title={t('warning.notDispensed.title', {
+              count: formatCount(waiting, t('count.medication', { returnObjects: true })),
+            })}
+          >
+            {t('warning.notDispensed.body')}
+          </Banner>
+        </div>
+      ) : null}
       {editable ? (
         // Layout glue, as the example pads the search above the table.
         <div style={{ padding: '0 var(--space-4) var(--space-3)' }}>
@@ -234,7 +267,7 @@ export function InvoiceCard({ me, visit }: { me: Me; visit: Visit }) {
         totals={totals}
         currency={current?.currency ?? 'AZN'}
         labels={{
-          item: t('invoice.column.service'),
+          item: t('invoice.column.item'),
           quantity: t('invoice.column.quantity'),
           price: t('invoice.column.price'),
           amount: t('invoice.column.amount'),

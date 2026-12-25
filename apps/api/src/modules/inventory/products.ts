@@ -2,6 +2,7 @@ import { and, asc, eq, inArray } from 'drizzle-orm'
 import { z } from 'zod'
 import { type CommandSession, withCommandSession } from '../../platform/db/command-session.js'
 import { CURRENCY_CODES, MEDICINE_ROUTES, STOCK_UNITS, SUBSTANCE_UNITS } from '../../platform/db/domains.js'
+import { ruleOf } from '../../platform/db/errors.js'
 import { practiceContext } from '../../platform/request-context.js'
 import { speciesIdsByCode } from '../patient/index.js'
 import {
@@ -79,6 +80,8 @@ type ProductsOutcome =
   | AmbiguousEntry
   /** An entry is a controlled product, which waits for feature 7's register: nothing was written. */
   | { status: 'controlled'; entry: number }
+  /** An entry counts a product in another unit than its lots or its prescriptions do: nothing was written. */
+  | { status: 'unit-in-use'; entry: number }
   /** An entry has a dose for a species code the practice does not know: nothing was written. */
   | { status: 'unknown-species'; entry: number }
 
@@ -106,7 +109,11 @@ export async function loadProducts(options: {
       const outcome = { status: 'loaded' as const, added: 0, updated: 0, unchanged: 0 }
       for (const [index, entry] of products.entries()) {
         const match = matches[index]
-        const written = await writeProduct(session, schema, match, entry)
+        const written = await writeProduct(session, schema, match, entry).catch((error: unknown) => {
+          // The one thing of a product the database freezes (freeze_stock_unit()).
+          if (ruleOf(error) !== 'vetora.frozen_record') throw error
+          throw new Refused<ProductsOutcome>({ status: 'unit-in-use', entry: index })
+        })
         let changed = written.changed
         for (const dose of entry.doses) {
           const speciesId = speciesIds.get(dose.species)
@@ -233,6 +240,27 @@ export async function drugForLine(id: string) {
   if (!row) return undefined
   const { concentrationUnit: _, ...drug } = row
   return { ...drug, concentration: concentrationOf(row) }
+}
+
+/**
+ * A product about to be charged for, retired or not, with its price per stock unit now (spec 0002, "Value sourcing": Add
+ * an invoice line). Its names carry its strength, so an invoice tells two strengths of one medicine apart.
+ */
+export async function productForCharge(id: string) {
+  const { db } = practiceContext()
+  const [row] = await db
+    .select({
+      id: product.id,
+      names: listed.names,
+      strength: product.strength,
+      priceMinor: product.currentPriceMinor,
+    })
+    .from(product)
+    .where(eq(product.id, id))
+  if (!row) return undefined
+  const { names, strength, ...priced } = row
+  const named = (name: string | null) => (name && strength ? `${name} ${strength}` : name)
+  return { ...priced, names: { az: named(names.az), ru: named(names.ru), en: named(names.en) } }
 }
 
 /** The products by id, retired ones with them: what a prescription's lines name. */

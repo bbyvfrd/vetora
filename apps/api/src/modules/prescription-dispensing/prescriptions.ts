@@ -3,6 +3,7 @@ import { calculateDose } from '../../platform/db/domains.js'
 import { staffMember } from '../../platform/db/platform-tables.js'
 import { practiceContext } from '../../platform/request-context.js'
 import { drugForLine, productsById } from '../inventory/index.js'
+import { dispensedOf } from './dispenses.js'
 import { doseCalculation, type PRESCRIPTION_STATUSES, prescription, prescriptionLine } from './schema.js'
 
 /**
@@ -68,6 +69,8 @@ export type PrescriptionView = {
     frequency: LineRow['frequency']
     days: number | null
     quantity: number
+    /** How much of the quantity was dispensed so far (#45). */
+    dispensed: number
     note: string
     suppliedByClinic: boolean
     /** The newest calculation; null for a dose typed without one. */
@@ -158,6 +161,7 @@ async function read(where: ReturnType<typeof eq>): Promise<PrescriptionView[]> {
     .orderBy(asc(prescriptionLine.sort), asc(prescriptionLine.id))
   const products = await productsById(lines.map((line) => line.productId))
   const calculations = await calculationsInForce(lines.map((line) => line.id))
+  const dispensed = await dispensedOf(lines.map((line) => line.id))
   return rows.map(({ row, prescriberName }) => ({
     id: row.id,
     visitId: row.encounterId,
@@ -184,6 +188,7 @@ async function read(where: ReturnType<typeof eq>): Promise<PrescriptionView[]> {
           frequency: line.frequency,
           days: line.durationDays,
           quantity: line.quantity,
+          dispensed: dispensed.get(line.id) ?? 0,
           note: line.instructions ?? '',
           suppliedByClinic: line.dispenseAtClinic,
           calculation: calculationOf(calculations.get(line.id)),
@@ -201,6 +206,12 @@ async function readBack(id: string): Promise<PrescriptionView> {
 
 /** A draft cancelled with its visit was never issued: it is left out of what is read, as a discarded invoice is. */
 const isReadable = or(eq(prescription.status, 'draft'), isNotNull(prescription.issuedAt))
+
+/** The prescription as it stands; undefined when there is none, or it was cancelled as a draft. */
+export async function readPrescription(id: string): Promise<PrescriptionView | undefined> {
+  const [view] = await read(sql`${prescription.id} = ${id} and ${isReadable}`)
+  return view
+}
 
 /** The visit's prescriptions, oldest first: its draft, the issued ones, and the ones issued and then cancelled. */
 export async function visitPrescriptions(visitId: string): Promise<PrescriptionView[]> {

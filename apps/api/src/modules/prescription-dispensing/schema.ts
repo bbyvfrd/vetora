@@ -12,7 +12,7 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core'
 import { FREQUENCIES, MEDICINE_ROUTES, STOCK_UNITS, SUBSTANCE_UNITS, sqlList } from '../../platform/db/domains.js'
-import { staffMember, standardColumns } from '../../platform/db/platform-tables.js'
+import { location, staffMember, standardColumns } from '../../platform/db/platform-tables.js'
 
 /**
  * The Prescription & Dispensing tables (spec 0002, "Data model sketch": Prescription, Dispensing, and Administration):
@@ -20,7 +20,7 @@ import { staffMember, standardColumns } from '../../platform/db/platform-tables.
  * (#46, ADR 0001), `controlled_drug_entry` with `record_controlled_entry()` (feature 7); `product_species_dose` is the
  * Inventory module's. What drizzle-kit does not model is written by hand in the migration: the keys to the Clinical
  * Record, Patient and Inventory modules' tables, the issue trigger (AC-14, RX-2), the freeze, the refused discard of a
- * visit, and the weight a dose names (AC-6).
+ * visit, the weight a dose names (AC-6), and what a dispense needs and cannot be without (AC-3).
  */
 
 /** draft while its lines are written; issued by a veterinarian (frozen); cancelled is final. */
@@ -167,5 +167,43 @@ export const doseCalculation = pgTable(
     index('dose_calculation_weight_idx').on(table.weightObservationId),
     index('dose_calculation_species_idx').on(table.speciesId),
     index('dose_calculation_calculated_by_idx').on(table.calculatedBy),
+  ],
+)
+
+/**
+ * A medicine handed over (docs/domain.md §7.3: DispenseEvent, shown as Dispense; RX-1, RX-2, RX-3), append only and
+ * location scoped (IN-5): how much of a prescription's line, from which lot, by whom. A line is dispensed in as many
+ * parts as it takes. `check_dispense()` requires an issued prescription, a live line supplied by the clinic and a total
+ * within its quantity, and `require_usable_lot()` an active, unexpired lot of the line's product at this location; the
+ * deferred `assert_dispense()` refuses a commit without its one stock movement and its one invoice line. `lot_id` is
+ * the Inventory module's table: a plain uuid here, its key in the migration. `instructions_printed` waits for labels
+ * (feature 14).
+ */
+export const dispenseEvent = pgTable(
+  'dispense_event',
+  {
+    id: uuid('id').primaryKey().default(sql`uuidv7()`),
+    locationId: uuid('location_id')
+      .notNull()
+      .references(() => location.id),
+    prescriptionLineId: uuid('prescription_line_id')
+      .notNull()
+      .references(() => prescriptionLine.id),
+    lotId: uuid('lot_id').notNull(),
+    /** In the line's unit, which is the product's stock unit. */
+    quantity: numeric('quantity', { mode: 'number' }).notNull(),
+    occurredAt: timestamp('occurred_at', { withTimezone: true }).notNull().defaultNow(),
+    dispensedBy: uuid('dispensed_by')
+      .notNull()
+      .references(() => staffMember.id),
+    ...standardColumns(),
+  },
+  (table) => [
+    check('dispense_event_quantity_check', sql`${table.quantity} > 0`),
+    check('dispense_event_occurred_at_check', sql`${table.occurredAt} <= now()`),
+    index('dispense_event_line_idx').on(table.prescriptionLineId),
+    index('dispense_event_lot_idx').on(table.lotId),
+    index('dispense_event_location_idx').on(table.locationId),
+    index('dispense_event_dispensed_by_idx').on(table.dispensedBy),
   ],
 )

@@ -21,7 +21,8 @@ import { loadInput, loadProducts, productsFile } from './modules/inventory/index
  * as the migrator, audited as `migration:load-products`.
  *
  * Exit codes: 0 every entry is on the list, 1 an argument or the file is invalid, the practice is unknown, an entry is
- * ambiguous, controlled or names an unknown species, or the run did not complete (and nothing was written).
+ * ambiguous, controlled, changes the stock unit of a product in use or names an unknown species, or the run did not
+ * complete (and nothing was written).
  */
 process.exitCode = await fileCommand({
   command: 'load-products',
@@ -50,6 +51,12 @@ process.exitCode = await fileCommand({
         log.fatal(
           { entry: outcome.entry },
           'this entry is a controlled product, which waits for the controlled drug register; nothing was written',
+        )
+        return 1
+      case 'unit-in-use':
+        log.fatal(
+          { entry: outcome.entry },
+          'this entry changes the stock unit of a product that has stock or prescriptions; nothing was written',
         )
         return 1
       case 'unknown-species':

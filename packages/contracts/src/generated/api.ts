@@ -1916,6 +1916,8 @@ export interface paths {
                                 lines: {
                                     /** Format: uuid */
                                     id: string;
+                                    /** @enum {string} */
+                                    kind: "service" | "dispense";
                                     /** Format: uuid */
                                     serviceId: string | null;
                                     description: {
@@ -1924,6 +1926,14 @@ export interface paths {
                                         en: string | null;
                                     };
                                     quantity: number;
+                                    /** @enum {string|null} */
+                                    unit: "ml" | "tablet" | "piece" | "gram" | "ampoule" | null;
+                                    batch: {
+                                        number: string;
+                                        /** Format: date */
+                                        expiryOn: string;
+                                    } | null;
+                                    fixed: boolean;
                                     unitPriceMinor: number;
                                     totalMinor: number;
                                 }[];
@@ -2042,6 +2052,8 @@ export interface paths {
                             lines: {
                                 /** Format: uuid */
                                 id: string;
+                                /** @enum {string} */
+                                kind: "service" | "dispense";
                                 /** Format: uuid */
                                 serviceId: string | null;
                                 description: {
@@ -2050,6 +2062,14 @@ export interface paths {
                                     en: string | null;
                                 };
                                 quantity: number;
+                                /** @enum {string|null} */
+                                unit: "ml" | "tablet" | "piece" | "gram" | "ampoule" | null;
+                                batch: {
+                                    number: string;
+                                    /** Format: date */
+                                    expiryOn: string;
+                                } | null;
+                                fixed: boolean;
                                 unitPriceMinor: number;
                                 totalMinor: number;
                             }[];
@@ -2172,6 +2192,8 @@ export interface paths {
                             lines: {
                                 /** Format: uuid */
                                 id: string;
+                                /** @enum {string} */
+                                kind: "service" | "dispense";
                                 /** Format: uuid */
                                 serviceId: string | null;
                                 description: {
@@ -2180,6 +2202,14 @@ export interface paths {
                                     en: string | null;
                                 };
                                 quantity: number;
+                                /** @enum {string|null} */
+                                unit: "ml" | "tablet" | "piece" | "gram" | "ampoule" | null;
+                                batch: {
+                                    number: string;
+                                    /** Format: date */
+                                    expiryOn: string;
+                                } | null;
+                                fixed: boolean;
                                 unitPriceMinor: number;
                                 totalMinor: number;
                             }[];
@@ -2307,6 +2337,8 @@ export interface paths {
                             lines: {
                                 /** Format: uuid */
                                 id: string;
+                                /** @enum {string} */
+                                kind: "service" | "dispense";
                                 /** Format: uuid */
                                 serviceId: string | null;
                                 description: {
@@ -2315,6 +2347,14 @@ export interface paths {
                                     en: string | null;
                                 };
                                 quantity: number;
+                                /** @enum {string|null} */
+                                unit: "ml" | "tablet" | "piece" | "gram" | "ampoule" | null;
+                                batch: {
+                                    number: string;
+                                    /** Format: date */
+                                    expiryOn: string;
+                                } | null;
+                                fixed: boolean;
                                 unitPriceMinor: number;
                                 totalMinor: number;
                             }[];
@@ -2437,6 +2477,8 @@ export interface paths {
                             lines: {
                                 /** Format: uuid */
                                 id: string;
+                                /** @enum {string} */
+                                kind: "service" | "dispense";
                                 /** Format: uuid */
                                 serviceId: string | null;
                                 description: {
@@ -2445,6 +2487,14 @@ export interface paths {
                                     en: string | null;
                                 };
                                 quantity: number;
+                                /** @enum {string|null} */
+                                unit: "ml" | "tablet" | "piece" | "gram" | "ampoule" | null;
+                                batch: {
+                                    number: string;
+                                    /** Format: date */
+                                    expiryOn: string;
+                                } | null;
+                                fixed: boolean;
                                 unitPriceMinor: number;
                                 totalMinor: number;
                             }[];
@@ -2565,6 +2615,8 @@ export interface paths {
                             lines: {
                                 /** Format: uuid */
                                 id: string;
+                                /** @enum {string} */
+                                kind: "service" | "dispense";
                                 /** Format: uuid */
                                 serviceId: string | null;
                                 description: {
@@ -2573,6 +2625,14 @@ export interface paths {
                                     en: string | null;
                                 };
                                 quantity: number;
+                                /** @enum {string|null} */
+                                unit: "ml" | "tablet" | "piece" | "gram" | "ampoule" | null;
+                                batch: {
+                                    number: string;
+                                    /** Format: date */
+                                    expiryOn: string;
+                                } | null;
+                                fixed: boolean;
                                 unitPriceMinor: number;
                                 totalMinor: number;
                             }[];
@@ -2701,6 +2761,8 @@ export interface paths {
                             lines: {
                                 /** Format: uuid */
                                 id: string;
+                                /** @enum {string} */
+                                kind: "service" | "dispense";
                                 /** Format: uuid */
                                 serviceId: string | null;
                                 description: {
@@ -2709,6 +2771,14 @@ export interface paths {
                                     en: string | null;
                                 };
                                 quantity: number;
+                                /** @enum {string|null} */
+                                unit: "ml" | "tablet" | "piece" | "gram" | "ampoule" | null;
+                                batch: {
+                                    number: string;
+                                    /** Format: date */
+                                    expiryOn: string;
+                                } | null;
+                                fixed: boolean;
                                 unitPriceMinor: number;
                                 totalMinor: number;
                             }[];
@@ -3034,6 +3104,7 @@ export interface paths {
                                     frequency: "once" | "once_a_day" | "twice_a_day" | "three_times_a_day" | "four_times_a_day" | "every_other_day" | "weekly" | null;
                                     days: number | null;
                                     quantity: number;
+                                    dispensed: number;
                                     note: string;
                                     suppliedByClinic: boolean;
                                     calculation: {
@@ -3189,6 +3260,7 @@ export interface paths {
                                 frequency: "once" | "once_a_day" | "twice_a_day" | "three_times_a_day" | "four_times_a_day" | "every_other_day" | "weekly" | null;
                                 days: number | null;
                                 quantity: number;
+                                dispensed: number;
                                 note: string;
                                 suppliedByClinic: boolean;
                                 calculation: {
@@ -3352,6 +3424,7 @@ export interface paths {
                                 frequency: "once" | "once_a_day" | "twice_a_day" | "three_times_a_day" | "four_times_a_day" | "every_other_day" | "weekly" | null;
                                 days: number | null;
                                 quantity: number;
+                                dispensed: number;
                                 note: string;
                                 suppliedByClinic: boolean;
                                 calculation: {
@@ -3520,6 +3593,7 @@ export interface paths {
                                 frequency: "once" | "once_a_day" | "twice_a_day" | "three_times_a_day" | "four_times_a_day" | "every_other_day" | "weekly" | null;
                                 days: number | null;
                                 quantity: number;
+                                dispensed: number;
                                 note: string;
                                 suppliedByClinic: boolean;
                                 calculation: {
@@ -3669,6 +3743,7 @@ export interface paths {
                                 frequency: "once" | "once_a_day" | "twice_a_day" | "three_times_a_day" | "four_times_a_day" | "every_other_day" | "weekly" | null;
                                 days: number | null;
                                 quantity: number;
+                                dispensed: number;
                                 note: string;
                                 suppliedByClinic: boolean;
                                 calculation: {
@@ -3816,6 +3891,7 @@ export interface paths {
                                 frequency: "once" | "once_a_day" | "twice_a_day" | "three_times_a_day" | "four_times_a_day" | "every_other_day" | "weekly" | null;
                                 days: number | null;
                                 quantity: number;
+                                dispensed: number;
                                 note: string;
                                 suppliedByClinic: boolean;
                                 calculation: {
@@ -3969,6 +4045,7 @@ export interface paths {
                                 frequency: "once" | "once_a_day" | "twice_a_day" | "three_times_a_day" | "four_times_a_day" | "every_other_day" | "weekly" | null;
                                 days: number | null;
                                 quantity: number;
+                                dispensed: number;
                                 note: string;
                                 suppliedByClinic: boolean;
                                 calculation: {
@@ -4038,6 +4115,238 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/p/{practiceId}/products/{productId}/lots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The lots a product can be taken from
+         * @description The lots of a product with stock at this location, earliest expiry first, each with its number, its expiry date and what is on hand; where it is kept is named when the location has more than one place. An empty, expired or quarantined lot is left out.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header: {
+                    "vetora-location": string;
+                };
+                path: {
+                    practiceId: string;
+                    productId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The lots */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            lots: {
+                                number: string;
+                                /** Format: date */
+                                expiryOn: string;
+                                /** Format: uuid */
+                                id: string;
+                                onHand: number;
+                                stockLocation: string | null;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Validation failed, or no location header or one not of this practice (problem details) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No session (problem details) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The practice is being updated (problem details) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/p/{practiceId}/prescriptions/{prescriptionId}/lines/{lineId}/dispenses/{dispenseId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Dispense a prescription's medicine from a lot
+         * @description Hands over a quantity of a line's medicine from a lot, in one transaction: the dispense, the stock it takes out of the lot, and its line on the visit's draft invoice, which is created when there is none. The dispense id is a UUID v7 the client generates: the same request again changes nothing. A line may be dispensed in parts, up to its quantity.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header: {
+                    "vetora-location": string;
+                };
+                path: {
+                    practiceId: string;
+                    prescriptionId: string;
+                    lineId: string;
+                    dispenseId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        lotId: string;
+                        quantity: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Dispensed; the prescription as it now stands */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            visitId: string;
+                            /** @enum {string} */
+                            status: "draft" | "issued" | "cancelled";
+                            version: number;
+                            prescriber: {
+                                /** Format: uuid */
+                                id: string;
+                                displayName: string;
+                            };
+                            /** Format: date-time */
+                            issuedAt: string | null;
+                            /** Format: date-time */
+                            cancelledAt: string | null;
+                            cancelReason: string | null;
+                            lines: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                productId: string;
+                                names: {
+                                    az: string | null;
+                                    ru: string | null;
+                                    en: string | null;
+                                };
+                                strength: string | null;
+                                /** @enum {string} */
+                                unit: "ml" | "tablet" | "piece" | "gram" | "ampoule";
+                                dose: number | null;
+                                /** @enum {string|null} */
+                                route: "oral" | "subcutaneous" | "intramuscular" | "intravenous" | "topical" | "eye" | "ear" | null;
+                                /** @enum {string|null} */
+                                frequency: "once" | "once_a_day" | "twice_a_day" | "three_times_a_day" | "four_times_a_day" | "every_other_day" | "weekly" | null;
+                                days: number | null;
+                                quantity: number;
+                                dispensed: number;
+                                note: string;
+                                suppliedByClinic: boolean;
+                                calculation: {
+                                    weightKg: number;
+                                    perKg: number;
+                                    /** @enum {string} */
+                                    unit: "mcg" | "mg" | "g" | "iu";
+                                    concentration: {
+                                        amount: number;
+                                        /** @enum {string} */
+                                        unit: "mcg" | "mg" | "g" | "iu";
+                                    };
+                                    amount: number;
+                                } | null;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Validation failed, or no location header or one not of this practice (problem details) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No session (problem details) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No such prescription, or no such line on it (problem details) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Refused by a rule of the record: the prescription not issued, the line to buy at a pharmacy, more than is left of it, a lot that is expired, put aside, elsewhere or of another product, more than the lot holds, or the visit's invoice issued (problem details naming the rule); or the dispense id is another dispense's (problem details) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The practice is being updated (problem details) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;

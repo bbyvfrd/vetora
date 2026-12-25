@@ -2809,6 +2809,13 @@
                                 "type": "string",
                                 "format": "uuid"
                               },
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "service",
+                                  "dispense"
+                                ]
+                              },
                               "serviceId": {
                                 "type": [
                                   "string",
@@ -2848,6 +2855,42 @@
                                 "type": "number",
                                 "exclusiveMinimum": 0
                               },
+                              "unit": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "enum": [
+                                  "ml",
+                                  "tablet",
+                                  "piece",
+                                  "gram",
+                                  "ampoule",
+                                  null
+                                ]
+                              },
+                              "batch": {
+                                "type": [
+                                  "object",
+                                  "null"
+                                ],
+                                "properties": {
+                                  "number": {
+                                    "type": "string"
+                                  },
+                                  "expiryOn": {
+                                    "type": "string",
+                                    "format": "date"
+                                  }
+                                },
+                                "required": [
+                                  "number",
+                                  "expiryOn"
+                                ]
+                              },
+                              "fixed": {
+                                "type": "boolean"
+                              },
                               "unitPriceMinor": {
                                 "type": "integer",
                                 "minimum": 0
@@ -2859,9 +2902,13 @@
                             },
                             "required": [
                               "id",
+                              "kind",
                               "serviceId",
                               "description",
                               "quantity",
+                              "unit",
+                              "batch",
+                              "fixed",
                               "unitPriceMinor",
                               "totalMinor"
                             ]
@@ -3076,6 +3123,13 @@
                             "type": "string",
                             "format": "uuid"
                           },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "service",
+                              "dispense"
+                            ]
+                          },
                           "serviceId": {
                             "type": [
                               "string",
@@ -3115,6 +3169,42 @@
                             "type": "number",
                             "exclusiveMinimum": 0
                           },
+                          "unit": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "enum": [
+                              "ml",
+                              "tablet",
+                              "piece",
+                              "gram",
+                              "ampoule",
+                              null
+                            ]
+                          },
+                          "batch": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "number": {
+                                "type": "string"
+                              },
+                              "expiryOn": {
+                                "type": "string",
+                                "format": "date"
+                              }
+                            },
+                            "required": [
+                              "number",
+                              "expiryOn"
+                            ]
+                          },
+                          "fixed": {
+                            "type": "boolean"
+                          },
                           "unitPriceMinor": {
                             "type": "integer",
                             "minimum": 0
@@ -3126,9 +3216,13 @@
                         },
                         "required": [
                           "id",
+                          "kind",
                           "serviceId",
                           "description",
                           "quantity",
+                          "unit",
+                          "batch",
+                          "fixed",
                           "unitPriceMinor",
                           "totalMinor"
                         ]
@@ -3334,6 +3428,13 @@
                             "type": "string",
                             "format": "uuid"
                           },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "service",
+                              "dispense"
+                            ]
+                          },
                           "serviceId": {
                             "type": [
                               "string",
@@ -3373,6 +3474,42 @@
                             "type": "number",
                             "exclusiveMinimum": 0
                           },
+                          "unit": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "enum": [
+                              "ml",
+                              "tablet",
+                              "piece",
+                              "gram",
+                              "ampoule",
+                              null
+                            ]
+                          },
+                          "batch": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "number": {
+                                "type": "string"
+                              },
+                              "expiryOn": {
+                                "type": "string",
+                                "format": "date"
+                              }
+                            },
+                            "required": [
+                              "number",
+                              "expiryOn"
+                            ]
+                          },
+                          "fixed": {
+                            "type": "boolean"
+                          },
                           "unitPriceMinor": {
                             "type": "integer",
                             "minimum": 0
@@ -3384,9 +3521,13 @@
                         },
                         "required": [
                           "id",
+                          "kind",
                           "serviceId",
                           "description",
                           "quantity",
+                          "unit",
+                          "batch",
+                          "fixed",
                           "unitPriceMinor",
                           "totalMinor"
                         ]
@@ -3590,6 +3731,13 @@
                             "type": "string",
                             "format": "uuid"
                           },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "service",
+                              "dispense"
+                            ]
+                          },
                           "serviceId": {
                             "type": [
                               "string",
@@ -3629,6 +3777,42 @@
                             "type": "number",
                             "exclusiveMinimum": 0
                           },
+                          "unit": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "enum": [
+                              "ml",
+                              "tablet",
+                              "piece",
+                              "gram",
+                              "ampoule",
+                              null
+                            ]
+                          },
+                          "batch": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "number": {
+                                "type": "string"
+                              },
+                              "expiryOn": {
+                                "type": "string",
+                                "format": "date"
+                              }
+                            },
+                            "required": [
+                              "number",
+                              "expiryOn"
+                            ]
+                          },
+                          "fixed": {
+                            "type": "boolean"
+                          },
                           "unitPriceMinor": {
                             "type": "integer",
                             "minimum": 0
@@ -3640,9 +3824,13 @@
                         },
                         "required": [
                           "id",
+                          "kind",
                           "serviceId",
                           "description",
                           "quantity",
+                          "unit",
+                          "batch",
+                          "fixed",
                           "unitPriceMinor",
                           "totalMinor"
                         ]
@@ -3826,6 +4014,13 @@
                             "type": "string",
                             "format": "uuid"
                           },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "service",
+                              "dispense"
+                            ]
+                          },
                           "serviceId": {
                             "type": [
                               "string",
@@ -3865,6 +4060,42 @@
                             "type": "number",
                             "exclusiveMinimum": 0
                           },
+                          "unit": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "enum": [
+                              "ml",
+                              "tablet",
+                              "piece",
+                              "gram",
+                              "ampoule",
+                              null
+                            ]
+                          },
+                          "batch": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "number": {
+                                "type": "string"
+                              },
+                              "expiryOn": {
+                                "type": "string",
+                                "format": "date"
+                              }
+                            },
+                            "required": [
+                              "number",
+                              "expiryOn"
+                            ]
+                          },
+                          "fixed": {
+                            "type": "boolean"
+                          },
                           "unitPriceMinor": {
                             "type": "integer",
                             "minimum": 0
@@ -3876,9 +4107,13 @@
                         },
                         "required": [
                           "id",
+                          "kind",
                           "serviceId",
                           "description",
                           "quantity",
+                          "unit",
+                          "batch",
+                          "fixed",
                           "unitPriceMinor",
                           "totalMinor"
                         ]
@@ -4053,6 +4288,13 @@
                             "type": "string",
                             "format": "uuid"
                           },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "service",
+                              "dispense"
+                            ]
+                          },
                           "serviceId": {
                             "type": [
                               "string",
@@ -4092,6 +4334,42 @@
                             "type": "number",
                             "exclusiveMinimum": 0
                           },
+                          "unit": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "enum": [
+                              "ml",
+                              "tablet",
+                              "piece",
+                              "gram",
+                              "ampoule",
+                              null
+                            ]
+                          },
+                          "batch": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "number": {
+                                "type": "string"
+                              },
+                              "expiryOn": {
+                                "type": "string",
+                                "format": "date"
+                              }
+                            },
+                            "required": [
+                              "number",
+                              "expiryOn"
+                            ]
+                          },
+                          "fixed": {
+                            "type": "boolean"
+                          },
                           "unitPriceMinor": {
                             "type": "integer",
                             "minimum": 0
@@ -4103,9 +4381,13 @@
                         },
                         "required": [
                           "id",
+                          "kind",
                           "serviceId",
                           "description",
                           "quantity",
+                          "unit",
+                          "batch",
+                          "fixed",
                           "unitPriceMinor",
                           "totalMinor"
                         ]
@@ -4316,6 +4598,13 @@
                             "type": "string",
                             "format": "uuid"
                           },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "service",
+                              "dispense"
+                            ]
+                          },
                           "serviceId": {
                             "type": [
                               "string",
@@ -4355,6 +4644,42 @@
                             "type": "number",
                             "exclusiveMinimum": 0
                           },
+                          "unit": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "enum": [
+                              "ml",
+                              "tablet",
+                              "piece",
+                              "gram",
+                              "ampoule",
+                              null
+                            ]
+                          },
+                          "batch": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "number": {
+                                "type": "string"
+                              },
+                              "expiryOn": {
+                                "type": "string",
+                                "format": "date"
+                              }
+                            },
+                            "required": [
+                              "number",
+                              "expiryOn"
+                            ]
+                          },
+                          "fixed": {
+                            "type": "boolean"
+                          },
                           "unitPriceMinor": {
                             "type": "integer",
                             "minimum": 0
@@ -4366,9 +4691,13 @@
                         },
                         "required": [
                           "id",
+                          "kind",
                           "serviceId",
                           "description",
                           "quantity",
+                          "unit",
+                          "batch",
+                          "fixed",
                           "unitPriceMinor",
                           "totalMinor"
                         ]
@@ -4949,6 +5278,10 @@
                                   "type": "number",
                                   "exclusiveMinimum": 0
                                 },
+                                "dispensed": {
+                                  "type": "number",
+                                  "minimum": 0
+                                },
                                 "note": {
                                   "type": "string"
                                 },
@@ -5025,6 +5358,7 @@
                                 "frequency",
                                 "days",
                                 "quantity",
+                                "dispensed",
                                 "note",
                                 "suppliedByClinic",
                                 "calculation"
@@ -5393,6 +5727,10 @@
                             "type": "number",
                             "exclusiveMinimum": 0
                           },
+                          "dispensed": {
+                            "type": "number",
+                            "minimum": 0
+                          },
                           "note": {
                             "type": "string"
                           },
@@ -5469,6 +5807,7 @@
                           "frequency",
                           "days",
                           "quantity",
+                          "dispensed",
                           "note",
                           "suppliedByClinic",
                           "calculation"
@@ -5837,6 +6176,10 @@
                             "type": "number",
                             "exclusiveMinimum": 0
                           },
+                          "dispensed": {
+                            "type": "number",
+                            "minimum": 0
+                          },
                           "note": {
                             "type": "string"
                           },
@@ -5913,6 +6256,7 @@
                           "frequency",
                           "days",
                           "quantity",
+                          "dispensed",
                           "note",
                           "suppliedByClinic",
                           "calculation"
@@ -6279,6 +6623,10 @@
                             "type": "number",
                             "exclusiveMinimum": 0
                           },
+                          "dispensed": {
+                            "type": "number",
+                            "minimum": 0
+                          },
                           "note": {
                             "type": "string"
                           },
@@ -6355,6 +6703,7 @@
                           "frequency",
                           "days",
                           "quantity",
+                          "dispensed",
                           "note",
                           "suppliedByClinic",
                           "calculation"
@@ -6623,6 +6972,10 @@
                             "type": "number",
                             "exclusiveMinimum": 0
                           },
+                          "dispensed": {
+                            "type": "number",
+                            "minimum": 0
+                          },
                           "note": {
                             "type": "string"
                           },
@@ -6699,6 +7052,7 @@
                           "frequency",
                           "days",
                           "quantity",
+                          "dispensed",
                           "note",
                           "suppliedByClinic",
                           "calculation"
@@ -6958,6 +7312,10 @@
                             "type": "number",
                             "exclusiveMinimum": 0
                           },
+                          "dispensed": {
+                            "type": "number",
+                            "minimum": 0
+                          },
                           "note": {
                             "type": "string"
                           },
@@ -7034,6 +7392,7 @@
                           "frequency",
                           "days",
                           "quantity",
+                          "dispensed",
                           "note",
                           "suppliedByClinic",
                           "calculation"
@@ -7313,6 +7672,10 @@
                             "type": "number",
                             "exclusiveMinimum": 0
                           },
+                          "dispensed": {
+                            "type": "number",
+                            "minimum": 0
+                          },
                           "note": {
                             "type": "string"
                           },
@@ -7389,6 +7752,7 @@
                           "frequency",
                           "days",
                           "quantity",
+                          "dispensed",
                           "note",
                           "suppliedByClinic",
                           "calculation"
@@ -7428,6 +7792,477 @@
           },
           "412": {
             "description": "Another change came first: the version is stale (problem details)"
+          },
+          "503": {
+            "description": "The practice is being updated (problem details)"
+          }
+        }
+      }
+    },
+    "/api/p/{practiceId}/products/{productId}/lots": {
+      "get": {
+        "summary": "The lots a product can be taken from",
+        "description": "The lots of a product with stock at this location, earliest expiry first, each with its number, its expiry date and what is on hand; where it is kept is named when the location has more than one place. An empty, expired or quarantined lot is left out.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "practiceId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "productId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "vetora-location",
+            "in": "header"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The lots",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "lots": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "number": {
+                            "type": "string"
+                          },
+                          "expiryOn": {
+                            "type": "string",
+                            "format": "date"
+                          },
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "onHand": {
+                            "type": "number",
+                            "exclusiveMinimum": 0
+                          },
+                          "stockLocation": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "number",
+                          "expiryOn",
+                          "id",
+                          "onHand",
+                          "stockLocation"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "lots"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed, or no location header or one not of this practice (problem details)"
+          },
+          "401": {
+            "description": "No session (problem details)"
+          },
+          "403": {
+            "description": "Not a member, a practice not active, or an action the roles may not perform (problem details)"
+          },
+          "503": {
+            "description": "The practice is being updated (problem details)"
+          }
+        }
+      }
+    },
+    "/api/p/{practiceId}/prescriptions/{prescriptionId}/lines/{lineId}/dispenses/{dispenseId}": {
+      "put": {
+        "summary": "Dispense a prescription's medicine from a lot",
+        "description": "Hands over a quantity of a line's medicine from a lot, in one transaction: the dispense, the stock it takes out of the lot, and its line on the visit's draft invoice, which is created when there is none. The dispense id is a UUID v7 the client generates: the same request again changes nothing. A line may be dispensed in parts, up to its quantity.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "practiceId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "prescriptionId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "lineId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "dispenseId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "vetora-location",
+            "in": "header"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "lotId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "quantity": {
+                    "type": "number",
+                    "exclusiveMinimum": 0,
+                    "maximum": 9999
+                  }
+                },
+                "required": [
+                  "lotId",
+                  "quantity"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Dispensed; the prescription as it now stands",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "visitId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "draft",
+                        "issued",
+                        "cancelled"
+                      ]
+                    },
+                    "version": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    },
+                    "prescriber": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "displayName": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "displayName"
+                      ]
+                    },
+                    "issuedAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date-time"
+                    },
+                    "cancelledAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date-time"
+                    },
+                    "cancelReason": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "lines": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "productId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "names": {
+                            "type": "object",
+                            "properties": {
+                              "az": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "ru": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "en": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "az",
+                              "ru",
+                              "en"
+                            ]
+                          },
+                          "strength": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "unit": {
+                            "type": "string",
+                            "enum": [
+                              "ml",
+                              "tablet",
+                              "piece",
+                              "gram",
+                              "ampoule"
+                            ]
+                          },
+                          "dose": {
+                            "type": [
+                              "number",
+                              "null"
+                            ],
+                            "exclusiveMinimum": 0
+                          },
+                          "route": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "enum": [
+                              "oral",
+                              "subcutaneous",
+                              "intramuscular",
+                              "intravenous",
+                              "topical",
+                              "eye",
+                              "ear",
+                              null
+                            ]
+                          },
+                          "frequency": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "enum": [
+                              "once",
+                              "once_a_day",
+                              "twice_a_day",
+                              "three_times_a_day",
+                              "four_times_a_day",
+                              "every_other_day",
+                              "weekly",
+                              null
+                            ]
+                          },
+                          "days": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ],
+                            "exclusiveMinimum": 0
+                          },
+                          "quantity": {
+                            "type": "number",
+                            "exclusiveMinimum": 0
+                          },
+                          "dispensed": {
+                            "type": "number",
+                            "minimum": 0
+                          },
+                          "note": {
+                            "type": "string"
+                          },
+                          "suppliedByClinic": {
+                            "type": "boolean"
+                          },
+                          "calculation": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "weightKg": {
+                                "type": "number",
+                                "exclusiveMinimum": 0
+                              },
+                              "perKg": {
+                                "type": "number",
+                                "exclusiveMinimum": 0
+                              },
+                              "unit": {
+                                "type": "string",
+                                "enum": [
+                                  "mcg",
+                                  "mg",
+                                  "g",
+                                  "iu"
+                                ]
+                              },
+                              "concentration": {
+                                "type": "object",
+                                "properties": {
+                                  "amount": {
+                                    "type": "number",
+                                    "exclusiveMinimum": 0
+                                  },
+                                  "unit": {
+                                    "type": "string",
+                                    "enum": [
+                                      "mcg",
+                                      "mg",
+                                      "g",
+                                      "iu"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "amount",
+                                  "unit"
+                                ]
+                              },
+                              "amount": {
+                                "type": "number",
+                                "exclusiveMinimum": 0
+                              }
+                            },
+                            "required": [
+                              "weightKg",
+                              "perKg",
+                              "unit",
+                              "concentration",
+                              "amount"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "productId",
+                          "names",
+                          "strength",
+                          "unit",
+                          "dose",
+                          "route",
+                          "frequency",
+                          "days",
+                          "quantity",
+                          "dispensed",
+                          "note",
+                          "suppliedByClinic",
+                          "calculation"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "visitId",
+                    "status",
+                    "version",
+                    "prescriber",
+                    "issuedAt",
+                    "cancelledAt",
+                    "cancelReason",
+                    "lines"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed, or no location header or one not of this practice (problem details)"
+          },
+          "401": {
+            "description": "No session (problem details)"
+          },
+          "403": {
+            "description": "Not a member, a practice not active, or an action the roles may not perform (problem details)"
+          },
+          "404": {
+            "description": "No such prescription, or no such line on it (problem details)"
+          },
+          "409": {
+            "description": "Refused by a rule of the record: the prescription not issued, the line to buy at a pharmacy, more than is left of it, a lot that is expired, put aside, elsewhere or of another product, more than the lot holds, or the visit's invoice issued (problem details naming the rule); or the dispense id is another dispense's (problem details)"
           },
           "503": {
             "description": "The practice is being updated (problem details)"
