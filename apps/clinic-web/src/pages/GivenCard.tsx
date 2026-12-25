@@ -32,11 +32,12 @@ import { z } from 'zod'
 import { api } from '../api/client'
 import { visitInvoiceQuery } from '../api/invoices'
 import { practiceParams } from '../api/practice'
-import { administrationsQuery, productsQuery } from '../api/prescriptions'
+import { administrationsQuery, doseBasisKey, productsQuery } from '../api/prescriptions'
 import { nameOf, productOptions } from '../products'
 import { wallClock } from '../time'
 import { amountIn, exactNumber, unitAfter } from '../units'
 import { ChangeProblem } from './changes'
+import { Calculated, DoseNotices, DosePerKgField, perKgField, useDoseCalculator, useFilledDose } from './DoseCalculator'
 import { LoadProblem } from './load-problem'
 import { BatchSelect, type FieldRefusal, type Lot, quantityError, useMedicineAct } from './medicine-act'
 import { typedNumber } from './typed-number'
@@ -44,8 +45,8 @@ import { typedNumber } from './typed-number'
 /**
  * The visit page's Given in the room card (#46; spec #41, "Web app"; stories 54 to 62), between the note and the
  * prescription: what was given to the patient at this visit, with its dose, route, batch, who gave it and when. Whoever
- * gives finds a drug or a consumable by any of its three names, and its form takes the search's place: a drug's dose
- * and route, the batch as at dispensing, and what leaves stock, which follows the dose until it is typed (a whole
+ * gives finds a drug or a consumable by any of its three names, and its form takes the search's place: a drug's dose,
+ * from the calculator of a prescription's line (#47), and route, the batch as at dispensing, and what leaves stock, which follows the dose until it is typed (a whole
  * ampoule for part of one). There is no edit and no undo, so the button records it at once. Once the invoice is issued
  * nothing more can be charged, and the card says so in the search's place. Everyone else reads the table.
  */
@@ -88,7 +89,13 @@ export function GivenCard({ me, visit }: { me: Me; visit: Visit }) {
     {
       key: 'dose',
       header: t('prescription.dose'),
-      render: (item) => (item.given ? amountIn(t, item.given.dose, item.unit) : null),
+      render: ({ given, unit }) =>
+        given ? (
+          <>
+            {amountIn(t, given.dose, unit)}
+            <Calculated of={{ ...given, unit }} />
+          </>
+        ) : null,
     },
     {
       key: 'route',
@@ -171,6 +178,7 @@ const shape = NewAdministration.shape
 const giveFields = (drug: boolean, lots: Lot[]) =>
   z
     .object({
+      perKg: perKgField,
       dose: drug ? typedNumber.pipe(shape.given.unwrap().shape.dose) : z.string().transform(() => null),
       route: drug ? MedicineRoute : z.undefined(),
       lotId: z.string().refine((id) => lots.some((lot) => lot.id === id)),
@@ -211,7 +219,12 @@ function GiveForm({ me, visitId, product, invoiced, onClose }: GiveFormProps) {
         body,
       }),
     apply: (data) => queryClient.setQueryData(queryKey, data.administrations),
-    readAgain: () => queryClient.invalidateQueries({ queryKey }),
+    // The dose calculator's start too: a dose that comes out otherwise was shown from another weight.
+    readAgain: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey }),
+        queryClient.invalidateQueries({ queryKey: doseBasisKey(me, visitId) }),
+      ]),
     endings: ['vetora.frozen_record'],
     onDone: () => {
       toast({ title: t('toast.given.recorded'), status: 'success' })
@@ -252,7 +265,15 @@ function GiveForm({ me, visitId, product, invoiced, onClose }: GiveFormProps) {
             bodyRef.current?.focus()
           }}
         />
-        <GiveFields id={formId} labelledBy={headingId} product={product} lots={lots.data} onGive={act.send} />
+        <GiveFields
+          me={me}
+          visitId={visitId}
+          id={formId}
+          labelledBy={headingId}
+          product={product}
+          lots={lots.data}
+          onGive={act.send}
+        />
       </>
     )
   }
@@ -282,6 +303,8 @@ function GiveForm({ me, visitId, product, invoiced, onClose }: GiveFormProps) {
 }
 
 type GiveFieldsProps = {
+  me: Me
+  visitId: string
   id: string
   labelledBy: string
   product: Product
@@ -291,7 +314,7 @@ type GiveFieldsProps = {
   onGive: (body: NewAdministration) => Promise<FieldRefusal | undefined>
 }
 
-function GiveFields({ id, labelledBy, product, lots, onGive }: GiveFieldsProps) {
+function GiveFields({ me, visitId, id, labelledBy, product, lots, onGive }: GiveFieldsProps) {
   const { t } = useTranslation()
   const formRef = useRef<HTMLFormElement>(null)
   const drug = product.kind === 'drug'
@@ -303,7 +326,7 @@ function GiveFields({ id, labelledBy, product, lots, onGive }: GiveFieldsProps) 
   >({
     resolver: zodResolver(giveFields(drug, lots)),
     mode: 'onTouched',
-    defaultValues: { dose: '', route: undefined, lotId: lots[0]?.id ?? '', quantity: '' },
+    defaultValues: { perKg: '', dose: '', route: undefined, lotId: lots[0]?.id ?? '', quantity: '' },
   })
   const chosen = lots.find((lot) => lot.id === watch('lotId'))
 
@@ -312,10 +335,23 @@ function GiveFields({ id, labelledBy, product, lots, onGive }: GiveFieldsProps) 
   const follow = useCallback(() => {
     if (getValues('quantity') !== followed.current) return
     const dose = typedNumber.pipe(shape.given.unwrap().shape.dose).safeParse(getValues('dose'))
-    if (!dose.success) return
-    followed.current = exactNumber(takenForDose(dose.data, unit))
-    setValue('quantity', followed.current, { shouldValidate: true })
+    // With no dose there is nothing to take: the quantity of the one before goes with it.
+    followed.current = dose.success ? exactNumber(takenForDose(dose.data, unit)) : ''
+    setValue('quantity', followed.current, { shouldValidate: dose.success })
   }, [getValues, setValue, unit])
+
+  const calculator = useDoseCalculator({
+    me,
+    visitId,
+    product: { id: product.id, unit },
+    route: watch('route'),
+    typed: watch('perKg'),
+    dose: watch('dose'),
+    stored: null,
+    changing: false,
+    dosed: drug,
+  })
+  useFilledDose(calculator, { opened: '', read: getValues, write: setValue, onDose: follow })
 
   // Opened from the search: the focus goes to the first thing to type.
   useEffect(() => {
@@ -328,15 +364,9 @@ function GiveFields({ id, labelledBy, product, lots, onGive }: GiveFieldsProps) 
       id={id}
       noValidate
       aria-labelledby={labelledBy}
-      // Layout glue: as many columns as fit, as a prescription line's form has.
-      style={{
-        display: 'grid',
-        gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
-        alignItems: 'start',
-        gap: 'var(--space-4)',
-      }}
+      style={{ display: 'grid', gap: 'var(--space-4)' }}
       onSubmit={handleSubmit(async ({ dose, route, lotId, quantity }) => {
-        const given = dose !== null && route !== undefined ? { dose, route } : null
+        const given = dose !== null && route !== undefined ? { dose, route, calculation: calculator.calculation } : null
         const refusal = await onGive({ productId: product.id, lotId, given, quantity })
         if (!refusal) return
         if (refusal === 'batchGone') setValue('lotId', '')
@@ -347,81 +377,112 @@ function GiveFields({ id, labelledBy, product, lots, onGive }: GiveFieldsProps) 
     >
       {drug ? (
         <>
+          <DoseNotices calculator={calculator} timeZone={me.practice.timeZone} />
           <Controller
             control={control}
-            name="dose"
+            name="perKg"
             render={({ field, fieldState }) => (
-              <TextField
-                label={t('prescription.dose')}
-                required
-                inputMode="decimal"
-                autoComplete="off"
-                suffix={unitAfter(t, field.value, unit)}
+              <DosePerKgField
+                calculator={calculator}
+                stockUnit={unit}
+                timeZone={me.practice.timeZone}
                 name={field.name}
                 value={field.value}
-                onChange={(event) => {
-                  field.onChange(event)
-                  follow()
-                }}
-                onBlur={field.onBlur}
-                error={fieldState.error ? t('field.dose') : undefined}
-              />
-            )}
-          />
-          <Controller
-            control={control}
-            name="route"
-            render={({ field, fieldState }) => (
-              <Select
-                label={t('prescription.route')}
-                required
-                placeholder={t('action.select')}
-                options={MEDICINE_ROUTES.map((route) => ({ value: route, label: t(`route.${route}`) }))}
-                name={field.name}
-                value={field.value ?? ''}
                 onChange={field.onChange}
                 onBlur={field.onBlur}
-                error={fieldState.error ? t('field.route') : undefined}
+                invalid={fieldState.error !== undefined}
               />
             )}
           />
         </>
       ) : null}
-      <Controller
-        control={control}
-        name="lotId"
-        render={({ field }) => (
-          <BatchSelect
-            lots={lots}
-            chosen={chosen}
-            unit={unit}
-            name={field.name}
-            onChange={(lotId) => {
-              field.onChange(lotId)
-              if (getValues('quantity')) void trigger('quantity')
-            }}
-            onBlur={field.onBlur}
-          />
-        )}
-      />
-      <Controller
-        control={control}
-        name="quantity"
-        render={({ field, fieldState }) => (
-          <TextField
-            label={t('given.quantity')}
-            required
-            inputMode="decimal"
-            autoComplete="off"
-            suffix={unitAfter(t, field.value, unit)}
-            name={field.name}
-            value={field.value}
-            onChange={field.onChange}
-            onBlur={field.onBlur}
-            error={quantityError(t, fieldState.error, chosen, unit)}
-          />
-        )}
-      />
+      <div
+        // Layout glue: as many columns as fit, as a prescription line's form has.
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
+          alignItems: 'start',
+          gap: 'var(--space-4)',
+        }}
+      >
+        {drug ? (
+          <>
+            <Controller
+              control={control}
+              name="dose"
+              render={({ field, fieldState }) => (
+                <TextField
+                  label={t('prescription.dose')}
+                  required
+                  inputMode="decimal"
+                  autoComplete="off"
+                  suffix={unitAfter(t, field.value, unit)}
+                  name={field.name}
+                  value={field.value}
+                  onChange={(event) => {
+                    field.onChange(event)
+                    follow()
+                  }}
+                  onBlur={field.onBlur}
+                  error={fieldState.error ? t('field.dose') : undefined}
+                />
+              )}
+            />
+            <Controller
+              control={control}
+              name="route"
+              render={({ field, fieldState }) => (
+                <Select
+                  label={t('prescription.route')}
+                  required
+                  placeholder={t('action.select')}
+                  options={MEDICINE_ROUTES.map((route) => ({ value: route, label: t(`route.${route}`) }))}
+                  name={field.name}
+                  value={field.value ?? ''}
+                  onChange={field.onChange}
+                  onBlur={field.onBlur}
+                  error={fieldState.error ? t('field.route') : undefined}
+                />
+              )}
+            />
+          </>
+        ) : null}
+        <Controller
+          control={control}
+          name="lotId"
+          render={({ field }) => (
+            <BatchSelect
+              lots={lots}
+              chosen={chosen}
+              unit={unit}
+              name={field.name}
+              onChange={(lotId) => {
+                field.onChange(lotId)
+                if (getValues('quantity')) void trigger('quantity')
+              }}
+              onBlur={field.onBlur}
+            />
+          )}
+        />
+        <Controller
+          control={control}
+          name="quantity"
+          render={({ field, fieldState }) => (
+            <TextField
+              label={t('given.quantity')}
+              required
+              inputMode="decimal"
+              autoComplete="off"
+              suffix={unitAfter(t, field.value, unit)}
+              name={field.name}
+              value={field.value}
+              onChange={field.onChange}
+              onBlur={field.onBlur}
+              error={quantityError(t, fieldState.error, chosen, unit)}
+            />
+          )}
+        />
+      </div>
     </form>
   )
 }

@@ -31,7 +31,7 @@ Each file's own comments say what it owns and why; this index finds the file.
 | `src/api/visits.ts` | `visitsTodayQuery(me)`, the list two pages share (a visit's change marks it stale); `visitQuery(me, visitId)` |
 | `src/api/observations.ts` | The vital signs the visit page reads; a reading recorded there marks them stale |
 | `src/api/invoices.ts`, `src/pages/InvoiceCard.tsx`, `TakePaymentDialog.tsx` | The invoice card (#25), its changes sent one at a time (`changes.tsx`); Take payment (#26) |
-| `src/api/prescriptions.ts`, `src/pages/PrescriptionCard.tsx`, `prescription-changes.ts`, `DoseCalculator.tsx` | The Prescription card, its dose (#44) |
+| `src/api/prescriptions.ts`, `src/pages/PrescriptionCard.tsx`, `prescription-changes.ts`, `DoseCalculator.tsx` | Prescription card; dose (#44, #47) |
 | `src/pages/medicine-act.tsx` | What Dispense and `GivenCard.tsx` share |
 | `src/drafts.ts` | The draft note's copy on this computer (IndexedDB, keyed by person and visit, deleted at sign out); `useNote` in `src/pages/VisitPage.tsx` owns the save rhythm over it |
 | `src/time.ts`, `src/names.ts`, `src/units.ts` | The time zone boundary: `wallClock()` and `practiceToday()` in `me.practice.timeZone`; names; stock units |

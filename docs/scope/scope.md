@@ -17,7 +17,7 @@ _These are recommendations to keep your build orderly, not requirements. You dec
 | 3 | Data model | Foundation | done |
 | 4 | Design system & UI foundation | Foundation | done |
 | 5 | First visit from arrival to payment | Slice 1 | done |
-| 6 | Prescribe and dispense from stock | Slice 2 | in progress |
+| 6 | Prescribe and dispense from stock | Slice 2 | done |
 | 7 | Controlled drug register | Slice 2 | planned |
 | 8 | Payments and client debt | Slice 3 | planned |
 | 9 | Stock receiving and counts | Slice 4 | planned |
@@ -79,10 +79,11 @@ _Built 2026-10-26 to 2026-10-27, #26 last: the whole visit walks through the rea
 
 Where clinical decisions become stock movements and legal records at the same moment, so it comes right after the core loop (basis: domain.md §6.1, Prescription & Dispensing is a core context).
 
-### 6. Prescribe and dispense from stock · in progress · high stakes
+### 6. Prescribe and dispense from stock · done · high stakes
 The vet prescribes with a dose worked out from today's weight, and the clinic dispenses from a specific lot; the stock drop and the charge happen in the same step. Lots are entered by hand for now.
 **Done when:** a dispense without lot and expiry cannot be saved (RX-1); dispensing lowers that lot's stock in the same transaction (RX-3); a dose keeps the weight and concentration it was worked out from (RX-5, PT-2); the line lands on the visit's invoice.
-_Grilled on 2026-10-27 to 2026-10-29 (`docs/research/2026-10-27-grilling-feature-6.md`, ADR 0010): two paths, a prescription dispensed from a lot and a medicine given in the room as an administration (ADR 0001), each dropping the lot and landing a line on the visit's invoice in one transaction; the calculator keeps the weight, the species dose default and the product's concentration per stock unit; products and lots come from operator commands (`load-products`, `receive-stock`, with the receipt tables pulled forward from slice 4); an in-room drug is charged pro rata beside an injection service; controlled products are refused until feature 7; no printing, undo, Stock page or retail sale here. Four tracer bullets: products and stock in, prescribe with the calculator, dispense from a lot, given in the room with the walks. `/to-spec` and `/to-tickets` next._
+_Grilled on 2026-10-27 to 2026-10-29 (`docs/research/2026-10-27-grilling-feature-6.md`, ADR 0010): two paths, a prescription dispensed from a lot and a medicine given in the room as an administration (ADR 0001), each dropping the lot and landing a line on the visit's invoice in one transaction; the calculator keeps the weight, the species dose default and the product's concentration per stock unit; products and lots come from operator commands (`load-products`, `receive-stock`, with the receipt tables pulled forward from slice 4); an in-room drug is charged pro rata beside an injection service; controlled products are refused until feature 7; no printing, undo, Stock page or retail sale here. Four tracer bullets: products and stock in, prescribe with the calculator, dispense from a lot, given in the room with the walks. The spec is [issue #41](https://github.com/bbyvfrd/vetora/issues/41), its tickets #42 to #47._
+_Built by 2026-12-25, #47 last: from the two commands to a paid invoice through the real API against a real database (`apps/api/src/http/walk.test.ts`), the batch then holding what was received less what left it (RX-3), and in the browser in all three languages (recorded on #47); a dose, prescribed or given in the room, keeps its weight, dose per kg, concentration and unrounded result (RX-5, PT-2)._
 
 ### 7. Controlled drug register · decide first · high stakes
 An append only register for controlled drugs, built in from the start on domain.md's interim rule (required, per administration, one signature, kept 7 years) until your lawyer answers OPEN-5 (basis: domain.md §5.5, relaxing a strict log later is cheap and retrofitting one is not). Until it lands, feature 6's product loader refuses a controlled product, so none exists to move (grilled 2026-10-27).

@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { Descriptions } from './descriptions.js'
+import { DoseCalculation, NewDoseCalculation } from './dose.js'
 import { MedicineRoute } from './medicine-routes.js'
 import { stockAmount } from './prescriptions.js'
 import { Batch, StockUnit } from './products.js'
@@ -32,8 +33,11 @@ export const NewAdministration = z.object({
   productId: z.uuid(),
   /** The batch it comes from: one of the product's, usable at the branch today. */
   lotId: z.uuid(),
-  /** How a drug was given: the dose the patient received, in its stock unit, and the route; null for a consumable. */
-  given: z.object({ dose: stockAmount, route: MedicineRoute }).nullable(),
+  /**
+   * How a drug was given: the dose the patient received, in its stock unit, and the route; null for a consumable. With
+   * `calculation` when the dose was worked out, also when it was changed after (#47).
+   */
+  given: z.object({ dose: stockAmount, route: MedicineRoute, calculation: NewDoseCalculation.optional() }).nullable(),
   /** What left the lot, in the product's stock unit: a whole ampoule when part of one was given. */
   quantity: stockAmount,
 })
@@ -48,8 +52,14 @@ export const Administration = z.object({
   strength: z.string().nullable(),
   /** What the dose and the quantity are counted in. */
   unit: StockUnit,
-  /** The dose and the route of a drug; null for a consumable. */
-  given: z.object({ dose: z.number().positive(), route: MedicineRoute }).nullable(),
+  /** The dose and the route of a drug, and what the dose was worked out from, when it was; null for a consumable. */
+  given: z
+    .object({
+      dose: z.number().positive(),
+      route: MedicineRoute,
+      calculation: DoseCalculation.nullable(),
+    })
+    .nullable(),
   /** What left the batch. */
   quantity: z.number().positive(),
   batch: Batch,

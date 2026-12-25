@@ -1,6 +1,6 @@
 import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent, { type UserEvent } from '@testing-library/user-event'
-import type { Administration, Me, UsableLots } from '@vetora/contracts'
+import type { Administration, DoseBasis, Me, UsableLots } from '@vetora/contracts'
 import { type Language, languages } from '@vetora/i18n'
 import { dismissToast } from '@vetora/ui'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -20,7 +20,7 @@ import {
 
 /**
  * Given in the room on the visit page (#46; spec #41, "Web app"; stories 54 to 62), seam 3: a drug given with its dose,
- * route and batch and part of an ampoule taking a whole one, a consumable used without a dose, the table, the message
+ * route and batch and part of an ampoule taking a whole one, its dose worked out by the calculator (#47), a consumable used without a dose, the table, the message
  * for each refusal, and what each role sees, in each language. The API is the fake of prescription-test-support.tsx.
  */
 
@@ -45,6 +45,13 @@ const issuedInvoice = () => ({
   number: '41',
   issuedAt: '2026-10-27T05:40:00.000Z',
 })
+
+/** 10 mg in an ampoule, 1 mg per kg for a cat and up to 2; weighed today at 4.2 kg. */
+const maropitantBasis: DoseBasis = {
+  weight: { kg: 4.2, occurredAt: new Date().toISOString(), onThisVisit: true },
+  concentration: { amount: 10, unit: 'mg' },
+  doses: [{ route: null, usualPerKg: 1, maxPerKg: 2, unit: 'mg' }],
+}
 
 /** Two pieces of gauze used, as the API lists them. */
 const given = (overrides: Partial<Administration> = {}): Administration => ({
@@ -71,6 +78,10 @@ const words = {
     food: 'Dry food',
     typed: 'maro',
     dose: 'Dose',
+    perKg: 'Dose per kg',
+    working: `4.2${NBSP}kg × 1${NBSP}mg/kg ÷ 10${NBSP}mg/ampoule = 0.42`,
+    aboveMax: 'Above the maximum dose',
+    calculated: `Calculated: 4.2${NBSP}kg × 3${NBSP}mg/kg ÷ 10${NBSP}mg/ampoule = 1.26`,
     route: 'Route',
     subcutaneous: 'Subcutaneous',
     batch: 'Batch',
@@ -105,6 +116,10 @@ const words = {
     food: 'Quru yem',
     typed: 'maro',
     dose: 'Doza',
+    perKg: '1 kq üçün doza',
+    working: `4,2${NBSP}kq × 1${NBSP}mq/kq ÷ 10${NBSP}mq/ampula = 0,42`,
+    aboveMax: 'Maksimum dozadan yüksəkdir',
+    calculated: `Hesablanıb: 4,2${NBSP}kq × 3${NBSP}mq/kq ÷ 10${NBSP}mq/ampula = 1,26`,
     route: 'Yeridilmə yolu',
     subcutaneous: 'Dərialtı',
     batch: 'Seriya',
@@ -139,6 +154,10 @@ const words = {
     food: 'Сухой корм',
     typed: 'маро',
     dose: 'Доза',
+    perKg: 'Доза на кг',
+    working: `4,2${NBSP}кг × 1${NBSP}мг/кг ÷ 10${NBSP}мг/`,
+    aboveMax: 'Выше максимальной дозы',
+    calculated: `Рассчитано: 4,2${NBSP}кг × 3${NBSP}мг/кг ÷ 10${NBSP}мг/`,
     route: 'Путь введения',
     subcutaneous: 'Подкожно',
     batch: 'Серия',
@@ -199,7 +218,7 @@ describe('given in the room on the visit page (#46, seam 3)', () => {
     return form
   }
   const field = (form: HTMLElement, name: string) =>
-    within(form).getByRole('textbox', { name: new RegExp(`^${name}`) }) as HTMLInputElement
+    within(form).getByRole('textbox', { name: new RegExp(`^${name}( \\*)?$`) }) as HTMLInputElement
   const pick = (form: HTMLElement, name: string) =>
     within(form).getByRole('combobox', { name: new RegExp(`^${name}`) }) as HTMLSelectElement
   const type = async (user: UserEvent, input: HTMLElement, text: string) => {
@@ -265,6 +284,36 @@ describe('given in the room on the visit page (#46, seam 3)', () => {
       ])
       // Recorded, nothing can be changed or taken back.
       expect(within(within(region).getByRole('table')).queryByRole('button')).toBeNull()
+      expect(violationsOf(await axe(document.body, axeOptions))).toEqual([])
+    }, 20_000)
+
+    it(`${language}: the dose is worked out from the weight and, whole, takes the quantity with it; the table shows what it came from`, async () => {
+      const { w, region, user, server, asked } = await opened({ language })
+      server.basis = maropitantBasis
+      const form = await drugForm(user, region, w)
+      const shown = (value: string) => (language === 'en' ? value : value.replace('.', ','))
+      await waitFor(() => expect(field(form, w.dose).value).toBe(shown('0.42')))
+      expect(field(form, w.perKg).value).toBe('1')
+      expect(field(form, w.quantity).value).toBe('1')
+      await shows(form, w.working)
+
+      await type(user, field(form, w.perKg), '3')
+      expect(field(form, w.dose).value).toBe(shown('1.26'))
+      expect(field(form, w.quantity).value).toBe('2')
+      await shows(form, w.aboveMax)
+      expect(violationsOf(await axe(document.body, axeOptions))).toEqual([])
+
+      // Rounded to what the syringe shows: what is recorded keeps both.
+      await type(user, field(form, w.dose), shown('1.2'))
+      await user.selectOptions(pick(form, w.route), w.subcutaneous)
+      expect(field(form, w.dose).value).toBe(shown('1.2'))
+      await press(user, region, w.record)
+      await waitFor(() => expect(rows(region)).toHaveLength(1))
+      expect(rows(region)[0]?.[0]).toContain(w.calculated)
+      expect(asked[0]?.body).toMatchObject({
+        given: { dose: 1.2, calculation: { perKg: 3, unit: 'mg', shown: 1.26 } },
+        quantity: 2,
+      })
       expect(violationsOf(await axe(document.body, axeOptions))).toEqual([])
     }, 20_000)
 
@@ -353,6 +402,8 @@ describe('given in the room on the visit page (#46, seam 3)', () => {
     let form = await drugForm(user, region, w)
     await type(user, field(form, w.dose), '1.5')
     expect(field(form, w.quantity).value).toBe('2')
+    await user.clear(field(form, w.dose))
+    expect(field(form, w.quantity).value).toBe('')
     await type(user, field(form, w.dose), '0.2')
     expect(field(form, w.quantity).value).toBe('1')
     await type(user, field(form, w.quantity), '3')
@@ -363,6 +414,30 @@ describe('given in the room on the visit page (#46, seam 3)', () => {
     form = await choose(user, region, w.search, 'eye', 'Eye drops')
     await type(user, field(form, w.dose), '0.25')
     expect(field(form, w.quantity).value).toBe('0.25')
+  })
+
+  it('a dose shown from a weight since changed is asked to refresh, and is worked out again; a consumable asks for none', async () => {
+    const { w, region, user, server, asked } = await opened()
+    server.basis = maropitantBasis
+    const form = await drugForm(user, region, w)
+    await waitFor(() => expect(field(form, w.dose).value).toBe('0.42'))
+    await user.selectOptions(pick(form, w.route), w.subcutaneous)
+    server.basis = { ...maropitantBasis, weight: { kg: 3.9, occurredAt: new Date().toISOString(), onThisVisit: true } }
+    await press(user, region, w.record)
+    await user.click(await within(region).findByRole('button', { name: 'Refresh' }))
+    await waitFor(() => expect(field(form, w.dose).value).toBe('0.39'))
+    await press(user, region, w.record)
+    await waitFor(() => expect(rows(region)).toHaveLength(1))
+    // As offered, the weight and the dose per kg say it all.
+    expect(rows(region)[0]?.[0]).toMatch(/× 1\smg\/kg$/)
+    expect(asked.at(-1)?.body).toMatchObject({ given: { dose: 0.39, calculation: { shown: 0.39 } }, quantity: 1 })
+
+    const gauze = await choose(user, region, w.search, w.gauze, w.gauze)
+    expect(within(gauze).queryByRole('textbox', { name: w.perKg })).toBeNull()
+    await type(user, field(gauze, w.quantity), '1')
+    await press(user, region, w.record)
+    await waitFor(() => expect(rows(region)).toHaveLength(2))
+    expect(asked.at(-1)?.body).toMatchObject({ given: null })
   })
 
   it('a lost answer is sent again as the same act; one changed after it went through asks to refresh, and is then another', async () => {

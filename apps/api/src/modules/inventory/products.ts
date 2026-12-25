@@ -246,10 +246,15 @@ export async function drugForLine(id: string) {
 export async function productToGive(id: string) {
   const { db } = practiceContext()
   const [row] = await db
-    .select({ kind: product.kind })
+    .select({
+      kind: product.kind,
+      stockUnit: product.stockUnit,
+      concentration: product.concentration,
+      concentrationUnit: product.concentrationUnit,
+    })
     .from(product)
     .where(and(eq(product.id, id), eq(product.active, true), ne(product.kind, 'retail')))
-  return row
+  return row && { kind: row.kind, stockUnit: row.stockUnit, concentration: concentrationOf(row) }
 }
 
 /**

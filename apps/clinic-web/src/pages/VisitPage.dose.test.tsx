@@ -70,7 +70,7 @@ const words = {
     once: 'Bir dəfə',
     add: 'Əlavə et',
     saved: `1${n}ml`,
-    calculated: `Hesablanıb: 4,2${n}kq × 0,2${n}mq/kq`,
+    calculated: `Hesablanıb: 4,2${n}kq × 0,2${n}mq/kq ÷ 0,5${n}mq/ml = 1,68${n}ml`,
   },
   ru: {
     title: 'Рецепт',
@@ -94,7 +94,7 @@ const words = {
     once: 'Однократно',
     add: 'Добавить',
     saved: `1${n}мл`,
-    calculated: `Рассчитано: 4,2${n}кг × 0,2${n}мг/кг`,
+    calculated: `Рассчитано: 4,2${n}кг × 0,2${n}мг/кг ÷ 0,5${n}мг/мл = 1,68${n}мл`,
   },
   en: {
     title: 'Prescription',
@@ -118,7 +118,7 @@ const words = {
     once: 'Once',
     add: 'Add',
     saved: `1${n}ml`,
-    calculated: `Calculated: 4.2${n}kg × 0.2${n}mg/kg`,
+    calculated: `Calculated: 4.2${n}kg × 0.2${n}mg/kg ÷ 0.5${n}mg/ml = 1.68${n}ml`,
   },
 } as const satisfies Record<Language, unknown>
 

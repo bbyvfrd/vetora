@@ -7,10 +7,11 @@ import { useTranslation } from 'react-i18next'
 import { productsQuery } from '../api/prescriptions'
 import { nameOf, productOptions } from '../products'
 import { wallClock } from '../time'
-import { amountIn, exactNumber, kgIn, perKgIn } from '../units'
+import { amountIn, exactNumber } from '../units'
 import { CancelPrescriptionDialog } from './CancelPrescriptionDialog'
 import { ChangeProblem } from './changes'
 import { DispenseDialog } from './DispenseDialog'
+import { Calculated } from './DoseCalculator'
 import { LoadProblem } from './load-problem'
 import { PrescriptionLineForm } from './PrescriptionLineForm'
 import {
@@ -52,15 +53,10 @@ function directionsOf(t: TFunction, line: Line): string {
 /** A line's directions, and under them what its dose was worked out from (RX-5). */
 function Directions({ line }: { line: Line }) {
   const { t } = useTranslation()
-  const { calculation } = line
   return (
     <>
       {directionsOf(t, line)}
-      {calculation ? (
-        <div className="caption">
-          {t('dose.calculated', { working: `${kgIn(t, calculation.weightKg)} × ${perKgIn(t, calculation)}` })}
-        </div>
-      ) : null}
+      {line.dose === null ? null : <Calculated of={{ ...line, dose: line.dose }} />}
     </>
   )
 }
