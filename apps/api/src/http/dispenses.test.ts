@@ -271,6 +271,28 @@ describe.skipIf(!databaseTestsEnabled())('dispensing from a lot (#45, seam 2)', 
     expect(await invoiceOf(visitId)).toEqual(invoice)
   })
 
+  it('a dispense takes its share of the discount on the whole invoice, and one of its own once that is gone (#60)', async () => {
+    const line = await prescribed()
+    const batch = await received()
+    await answered(await dispense(line, batch.id, 4))
+    let invoice = (await invoiceOf(line.visit.id)) as Invoice
+    const reason = 'Regular client'
+    const give = async (path: string, discount: unknown) =>
+      answered<Invoice>(
+        await change(`/invoices/${invoice.id}${path}/discount`, invoice.version, { method: 'PUT', body: { discount } }),
+      )
+    invoice = await give('', { type: 'percent', percent: 10, reason })
+    expect(invoice).toMatchObject({ subtotalMinor: 200, totalMinor: 180 })
+    await answered(await dispense(line, batch.id, 10))
+    invoice = (await invoiceOf(line.visit.id)) as Invoice
+    expect(invoice).toMatchObject({ subtotalMinor: 700, discount: { percent: 10, amountMinor: 70 }, totalMinor: 630 })
+
+    invoice = await give('', null)
+    expect(invoice).toMatchObject({ discount: null, totalMinor: 700 })
+    invoice = await give(`/lines/${invoice.lines[0]?.id}`, { type: 'percent', percent: 100, reason })
+    expect(invoice.lines[0]).toMatchObject({ quantity: 4, discount: { percent: 100, amountMinor: 200 }, totalMinor: 0 })
+  })
+
   it('once the invoice is issued a dispense is refused, and neither stock nor the prescription changes', async () => {
     const line = await prescribed()
     const batch = await received()

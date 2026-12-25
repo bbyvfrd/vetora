@@ -1,0 +1,2 @@
+ALTER TABLE "payment" ADD COLUMN "received_minor" minor_units;--> statement-breakpoint
+ALTER TABLE "payment" ADD CONSTRAINT "payment_received_check" CHECK ("received_minor" is null or ("method" = 'cash' and "amount_minor" > 0 and "received_minor" >= "amount_minor"));

@@ -4,6 +4,7 @@
  */
 
 export * from './administrations.js'
+export * from './allocations.js'
 export * from './auth.js'
 export * from './clients.js'
 export * from './controlled-drugs.js'

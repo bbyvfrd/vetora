@@ -1,0 +1,78 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "d6d11378-5d7e-48bd-a4fa-f8e690444d42",
+  "prevIds": [
+    "7b6b7c82-2651-4060-9657-918ae27eb024"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "payment",
+        "received_minor"
+      ],
+      "writes": [
+        "s|col|public.payment.received_minor",
+        "n|col|public.payment.received_minor",
+        "e|col|public.payment.received_minor"
+      ],
+      "reads": [
+        "n|tbl|public.payment",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "payment"
+      ],
+      "writes": [
+        "s|ck|public.payment.payment_received_check",
+        "n|ck|public.payment.payment_received_check",
+        "e|ck|public.payment.payment_received_check",
+        "n|con|public.payment.payment_received_check"
+      ],
+      "reads": [
+        "n|tbl|public.payment",
+        "n|sch|public",
+        "n|col|public.payment.received_minor",
+        "n|col|public.payment.method",
+        "n|col|public.payment.amount_minor"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payment",
+        "name": "received_minor",
+        "type": "minor_units",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payment",
+        "name": "payment_received_check",
+        "value": "\"received_minor\" is null or (\"method\" = 'cash' and \"amount_minor\" > 0 and \"received_minor\" >= \"amount_minor\")",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

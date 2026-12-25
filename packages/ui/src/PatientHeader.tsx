@@ -30,7 +30,7 @@ export interface PatientOwner {
   onClick?: (event: React.MouseEvent) => void
   /** Phone number as written. It becomes a link that dials. */
   phone?: string
-  /** What the client owes, as one line: "Borc: 58,00 ₼" (messages.md, `balance.due`). After the phone; left out when nothing is owed. */
+  /** What the client owes or paid ahead, as one line: "Borc: 58,00 ₼" (messages.md, `balance.due`) or "Avans: 10,00 ₼". After the phone; left out when neither. */
   balance?: string
 }
 

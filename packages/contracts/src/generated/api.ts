@@ -1936,8 +1936,20 @@ export interface paths {
                                     /** Format: uuid */
                                     actId: string | null;
                                     unitPriceMinor: number;
+                                    grossMinor: number;
+                                    discount: {
+                                        percent: number | null;
+                                        amountMinor: number;
+                                        reason: string;
+                                    } | null;
                                     totalMinor: number;
                                 }[];
+                                subtotalMinor: number;
+                                discount: {
+                                    percent: number | null;
+                                    amountMinor: number;
+                                    reason: string;
+                                } | null;
                                 totalMinor: number;
                                 paidMinor: number;
                                 remainderMinor: number;
@@ -2073,8 +2085,20 @@ export interface paths {
                                 /** Format: uuid */
                                 actId: string | null;
                                 unitPriceMinor: number;
+                                grossMinor: number;
+                                discount: {
+                                    percent: number | null;
+                                    amountMinor: number;
+                                    reason: string;
+                                } | null;
                                 totalMinor: number;
                             }[];
+                            subtotalMinor: number;
+                            discount: {
+                                percent: number | null;
+                                amountMinor: number;
+                                reason: string;
+                            } | null;
                             totalMinor: number;
                             paidMinor: number;
                             remainderMinor: number;
@@ -2214,8 +2238,20 @@ export interface paths {
                                 /** Format: uuid */
                                 actId: string | null;
                                 unitPriceMinor: number;
+                                grossMinor: number;
+                                discount: {
+                                    percent: number | null;
+                                    amountMinor: number;
+                                    reason: string;
+                                } | null;
                                 totalMinor: number;
                             }[];
+                            subtotalMinor: number;
+                            discount: {
+                                percent: number | null;
+                                amountMinor: number;
+                                reason: string;
+                            } | null;
                             totalMinor: number;
                             paidMinor: number;
                             remainderMinor: number;
@@ -2360,8 +2396,355 @@ export interface paths {
                                 /** Format: uuid */
                                 actId: string | null;
                                 unitPriceMinor: number;
+                                grossMinor: number;
+                                discount: {
+                                    percent: number | null;
+                                    amountMinor: number;
+                                    reason: string;
+                                } | null;
                                 totalMinor: number;
                             }[];
+                            subtotalMinor: number;
+                            discount: {
+                                percent: number | null;
+                                amountMinor: number;
+                                reason: string;
+                            } | null;
+                            totalMinor: number;
+                            paidMinor: number;
+                            remainderMinor: number;
+                        };
+                    };
+                };
+                /** @description Validation failed, or no location header or one not of this practice (problem details) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No session (problem details) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No such invoice, a discarded one, or no such line on it (problem details) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Refused by a rule of the record: issued, or issued without a line (problem details naming the rule) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Another change came first: the version is stale (problem details) */
+                412: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The practice is being updated (problem details) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/p/{practiceId}/invoices/{invoiceId}/lines/{lineId}/discount": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Give a draft line a discount
+         * @description Sets the line's discount, a percentage or an amount with its reason, or takes it away with null, against the invoice's version in If-Match. An amount above what the line comes to is held to it. Refused while the whole invoice has a discount.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header: {
+                    "vetora-location": string;
+                    "if-match": string;
+                };
+                path: {
+                    practiceId: string;
+                    invoiceId: string;
+                    lineId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        discount: {
+                            /** @enum {string} */
+                            type: "percent";
+                            percent: number;
+                            reason: string;
+                        } | {
+                            /** @enum {string} */
+                            type: "amount";
+                            amountMinor: number;
+                            reason: string;
+                        } | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Changed */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** @enum {string} */
+                            status: "draft" | "issued";
+                            version: number;
+                            number: string | null;
+                            /** Format: date-time */
+                            issuedAt: string | null;
+                            /** Format: uuid */
+                            visitId: string | null;
+                            /** Format: uuid */
+                            patientId: string | null;
+                            /** Format: uuid */
+                            clientId: string | null;
+                            /** @enum {string} */
+                            currency: "AZN";
+                            lines: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                kind: "service" | "dispense" | "administration";
+                                /** Format: uuid */
+                                serviceId: string | null;
+                                description: {
+                                    az: string | null;
+                                    ru: string | null;
+                                    en: string | null;
+                                };
+                                quantity: number;
+                                /** @enum {string|null} */
+                                unit: "ml" | "tablet" | "piece" | "gram" | "ampoule" | null;
+                                batch: {
+                                    number: string;
+                                    /** Format: date */
+                                    expiryOn: string;
+                                } | null;
+                                /** Format: uuid */
+                                actId: string | null;
+                                unitPriceMinor: number;
+                                grossMinor: number;
+                                discount: {
+                                    percent: number | null;
+                                    amountMinor: number;
+                                    reason: string;
+                                } | null;
+                                totalMinor: number;
+                            }[];
+                            subtotalMinor: number;
+                            discount: {
+                                percent: number | null;
+                                amountMinor: number;
+                                reason: string;
+                            } | null;
+                            totalMinor: number;
+                            paidMinor: number;
+                            remainderMinor: number;
+                        };
+                    };
+                };
+                /** @description Validation failed, or no location header or one not of this practice (problem details) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No session (problem details) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No such invoice, a discarded one, or no such line on it (problem details) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Refused by a rule of the record: issued, or issued without a line (problem details naming the rule) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Another change came first: the version is stale (problem details) */
+                412: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The practice is being updated (problem details) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/p/{practiceId}/invoices/{invoiceId}/discount": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Give a draft invoice a discount
+         * @description Sets the discount on the whole invoice, a percentage or an amount with its reason, or takes it away with null, against the invoice's version in If-Match. It replaces any discount on a line, is split over the lines, and is worked out again when a line changes.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header: {
+                    "vetora-location": string;
+                    "if-match": string;
+                };
+                path: {
+                    practiceId: string;
+                    invoiceId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        discount: {
+                            /** @enum {string} */
+                            type: "percent";
+                            percent: number;
+                            reason: string;
+                        } | {
+                            /** @enum {string} */
+                            type: "amount";
+                            amountMinor: number;
+                            reason: string;
+                        } | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Changed */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** @enum {string} */
+                            status: "draft" | "issued";
+                            version: number;
+                            number: string | null;
+                            /** Format: date-time */
+                            issuedAt: string | null;
+                            /** Format: uuid */
+                            visitId: string | null;
+                            /** Format: uuid */
+                            patientId: string | null;
+                            /** Format: uuid */
+                            clientId: string | null;
+                            /** @enum {string} */
+                            currency: "AZN";
+                            lines: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                kind: "service" | "dispense" | "administration";
+                                /** Format: uuid */
+                                serviceId: string | null;
+                                description: {
+                                    az: string | null;
+                                    ru: string | null;
+                                    en: string | null;
+                                };
+                                quantity: number;
+                                /** @enum {string|null} */
+                                unit: "ml" | "tablet" | "piece" | "gram" | "ampoule" | null;
+                                batch: {
+                                    number: string;
+                                    /** Format: date */
+                                    expiryOn: string;
+                                } | null;
+                                /** Format: uuid */
+                                actId: string | null;
+                                unitPriceMinor: number;
+                                grossMinor: number;
+                                discount: {
+                                    percent: number | null;
+                                    amountMinor: number;
+                                    reason: string;
+                                } | null;
+                                totalMinor: number;
+                            }[];
+                            subtotalMinor: number;
+                            discount: {
+                                percent: number | null;
+                                amountMinor: number;
+                                reason: string;
+                            } | null;
                             totalMinor: number;
                             paidMinor: number;
                             remainderMinor: number;
@@ -2501,8 +2884,20 @@ export interface paths {
                                 /** Format: uuid */
                                 actId: string | null;
                                 unitPriceMinor: number;
+                                grossMinor: number;
+                                discount: {
+                                    percent: number | null;
+                                    amountMinor: number;
+                                    reason: string;
+                                } | null;
                                 totalMinor: number;
                             }[];
+                            subtotalMinor: number;
+                            discount: {
+                                percent: number | null;
+                                amountMinor: number;
+                                reason: string;
+                            } | null;
                             totalMinor: number;
                             paidMinor: number;
                             remainderMinor: number;
@@ -2640,8 +3035,20 @@ export interface paths {
                                 /** Format: uuid */
                                 actId: string | null;
                                 unitPriceMinor: number;
+                                grossMinor: number;
+                                discount: {
+                                    percent: number | null;
+                                    amountMinor: number;
+                                    reason: string;
+                                } | null;
                                 totalMinor: number;
                             }[];
+                            subtotalMinor: number;
+                            discount: {
+                                percent: number | null;
+                                amountMinor: number;
+                                reason: string;
+                            } | null;
                             totalMinor: number;
                             paidMinor: number;
                             remainderMinor: number;
@@ -2705,6 +3112,90 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/p/{practiceId}/clients/{clientId}/debt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What a client owes
+         * @description The client's issued invoices that are not paid in full, the oldest first, and what they paid that no invoice has taken yet. A client nothing was charged to owes nothing.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header: {
+                    "vetora-location": string;
+                };
+                path: {
+                    practiceId: string;
+                    clientId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description What a payment would settle */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            unpaid: {
+                                /** Format: uuid */
+                                invoiceId: string;
+                                number: string;
+                                /** Format: date-time */
+                                issuedAt: string;
+                                remainderMinor: number;
+                            }[];
+                            prepaymentMinor: number;
+                            /** @enum {string} */
+                            currency: "AZN";
+                        };
+                    };
+                };
+                /** @description Validation failed, or no location header or one not of this practice (problem details) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No session (problem details) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The practice is being updated (problem details) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/p/{practiceId}/invoices/{invoiceId}/payments/{paymentId}": {
         parameters: {
             query?: never;
@@ -2715,7 +3206,7 @@ export interface paths {
         get?: never;
         /**
          * Take payment
-         * @description Takes a payment for the invoice against its version in If-Match, in one transaction: the invoice issued first when it is a draft, then the payment (now, at the request's location, received by the actor), the client's ledger entry and its allocation to the invoice. Partial by default: any amount above zero up to what is still owed. The payment id is a UUID v7 the client generates: the same request again changes nothing.
+         * @description Takes a payment for the invoice against its version in If-Match, in one transaction: the invoice issued first when it is a draft, then the payment (now, at the request's location, received by the actor), the client's ledger entry, and what it settles: this invoice, then the client's other issued ones, oldest first. What is above all that stays as a Prepayment, which their next invoice takes when it is issued. The payment id is a UUID v7 the client generates: the same request again changes nothing.
          */
         put: {
             parameters: {
@@ -2736,7 +3227,9 @@ export interface paths {
                     "application/json": {
                         amountMinor: number;
                         /** @enum {string} */
-                        method: "cash" | "card";
+                        method: "cash" | "card" | "transfer";
+                        receivedMinor: number | null;
+                        owedMinor: number;
                     };
                 };
             };
@@ -2787,8 +3280,20 @@ export interface paths {
                                 /** Format: uuid */
                                 actId: string | null;
                                 unitPriceMinor: number;
+                                grossMinor: number;
+                                discount: {
+                                    percent: number | null;
+                                    amountMinor: number;
+                                    reason: string;
+                                } | null;
                                 totalMinor: number;
                             }[];
+                            subtotalMinor: number;
+                            discount: {
+                                percent: number | null;
+                                amountMinor: number;
+                                reason: string;
+                            } | null;
                             totalMinor: number;
                             paidMinor: number;
                             remainderMinor: number;
@@ -2823,7 +3328,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description The amount is above what is still owed (problem details naming `amountMinor` in `errors`), the payment id is another invoice's payment, or a rule of the record refused it (problem details naming the rule) */
+                /** @description The client no longer owes what the person read (problem details naming `owedMinor` in `errors`), the payment id is another payment, or a rule of the record refused it (problem details naming the rule) */
                 409: {
                     headers: {
                         [name: string]: unknown;

@@ -19,7 +19,7 @@ _These are recommendations to keep your build orderly, not requirements. You dec
 | 5 | First visit from arrival to payment | Slice 1 | done |
 | 6 | Prescribe and dispense from stock | Slice 2 | done |
 | 7 | Controlled drug register | Slice 2 | done |
-| 8 | Payments and client debt | Slice 3 | planned |
+| 8 | Payments and client debt | Slice 3 | in progress |
 | 9 | Stock receiving and counts | Slice 4 | planned |
 | 10 | Counter sales | Slice 4 | planned |
 | 11 | Bookings and waiting room | Slice 5 | planned |
@@ -95,9 +95,10 @@ _Built by 2026-12-25, #56 last: the database writes the entry with the movement 
 
 Cash, part payments, and running debt are everyday events here, not edge cases (basis: domain.md §4.2).
 
-### 8. Payments and client debt · decide first · high stakes
+### 8. Payments and client debt · in progress · high stakes
 Make front desk money real for a cash market: part payments, running client debt (долг, borc) across visits, paying off old debt, the fiscal receipt number from the clinic's own cash register, and fixing mistakes without deleting anything. It also takes what feature 5 left out: discounts per line and across an invoice, overpayment and prepayment, payment by transfer, void and refund, and the amount received and change for cash.
 **Done when:** a client's debt is the sum of an append only ledger (BL-6); one payment can settle several invoices; the clinic's fiscal receipt number is recorded per payment, so one payment that settles several invoices has one receipt and two part payments have two (BL-4, OPEN-7); corrections are new entries, never edits; the day closes with a cash and card summary.
+_Spec #59, tickets #60 to #64, grilled on 2026-12-25 (`docs/research/2026-12-25-grilling-feature-8.md`, ADR 0012)._
 
 ## Slice 4: Stock and the counter
 

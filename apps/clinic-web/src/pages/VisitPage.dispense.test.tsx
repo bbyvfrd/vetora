@@ -75,9 +75,13 @@ const withService = () => ({
       batch: null,
       actId: null,
       unitPriceMinor: 2500,
+      grossMinor: 2500,
+      discount: null,
       totalMinor: 2500,
     },
   ],
+  subtotalMinor: 2500,
+  discount: null,
   totalMinor: 2500,
   remainderMinor: 2500,
 })

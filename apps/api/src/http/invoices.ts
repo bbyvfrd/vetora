@@ -1,5 +1,7 @@
 import { createRoute, type RouteHandler } from '@hono/zod-openapi'
 import {
+  type Discount,
+  DiscountChange,
   Invoice,
   InvoiceChangeHeaders,
   InvoiceLinePath,
@@ -19,11 +21,14 @@ import type { Context } from 'hono'
 import {
   addLine,
   createInvoice,
+  type GivenDiscount,
   type InvoiceChange,
   type InvoiceView,
   issueInvoice,
   type LineOutcome,
   removeLine,
+  setInvoiceDiscount,
+  setLineDiscount,
   setQuantity,
   visitInvoice,
 } from '../modules/billing/index.js'
@@ -142,6 +147,38 @@ export const quantityRoute = createRoute({
   },
 })
 
+const discountBody = { content: { 'application/json': { schema: DiscountChange } }, required: true } as const
+
+export const lineDiscountRoute = createRoute({
+  method: 'put',
+  path: '/api/p/{practiceId}/invoices/{invoiceId}/lines/{lineId}/discount',
+  middleware: [practiceRoute('invoiceAndTakePayment')],
+  summary: 'Give a draft line a discount',
+  description:
+    "Sets the line's discount, a percentage or an amount with its reason, or takes it away with null, against the invoice's version in If-Match. An amount above what the line comes to is held to it. Refused while the whole invoice has a discount.",
+  request: { params: InvoiceLinePath, headers: InvoiceChangeHeaders, body: discountBody },
+  responses: {
+    200: { description: 'Changed', ...invoiceContent },
+    ...changeRefusals,
+    ...refusals,
+  },
+})
+
+export const invoiceDiscountRoute = createRoute({
+  method: 'put',
+  path: '/api/p/{practiceId}/invoices/{invoiceId}/discount',
+  middleware: [practiceRoute('invoiceAndTakePayment')],
+  summary: 'Give a draft invoice a discount',
+  description:
+    "Sets the discount on the whole invoice, a percentage or an amount with its reason, or takes it away with null, against the invoice's version in If-Match. It replaces any discount on a line, is split over the lines, and is worked out again when a line changes.",
+  request: { params: InvoicePath, headers: InvoiceChangeHeaders, body: discountBody },
+  responses: {
+    200: { description: 'Changed', ...invoiceContent },
+    ...changeRefusals,
+    ...refusals,
+  },
+})
+
 export const removeLineRoute = createRoute({
   method: 'post',
   path: '/api/p/{practiceId}/invoices/{invoiceId}/lines/{lineId}/remove',
@@ -171,6 +208,8 @@ export const issueRoute = createRoute({
   },
 })
 
+const discountAsJson = (given: GivenDiscount | null) => given && { ...given, amountMinor: Number(given.amountMinor) }
+
 /** The invoice on the wire: instants as ISO strings, money as whole minor units (IN-4). */
 const asJson = (view: InvoiceView) => ({
   ...view,
@@ -178,8 +217,12 @@ const asJson = (view: InvoiceView) => ({
   lines: view.lines.map((line) => ({
     ...line,
     unitPriceMinor: Number(line.unitPriceMinor),
+    grossMinor: Number(line.grossMinor),
+    discount: discountAsJson(line.discount),
     totalMinor: Number(line.totalMinor),
   })),
+  subtotalMinor: Number(view.subtotalMinor),
+  discount: discountAsJson(view.discount),
   totalMinor: Number(view.totalMinor),
   paidMinor: Number(view.paidMinor),
   remainderMinor: Number(view.remainderMinor),
@@ -260,6 +303,24 @@ export const putQuantity: RouteHandler<typeof quantityRoute, Env> = async (c) =>
   const { invoiceId, lineId } = c.req.valid('param')
   const version = versionOfTag(c.req.valid('header')['if-match'])
   return changed(c, await setQuantity(invoiceId, version, lineId, c.req.valid('json').quantity))
+}
+
+/** A discount off the wire: its amount as the bigint money is kept in. */
+const discountGiven = (given: Discount | null) =>
+  given?.type === 'amount' ? { ...given, amountMinor: BigInt(given.amountMinor) } : given
+
+export const putLineDiscount: RouteHandler<typeof lineDiscountRoute, Env> = async (c) => {
+  const { invoiceId, lineId } = c.req.valid('param')
+  const version = versionOfTag(c.req.valid('header')['if-match'])
+  const outcome = await setLineDiscount(invoiceId, version, lineId, discountGiven(c.req.valid('json').discount))
+  if (outcome.status === 'whole-discounted') return problem(c, 409, 'The whole invoice has a discount')
+  return changed(c, outcome)
+}
+
+export const putInvoiceDiscount: RouteHandler<typeof invoiceDiscountRoute, Env> = async (c) => {
+  const version = versionOfTag(c.req.valid('header')['if-match'])
+  const discount = discountGiven(c.req.valid('json').discount)
+  return changed(c, await setInvoiceDiscount(c.req.valid('param').invoiceId, version, discount))
 }
 
 export const postRemoveLine: RouteHandler<typeof removeLineRoute, Env> = async (c) => {

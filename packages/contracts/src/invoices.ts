@@ -77,6 +77,49 @@ export type NewInvoice = z.infer<typeof NewInvoice>
 export const LineQuantity = z.object({ quantity: Quantity })
 export type LineQuantity = z.infer<typeof LineQuantity>
 
+/** Why a discount was given; kept with it. */
+const DiscountReason = z.string().trim().min(1).max(200)
+
+/**
+ * A discount as it is given (#60): a percentage, to two decimals, or an amount, with its reason. An amount is held to
+ * what the line, or the invoice, comes to.
+ */
+export const Discount = z.discriminatedUnion('type', [
+  z.object({
+    type: z.literal('percent'),
+    /** Above zero and up to 100. */
+    percent: z.number().positive().max(100).multipleOf(0.01),
+    /** What the client is given it for. */
+    reason: DiscountReason,
+  }),
+  z.object({
+    type: z.literal('amount'),
+    /** Whole minor units, off the line's or the invoice's total. */
+    amountMinor: MinorUnits.positive(),
+    /** What the client is given it for. */
+    reason: DiscountReason,
+  }),
+])
+export type Discount = z.infer<typeof Discount>
+
+/** PUT …/invoices/{invoiceId}/discount and …/lines/{lineId}/discount request: the discount that stands from now on. */
+export const DiscountChange = z.object({
+  /** Null takes the discount away. */
+  discount: Discount.nullable(),
+})
+export type DiscountChange = z.infer<typeof DiscountChange>
+
+/** A discount as an invoice shows it. */
+export const GivenDiscount = z.object({
+  /** The percentage it was given as; null for an amount. */
+  percent: z.number().positive().nullable(),
+  /** What it takes off now, in minor units. */
+  amountMinor: MinorUnits.nonnegative(),
+  /** What the client was given it for. */
+  reason: z.string(),
+})
+export type GivenDiscount = z.infer<typeof GivenDiscount>
+
 /** draft while lines are added; issued once it has its number and its charge (frozen from then on). */
 export const InvoiceStatus = z.enum(['draft', 'issued'])
 export type InvoiceStatus = z.infer<typeof InvoiceStatus>
@@ -122,9 +165,17 @@ export const Invoice = z.object({
       /** The price per unit when the line was added: the price list's, or the medicine's per stock unit. */
       unitPriceMinor: MinorUnits.nonnegative(),
       /** Quantity times the unit price, rounded half up to a minor unit. */
+      grossMinor: MinorUnits.nonnegative(),
+      /** The line's own discount; null without one, and always while the whole invoice has one. */
+      discount: GivenDiscount.nullable(),
+      /** What the line comes to: the gross less its discount, or less its share of the whole invoice's. */
       totalMinor: MinorUnits.nonnegative(),
     }),
   ),
+  /** The lines before any discount. */
+  subtotalMinor: MinorUnits.nonnegative(),
+  /** The discount on the whole invoice, worked out again when a line changes; null without one. */
+  discount: GivenDiscount.nullable(),
   /** Total: the lines' totals added up. */
   totalMinor: MinorUnits.nonnegative(),
   /** Paid: what payments allocated to it (#26). */

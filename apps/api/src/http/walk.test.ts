@@ -210,7 +210,7 @@ describe.skipIf(!databaseTestsEnabled())('the visit end to end (#26, seam 2)', (
     invoice = await asVet<InvoiceBody>(`/invoices/${ids.invoice}/payments/${uuidv7()}`, {
       method: 'PUT',
       headers: ifMatch(invoice.version),
-      body: { amountMinor: 2000, method: 'cash' },
+      body: { amountMinor: 2000, method: 'cash', receivedMinor: 5000, owedMinor: 4350 },
     })
     expect(invoice).toMatchObject({ paidMinor: 2000, remainderMinor: 2350 })
     const visit = await asVet<{ owner: { balance: unknown } }>(`/visits/${ids.visit}`)
@@ -223,7 +223,7 @@ describe.skipIf(!databaseTestsEnabled())('the visit end to end (#26, seam 2)', (
     invoice = await asVet<InvoiceBody>(`/invoices/${ids.invoice}/payments/${uuidv7()}`, {
       method: 'PUT',
       headers: ifMatch(invoice.version),
-      body: { amountMinor: invoice.remainderMinor, method: 'card' },
+      body: { amountMinor: 2350, method: 'card', receivedMinor: null, owedMinor: 2350 },
     })
     expect(invoice).toMatchObject({ paidMinor: 4350, remainderMinor: 0 })
     const visit = await asVet<{ owner: { balance: unknown } }>(`/visits/${ids.visit}`)
@@ -349,7 +349,12 @@ describe.skipIf(!databaseTestsEnabled())('the visit end to end (#26, seam 2)', (
       bill = await asVet<Invoice>(`/invoices/${bill.id}/payments/${uuidv7()}`, {
         method: 'PUT',
         headers: ifMatch(bill.version),
-        body: { amountMinor: bill.remainderMinor, method: 'cash' },
+        body: {
+          amountMinor: bill.remainderMinor,
+          method: 'cash',
+          receivedMinor: null,
+          owedMinor: bill.remainderMinor,
+        },
       })
       expect(await onHand()).toBe(98.4)
       expect(taken).toBeCloseTo(1.6, 3)

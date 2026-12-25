@@ -199,6 +199,8 @@ export const emptyInvoice: Invoice = {
   clientId: visit.owner.id,
   currency: 'AZN',
   lines: [],
+  subtotalMinor: 0,
+  discount: null,
   totalMinor: 0,
   paidMinor: 0,
   remainderMinor: 0,
@@ -293,6 +295,8 @@ export function stubPrescriptionApi(fetchMock: Mock<typeof fetch>, prescriptions
       batch,
       actId: id,
       unitPriceMinor: 50,
+      grossMinor: Math.round(quantity * 50),
+      discount: null,
       totalMinor: Math.round(quantity * 50),
     }
     const totalMinor = invoice.totalMinor + charge.totalMinor
@@ -300,6 +304,8 @@ export function stubPrescriptionApi(fetchMock: Mock<typeof fetch>, prescriptions
       ...invoice,
       version: invoice.version + 1,
       lines: [...invoice.lines, charge],
+      subtotalMinor: totalMinor,
+      discount: null,
       totalMinor,
       remainderMinor: totalMinor,
     }

@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import type { Invoice, Services, Visit } from '@vetora/contracts'
+import type { DiscountChange, Invoice, Services, Visit } from '@vetora/contracts'
 import { type Language, languages } from '@vetora/i18n'
 import { dismissToast } from '@vetora/ui'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -169,6 +169,8 @@ function stubInvoiceApi(initial: Invoice | null = null, who = me) {
       batch: null,
       actId: null,
       unitPriceMinor: service.priceMinor,
+      grossMinor: Math.round(quantity * service.priceMinor),
+      discount: null,
       totalMinor: Math.round(quantity * service.priceMinor),
     }
   }
@@ -210,6 +212,8 @@ function stubInvoiceApi(initial: Invoice | null = null, who = me) {
         clientId: body?.clientId as string,
         currency: 'AZN',
         lines: [lineOf(line.id, line.serviceId, line.quantity)],
+        subtotalMinor: 0,
+        discount: null,
         totalMinor: 0,
         paidMinor: 0,
         remainderMinor: 0,
@@ -220,7 +224,9 @@ function stubInvoiceApi(initial: Invoice | null = null, who = me) {
     if (server.stale || ifMatch !== `"${invoice.version}"`)
       return problemAnswer(412, 'The invoice changed since it was read')
     invoice.version += 1
-    if (path.endsWith('/issue')) {
+    if (path.endsWith('/discount')) {
+      discount(invoice, verb === 'discount' ? lineId : undefined, body as DiscountChange)
+    } else if (path.endsWith('/issue')) {
       invoice.status = 'issued'
       invoice.number = '41'
       invoice.issuedAt = '2026-10-27T05:40:00.000Z'
@@ -235,6 +241,27 @@ function stubInvoiceApi(initial: Invoice | null = null, who = me) {
     return answer()
   })
   return { server, asked }
+}
+
+/** What the API makes of a discount: on one line, or on them all, whose own are then gone. */
+function discount(invoice: Invoice, lineId: string | undefined, { discount: given }: DiscountChange) {
+  const offOf = (gross: number) =>
+    given?.type === 'percent' ? Math.round((gross * given.percent) / 100) : (given?.amountMinor ?? 0)
+  const shown = (gross: number) =>
+    given && {
+      percent: given.type === 'percent' ? given.percent : null,
+      amountMinor: offOf(gross),
+      reason: given.reason,
+    }
+  if (!lineId) {
+    invoice.subtotalMinor = invoice.lines.reduce((sum, line) => sum + line.grossMinor, 0)
+    invoice.discount = shown(invoice.subtotalMinor)
+  }
+  for (const line of invoice.lines) {
+    if (lineId && line.id !== lineId) continue
+    line.discount = lineId ? shown(line.grossMinor) : null
+    line.totalMinor = line.grossMinor - offOf(line.grossMinor)
+  }
 }
 
 /** The card, once it has loaded: the region its title names, holding the table (the loading card has none). */
@@ -391,6 +418,170 @@ describe('the invoice card on the visit page (#25, seam 3)', () => {
     }
   })
 
+  it.each([
+    [
+      'az',
+      {
+        open: 'Endirim',
+        give: 'Endirim et',
+        percent: 'Faiz',
+        amount: 'Məbləğ',
+        amountField: 'Məbləğ, ₼',
+        reason: 'Endirimin səbəbi',
+        target: 'Nəyə endirim',
+        remove: 'Endirimi çıxar',
+        subtotal: 'Aralıq cəm',
+        noPercent: '0-dan böyük, 100-dən çox olmayan faiz daxil edin',
+        noReason: 'Endirimin səbəbini daxil edin',
+        max: `Ən çoxu 25,00${NBSP}₼ daxil edin`,
+        stands: 'Bir sətrə endirim etmək üçün əvvəlcə bu endirimi çıxarın.',
+      },
+    ],
+    [
+      'ru',
+      {
+        open: 'Скидка',
+        give: 'Сделать скидку',
+        percent: 'Процент',
+        amount: 'Сумма',
+        amountField: 'Сумма, ₼',
+        reason: 'Причина скидки',
+        target: 'На что скидка',
+        remove: 'Убрать скидку',
+        subtotal: 'Подытог',
+        noPercent: 'Введите процент больше 0 и не больше 100',
+        noReason: 'Введите причину скидки',
+        max: `Введите не больше 25,00${NBSP}₼`,
+        stands: 'Чтобы сделать скидку на одну строку, сначала уберите эту.',
+      },
+    ],
+    [
+      'en',
+      {
+        open: 'Discount',
+        give: 'Give discount',
+        percent: 'Percentage',
+        amount: 'Amount',
+        amountField: 'Amount, AZN',
+        reason: 'Reason for the discount',
+        target: 'Discount on',
+        remove: 'Remove discount',
+        subtotal: 'Subtotal',
+        noPercent: 'Enter a percentage above 0 and up to 100',
+        noReason: 'Enter the reason for the discount',
+        max: `Enter no more than AZN${NBSP}25.00`,
+        stands: 'To discount one line, remove this discount first.',
+      },
+    ],
+  ] as const)(
+    'in %s: a discount on one line, then on the whole invoice, changed and taken away (#60); axe finds no violation',
+    async (language, w) => {
+      const { asked } = stubInvoiceApi(null, meOf({ language }))
+      setLanguage(language)
+      const user = userEvent.setup()
+      renderApp(`/visits/${visitId}`)
+      const expected = words[language]
+      const region = await card(expected.invoice)
+      const search = within(region).getByRole('combobox', { name: expected.addService })
+      await user.type(search, expected.search[0])
+      await user.click(await screen.findByRole('option', { name: new RegExp(expected.names[0]) }))
+      await waitFor(() => expect(linesOf(region)).toHaveLength(1))
+      const field = (dialog: HTMLElement, name: string) =>
+        within(dialog).getByRole('textbox', { name: (label) => label.startsWith(name) })
+
+      await user.click(within(region).getByRole('button', { name: w.open }))
+      let dialog = await screen.findByRole('dialog', { name: w.open })
+      await user.click(within(dialog).getByRole('button', { name: w.give }))
+      expect(await within(dialog).findByText(w.noPercent)).toBeInTheDocument()
+      expect(within(dialog).getByText(w.noReason)).toBeInTheDocument()
+      expect(violationsOf(await axe(document.body, axeOptions))).toEqual([])
+
+      // An amount off the one line, no more than it comes to.
+      await user.selectOptions(within(dialog).getByRole('combobox', { name: w.target }), expected.names[0])
+      await user.click(within(dialog).getByRole('radio', { name: w.amount }))
+      await user.type(field(dialog, w.amountField), '25,01')
+      await user.type(field(dialog, w.reason), 'Aksiya')
+      await user.click(within(dialog).getByRole('button', { name: w.give }))
+      expect(await within(dialog).findByText(w.max.replace(NBSP, ' '))).toBeInTheDocument()
+      await user.clear(field(dialog, w.amountField))
+      await user.type(field(dialog, w.amountField), '5')
+      await user.click(within(dialog).getByRole('button', { name: w.give }))
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+      expect(asked.at(-1)?.body).toEqual({ discount: { type: 'amount', amountMinor: 500, reason: 'Aksiya' } })
+      expect(linesOf(region)).toEqual([
+        [`${expected.names[0]}${w.open}: Aksiya`, '1', expected.cell('25.00'), expected.cell('20.00')],
+      ])
+      expect(totalsOf(region)).toEqual([[expected.total, expected.money(expected.cell('20.00'))]])
+
+      // It opens on the line's; the whole invoice's takes its place.
+      await user.click(within(region).getByRole('button', { name: w.open }))
+      dialog = await screen.findByRole('dialog', { name: w.open })
+      expect(field(dialog, w.amountField)).toHaveValue(expected.cell('5.00'))
+      await user.selectOptions(within(dialog).getByRole('combobox', { name: w.target }), 'whole')
+      await user.type(field(dialog, w.percent), '10')
+      await user.type(field(dialog, w.reason), 'Daimi')
+      await user.click(within(dialog).getByRole('button', { name: w.give }))
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+      expect(asked.at(-1)?.path).toMatch(/invoices\/[^/]+\/discount$/)
+      expect(asked.at(-1)?.body).toEqual({ discount: { type: 'percent', percent: 10, reason: 'Daimi' } })
+      expect(linesOf(region)).toEqual([[expected.names[0], '1', expected.cell('25.00'), expected.cell('25.00')]])
+      const totals = totalsOf(region)
+      expect(totals.map(([label]) => label)).toEqual([w.subtotal, `${w.open} 10%: Daimi`, expected.total])
+      expect(totals[1]?.[1]).toContain(expected.cell('2.50'))
+      expect(totals[2]?.[1]).toBe(expected.money(expected.cell('22.50')))
+
+      await user.click(within(region).getByRole('button', { name: w.open }))
+      dialog = await screen.findByRole('dialog', { name: w.open })
+      expect(within(dialog).getByRole('combobox', { name: w.target })).toBeDisabled()
+      expect(within(dialog).getByText(w.stands)).toBeInTheDocument()
+      expect(violationsOf(await axe(document.body, axeOptions))).toEqual([])
+      await user.click(within(dialog).getByRole('button', { name: w.remove }))
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+      expect(asked.at(-1)?.body).toEqual({ discount: null })
+      expect(totalsOf(region)).toEqual([[expected.total, expected.money(expected.cell('25.00'))]])
+    },
+  )
+
+  it('an issued invoice shows its discount and offers none (#60)', async () => {
+    const lineDiscount = { percent: null, amountMinor: 500, reason: 'Aksiya' }
+    stubInvoiceApi({
+      id: '019a3f00-0000-7000-8000-0000000001a1',
+      status: 'issued',
+      version: 4,
+      number: '41',
+      issuedAt: '2026-10-27T05:40:00.000Z',
+      visitId,
+      patientId: visit.patient.id,
+      clientId: visit.owner.id,
+      currency: 'AZN',
+      lines: [
+        {
+          id: '019a3f00-0000-7000-8000-0000000001b1',
+          kind: 'service',
+          serviceId: services[0]?.id as string,
+          description: services[0]?.names as Invoice['lines'][number]['description'],
+          quantity: 1,
+          unit: null,
+          batch: null,
+          actId: null,
+          unitPriceMinor: 2500,
+          grossMinor: 2500,
+          discount: lineDiscount,
+          totalMinor: 2000,
+        },
+      ],
+      subtotalMinor: 2500,
+      discount: null,
+      totalMinor: 2000,
+      paidMinor: 0,
+      remainderMinor: 2000,
+    })
+    renderApp(`/visits/${visitId}`)
+    const region = await card('Hesab-faktura № 41')
+    expect(within(region).getByText('Endirim: Aksiya')).toBeInTheDocument()
+    expect(within(region).queryByRole('button', { name: 'Endirim' })).toBeNull()
+  })
+
   it('a change a colleague beat says so, and Refresh shows the invoice as it now stands', async () => {
     const { server } = stubInvoiceApi({
       id: '019a3f00-0000-7000-8000-0000000001a1',
@@ -413,9 +604,13 @@ describe('the invoice card on the visit page (#25, seam 3)', () => {
           batch: null,
           actId: null,
           unitPriceMinor: 2500,
+          grossMinor: 2500,
+          discount: null,
           totalMinor: 2500,
         },
       ],
+      subtotalMinor: 2500,
+      discount: null,
       totalMinor: 2500,
       paidMinor: 0,
       remainderMinor: 2500,

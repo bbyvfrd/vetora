@@ -238,7 +238,8 @@
     "remove": "Çıxar",
     "total": "Cəmi",
     "paid": "Ödənilib",
-    "balanceDue": "Borc"
+    "balanceDue": "Borc",
+    "subtotal": "Aralıq cəm"
   },
   "payment": {
     "take": "Ödəniş qəbul et",
@@ -246,10 +247,19 @@
     "amount": "Məbləğ, ₼",
     "method": "Ödəniş üsulu",
     "cash": "Nağd",
-    "card": "Kart"
+    "card": "Kart",
+    "transfer": "Köçürmə",
+    "received": "Alınan nağd pul, ₼",
+    "change": "Qaytarılan məbləğ: {{amount}}",
+    "earlier": "Əvvəlki hesab-fakturalar üzrə borc: {{amount}}",
+    "all": "Bütün borcu ödə: {{amount}}",
+    "toEarlier": "Əvvəlki hesab-fakturalara gedəcək: {{amount}}",
+    "toPrepayment": "Avans kimi qalacaq: {{amount}}",
+    "covered": "Avans bu hesab-fakturanı tam ödəyir. Onu rəsmiləşdirmək kifayətdir."
   },
   "balance": {
-    "due": "Borc: {{amount}}"
+    "due": "Borc: {{amount}}",
+    "prepayment": "Avans: {{amount}}"
   },
   "confirm": {
     "visitCancel": {
@@ -351,6 +361,14 @@
     },
     "give": {
       "title": "Qeydə almaq mümkün olmadı"
+    },
+    "debtChanged": {
+      "title": "Müştərinin borcu dəyişib",
+      "body": "Başqa əməkdaş ödəniş qəbul edib və ya hesab-faktura rəsmiləşdirib. Məbləği yoxlayın və yenidən qeydə alın."
+    },
+    "paymentTaken": {
+      "title": "Bu ödəniş artıq qeydə alınıb",
+      "body": "Əvvəlki cəhd yadda qalıb. Başqa ödəniş qeydə almazdan əvvəl hesab-fakturanı yoxlayın."
     }
   },
   "notice": {
@@ -377,7 +395,6 @@
     "respiratoryRate": "Tənəffüs tezliyini dəqiqədəki sayla daxil edin, məsələn 24",
     "amount": "Məbləği manatla daxil edin, məsələn 25,50",
     "amountPositive": "0-dan böyük məbləğ daxil edin",
-    "amountMax": "Borcdan çox olmayan məbləğ daxil edin: {{amount}}",
     "dose": "Dozanı daxil edin, məsələn 0,5",
     "dosePerKg": "1 kq üçün dozanı daxil edin, məsələn 0,5",
     "route": "Yeridilmə yolunu seçin",
@@ -389,7 +406,11 @@
     "quantityLeft": "Buraxılmamış miqdardan çox daxil etməyin: {{amount}}",
     "quantityOnHand": "Seriyanın qalığından çox daxil etməyin: {{amount}}",
     "periodOrder": "Başlanğıc tarixindən əvvəl olmayan tarix seçin",
-    "periodMax": "Bir ildən çox olmayan dövr seçin"
+    "periodMax": "Bir ildən çox olmayan dövr seçin",
+    "percent": "0-dan böyük, 100-dən çox olmayan faiz daxil edin",
+    "discountReason": "Endirimin səbəbini daxil edin",
+    "receivedMin": "{{amount}} məbləğindən az olmayan məbləğ daxil edin",
+    "amountMax": "Ən çoxu {{amount}} daxil edin"
   },
   "unit": {
     "kg": "kq",
@@ -506,5 +527,19 @@
   },
   "notifications": {
     "label": "Bildirişlər"
+  },
+  "discount": {
+    "title": "Endirim",
+    "give": "Endirim et",
+    "remove": "Endirimi çıxar",
+    "target": "Nəyə endirim",
+    "whole": "Bütün hesab-faktura",
+    "wholeStands": "Bir sətrə endirim etmək üçün əvvəlcə bu endirimi çıxarın.",
+    "as": "Endirim növü",
+    "percent": "Faiz",
+    "amount": "Məbləğ",
+    "reason": "Endirimin səbəbi",
+    "given": "Endirim: {{reason}}",
+    "givenPercent": "Endirim {{percent}}%: {{reason}}"
   }
 }

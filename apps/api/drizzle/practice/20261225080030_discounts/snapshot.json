@@ -1,0 +1,268 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "7b6b7c82-2651-4060-9657-918ae27eb024",
+  "prevIds": [
+    "4adca0ba-65cc-4554-84fd-68c1cd221ea1"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "invoice",
+        "discount_percent"
+      ],
+      "writes": [
+        "s|col|public.invoice.discount_percent",
+        "n|col|public.invoice.discount_percent",
+        "e|col|public.invoice.discount_percent"
+      ],
+      "reads": [
+        "n|tbl|public.invoice",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "invoice",
+        "discount_minor"
+      ],
+      "writes": [
+        "s|col|public.invoice.discount_minor",
+        "n|col|public.invoice.discount_minor",
+        "e|col|public.invoice.discount_minor"
+      ],
+      "reads": [
+        "n|tbl|public.invoice",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "invoice",
+        "discount_reason"
+      ],
+      "writes": [
+        "s|col|public.invoice.discount_reason",
+        "n|col|public.invoice.discount_reason",
+        "e|col|public.invoice.discount_reason"
+      ],
+      "reads": [
+        "n|tbl|public.invoice",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "invoice_line",
+        "discount_percent"
+      ],
+      "writes": [
+        "s|col|public.invoice_line.discount_percent",
+        "n|col|public.invoice_line.discount_percent",
+        "e|col|public.invoice_line.discount_percent"
+      ],
+      "reads": [
+        "n|tbl|public.invoice_line",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "invoice"
+      ],
+      "writes": [
+        "s|ck|public.invoice.invoice_discount_check",
+        "n|ck|public.invoice.invoice_discount_check",
+        "e|ck|public.invoice.invoice_discount_check",
+        "n|con|public.invoice.invoice_discount_check"
+      ],
+      "reads": [
+        "n|tbl|public.invoice",
+        "n|sch|public",
+        "n|col|public.invoice.discount_percent",
+        "n|col|public.invoice.discount_minor"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "invoice"
+      ],
+      "writes": [
+        "s|ck|public.invoice.invoice_discount_reason_check",
+        "n|ck|public.invoice.invoice_discount_reason_check",
+        "e|ck|public.invoice.invoice_discount_reason_check",
+        "n|con|public.invoice.invoice_discount_reason_check"
+      ],
+      "reads": [
+        "n|tbl|public.invoice",
+        "n|sch|public",
+        "n|col|public.invoice.discount_percent",
+        "n|col|public.invoice.discount_minor",
+        "n|col|public.invoice.discount_reason"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "invoice_line"
+      ],
+      "writes": [
+        "s|ck|public.invoice_line.invoice_line_discount_percent_check",
+        "n|ck|public.invoice_line.invoice_line_discount_percent_check",
+        "e|ck|public.invoice_line.invoice_line_discount_percent_check",
+        "n|con|public.invoice_line.invoice_line_discount_percent_check"
+      ],
+      "reads": [
+        "n|tbl|public.invoice_line",
+        "n|sch|public",
+        "n|col|public.invoice_line.discount_percent"
+      ]
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "invoice_line"
+      ],
+      "writes": [
+        "s|ck|public.invoice_line.invoice_line_discount_check"
+      ],
+      "reads": [
+        "n|tbl|public.invoice_line",
+        "n|sch|public",
+        "n|col|public.invoice_line.discount_minor",
+        "n|col|public.invoice_line.quantity",
+        "n|col|public.invoice_line.unit_price_minor",
+        "e|col|public.invoice_line.discount_minor",
+        "e|col|public.invoice_line.quantity",
+        "e|col|public.invoice_line.unit_price_minor"
+      ],
+      "sqlHash": "4db8b6acae92cc0d"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invoice",
+        "name": "discount_percent",
+        "type": "numeric",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invoice",
+        "name": "discount_minor",
+        "type": "minor_units",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invoice",
+        "name": "discount_reason",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invoice_line",
+        "name": "discount_percent",
+        "type": "numeric",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invoice",
+        "name": "invoice_discount_check",
+        "value": "num_nonnulls(\"discount_percent\", \"discount_minor\") <= 1 and \"discount_percent\" > 0 and \"discount_percent\" <= 100 and \"discount_minor\" > 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invoice",
+        "name": "invoice_discount_reason_check",
+        "value": "case when \"discount_percent\" is null and \"discount_minor\" is null then \"discount_reason\" is null else coalesce(\"discount_reason\", '') ~ '\\S' end",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invoice_line",
+        "name": "invoice_line_discount_percent_check",
+        "value": "\"discount_percent\" > 0 and \"discount_percent\" <= 100",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"invoice_line\",\"invoice_line_discount_check\"]",
+      "set": {
+        "value": "\"discount_minor\" >= 0 and \"discount_minor\" <= round(\"quantity\" * \"unit_price_minor\")"
+      }
+    }
+  ]
+}
