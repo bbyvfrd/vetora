@@ -3,12 +3,14 @@ import {
   bigint,
   check,
   date,
+  foreignKey,
   index,
   integer,
   numeric,
   pgTable,
   text,
   timestamp,
+  unique,
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core'
@@ -18,7 +20,7 @@ import { location, staffMember, standardColumns } from '../../platform/db/platfo
 /**
  * The Billing & Payments tables (spec 0002, "Data model sketch": Billing and Payments): `invoice_number_seq`,
  * `invoice`, `invoice_line` and `ledger_entry` with the `client_balance` view and `next_invoice_number()` (#25),
- * `payment` and `payment_allocation` (#26), `fiscal_receipt`, `cash_day_close` (slice 3), `estimate`, `estimate_line`,
+ * `payment` and `payment_allocation` (#26), `fiscal_receipt` (#62), `cash_day_close` (slice 3), `estimate`, `estimate_line`,
  * `estimate_approval` (slice 8). What drizzle-kit does not model is written by hand in the migration: the keys to the
  * Client, Patient, Clinical Record and Inventory modules' tables, the view, the numbering function, the freeze of an
  * issued invoice and its lines, and the deferred checks at issue and at payment (BL-6). Billing never reads clinical
@@ -338,5 +340,45 @@ export const paymentAllocation = pgTable(
     check('payment_allocation_amount_check', sql`${table.amountMinor} <> 0`),
     index('payment_allocation_payment_idx').on(table.paymentId),
     index('payment_allocation_invoice_idx').on(table.invoiceId),
+  ],
+)
+
+/**
+ * The number of the fiscal receipt the clinic's own cash register printed for a payment (docs/domain.md §7.3:
+ * FiscalReceipt; BL-4, OPEN-7; #62), recorded with the payment or later, append only: a wrong number is corrected by a
+ * new row that names the one it replaces, and the current one is the one nothing replaces (ADR 0012). A payment has one
+ * first receipt, and each is replaced once, by another of the same payment, so one is current.
+ */
+export const fiscalReceipt = pgTable(
+  'fiscal_receipt',
+  {
+    id: uuid('id').primaryKey().default(sql`uuidv7()`),
+    locationId: uuid('location_id')
+      .notNull()
+      .references(() => location.id),
+    paymentId: uuid('payment_id')
+      .notNull()
+      .references(() => payment.id),
+    number: text('number').notNull(),
+    /** What it was printed for: the payment's amount and currency. */
+    amountMinor: minorUnits('amount_minor').notNull(),
+    currency: currencyCode('currency').notNull(),
+    /** When its number was recorded, by whoever `created_by` names. */
+    issuedAt: timestamp('issued_at', { withTimezone: true }).notNull().defaultNow(),
+    replacesFiscalReceiptId: uuid('replaces_fiscal_receipt_id'),
+    ...standardColumns(),
+  },
+  (table) => [
+    check('fiscal_receipt_number_check', sql`${table.number} ~ '\\S'`),
+    check('fiscal_receipt_replaces_check', sql`${table.replacesFiscalReceiptId} <> ${table.id}`),
+    index('fiscal_receipt_location_idx').on(table.locationId),
+    uniqueIndex('fiscal_receipt_first_idx').on(table.paymentId).where(sql`${table.replacesFiscalReceiptId} is null`),
+    uniqueIndex('fiscal_receipt_replaces_idx').on(table.replacesFiscalReceiptId),
+    unique('fiscal_receipt_id_payment_key').on(table.id, table.paymentId),
+    foreignKey({
+      name: 'fiscal_receipt_replaces_fkey',
+      columns: [table.replacesFiscalReceiptId, table.paymentId],
+      foreignColumns: [table.id, table.paymentId],
+    }),
   ],
 )

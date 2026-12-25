@@ -3,6 +3,16 @@ import * as Sentry from '@sentry/node'
 import { HTTPException } from 'hono/http-exception'
 import { requestId } from 'hono/request-id'
 import {
+  clientAccountRoute,
+  clientPaymentRoute,
+  clientSearchRoute,
+  fiscalReceiptRoute,
+  getClientAccount,
+  putClientPayment,
+  putFiscalReceipt,
+  searchClients,
+} from './http/accounts.js'
+import {
   getVisitAdministrations,
   giveRoute,
   putAdministration,
@@ -166,6 +176,10 @@ app.openapi(removeLineRoute, postRemoveLine)
 app.openapi(issueRoute, postIssue)
 app.openapi(clientDebtRoute, getClientDebt)
 app.openapi(takePaymentRoute, putPayment)
+app.openapi(clientSearchRoute, searchClients)
+app.openapi(clientAccountRoute, getClientAccount)
+app.openapi(clientPaymentRoute, putClientPayment)
+app.openapi(fiscalReceiptRoute, putFiscalReceipt)
 app.openapi(productsRoute, getProducts)
 app.openapi(doseBasisRoute, getDoseBasis)
 app.openapi(visitPrescriptionsRoute, getVisitPrescriptions)

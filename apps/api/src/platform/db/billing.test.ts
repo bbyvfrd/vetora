@@ -26,6 +26,7 @@ import {
 
 const CHECK_VIOLATION = '23514'
 const UNIQUE_VIOLATION = '23505'
+const FOREIGN_KEY_VIOLATION = '23503'
 
 describe.skipIf(!databaseTestsEnabled())('the price list, the invoice and the ledger (#25, seam 1)', () => {
   let urls: TestDatabaseUrls
@@ -708,6 +709,35 @@ describe.skipIf(!databaseTestsEnabled())('the price list, the invoice and the le
         expect(await refusalOf(asManager((client) => client.query(sql, [paymentId]))), sql).toMatchObject(
           PERMISSION_DENIED,
         )
+      }
+    })
+
+    it('BL-4: a payment has one chain of fiscal receipts, a correction naming the one it replaces, and none is edited or deleted (#62)', async () => {
+      const { invoiceId } = await issuedInvoice()
+      const paymentId = await pay(invoiceId, 1000)
+      const otherId = await pay(invoiceId, 500)
+      const receipt = (id: string, number: string, replaces: string | null = null) =>
+        asManager(async (client) => {
+          const row = await client.query<{ id: string }>(
+            `insert into ${schema}.fiscal_receipt
+               (location_id, payment_id, number, amount_minor, currency, replaces_fiscal_receipt_id)
+             select location_id, id, $2, amount_minor, currency, $3 from ${schema}.payment where id = $1
+             returning id`,
+            [id, number, replaces],
+          )
+          return row.rows[0]?.id as string
+        })
+      const first = await receipt(paymentId, '101')
+      expect(await refusalOf(receipt(paymentId, '102'))).toMatchObject({ code: UNIQUE_VIOLATION })
+      expect(await refusalOf(receipt(otherId, '102', first))).toMatchObject({ code: FOREIGN_KEY_VIOLATION })
+      await receipt(paymentId, '102', first)
+      expect(await refusalOf(receipt(paymentId, '103', first))).toMatchObject({ code: UNIQUE_VIOLATION })
+
+      for (const sql of [
+        `update ${schema}.fiscal_receipt set number = '1' where id = $1`,
+        `delete from ${schema}.fiscal_receipt where id = $1`,
+      ]) {
+        expect(await refusalOf(asManager((client) => client.query(sql, [first]))), sql).toMatchObject(PERMISSION_DENIED)
       }
     })
 

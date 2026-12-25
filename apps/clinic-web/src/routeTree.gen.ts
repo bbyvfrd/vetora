@@ -15,6 +15,8 @@ import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppControlledDrugsRouteImport } from './routes/_app/controlled-drugs'
 import { Route as AppProfileRouteImport } from './routes/_app/profile'
 import { Route as AppStatusRouteImport } from './routes/_app/status'
+import { Route as AppClientsIndexRouteImport } from './routes/_app/clients/index'
+import { Route as AppClientsClientIdRouteImport } from './routes/_app/clients/$clientId'
 import { Route as AppVisitsVisitIdRouteImport } from './routes/_app/visits.$visitId'
 import { Route as AppVisitsNewRouteImport } from './routes/_app/visits.new'
 
@@ -47,6 +49,16 @@ const AppStatusRoute = AppStatusRouteImport.update({
   path: '/status',
   getParentRoute: () => AppRoute,
 } as any)
+const AppClientsIndexRoute = AppClientsIndexRouteImport.update({
+  id: '/clients/',
+  path: '/clients/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppClientsClientIdRoute = AppClientsClientIdRouteImport.update({
+  id: '/clients/$clientId',
+  path: '/clients/$clientId',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppVisitsVisitIdRoute = AppVisitsVisitIdRouteImport.update({
   id: '/visits/$visitId',
   path: '/visits/$visitId',
@@ -64,8 +76,10 @@ export interface FileRoutesByFullPath {
   '/controlled-drugs': typeof AppControlledDrugsRoute
   '/profile': typeof AppProfileRoute
   '/status': typeof AppStatusRoute
+  '/clients/$clientId': typeof AppClientsClientIdRoute
   '/visits/$visitId': typeof AppVisitsVisitIdRoute
   '/visits/new': typeof AppVisitsNewRoute
+  '/clients/': typeof AppClientsIndexRoute
 }
 export interface FileRoutesByTo {
   '/sign-in': typeof SignInRoute
@@ -73,8 +87,10 @@ export interface FileRoutesByTo {
   '/profile': typeof AppProfileRoute
   '/status': typeof AppStatusRoute
   '/': typeof AppIndexRoute
+  '/clients/$clientId': typeof AppClientsClientIdRoute
   '/visits/$visitId': typeof AppVisitsVisitIdRoute
   '/visits/new': typeof AppVisitsNewRoute
+  '/clients': typeof AppClientsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -84,8 +100,10 @@ export interface FileRoutesById {
   '/_app/profile': typeof AppProfileRoute
   '/_app/status': typeof AppStatusRoute
   '/_app/': typeof AppIndexRoute
+  '/_app/clients/$clientId': typeof AppClientsClientIdRoute
   '/_app/visits/$visitId': typeof AppVisitsVisitIdRoute
   '/_app/visits/new': typeof AppVisitsNewRoute
+  '/_app/clients/': typeof AppClientsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -95,8 +113,10 @@ export interface FileRouteTypes {
     | '/controlled-drugs'
     | '/profile'
     | '/status'
+    | '/clients/$clientId'
     | '/visits/$visitId'
     | '/visits/new'
+    | '/clients/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/sign-in'
@@ -104,8 +124,10 @@ export interface FileRouteTypes {
     | '/profile'
     | '/status'
     | '/'
+    | '/clients/$clientId'
     | '/visits/$visitId'
     | '/visits/new'
+    | '/clients'
   id:
     | '__root__'
     | '/_app'
@@ -114,8 +136,10 @@ export interface FileRouteTypes {
     | '/_app/profile'
     | '/_app/status'
     | '/_app/'
+    | '/_app/clients/$clientId'
     | '/_app/visits/$visitId'
     | '/_app/visits/new'
+    | '/_app/clients/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -167,6 +191,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppStatusRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/clients/': {
+      id: '/_app/clients/'
+      path: '/clients'
+      fullPath: '/clients/'
+      preLoaderRoute: typeof AppClientsIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/clients/$clientId': {
+      id: '/_app/clients/$clientId'
+      path: '/clients/$clientId'
+      fullPath: '/clients/$clientId'
+      preLoaderRoute: typeof AppClientsClientIdRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/visits/$visitId': {
       id: '/_app/visits/$visitId'
       path: '/visits/$visitId'
@@ -189,8 +227,10 @@ interface AppRouteChildren {
   AppProfileRoute: typeof AppProfileRoute
   AppStatusRoute: typeof AppStatusRoute
   AppIndexRoute: typeof AppIndexRoute
+  AppClientsClientIdRoute: typeof AppClientsClientIdRoute
   AppVisitsVisitIdRoute: typeof AppVisitsVisitIdRoute
   AppVisitsNewRoute: typeof AppVisitsNewRoute
+  AppClientsIndexRoute: typeof AppClientsIndexRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
@@ -198,8 +238,10 @@ const AppRouteChildren: AppRouteChildren = {
   AppProfileRoute: AppProfileRoute,
   AppStatusRoute: AppStatusRoute,
   AppIndexRoute: AppIndexRoute,
+  AppClientsClientIdRoute: AppClientsClientIdRoute,
   AppVisitsVisitIdRoute: AppVisitsVisitIdRoute,
   AppVisitsNewRoute: AppVisitsNewRoute,
+  AppClientsIndexRoute: AppClientsIndexRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)

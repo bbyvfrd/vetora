@@ -6,7 +6,16 @@
  * all, which a payment settles, and what they paid ahead, which the next invoice takes (#61). The line of a
  * medicine dispensed (#45) or given (#46), on the visit's draft. A discount on a line or the whole invoice (#60). Every function runs in the request's transaction.
  */
+export {
+  type Account,
+  type AccountEntry,
+  type ClientBalance,
+  clientAccount,
+  clientBalances,
+  debtors,
+} from './accounts.js'
 export type { DiscountInput } from './discounts.js'
+export { type Receipt, type ReceiptOutcome, recordReceipt } from './fiscal-receipts.js'
 export {
   addLine,
   addMedicineLine,
@@ -29,5 +38,11 @@ export {
   setQuantity,
   visitInvoice,
 } from './invoices.js'
-export { type ClientBalance, clientBalance, type PaymentMethod, type PaymentOutcome, takePayment } from './payments.js'
+export {
+  type PaymentInput,
+  type PaymentMethod,
+  type PaymentOutcome,
+  takeClientPayment,
+  takePayment,
+} from './payments.js'
 export { type ClientDebt, clientDebt } from './settlement.js'

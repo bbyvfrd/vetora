@@ -74,25 +74,32 @@ describe('the shell around the signed in pages (spec #9 seam 1, spec #18 seam 3:
     expect(title.compareDocumentPosition(empty) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0)
   })
 
-  it('lists the routed places, Visits today first and marked as the page, then the controlled drugs (#56) and the status page; the account entry names the person, their role and clinic, and leads to their profile (story 11)', async () => {
+  it('lists the routed places, Visits today first and marked as the page, then the clients (#62), the controlled drugs (#56) and the status page; the account entry names the person, their role and clinic, and leads to their profile (story 11)', async () => {
     stubSignedIn()
     renderApp('/')
     await screen.findByRole('heading', { level: 1, name: 'Bugünkü qəbullar' })
 
     const links = within(screen.getByRole('navigation', { name: 'Əsas naviqasiya' })).getAllByRole('link')
-    expect(links.map((link) => link.getAttribute('href'))).toEqual(['/', '/controlled-drugs', '/status', '/profile'])
+    expect(links.map((link) => link.getAttribute('href'))).toEqual([
+      '/',
+      '/clients',
+      '/controlled-drugs',
+      '/status',
+      '/profile',
+    ])
     expect(links[0]).toHaveAccessibleName('Bugünkü qəbullar')
     expect(links[0]).toHaveAttribute('aria-current', 'page')
-    expect(links[1]).toHaveAccessibleName('Nəzarət olunan dərmanlar')
-    expect(links[2]).toHaveAccessibleName('API vəziyyəti')
-    expect(links[2]).not.toHaveAttribute('aria-current')
-    expect(links[3]).toHaveAccessibleName(words.az.account)
+    expect(links[1]).toHaveAccessibleName('Müştərilər')
+    expect(links[2]).toHaveAccessibleName('Nəzarət olunan dərmanlar')
+    expect(links[3]).toHaveAccessibleName('API vəziyyəti')
+    expect(links[3]).not.toHaveAttribute('aria-current')
+    expect(links[4]).toHaveAccessibleName(words.az.account)
     // The temporary language switch is gone from the rail: the language lives in the profile (spec #18).
     expect(screen.queryByRole('combobox')).toBeNull()
 
-    await userEvent.setup().click(links[2] as HTMLElement)
+    await userEvent.setup().click(links[3] as HTMLElement)
     expect(await screen.findByRole('heading', { level: 1, name: 'API vəziyyəti' })).toBeInTheDocument()
-    expect(links[2]).toHaveAttribute('aria-current', 'page')
+    expect(links[3]).toHaveAttribute('aria-current', 'page')
   })
 
   it('offers the controlled drugs only to those who may read their register, and sends anyone else home from its address (RX-4, #56)', async () => {
@@ -104,7 +111,19 @@ describe('the shell around the signed in pages (spec #9 seam 1, spec #18 seam 3:
     expect(screen.queryByRole('link', { name: 'Nəzarət olunan dərmanlar' })).toBeNull()
   })
 
-  it('puts the skip link first in the tab order, then the three places, then the account entry, and the skip link focuses the page', async () => {
+  it.each(['/clients', '/clients/019a3f00-0000-7000-8000-00000000c1e1'])(
+    'offers the clients only to those who take payments, and sends a groomer home from %s (#62)',
+    async (path) => {
+      const me = meOf()
+      stubSignedIn(meOf({ practice: { ...me.practice, roles: ['groomer'] } }))
+      const { router } = renderApp(path)
+      await screen.findByRole('heading', { level: 1, name: 'Bugünkü qəbullar' })
+      expect(router.state.location.pathname).toBe('/')
+      expect(screen.queryByRole('link', { name: 'Müştərilər' })).toBeNull()
+    },
+  )
+
+  it('puts the skip link first in the tab order, then the places, then the account entry, and the skip link focuses the page', async () => {
     stubSignedIn()
     renderApp('/')
     await screen.findByRole('heading', { level: 1, name: 'Bugünkü qəbullar' })
@@ -115,16 +134,15 @@ describe('the shell around the signed in pages (spec #9 seam 1, spec #18 seam 3:
     await user.tab()
     expect(screen.getByRole('link', { name: 'Bugünkü qəbullar' })).toHaveFocus()
     await user.tab()
+    expect(screen.getByRole('link', { name: 'Müştərilər' })).toHaveFocus()
+    await user.tab()
     expect(screen.getByRole('link', { name: 'Nəzarət olunan dərmanlar' })).toHaveFocus()
     await user.tab()
     expect(screen.getByRole('link', { name: 'API vəziyyəti' })).toHaveFocus()
     await user.tab()
     expect(screen.getByRole('link', { name: words.az.account })).toHaveFocus()
 
-    await user.tab({ shift: true })
-    await user.tab({ shift: true })
-    await user.tab({ shift: true })
-    await user.tab({ shift: true })
+    for (let back = 0; back < 5; back += 1) await user.tab({ shift: true })
     await user.keyboard('{Enter}')
     expect(screen.getByRole('main')).toHaveFocus()
   })

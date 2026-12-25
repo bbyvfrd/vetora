@@ -1,0 +1,649 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "daf8c133-f7ed-41b0-a552-335706abc0dc",
+  "prevIds": [
+    "f915496b-315e-4178-9e02-266746220c78"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "fiscal_receipt"
+      ],
+      "writes": [
+        "s|tbl|public.fiscal_receipt",
+        "n|tbl|public.fiscal_receipt",
+        "e|tbl|public.fiscal_receipt",
+        "n|rel|public.fiscal_receipt",
+        "n|type|public.fiscal_receipt",
+        "n|rel|public.fiscal_receipt_pkey",
+        "n|rel|public.fiscal_receipt_id_payment_key"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "fiscal_receipt",
+        "fiscal_receipt_location_idx"
+      ],
+      "writes": [
+        "s|idx|public.fiscal_receipt_location_idx",
+        "n|idx|public.fiscal_receipt_location_idx",
+        "e|idx|public.fiscal_receipt_location_idx",
+        "n|rel|public.fiscal_receipt_location_idx"
+      ],
+      "reads": [
+        "n|tbl|public.fiscal_receipt",
+        "n|sch|public",
+        "n|col|public.fiscal_receipt.location_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "fiscal_receipt",
+        "fiscal_receipt_first_idx"
+      ],
+      "writes": [
+        "s|idx|public.fiscal_receipt_first_idx",
+        "n|idx|public.fiscal_receipt_first_idx",
+        "e|idx|public.fiscal_receipt_first_idx",
+        "n|rel|public.fiscal_receipt_first_idx"
+      ],
+      "reads": [
+        "n|tbl|public.fiscal_receipt",
+        "n|sch|public",
+        "n|col|public.fiscal_receipt.payment_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "fiscal_receipt",
+        "fiscal_receipt_replaces_idx"
+      ],
+      "writes": [
+        "s|idx|public.fiscal_receipt_replaces_idx",
+        "n|idx|public.fiscal_receipt_replaces_idx",
+        "e|idx|public.fiscal_receipt_replaces_idx",
+        "n|rel|public.fiscal_receipt_replaces_idx"
+      ],
+      "reads": [
+        "n|tbl|public.fiscal_receipt",
+        "n|sch|public",
+        "n|col|public.fiscal_receipt.replaces_fiscal_receipt_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "fiscal_receipt"
+      ],
+      "writes": [
+        "s|fk|public.fiscal_receipt.fiscal_receipt_location_id_location_id_fkey",
+        "n|fk|public.fiscal_receipt.fiscal_receipt_location_id_location_id_fkey",
+        "e|fk|public.fiscal_receipt.fiscal_receipt_location_id_location_id_fkey",
+        "n|con|public.fiscal_receipt.fiscal_receipt_location_id_location_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.fiscal_receipt",
+        "n|sch|public",
+        "n|tbl|public.location",
+        "n|sch|public",
+        "n|col|public.fiscal_receipt.location_id",
+        "n|col|public.location.id",
+        "e|uniqueness|public.location.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "fiscal_receipt"
+      ],
+      "writes": [
+        "s|fk|public.fiscal_receipt.fiscal_receipt_payment_id_payment_id_fkey",
+        "n|fk|public.fiscal_receipt.fiscal_receipt_payment_id_payment_id_fkey",
+        "e|fk|public.fiscal_receipt.fiscal_receipt_payment_id_payment_id_fkey",
+        "n|con|public.fiscal_receipt.fiscal_receipt_payment_id_payment_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.fiscal_receipt",
+        "n|sch|public",
+        "n|tbl|public.payment",
+        "n|sch|public",
+        "n|col|public.fiscal_receipt.payment_id",
+        "n|col|public.payment.id",
+        "e|uniqueness|public.payment.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "fiscal_receipt"
+      ],
+      "writes": [
+        "s|fk|public.fiscal_receipt.fiscal_receipt_created_by_staff_member_id_fkey",
+        "n|fk|public.fiscal_receipt.fiscal_receipt_created_by_staff_member_id_fkey",
+        "e|fk|public.fiscal_receipt.fiscal_receipt_created_by_staff_member_id_fkey",
+        "n|con|public.fiscal_receipt.fiscal_receipt_created_by_staff_member_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.fiscal_receipt",
+        "n|sch|public",
+        "n|tbl|public.staff_member",
+        "n|sch|public",
+        "n|col|public.fiscal_receipt.created_by",
+        "n|col|public.staff_member.id",
+        "e|uniqueness|public.staff_member.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "fiscal_receipt"
+      ],
+      "writes": [
+        "s|fk|public.fiscal_receipt.fiscal_receipt_updated_by_staff_member_id_fkey",
+        "n|fk|public.fiscal_receipt.fiscal_receipt_updated_by_staff_member_id_fkey",
+        "e|fk|public.fiscal_receipt.fiscal_receipt_updated_by_staff_member_id_fkey",
+        "n|con|public.fiscal_receipt.fiscal_receipt_updated_by_staff_member_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.fiscal_receipt",
+        "n|sch|public",
+        "n|tbl|public.staff_member",
+        "n|sch|public",
+        "n|col|public.fiscal_receipt.updated_by",
+        "n|col|public.staff_member.id",
+        "e|uniqueness|public.staff_member.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "fiscal_receipt"
+      ],
+      "writes": [
+        "s|fk|public.fiscal_receipt.fiscal_receipt_replaces_fkey",
+        "n|fk|public.fiscal_receipt.fiscal_receipt_replaces_fkey",
+        "e|fk|public.fiscal_receipt.fiscal_receipt_replaces_fkey",
+        "n|con|public.fiscal_receipt.fiscal_receipt_replaces_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.fiscal_receipt",
+        "n|sch|public",
+        "n|tbl|public.fiscal_receipt",
+        "n|sch|public",
+        "n|col|public.fiscal_receipt.replaces_fiscal_receipt_id",
+        "n|col|public.fiscal_receipt.payment_id",
+        "n|col|public.fiscal_receipt.id",
+        "n|col|public.fiscal_receipt.payment_id",
+        "e|uniqueness|public.fiscal_receipt.id.payment_id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "fiscal_receipt",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "fiscal_receipt",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "fiscal_receipt",
+        "name": "location_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "fiscal_receipt",
+        "name": "payment_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "fiscal_receipt",
+        "name": "number",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "fiscal_receipt",
+        "name": "amount_minor",
+        "type": "minor_units",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "fiscal_receipt",
+        "name": "currency",
+        "type": "currency_code",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "fiscal_receipt",
+        "name": "issued_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "fiscal_receipt",
+        "name": "replaces_fiscal_receipt_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "fiscal_receipt",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "fiscal_receipt",
+        "name": "created_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "fiscal_receipt",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "fiscal_receipt",
+        "name": "updated_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "fiscal_receipt",
+        "name": "version",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "1",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "fiscal_receipt",
+        "name": "fiscal_receipt_location_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "location_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "fiscal_receipt",
+        "name": "fiscal_receipt_first_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "payment_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "\"replaces_fiscal_receipt_id\" is null",
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "fiscal_receipt",
+        "name": "fiscal_receipt_replaces_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "replaces_fiscal_receipt_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "fiscal_receipt",
+        "name": "fiscal_receipt_location_id_location_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "location_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "location",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "fiscal_receipt",
+        "name": "fiscal_receipt_payment_id_payment_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "payment_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "payment",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "fiscal_receipt",
+        "name": "fiscal_receipt_created_by_staff_member_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "created_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "staff_member",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "fiscal_receipt",
+        "name": "fiscal_receipt_updated_by_staff_member_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "updated_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "staff_member",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "fiscal_receipt",
+        "name": "fiscal_receipt_replaces_fkey",
+        "nameExplicit": true,
+        "columns": [
+          "replaces_fiscal_receipt_id",
+          "payment_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "fiscal_receipt",
+        "columnsTo": [
+          "id",
+          "payment_id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "fiscal_receipt",
+        "name": "fiscal_receipt_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "fiscal_receipt",
+        "name": "fiscal_receipt_id_payment_key",
+        "nameExplicit": true,
+        "columns": [
+          "id",
+          "payment_id"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "fiscal_receipt",
+        "name": "fiscal_receipt_number_check",
+        "value": "\"number\" ~ '\\S'",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "fiscal_receipt",
+        "name": "fiscal_receipt_replaces_check",
+        "value": "\"replaces_fiscal_receipt_id\" <> \"id\"",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

@@ -8,7 +8,8 @@ import {
   PracticeHeaders,
   versionOfTag,
 } from '@vetora/contracts'
-import { clientDebt, takePayment } from '../modules/billing/index.js'
+import type { Context } from 'hono'
+import { clientDebt, type ClientDebt as Debt, type PaymentInput, takePayment } from '../modules/billing/index.js'
 import { problem } from '../platform/problem.js'
 import type { Env } from './env.js'
 import { answer, invoiceContent } from './invoices.js'
@@ -37,21 +38,39 @@ export const clientDebtRoute = createRoute({
   },
 })
 
-export const getClientDebt: RouteHandler<typeof clientDebtRoute, Env> = async (c) => {
-  const { unpaid, prepaymentMinor, currency } = await clientDebt(c.req.valid('param').clientId)
-  return c.json(
-    {
-      unpaid: unpaid.map((item) => ({
-        ...item,
-        issuedAt: item.issuedAt.toISOString(),
-        remainderMinor: Number(item.remainderMinor),
-      })),
-      prepaymentMinor: Number(prepaymentMinor),
-      currency,
-    },
-    200,
-  )
-}
+/** A debt as both the dialog's route and the account answer it. */
+export const debtBody = ({ unpaid, prepaymentMinor, currency }: Debt): ClientDebt => ({
+  unpaid: unpaid.map((item) => ({
+    ...item,
+    issuedAt: item.issuedAt.toISOString(),
+    remainderMinor: Number(item.remainderMinor),
+  })),
+  prepaymentMinor: Number(prepaymentMinor),
+  currency,
+})
+
+export const getClientDebt: RouteHandler<typeof clientDebtRoute, Env> = async (c) =>
+  c.json(debtBody(await clientDebt(c.req.valid('param').clientId)), 200)
+
+/** A payment as the request sends it, of an invoice or of a client. */
+export const paymentInput = (id: string, body: NewPayment): PaymentInput => ({
+  id,
+  amountMinor: BigInt(body.amountMinor),
+  method: body.method,
+  receivedMinor: body.receivedMinor === null ? null : BigInt(body.receivedMinor),
+  owedMinor: BigInt(body.owedMinor),
+  fiscalReceiptNumber: body.fiscalReceiptNumber,
+})
+
+/** The 409 of a payment, naming the field it is about. */
+export const paymentRefused = (c: Context<Env>, why: 'taken' | 'debt-changed') =>
+  why === 'taken'
+    ? problem(c, 409, 'The payment id is another payment', {
+        errors: [{ path: ['paymentId'], code: 'payment_taken', message: 'A payment was recorded under this id' }],
+      })
+    : problem(c, 409, 'What the client owes changed since it was read', {
+        errors: [{ path: ['owedMinor'], code: 'debt_changed', message: 'Read what the client owes again' }],
+      })
 
 export const takePaymentRoute = createRoute({
   method: 'put',
@@ -79,17 +98,10 @@ export const takePaymentRoute = createRoute({
 
 export const putPayment: RouteHandler<typeof takePaymentRoute, Env> = async (c) => {
   const { invoiceId, paymentId } = c.req.valid('param')
-  const { amountMinor, method, receivedMinor, owedMinor } = c.req.valid('json')
   const outcome = await takePayment({
     invoiceId,
     version: versionOfTag(c.req.valid('header')['if-match']),
-    payment: {
-      id: paymentId,
-      amountMinor: BigInt(amountMinor),
-      method,
-      receivedMinor: receivedMinor === null ? null : BigInt(receivedMinor),
-      owedMinor: BigInt(owedMinor),
-    },
+    payment: paymentInput(paymentId, c.req.valid('json')),
   })
   switch (outcome.status) {
     case 'missing':
@@ -97,13 +109,8 @@ export const putPayment: RouteHandler<typeof takePaymentRoute, Env> = async (c) 
     case 'stale':
       return problem(c, 412, 'The invoice changed since it was read')
     case 'taken':
-      return problem(c, 409, 'The payment id is another payment', {
-        errors: [{ path: ['paymentId'], code: 'payment_taken', message: 'A payment was recorded under this id' }],
-      })
     case 'debt-changed':
-      return problem(c, 409, 'What the client owes changed since it was read', {
-        errors: [{ path: ['owedMinor'], code: 'debt_changed', message: 'Read what the client owes again' }],
-      })
+      return paymentRefused(c, outcome.status)
     case 'paid':
     case 'existing':
       return answer(c, outcome.invoice)

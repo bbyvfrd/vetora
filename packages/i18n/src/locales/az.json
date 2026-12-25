@@ -303,6 +303,15 @@
     },
     "register": {
       "title": "Bu dövrdə qeyd yoxdur"
+    },
+    "owing": {
+      "title": "Borcu olan müştəri yoxdur"
+    },
+    "unpaid": {
+      "title": "Ödənilməmiş hesab-faktura yoxdur"
+    },
+    "clientAccount": {
+      "title": "Hələ əməliyyat yoxdur"
     }
   },
   "error": {
@@ -369,6 +378,10 @@
     "paymentTaken": {
       "title": "Bu ödəniş artıq qeydə alınıb",
       "body": "Əvvəlki cəhd yadda qalıb. Başqa ödəniş qeydə almazdan əvvəl hesab-fakturanı yoxlayın."
+    },
+    "receiptChanged": {
+      "title": "Çek nömrəsi artıq dəyişib",
+      "body": "Başqa əməkdaş nömrəni qeydə alıb. İndi duran nömrəni yoxlayın."
     }
   },
   "notice": {
@@ -410,7 +423,8 @@
     "percent": "0-dan böyük, 100-dən çox olmayan faiz daxil edin",
     "discountReason": "Endirimin səbəbini daxil edin",
     "receivedMin": "{{amount}} məbləğindən az olmayan məbləğ daxil edin",
-    "amountMax": "Ən çoxu {{amount}} daxil edin"
+    "amountMax": "Ən çoxu {{amount}} daxil edin",
+    "receiptNumber": "Çekin nömrəsini daxil edin"
   },
   "unit": {
     "kg": "kq",
@@ -496,6 +510,9 @@
     },
     "given": {
       "recorded": "Qeydə alındı"
+    },
+    "receipt": {
+      "recorded": "Çek nömrəsi qeydə alındı"
     }
   },
   "warning": {
@@ -541,5 +558,36 @@
     "reason": "Endirimin səbəbi",
     "given": "Endirim: {{reason}}",
     "givenPercent": "Endirim {{percent}}%: {{reason}}"
+  },
+  "clients": {
+    "title": "Müştərilər",
+    "search": "Ad və ya telefon",
+    "owing": "Borcu olan müştərilər",
+    "found": "Tapılan müştərilər",
+    "more": "İlk {{shown}} müştəri göstərilir. Axtarışı dəqiqləşdirin."
+  },
+  "clientAccount": {
+    "nothingOwed": "Borc yoxdur",
+    "unpaid": "Ödənilməmiş hesab-fakturalar",
+    "entries": "Hesablaşma tarixçəsi",
+    "date": "Tarix",
+    "invoice": "Hesab-faktura",
+    "entry": "Əməliyyat",
+    "amount": "Məbləğ, ₼",
+    "owed": "Qalan borc, ₼",
+    "kind": {
+      "charge_reversal": "Ləğv: hesab-faktura № {{number}}",
+      "payment": "Ödəniş",
+      "refund": "Qaytarma",
+      "adjustment": "Düzəliş",
+      "opening_balance": "Əvvəlki borc",
+      "write_off": "Borcun silinməsi"
+    }
+  },
+  "receipt": {
+    "number": "Kassa çekinin nömrəsi",
+    "numbered": "Kassa çeki № {{number}}",
+    "add": "Çek nömrəsi əlavə et",
+    "correct": "Çek nömrəsini düzəlt"
   }
 }

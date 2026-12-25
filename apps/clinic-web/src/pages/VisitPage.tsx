@@ -18,7 +18,6 @@ import {
   Dialog,
   formatAge,
   formatDate,
-  formatMinorUnits,
   formatNumber,
   formatPhone,
   type NoteSection,
@@ -46,6 +45,7 @@ import { fullName, nameIn } from '../names'
 import { meQuery } from '../session'
 import { practiceToday, wallClock } from '../time'
 import { NBSP } from '../units'
+import { balanceText } from './balance'
 import { GivenCard } from './GivenCard'
 import { InvoiceCard } from './InvoiceCard'
 import { PrescriptionCards } from './PrescriptionCard'
@@ -627,6 +627,14 @@ function VisitWork({ me, visit, observations, kept, back }: VisitWorkProps) {
   }
 
   const { patient, owner } = visit
+  /** Their name opens their page, the account (#62). */
+  const toClient = {
+    href: `/clients/${owner.id}`,
+    onClick: (event: MouseEvent) => {
+      event.preventDefault()
+      void navigate({ to: '/clients/$clientId', params: { clientId: owner.id } })
+    },
+  }
   const neutered = patient.isNeutered ? `, ${t(`visit.neutered.${patient.sex}`)}` : ''
   const facts: PatientFact[] = [
     { label: t('patient.species'), value: nameIn(patient.species, i18n.language) },
@@ -692,13 +700,6 @@ function VisitWork({ me, visit, observations, kept, back }: VisitWorkProps) {
       {t('payment.take')}
     </Button>
   ) : null
-  // The owner's balance across visits, read from their ledger (BL-6): what they owe, or paid ahead (#61).
-  const balance =
-    owner.balance && owner.balance.amountMinor !== 0
-      ? t(owner.balance.amountMinor > 0 ? 'balance.due' : 'balance.prepayment', {
-          amount: formatMinorUnits(Math.abs(owner.balance.amountMinor), owner.balance.currency),
-        })
-      : undefined
 
   return (
     <>
@@ -709,7 +710,9 @@ function VisitWork({ me, visit, observations, kept, back }: VisitWorkProps) {
           label: t('visit.owner'),
           name: fullName(owner),
           phone: owner.phone ? formatPhone(owner.phone) : undefined,
-          balance,
+          // Across visits, read from their ledger (BL-6): what they owe, or paid ahead (#61).
+          balance: balanceText(t, owner.balance),
+          ...(can(me.practice.roles, 'invoiceAndTakePayment') ? toClient : {}),
         }}
         back={back}
         actions={
@@ -811,13 +814,7 @@ function VisitWork({ me, visit, observations, kept, back }: VisitWorkProps) {
       </PageBody>
       {/* Open while the invoice is there, so a payment someone else took first is refused in the dialog, with why. */}
       {paying && invoice ? (
-        <TakePaymentDialog
-          me={me}
-          visitId={visit.id}
-          clientId={owner.id}
-          invoice={invoice}
-          onClose={() => setPaying(false)}
-        />
+        <TakePaymentDialog me={me} clientId={owner.id} invoice={invoice} onClose={() => setPaying(false)} />
       ) : null}
       <Dialog
         open={asking}

@@ -27,7 +27,7 @@ export async function holdClientOf(invoiceId: string): Promise<string | null> {
 
 /** What a client owes on issued invoices, the oldest first, and what they paid that no invoice has taken yet. */
 export type ClientDebt = {
-  unpaid: { invoiceId: string; number: string; issuedAt: Date; remainderMinor: bigint }[]
+  unpaid: { invoiceId: string; visitId: string | null; number: string; issuedAt: Date; remainderMinor: bigint }[]
   prepaymentMinor: bigint
   currency: CurrencyCode
 }
@@ -47,7 +47,13 @@ const unused = sql<string>`(${payment.amountMinor}
 async function unpaidInvoices(clientId: string) {
   const { db } = practiceContext()
   const rows = await db
-    .select({ invoiceId: invoice.id, number: invoice.number, issuedAt: invoice.issuedAt, remainder })
+    .select({
+      invoiceId: invoice.id,
+      visitId: invoice.encounterId,
+      number: invoice.number,
+      issuedAt: invoice.issuedAt,
+      remainder,
+    })
     .from(invoice)
     .where(
       and(
@@ -58,10 +64,10 @@ async function unpaidInvoices(clientId: string) {
       ),
     )
     .orderBy(asc(invoice.issuedAt), asc(invoice.id))
-  return rows.map(({ invoiceId, number, issuedAt, remainder: left }) => {
+  return rows.map(({ number, issuedAt, remainder: left, ...row }) => {
     // invoice_issued_check: an issued invoice has both.
     if (number === null || issuedAt === null) throw new Error('an issued invoice without its number or its date')
-    return { invoiceId, number, issuedAt, remainderMinor: BigInt(left) }
+    return { ...row, number, issuedAt, remainderMinor: BigInt(left) }
   })
 }
 
@@ -88,9 +94,9 @@ export async function clientDebt(clientId: string): Promise<ClientDebt> {
 
 /**
  * Settle the client's issued invoices with what is left of their payments, the oldest payment first: `firstInvoiceId`,
- * the one being paid or issued, then the others from the oldest. The caller holds the client's lock.
+ * the one being paid or issued, when there is one, then the others from the oldest. The caller holds the client.
  */
-export async function settle(clientId: string, firstInvoiceId: string): Promise<void> {
+export async function settle(clientId: string, firstInvoiceId?: string): Promise<void> {
   const { db } = practiceContext()
   const unpaid = await unpaidInvoices(clientId)
   let owed = [

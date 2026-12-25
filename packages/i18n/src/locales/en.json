@@ -307,6 +307,15 @@
     },
     "register": {
       "title": "No entries in this period"
+    },
+    "owing": {
+      "title": "No client owes anything"
+    },
+    "unpaid": {
+      "title": "No unpaid invoices"
+    },
+    "clientAccount": {
+      "title": "No entries yet"
     }
   },
   "error": {
@@ -373,6 +382,10 @@
     "paymentTaken": {
       "title": "This payment is already recorded",
       "body": "The earlier try was saved. Check the invoice before you record another payment."
+    },
+    "receiptChanged": {
+      "title": "The receipt number has changed",
+      "body": "Someone else recorded a number. Check the one that stands now."
     }
   },
   "notice": {
@@ -414,7 +427,8 @@
     "percent": "Enter a percentage above 0 and up to 100",
     "discountReason": "Enter the reason for the discount",
     "receivedMin": "Enter at least {{amount}}",
-    "amountMax": "Enter no more than {{amount}}"
+    "amountMax": "Enter no more than {{amount}}",
+    "receiptNumber": "Enter the receipt number"
   },
   "unit": {
     "kg": "kg",
@@ -500,6 +514,9 @@
     },
     "given": {
       "recorded": "Recorded"
+    },
+    "receipt": {
+      "recorded": "Receipt number recorded"
     }
   },
   "warning": {
@@ -545,5 +562,36 @@
     "reason": "Reason for the discount",
     "given": "Discount: {{reason}}",
     "givenPercent": "Discount {{percent}}%: {{reason}}"
+  },
+  "clients": {
+    "title": "Clients",
+    "search": "Name or phone",
+    "owing": "Clients who owe",
+    "found": "Clients found",
+    "more": "Showing the first {{shown}}. Narrow the search to see others."
+  },
+  "clientAccount": {
+    "nothingOwed": "Nothing owed",
+    "unpaid": "Unpaid invoices",
+    "entries": "Account history",
+    "date": "Date",
+    "invoice": "Invoice",
+    "entry": "Entry",
+    "amount": "Amount, AZN",
+    "owed": "Balance due, AZN",
+    "kind": {
+      "charge_reversal": "Voided: invoice No. {{number}}",
+      "payment": "Payment",
+      "refund": "Refund",
+      "adjustment": "Adjustment",
+      "opening_balance": "Opening balance",
+      "write_off": "Write-off"
+    }
+  },
+  "receipt": {
+    "number": "Fiscal receipt number",
+    "numbered": "Fiscal receipt No. {{number}}",
+    "add": "Add receipt number",
+    "correct": "Correct receipt number"
   }
 }

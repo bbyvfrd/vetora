@@ -1,0 +1,269 @@
+import type { AccountEntry, ClientAccount, ClientsFound, Invoice } from '@vetora/contracts'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { loadServices } from '../modules/inventory/index.js'
+import { migrate } from '../platform/db/migrator.js'
+import {
+  connectTestClient,
+  databaseTestsEnabled,
+  escapeIdentifier as ident,
+  resetTestDatabase,
+  type TestClient,
+  type TestDatabaseUrls,
+  testDatabaseUrls,
+} from '../platform/db/test-support.js'
+import { uuidv7 } from '../platform/ids.js'
+import { type ApiPractice, type Login, provisionApiPractice } from '../test-support.js'
+
+/**
+ * A client's money without a visit through the API (#62; spec #59, stories 8 to 11, 18), seam 2: clients found by name
+ * and phone and by what they owe, the account with the balance after each entry, a payment that settles the oldest
+ * invoices, and a payment's fiscal receipt, recorded with it or later and corrected by a new one (BL-4). How a payment
+ * is split and what the database refuses of it are invoices.test.ts and src/platform/db/billing.test.ts.
+ */
+describe.skipIf(!databaseTestsEnabled())("a client's account (#62, seam 2)", () => {
+  let urls: TestDatabaseUrls
+  let migrator: TestClient
+  let practice: ApiPractice
+  let vet: Login
+  let desk: Login
+  let groomer: Login
+  let dog: string
+  let consultation: string
+
+  beforeAll(async () => {
+    urls = testDatabaseUrls()
+    await resetTestDatabase(urls)
+    await migrate({ url: urls.migrator })
+    migrator = await connectTestClient(urls.migrator, 'accounts.test')
+    await migrator.query("select set_config('app.migration', 'accounts.test', false)")
+    practice = await provisionApiPractice(urls, { name: 'Alfa Vet', timeZone: 'Asia/Baku' })
+    vet = await practice.addStaff('leyla', ['veterinarian'], { name: 'Leyla Həsənova' })
+    desk = await practice.addStaff('aysel', ['receptionist'], { name: 'Aysel Quliyeva' })
+    groomer = await practice.addStaff('nigar', ['groomer'], { name: 'Nigar Əliyeva' })
+    await loadServices({
+      migratorUrl: urls.migrator,
+      practiceCode: practice.slug,
+      services: [
+        {
+          names: { az: 'Müayinə', ru: 'Осмотр', en: 'Consultation' },
+          category: 'consultation',
+          priceMinor: 2500,
+          currency: 'AZN',
+        },
+      ],
+    })
+    const list = (await (await practice.request(desk, '/services')).json()) as { services: { id: string }[] }
+    consultation = list.services[0]?.id as string
+    const species = (await (await practice.request(desk, '/species')).json()) as {
+      species: { id: string; code: string }[]
+    }
+    dog = species.species.find((item) => item.code === 'dog')?.id as string
+  }, 60_000)
+
+  afterAll(async () => {
+    await practice?.drop()
+    await migrator?.end()
+  })
+
+  const schema = () => ident(practice.schema)
+
+  /** A client registered with a dog. */
+  async function registered(lastName: string, firstName: string, phone: string) {
+    const client = { type: 'new', id: uuidv7(), firstName, lastName, phone, preferredLanguage: 'az' }
+    const patient = { type: 'new', id: uuidv7(), name: 'Şəkər', speciesId: dog, sex: 'female' }
+    const response = await practice.request(desk, '/registrations', { method: 'PUT', body: { client, patient } })
+    expect(response.status).toBe(200)
+    return { clientId: client.id, patientId: patient.id }
+  }
+  type Registered = Awaited<ReturnType<typeof registered>>
+
+  /** A visit of theirs with an issued invoice of `quantity` consultations at 25,00 ₼. */
+  async function charged({ clientId, patientId }: Registered, quantity = 1): Promise<Invoice> {
+    const visitId = uuidv7()
+    const ids = { client: { type: 'existing', id: clientId }, patient: { type: 'existing', id: patientId } }
+    expect((await practice.request(vet, `/visits/${visitId}`, { method: 'PUT', body: ids })).status).toBe(200)
+    const draft = (await (
+      await practice.request(desk, `/invoices/${uuidv7()}`, {
+        method: 'PUT',
+        body: { visitId, patientId, clientId, line: { id: uuidv7(), serviceId: consultation, quantity } },
+      })
+    ).json()) as Invoice
+    const issued = await practice.request(desk, `/invoices/${draft.id}/issue`, {
+      method: 'POST',
+      headers: { 'if-match': `"${draft.version}"` },
+    })
+    expect(issued.status).toBe(200)
+    return (await issued.json()) as Invoice
+  }
+
+  const pay = (clientId: string, body: Record<string, unknown>, paymentId = uuidv7(), login = desk) =>
+    practice.request(login, `/clients/${clientId}/payments/${paymentId}`, {
+      method: 'PUT',
+      body: { method: 'cash', receivedMinor: null, fiscalReceiptNumber: null, ...body },
+    })
+  const accountOf = async (clientId: string) => {
+    const response = await practice.request(desk, `/clients/${clientId}/account`)
+    expect(response.status).toBe(200)
+    return (await response.json()) as ClientAccount
+  }
+  const search = async (text: string) => {
+    const response = await practice.request(desk, '/clients/search', { method: 'POST', body: { text } })
+    expect(response.status).toBe(200)
+    return (await response.json()) as ClientsFound
+  }
+  const record = (paymentId: string, number: string, replacesId: string | null, receiptId = uuidv7(), login = desk) =>
+    practice.request(login, `/payments/${paymentId}/fiscal-receipts/${receiptId}`, {
+      method: 'PUT',
+      body: { number, replacesId },
+    })
+
+  it('finds clients by part of a name, in Azerbaijani letters or plain ones, and by a phone in any form; with nothing typed, who owes, the most first', async () => {
+    const ismayil = await registered('İsmayılova', 'Çinarə', '+994 55 777 11 22')
+    const memmed = await registered('Məmmədov', 'Əli', '050 777 33 44')
+    const quiet = await registered('Məmmədzadə', 'Günel', '070 555 66 77')
+    await charged(ismayil)
+    await charged(memmed, 2)
+
+    const named = async (text: string) => (await search(text)).clients.map(({ lastName }) => lastName)
+    expect(await named('ismayil')).toEqual(['İsmayılova'])
+    expect(await named('ÇINARƏ İSMAYIL')).toEqual(['İsmayılova'])
+    expect(await named('memmed')).toEqual(['Məmmədov', 'Məmmədzadə'])
+    expect(await named('memmed gunel')).toEqual(['Məmmədzadə'])
+    for (const phone of ['0557771122', '(055) 777-11', '+994 55 777', '7711']) {
+      expect(await named(phone), phone).toEqual(['İsmayılova'])
+    }
+    expect(await named('%')).toEqual([])
+    expect(await named('Petrov')).toEqual([])
+
+    const owing = await search('  ')
+    expect(owing).toMatchObject({ more: false })
+    expect(owing.clients.map(({ id, phone, balance }) => [id, phone, balance])).toEqual([
+      [memmed.clientId, '050 777 33 44', { amountMinor: 5000, currency: 'AZN' }],
+      [ismayil.clientId, '+994 55 777 11 22', { amountMinor: 2500, currency: 'AZN' }],
+    ])
+    expect((await search('gunel')).clients).toMatchObject([{ id: quiet.clientId, balance: null }])
+  })
+
+  it('BL-6: the account carries the balance after each entry, the last one the view’s; a payment with no visit settles the oldest invoices, and a retry changes nothing', async () => {
+    const client = await registered('Quliyev', 'Tural', '051 222 33 44')
+    const first = await charged(client)
+    const second = await charged(client, 2)
+    const { clientId } = client
+    expect(await accountOf(clientId)).toMatchObject({
+      client: { lastName: 'Quliyev', phone: '051 222 33 44' },
+      balanceMinor: 7500,
+      debt: {
+        unpaid: [
+          { invoiceId: first.id, visitId: first.visitId, remainderMinor: 2500 },
+          { invoiceId: second.id, remainderMinor: 5000 },
+        ],
+      },
+    })
+
+    const paymentId = uuidv7()
+    const body = { amountMinor: 4000, owedMinor: 7500, fiscalReceiptNumber: ' 000123 ' }
+    const response = await pay(clientId, body, paymentId)
+    expect(response.status).toBe(200)
+    const account = (await response.json()) as ClientAccount
+    expect(account.debt).toMatchObject({
+      unpaid: [{ invoiceId: second.id, remainderMinor: 3500 }],
+      prepaymentMinor: 0,
+    })
+    expect(account.entries).toMatchObject([
+      {
+        kind: 'charge',
+        amountMinor: 2500,
+        balanceAfterMinor: 2500,
+        invoice: { number: first.number, visitId: first.visitId },
+        payment: null,
+      },
+      { kind: 'charge', amountMinor: 5000, balanceAfterMinor: 7500 },
+      {
+        kind: 'payment',
+        amountMinor: -4000,
+        balanceAfterMinor: 3500,
+        invoice: null,
+        payment: {
+          id: paymentId,
+          method: 'cash',
+          receivedBy: { displayName: 'Aysel Quliyeva' },
+          fiscalReceipt: { number: '000123' },
+        },
+      },
+    ])
+    const { rows } = await migrator.query(`select balance_minor from ${schema()}.client_balance where client_id = $1`, [
+      clientId,
+    ])
+    expect(rows).toEqual([{ balance_minor: '3500' }])
+    expect(account.balanceMinor).toBe(3500)
+
+    expect(await (await pay(clientId, body, paymentId)).json()).toEqual(account)
+    const refusals = [
+      [await pay(clientId, { ...body, amountMinor: 100 }, paymentId), 'payment_taken'],
+      [await pay(clientId, { amountMinor: 3500, owedMinor: 7500 }), 'debt_changed'],
+    ] as const
+    for (const [refused, code] of refusals) {
+      expect(refused.status).toBe(409)
+      expect(await refused.json()).toMatchObject({ errors: [{ code }] })
+    }
+    expect(await accountOf(clientId)).toEqual(account)
+
+    const ahead = await pay(clientId, { amountMinor: 5000, owedMinor: 3500, method: 'transfer' })
+    expect(await ahead.json()).toMatchObject({ balanceMinor: -1500, debt: { unpaid: [], prepaymentMinor: 1500 } })
+  })
+
+  it('two payments of one client’s whole debt at once: one is taken, the other told that the debt changed', async () => {
+    const client = await registered('Hacıyev', 'Rəşad', '051 888 99 00')
+    await charged(client)
+    const both = await Promise.all([1, 2].map(() => pay(client.clientId, { amountMinor: 2500, owedMinor: 2500 })))
+    expect(both.map((response) => response.status).sort()).toEqual([200, 409])
+    expect(await accountOf(client.clientId)).toMatchObject({ balanceMinor: 0, debt: { prepaymentMinor: 0 } })
+  })
+
+  it('BL-4: a fiscal receipt is recorded later and corrected by a new one, the old one kept; the number read must be the one that stands', async () => {
+    const { clientId } = await registered('Vəliyev', 'Kamran', '051 444 55 66')
+    const paymentId = uuidv7()
+    expect((await pay(clientId, { amountMinor: 1000, owedMinor: 0, method: 'card' }, paymentId)).status).toBe(200)
+    const receipt = async () =>
+      ((await accountOf(clientId)).entries.at(-1) as AccountEntry).payment?.fiscalReceipt ?? null
+    expect(await receipt()).toBeNull()
+
+    const first = uuidv7()
+    expect((await record(paymentId, '77', null, first)).status).toBe(200)
+    // A retry changes nothing; the same id for another number is another receipt's.
+    expect(await (await record(paymentId, '77', null, first)).json()).toEqual({ id: first, number: '77' })
+    expect((await record(paymentId, '78', null, first)).status).toBe(409)
+    const second = uuidv7()
+    const corrections = await Promise.all([record(paymentId, '78', first, second), record(paymentId, '79', first)])
+    expect(corrections.map(({ status }) => status).sort()).toEqual([200, 409])
+    const stale = await record(paymentId, '80', null)
+    expect(stale.status).toBe(409)
+    expect(await stale.json()).toMatchObject({ errors: [{ path: ['replacesId'], code: 'receipt_changed' }] })
+    expect((await receipt())?.number).toBe(corrections[0]?.status === 200 ? '78' : '79')
+    const { rows } = await migrator.query(
+      `select number, amount_minor, replaces_fiscal_receipt_id from ${schema()}.fiscal_receipt where payment_id = $1
+       order by issued_at, id`,
+      [paymentId],
+    )
+    expect(rows).toMatchObject([
+      { number: '77', amount_minor: '1000', replaces_fiscal_receipt_id: null },
+      { replaces_fiscal_receipt_id: first },
+    ])
+    expect((await record(uuidv7(), '1', null)).status).toBe(404)
+    expect((await record(paymentId, ' ', null)).status).toBe(400)
+  })
+
+  it('a groomer reads none of it and takes nothing; an unknown client is not found', async () => {
+    const { clientId } = await registered('Əsədov', 'Murad', '051 333 22 11')
+    for (const [what, response] of [
+      ['search', await practice.request(groomer, '/clients/search', { method: 'POST', body: { text: '' } })],
+      ['account', await practice.request(groomer, `/clients/${clientId}/account`)],
+      ['payment', await pay(clientId, { amountMinor: 100, owedMinor: 0 }, uuidv7(), groomer)],
+      ['receipt', await record(uuidv7(), '1', null, uuidv7(), groomer)],
+    ] as const) {
+      expect(response.status, what).toBe(403)
+    }
+    expect((await practice.request(desk, `/clients/${uuidv7()}/account`)).status).toBe(404)
+    expect((await pay(uuidv7(), { amountMinor: 100, owedMinor: 0 })).status).toBe(404)
+  })
+})

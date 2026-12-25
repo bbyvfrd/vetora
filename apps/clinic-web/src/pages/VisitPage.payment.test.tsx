@@ -225,6 +225,7 @@ function stubPaymentApi(
             ? [
                 {
                   invoiceId,
+                  visitId,
                   number: '41',
                   issuedAt: '2026-10-27T05:40:00.000Z',
                   remainderMinor: server.invoice.remainderMinor,
@@ -321,7 +322,7 @@ describe('Take payment on the visit page (#26, seam 3)', () => {
       expect(await screen.findByText(expected.recorded)).toBeInTheDocument()
       await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
       expect(payments().map((request) => request.body)).toEqual([
-        { amountMinor: 1050, method: 'cash', receivedMinor: null, owedMinor: 4350 },
+        { amountMinor: 1050, method: 'cash', receivedMinor: null, owedMinor: 4350, fiscalReceiptNumber: null },
       ])
       expect(ifMatches).toEqual(['"4"'])
       // The card says what was paid under its title, and the header the rest owed.
@@ -366,7 +367,7 @@ describe('Take payment on the visit page (#26, seam 3)', () => {
   it.each(languages)(
     'in %s (#61): the dialog says what goes to earlier invoices and what stays as a Prepayment, fills in the whole debt, and shows the change; axe finds no violation',
     async (language) => {
-      const older = { number: '40', issuedAt: '2026-10-01T06:00:00.000Z' }
+      const older = { visitId: null, number: '40', issuedAt: '2026-10-01T06:00:00.000Z' }
       const server = {
         visit: visitOf('finalised', 9350),
         invoice: invoiceOf('issued'),
@@ -420,7 +421,7 @@ describe('Take payment on the visit page (#26, seam 3)', () => {
       await user.click(dialog.getByRole('button', { name: w.record }))
       await waitFor(() =>
         expect(payments().map((request) => request.body)).toEqual([
-          { amountMinor: 10_000, method: 'cash', receivedMinor: 12_000, owedMinor: 9350 },
+          { amountMinor: 10_000, method: 'cash', receivedMinor: 12_000, owedMinor: 9350, fiscalReceiptNumber: null },
         ]),
       )
     },
@@ -459,7 +460,9 @@ describe('Take payment on the visit page (#26, seam 3)', () => {
     const { dialog, amount } = await opened({
       visit: visitOf('finalised', 4350),
       invoice: invoiceOf('issued'),
-      debt: { unpaid: [{ invoiceId, number: '41', issuedAt: '2026-10-27T05:40:00.000Z', remainderMinor: 1350 }] },
+      debt: {
+        unpaid: [{ invoiceId, visitId, number: '41', issuedAt: '2026-10-27T05:40:00.000Z', remainderMinor: 1350 }],
+      },
     })
     expect(amount).toHaveValue('13.50')
     expect(dialog.getByText(words.en.owes('13.50'), asWritten)).toBeInTheDocument()
@@ -542,7 +545,7 @@ describe('Take payment on the visit page (#26, seam 3)', () => {
 
     expect(await screen.findByText(expected.recorded)).toBeInTheDocument()
     expect(payments().map((request) => request.body)).toEqual([
-      { amountMinor: 4350, method: 'card', receivedMinor: null, owedMinor: 4350 },
+      { amountMinor: 4350, method: 'card', receivedMinor: null, owedMinor: 4350, fiscalReceiptNumber: null },
     ])
     expect(ifMatches).toEqual(['"3"'])
     const card = await screen.findByRole('region', { name: expected.invoice })
