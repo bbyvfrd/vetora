@@ -33,7 +33,7 @@ import {
 /**
  * Given in the room through the API (#46; spec #41, "Dispensing, giving and the invoice"; stories 54 to 62), seam 2: a
  * drug and a consumable given at a visit, with their stock and invoice lines, retries, the refusals, the cancel they
- * end and the matrix. What the database refuses whatever the API does is src/platform/db/dispensing.test.ts.
+ * end and the matrix; and the dose calculator's part of it (#47). What the database refuses whatever the API does is src/platform/db/dispensing.test.ts.
  */
 describe.skipIf(!databaseTestsEnabled())('given in the room (#46, seam 2)', () => {
   let urls: TestDatabaseUrls
@@ -70,6 +70,8 @@ describe.skipIf(!databaseTestsEnabled())('given in the room (#46, seam 2)', () =
           kind: 'drug',
           stockUnit: 'ml',
           strength: '5 mg/ml',
+          concentration: { amount: 5, unit: 'mg' },
+          doses: [{ species: 'dog', defaultPerKg: 0.2, maxPerKg: 0.4, unit: 'mg' }],
           priceMinor: 125,
         },
         { ...shared, names: { en: 'Maropitant' }, kind: 'drug', stockUnit: 'ampoule', priceMinor: 900 },
@@ -171,7 +173,7 @@ describe.skipIf(!databaseTestsEnabled())('given in the room (#46, seam 2)', () =
         names: { az: 'Meloksikam', ru: 'Мелоксикам', en: 'Meloxicam' },
         strength: '5 mg/ml',
         unit: 'ml',
-        given: { dose: 0.4, route: 'subcutaneous' },
+        given: { dose: 0.4, route: 'subcutaneous', calculation: null },
         quantity: 0.4,
         batch: { number: bottle.number, expiryOn: bottle.expiryOn },
         givenBy: { id: assistant.userId, displayName: 'Staff assistant' },
@@ -349,5 +351,102 @@ describe.skipIf(!databaseTestsEnabled())('given in the room (#46, seam 2)', () =
     expect((await give(visit.id, meloxicam(bottle.id), { login: logins.groomer })).status).toBe(403)
     expect((await practice.request(logins.groomer, `/visits/${visit.id}/administrations`)).status).toBe(403)
     expect(await onHand(bottle.id)).toBe(99.2)
+  })
+
+  describe('with the dose calculator (#47)', () => {
+    const weigh = async (visitId: string, value: number) =>
+      answered(
+        await practice.request(vet, `/visits/${visitId}/observations/${uuidv7()}`, {
+          method: 'PUT',
+          body: { kind: 'weight', value, unit: 'kg' },
+        }),
+      )
+    /** 0.2 mg for each kg of what the dog weighs, of 5 mg in each ml: 0.168 ml for 4.2 kg, 0.17 as offered. */
+    const worked = (lotId: string, { dose = 0.17, perKg = 0.2, shown = 0.168 } = {}): NewAdministration => ({
+      ...meloxicam(lotId, dose),
+      given: { dose, route: 'subcutaneous', calculation: { perKg, unit: 'mg', shown } },
+    })
+    const calculation = {
+      weightKg: 4.2,
+      perKg: 0.2,
+      unit: 'mg',
+      concentration: { amount: 5, unit: 'mg' },
+      amount: 0.168,
+    }
+    const calculations = async (visitId: string) => {
+      const s = ident(practice.schema)
+      const { rows } = await migrator.query<{ n: number }>(
+        `select count(*)::int as n from ${s}.dose_calculation d
+         join ${s}.clinical_observation o on o.id = d.weight_observation_id where o.encounter_id = $1`,
+        [visitId],
+      )
+      return rows[0]?.n
+    }
+
+    it('RX-5, PT-2: what is given keeps the weight, dose per kg, concentration and unrounded result, whatever is weighed after; a retry adds none', async () => {
+      const visit = await visited()
+      const bottle = await received('Meloxicam')
+      await weigh(visit.id, 4.2)
+      const id = uuidv7()
+      const first = await answered<VisitAdministrations>(await give(visit.id, worked(bottle.id), { id }))
+      expect(first.administrations[0]?.given).toEqual({ dose: 0.17, route: 'subcutaneous', calculation })
+      await answered(await give(visit.id, worked(bottle.id), { id }))
+      expect((await give(visit.id, meloxicam(bottle.id, 0.17), { id })).status).toBe(409)
+      expect((await give(visit.id, worked(bottle.id, { perKg: 0.3, shown: 0.252 }), { id })).status).toBe(409)
+      await weigh(visit.id, 3.9)
+      expect((await givenAt(visit.id))[0]?.given?.calculation).toEqual(calculation)
+      expect(await calculations(visit.id)).toBe(1)
+    })
+
+    it('RX-5: a dose changed after it was worked out is stored beside its calculation', async () => {
+      const visit = await visited()
+      const bottle = await received('Meloxicam')
+      await weigh(visit.id, 4.2)
+      await answered(await give(visit.id, worked(bottle.id, { dose: 0.2 })))
+      expect((await givenAt(visit.id))[0]).toMatchObject({ given: { dose: 0.2, calculation }, quantity: 0.2 })
+    })
+
+    it('RX-5: a dose that cannot be worked out, or comes out otherwise than it was shown, is refused and nothing is given', async () => {
+      const visit = await visited()
+      const [bottle, box] = [await received('Meloxicam'), await received('Maropitant')]
+      const refused = async (body: NewAdministration) => {
+        expect((await give(visit.id, body)).status).toBe(409)
+        expect(await written(visit.id)).toEqual({ given: 0, movements: 0, lines: 0 })
+        expect(await calculations(visit.id)).toBe(0)
+      }
+      // Not weighed yet.
+      await refused(worked(bottle.id))
+      await weigh(visit.id, 4.2)
+      // Ampoules with no concentration.
+      await refused({ ...worked(box.id), productId: products.maropitant })
+      // Shown from another weight.
+      await refused(worked(bottle.id, { shown: 0.156 }))
+    })
+
+    it('RX-5: what is refused for its lot or its invoice leaves no calculation behind', async () => {
+      const visit = await visited()
+      await weigh(visit.id, 4.2)
+      await refusedBy(
+        await give(visit.id, worked((await received('Meloxicam', { expiresIn: -1 })).id)),
+        'vetora.lot_not_usable',
+        visit.id,
+      )
+      expect(await calculations(visit.id)).toBe(0)
+      const bottle = await received('Meloxicam')
+      const invoice = await answered<Invoice>(
+        await practice.request(vet, `/invoices/${uuidv7()}`, {
+          method: 'PUT',
+          body: {
+            visitId: visit.id,
+            patientId: visit.patientId,
+            clientId: visit.clientId,
+            line: { id: uuidv7(), serviceId, quantity: 1 },
+          },
+        }),
+      )
+      await answered(await change(vet, `/invoices/${invoice.id}/issue`, invoice.version))
+      await refusedBy(await give(visit.id, worked(bottle.id)), 'vetora.frozen_record', visit.id)
+      expect(await calculations(visit.id)).toBe(0)
+    })
   })
 })

@@ -4,6 +4,14 @@ import { staffMember } from '../../platform/db/platform-tables.js'
 import { practiceContext } from '../../platform/request-context.js'
 import { lockVisitDraft } from '../billing/index.js'
 import { batchesById, productsById, productToGive } from '../inventory/index.js'
+import {
+  type CalculationView,
+  calculationsInForce,
+  type DoseWorking,
+  type NoDose,
+  sameWorking,
+  saveCalculation,
+} from './dose-calculations.js'
 import { takeAndCharge } from './medicine-acts.js'
 import { administration } from './schema.js'
 
@@ -13,7 +21,8 @@ import { administration } from './schema.js'
  * are one transaction (RX-3, HS-3), in a dispense's order of locks: the visit, which the caller holds, its invoice, the
  * lot. The database holds the rules whatever this code does: from which lot (vetora.lot_not_usable,
  * vetora.stock_below_zero), at a visit that is not cancelled (vetora.frozen_record), and that neither the movement nor
- * the invoice line is missing (vetora.incomplete_administration), each surfacing as the request's 409.
+ * the invoice line is missing (vetora.incomplete_administration), each surfacing as the request's 409. A dose worked
+ * out keeps its calculation in the same transaction (#47; `dose-calculations.ts`).
  */
 
 type Route = (typeof MEDICINE_ROUTES)[number]
@@ -25,8 +34,8 @@ export type AdministrationView = {
   names: { az: string | null; ru: string | null; en: string | null }
   strength: string | null
   unit: (typeof STOCK_UNITS)[number]
-  /** The dose the patient received and how; null for a consumable. */
-  given: { dose: number; route: Route } | null
+  /** The dose the patient received, how, and what it was worked out from, when it was; null for a consumable. */
+  given: { dose: number; route: Route; calculation: CalculationView | null } | null
   quantity: number
   batch: { number: string; expiryOn: string }
   givenBy: { id: string; displayName: string }
@@ -44,12 +53,13 @@ export type GiveOutcome =
   | { status: 'taken' }
   /** The visit's invoice is issued: a charge after it waits for feature 8. */
   | { status: 'invoiced' }
+  | NoDose
 
 export type GivenInput = {
   id: string
   productId: string
   lotId: string
-  given: { dose: number; route: Route } | null
+  given: { dose: number; route: Route; calculation?: DoseWorking } | null
   quantity: number
 }
 
@@ -64,7 +74,8 @@ async function storedAs(visitId: string, input: GivenInput): Promise<'existing' 
     row.lotId === input.lotId &&
     row.quantity === input.quantity &&
     row.doseAmount === (input.given?.dose ?? null) &&
-    row.route === (input.given?.route ?? null)
+    row.route === (input.given?.route ?? null) &&
+    sameWorking((await calculationsInForce('administrationId', [row.id])).get(row.id), input.given?.calculation)
   return same ? 'existing' : 'taken'
 }
 
@@ -100,6 +111,8 @@ export async function give(
     .returning({ id: administration.id })
   // The same request sent twice at once: the first held the invoice until it was done.
   if (inserted.length === 0) return { status: (await storedAs(visit.id, input)) ?? 'taken' }
+  const refused = await saveCalculation({ administrationId: id }, product, input.given?.calculation)
+  if (refused) return refused
   await takeAndCharge(draft.invoiceId, { kind: 'administration', id }, { productId, lotId, quantity })
   return { status: 'given' }
 }
@@ -115,6 +128,10 @@ export async function visitAdministrations(visitId: string): Promise<Administrat
     .orderBy(asc(administration.occurredAt), asc(administration.id))
   const products = await productsById(rows.map(({ row }) => row.productId))
   const batches = await batchesById(rows.flatMap(({ row }) => row.lotId ?? []))
+  const calculations = await calculationsInForce(
+    'administrationId',
+    rows.map(({ row }) => row.id),
+  )
   return rows.flatMap(({ row, givenBy }) => {
     // What was refused or missed is the ward's to show (slice 8).
     if (row.status !== 'given') return []
@@ -127,7 +144,10 @@ export async function visitAdministrations(visitId: string): Promise<Administrat
       names: product.names,
       strength: product.strength,
       unit: product.stockUnit,
-      given: row.doseAmount !== null && row.route ? { dose: row.doseAmount, route: row.route } : null,
+      given:
+        row.doseAmount !== null && row.route
+          ? { dose: row.doseAmount, route: row.route, calculation: calculations.get(row.id) ?? null }
+          : null,
       quantity: row.quantity,
       batch,
       givenBy,

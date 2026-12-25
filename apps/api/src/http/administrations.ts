@@ -9,6 +9,7 @@ import {
 import { holdVisit } from '../modules/clinical-record/index.js'
 import { give, visitAdministrations } from '../modules/prescription-dispensing/index.js'
 import { problem } from '../platform/problem.js'
+import { DOSE_MOVED, NO_DOSE, withWorking } from './dose-working.js'
 import type { Env } from './env.js'
 import { practiceRoute, refusals } from './practice-context.js'
 
@@ -41,7 +42,7 @@ export const giveRoute = createRoute({
   middleware: [practiceRoute('give')],
   summary: 'Give a medicine at a visit, from a lot',
   description:
-    "Records a drug given to the visit's patient, or a consumable used, in one transaction: what was given, the stock it takes out of the lot, and its line on the visit's draft invoice, which is created when there is none. The dose is what the patient received and the quantity what left the lot. The id is a UUID v7 the client generates: the same request again changes nothing. A completed visit takes one too.",
+    "Records a drug given to the visit's patient, or a consumable used, in one transaction: what was given, the stock it takes out of the lot, and its line on the visit's draft invoice, which is created when there is none. The dose is what the patient received and the quantity what left the lot. With a dose per kg, the dose is worked out from the patient's weight and the product's concentration, and kept beside it (RX-5). The id is a UUID v7 the client generates: the same request again changes nothing. A completed visit takes one too.",
   request: {
     params: AdministrationPath,
     headers: PracticeHeaders,
@@ -52,7 +53,7 @@ export const giveRoute = createRoute({
     404: { description: 'No such visit, or a cancelled one; or no such active drug or consumable (problem details)' },
     409: {
       description:
-        "Refused by a rule of the record: a lot that is expired, put aside, elsewhere or of another product, more than the lot holds, or the visit's invoice issued (problem details naming the rule); or the id is of something else given (problem details)",
+        "Refused by a rule of the record: a lot that is expired, put aside, elsewhere or of another product, more than the lot holds, or the visit's invoice issued (problem details naming the rule); or the id is of something else given, or the dose cannot be worked out or comes out otherwise than it was shown (problem details)",
     },
     ...refusals,
   },
@@ -65,12 +66,19 @@ export const putAdministration: RouteHandler<typeof giveRoute, Env> = async (c) 
   const { visitId, administrationId } = c.req.valid('param')
   const visit = await holdVisit(visitId)
   if (!visit) return problem(c, 404, 'No such visit')
-  const outcome = await give(visit, { id: administrationId, ...c.req.valid('json') })
+  const { given: asked, ...rest } = c.req.valid('json')
+  const dose = asked && (await withWorking(visit, asked))
+  if (dose === undefined) return problem(c, 409, NO_DOSE)
+  const outcome = await give(visit, { id: administrationId, ...rest, given: dose })
   switch (outcome.status) {
     case 'no-product':
       return problem(c, 404, 'No such drug or consumable')
     case 'wrong-kind':
       return problem(c, 400, 'A drug is given with a dose and a route, a consumable with neither')
+    case 'no-dose':
+      return problem(c, 409, NO_DOSE)
+    case 'dose-moved':
+      return problem(c, 409, DOSE_MOVED)
     case 'taken':
       return problem(c, 409, 'The id is of something else given')
     case 'invoiced':

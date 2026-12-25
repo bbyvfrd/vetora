@@ -735,6 +735,84 @@ describe.skipIf(!databaseTestsEnabled())('taking medicines from a lot (#45, #46,
       }
     })
 
+    /** A reading of the visit's patient. */
+    const observed = (client: pg.Client, visit: Prescribed, value: number, kind = 'weight', unit = 'kg') =>
+      insertedId(
+        client,
+        `insert into ${schema}.clinical_observation (location_id, patient_id, encounter_id, kind, value, unit, measured_by)
+         select $1, patient_id, id, $3, $4, $5, $6 from ${schema}.encounter where id = $2`,
+        [here.locationId, visit.visitId, kind, value, unit, vet],
+      )
+    /** The calculation of a dose, of a line or of something given. */
+    const calculate = (
+      client: pg.Client,
+      of: { line?: string; given?: string },
+      observationId: string,
+      weightKg: number,
+    ) =>
+      insertedId(
+        client,
+        `insert into ${schema}.dose_calculation
+           (prescription_line_id, administration_id, weight_observation_id, weight_kg, species_id, concentration,
+            concentration_unit, dose_per_kg, dose_unit, result_amount, result_unit, calculated_by)
+         select $1, $2, $3, $4, id, 0.5, 'mg', 0.05, 'mg', 0.42, 'ml', $5 from ${schema}.species where code = 'dog'`,
+        [of.line ?? null, of.given ?? null, observationId, weightKg, vet],
+      )
+
+    it('RX-5, PT-2 (#47): its dose keeps the patient’s weight it was worked out from, whatever is weighed later', async () => {
+      const visit = await visited()
+      const lotId = await lotOf()
+      const id = await as(async (client) => {
+        const weight = await observed(client, visit, 4.2)
+        const given = await giveWith(client, visit, lotId, 1)
+        return calculate(client, { given: given.id }, weight, 4.2)
+      })
+      await as((client) => observed(client, visit, 3.9))
+      const { rows } = await migrator.query(
+        `select weight_kg::float8 as kg from ${schema}.dose_calculation where id = $1`,
+        [id],
+      )
+      expect(rows).toEqual([{ kg: 4.2 }])
+    })
+
+    it('RX-5 (#47): a calculation of both a line and something given, or of neither, is refused; so is one on another weight, a second one, and one written after', async () => {
+      const visit = await visited()
+      const lotId = await lotOf()
+      const weight = await as((client) => observed(client, visit, 4.2))
+      const checked = { code: CHECK_VIOLATION }
+      const calculated = (of: (given: string) => { line?: string; given?: string }, observation = weight, kg = 4.2) =>
+        refusalOf(
+          as(async (client) => {
+            const { id } = await giveWith(client, visit, lotId, 1)
+            return calculate(client, of(id), observation, kg)
+          }),
+        )
+      expect(await calculated((given) => ({ line: visit.lineId, given }))).toMatchObject(checked)
+      expect(await calculated(() => ({}))).toMatchObject(checked)
+
+      const strangers = await visited()
+      const another = await as((client) => observed(client, strangers, 4.2))
+      const temperature = await as((client) => observed(client, visit, 38.5, 'temperature', '°C'))
+      for (const [observation, kg] of [
+        [another, 4.2],
+        [temperature, 38.5],
+        [weight, 4.3],
+      ] as const) {
+        expect(ruleOf(await calculated((given) => ({ given }), observation, kg))).toBe('vetora.wrong_dose_weight')
+      }
+
+      const given = await give(visit, lotId, 1)
+      expect(ruleOf(await refusalOf(as((client) => calculate(client, { given: given.id }, weight, 4.2))))).toBe(
+        'vetora.frozen_record',
+      )
+      const twice = as(async (client) => {
+        const { id } = await giveWith(client, visit, lotId, 1)
+        await calculate(client, { given: id }, weight, 4.2)
+        await calculate(client, { given: id }, weight, 4.2)
+      })
+      expect(await refusalOf(twice)).toMatchObject({ code: UNIQUE_VIOLATION })
+    })
+
     it('it is never changed: append only, neither in the future nor too far back', async () => {
       const visit = await visited()
       const lotId = await lotOf()

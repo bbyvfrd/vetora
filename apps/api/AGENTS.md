@@ -24,7 +24,7 @@ Each file's own comments say what it owns and why; this index finds the file.
 | `src/openapi.ts` | Writes `packages/contracts/openapi.json` (`pnpm openapi` at the root) |
 | `src/migrate.ts`, `provision-practice.ts`, `add-staff.ts`, `reset-password.ts`, `unlock-login.ts`, `load-services.ts`, `load-products.ts`, `receive-stock.ts` | The operator commands (`docs/commands.md`): arguments and exit codes over their engines; `file-command.ts` is what the three that read a file share |
 | `src/check-migrations.ts`, `src/platform/db/migration-order.ts` | The order half of `db:check` and its check (ADR 0002) |
-| `src/modules/` | One folder per bounded context (`README.md`); `identity-access/` holds the staff service, `client/` and `patient/` registration, `clinical-record/` the visit and its vital signs, `inventory/` prices, products and stock, `prescription-dispensing/` prescriptions, `billing/` invoices and payments |
+| `src/modules/` | One folder per bounded context (`README.md`); `identity-access/` holds the staff service, `client/` and `patient/` registration, `clinical-record/` the visit and its vital signs, `inventory/` prices, products and stock, `prescription-dispensing/` prescriptions, doses and what is given, `billing/` invoices and payments |
 | `src/platform/request-context.ts`, `practice-registry.ts` | `practiceContext()`, what a practice route's code reads; the registry cache (`docs/practice-routes.md`) |
 | `src/platform/config.ts` | The validated environment: `loadConfig()`, `loadMigratorConfig()`, `configVariables` |
 | `src/platform/auth/` | Better Auth: the instance (`auth.ts`), logins and passwords, the naming rules, the sign in lock, what `auth:check` loads |

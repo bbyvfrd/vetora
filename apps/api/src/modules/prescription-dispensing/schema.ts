@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm'
 import {
+  type AnyPgColumn,
   boolean,
   check,
   index,
@@ -123,20 +124,19 @@ export const prescriptionLine = pgTable(
 )
 
 /**
- * How a line's dose was worked out (docs/domain.md §7.3: DoseCalculation; RX-5), append only: the weight observation
- * and its value as it was, the dose per kg, the concentration, and the result before rounding, so a corrected weight
- * or a changed product leaves it alone (PT-2, AC-6). The newest row of a line is the one in force. `check_dose_weight()`
- * requires a weight of the line's own patient and its exact value, and a prescription that is still a draft. The
- * administration reference arrives with #47 (ADR 0010). `weight_observation_id` and `species_id` are other modules'
- * tables: plain uuids here, their keys in the migration.
+ * How a dose was worked out (docs/domain.md §7.3: DoseCalculation; RX-5), append only: the weight observation and its
+ * value as it was, the dose per kg, the concentration, and the result before rounding, so a corrected weight or a
+ * changed product leaves it alone (PT-2, AC-6). It is of exactly one of a prescription's line, whose newest row is the
+ * one in force, and something given at a visit (#47, ADR 0010). `check_dose_weight()` requires a weight of the same
+ * patient and its exact value, and for a line a prescription that is still a draft. `weight_observation_id` and
+ * `species_id` are other modules' tables: plain uuids here, their keys in the migration.
  */
 export const doseCalculation = pgTable(
   'dose_calculation',
   {
     id: uuid('id').primaryKey().default(sql`uuidv7()`),
-    prescriptionLineId: uuid('prescription_line_id')
-      .notNull()
-      .references(() => prescriptionLine.id),
+    prescriptionLineId: uuid('prescription_line_id').references(() => prescriptionLine.id),
+    administrationId: uuid('administration_id').references((): AnyPgColumn => administration.id),
     weightObservationId: uuid('weight_observation_id').notNull(),
     weightKg: numeric('weight_kg', { precision: 6, scale: 3, mode: 'number' }).notNull(),
     speciesId: uuid('species_id').notNull(),
@@ -144,7 +144,7 @@ export const doseCalculation = pgTable(
     concentrationUnit: text('concentration_unit', { enum: SUBSTANCE_UNITS }).notNull(),
     dosePerKg: numeric('dose_per_kg', { mode: 'number' }).notNull(),
     doseUnit: text('dose_unit', { enum: SUBSTANCE_UNITS }).notNull(),
-    /** In the line's stock unit, not rounded. */
+    /** In the product's stock unit, not rounded. */
     resultAmount: numeric('result_amount', { mode: 'number' }).notNull(),
     resultUnit: text('result_unit', { enum: STOCK_UNITS }).notNull(),
     calculatedBy: uuid('calculated_by')
@@ -153,6 +153,11 @@ export const doseCalculation = pgTable(
     ...standardColumns(),
   },
   (table) => [
+    /** What the dose is of: a line, or something given (ADR 0010). */
+    check(
+      'dose_calculation_one_of_check',
+      sql`num_nonnulls(${table.prescriptionLineId}, ${table.administrationId}) = 1`,
+    ),
     check(
       'dose_calculation_amounts_check',
       sql`${table.weightKg} > 0 and ${table.concentration} > 0 and ${table.dosePerKg} > 0 and ${table.resultAmount} > 0`,
@@ -164,6 +169,8 @@ export const doseCalculation = pgTable(
     check('dose_calculation_dose_unit_check', sql`${table.doseUnit} in (${sqlList(SUBSTANCE_UNITS)})`),
     check('dose_calculation_result_unit_check', sql`${table.resultUnit} in (${sqlList(STOCK_UNITS)})`),
     index('dose_calculation_line_idx').on(table.prescriptionLineId, table.id),
+    /** Given once, a dose was worked out once; a line's again whenever it is changed. */
+    uniqueIndex('dose_calculation_administration_idx').on(table.administrationId),
     index('dose_calculation_weight_idx').on(table.weightObservationId),
     index('dose_calculation_species_idx').on(table.speciesId),
     index('dose_calculation_calculated_by_idx').on(table.calculatedBy),
@@ -220,7 +227,7 @@ export const ADMINISTRATION_STATUSES = ['given', 'refused', 'missed'] as const
  * that is not cancelled, and the deferred `assert_administration()` refuses a commit without its one stock movement
  * and its one invoice line. `encounter_id`, `product_id` and `lot_id` are other modules' tables: plain uuids here,
  * their keys in the migration. `treatment_due_id`, which makes the visit optional, and `service_id` wait for the ward
- * (slice 8), the calculation for #47.
+ * (slice 8).
  */
 export const administration = pgTable(
   'administration',

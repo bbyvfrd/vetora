@@ -245,8 +245,8 @@ export function stubPrescriptionApi(fetchMock: Mock<typeof fetch>, prescriptions
     JSON.stringify(on.lines.find((item) => item.id === lineId)) === JSON.stringify(lineOf(lineId, line, server.basis))
       ? stored(on)
       : problemAnswer(409, 'The line id is already a line')
-  /** A dose that comes out otherwise than the vet was shown is refused, as the API refuses it. */
-  const moved = (line: Partial<NewPrescriptionLine>, unit: StockUnit) =>
+  /** A dose that comes out otherwise than the person was shown is refused, as the API refuses it. */
+  const moved = (line: { calculation?: NewDoseCalculation }, unit: StockUnit) =>
     line.calculation !== undefined &&
     calculationOf(line.calculation, server.basis, unit)?.amount !== line.calculation.shown
   const unitOf = (productId: string) => products.find((item) => item.id === productId)?.stockUnit as StockUnit
@@ -324,6 +324,7 @@ export function stubPrescriptionApi(fetchMock: Mock<typeof fetch>, prescriptions
       const product = products.find((item) => item.id === asked.productId)
       if (!product) throw new Error('no such product')
       const { names, strength, stockUnit: unit } = product
+      if (moved(asked.given ?? {}, unit)) return doseMoved()
       const batch = takeAndCharge(id, 'administration', { names, strength, unit }, asked)
       if (batch instanceof Response) return batch
       administered.set(id, asked)
@@ -333,7 +334,10 @@ export function stubPrescriptionApi(fetchMock: Mock<typeof fetch>, prescriptions
         names,
         strength,
         unit,
-        given: asked.given,
+        given: asked.given && {
+          ...asked.given,
+          calculation: calculationOf(asked.given.calculation, server.basis, unit),
+        },
         quantity: asked.quantity,
         batch,
         givenBy: { id: who.id, displayName: 'Leyla Həsənova' },

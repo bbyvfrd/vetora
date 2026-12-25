@@ -8424,11 +8424,70 @@
                                   "eye",
                                   "ear"
                                 ]
+                              },
+                              "calculation": {
+                                "type": [
+                                  "object",
+                                  "null"
+                                ],
+                                "properties": {
+                                  "weightKg": {
+                                    "type": "number",
+                                    "exclusiveMinimum": 0
+                                  },
+                                  "perKg": {
+                                    "type": "number",
+                                    "exclusiveMinimum": 0
+                                  },
+                                  "unit": {
+                                    "type": "string",
+                                    "enum": [
+                                      "mcg",
+                                      "mg",
+                                      "g",
+                                      "iu"
+                                    ]
+                                  },
+                                  "concentration": {
+                                    "type": "object",
+                                    "properties": {
+                                      "amount": {
+                                        "type": "number",
+                                        "exclusiveMinimum": 0
+                                      },
+                                      "unit": {
+                                        "type": "string",
+                                        "enum": [
+                                          "mcg",
+                                          "mg",
+                                          "g",
+                                          "iu"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "amount",
+                                      "unit"
+                                    ]
+                                  },
+                                  "amount": {
+                                    "type": "number",
+                                    "exclusiveMinimum": 0
+                                  }
+                                },
+                                "required": [
+                                  "weightKg",
+                                  "perKg",
+                                  "unit",
+                                  "concentration",
+                                  "amount"
+                                ]
                               }
                             },
                             "required": [
                               "dose",
-                              "route"
+                              "route",
+                              "calculation"
                             ]
                           },
                           "quantity": {
@@ -8512,7 +8571,7 @@
     "/api/p/{practiceId}/visits/{visitId}/administrations/{administrationId}": {
       "put": {
         "summary": "Give a medicine at a visit, from a lot",
-        "description": "Records a drug given to the visit's patient, or a consumable used, in one transaction: what was given, the stock it takes out of the lot, and its line on the visit's draft invoice, which is created when there is none. The dose is what the patient received and the quantity what left the lot. The id is a UUID v7 the client generates: the same request again changes nothing. A completed visit takes one too.",
+        "description": "Records a drug given to the visit's patient, or a consumable used, in one transaction: what was given, the stock it takes out of the lot, and its line on the visit's draft invoice, which is created when there is none. The dose is what the patient received and the quantity what left the lot. With a dose per kg, the dose is worked out from the patient's weight and the product's concentration, and kept beside it (RX-5). The id is a UUID v7 the client generates: the same request again changes nothing. A completed visit takes one too.",
         "parameters": [
           {
             "schema": {
@@ -8587,6 +8646,34 @@
                           "topical",
                           "eye",
                           "ear"
+                        ]
+                      },
+                      "calculation": {
+                        "type": "object",
+                        "properties": {
+                          "perKg": {
+                            "type": "number",
+                            "exclusiveMinimum": 0,
+                            "maximum": 99999
+                          },
+                          "unit": {
+                            "type": "string",
+                            "enum": [
+                              "mcg",
+                              "mg",
+                              "g",
+                              "iu"
+                            ]
+                          },
+                          "shown": {
+                            "type": "number",
+                            "exclusiveMinimum": 0
+                          }
+                        },
+                        "required": [
+                          "perKg",
+                          "unit",
+                          "shown"
                         ]
                       }
                     },
@@ -8697,11 +8784,70 @@
                                   "eye",
                                   "ear"
                                 ]
+                              },
+                              "calculation": {
+                                "type": [
+                                  "object",
+                                  "null"
+                                ],
+                                "properties": {
+                                  "weightKg": {
+                                    "type": "number",
+                                    "exclusiveMinimum": 0
+                                  },
+                                  "perKg": {
+                                    "type": "number",
+                                    "exclusiveMinimum": 0
+                                  },
+                                  "unit": {
+                                    "type": "string",
+                                    "enum": [
+                                      "mcg",
+                                      "mg",
+                                      "g",
+                                      "iu"
+                                    ]
+                                  },
+                                  "concentration": {
+                                    "type": "object",
+                                    "properties": {
+                                      "amount": {
+                                        "type": "number",
+                                        "exclusiveMinimum": 0
+                                      },
+                                      "unit": {
+                                        "type": "string",
+                                        "enum": [
+                                          "mcg",
+                                          "mg",
+                                          "g",
+                                          "iu"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "amount",
+                                      "unit"
+                                    ]
+                                  },
+                                  "amount": {
+                                    "type": "number",
+                                    "exclusiveMinimum": 0
+                                  }
+                                },
+                                "required": [
+                                  "weightKg",
+                                  "perKg",
+                                  "unit",
+                                  "concentration",
+                                  "amount"
+                                ]
                               }
                             },
                             "required": [
                               "dose",
-                              "route"
+                              "route",
+                              "calculation"
                             ]
                           },
                           "quantity": {
@@ -8780,7 +8926,7 @@
             "description": "No such visit, or a cancelled one; or no such active drug or consumable (problem details)"
           },
           "409": {
-            "description": "Refused by a rule of the record: a lot that is expired, put aside, elsewhere or of another product, more than the lot holds, or the visit's invoice issued (problem details naming the rule); or the id is of something else given (problem details)"
+            "description": "Refused by a rule of the record: a lot that is expired, put aside, elsewhere or of another product, more than the lot holds, or the visit's invoice issued (problem details naming the rule); or the id is of something else given, or the dose cannot be worked out or comes out otherwise than it was shown (problem details)"
           },
           "503": {
             "description": "The practice is being updated (problem details)"

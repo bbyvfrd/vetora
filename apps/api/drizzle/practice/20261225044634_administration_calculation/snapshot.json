@@ -1,0 +1,189 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "cfbcb997-d13b-4b9c-9378-e54c598c76d9",
+  "prevIds": [
+    "81bf93b9-be38-4e4a-90d2-ac15076e4de5"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "dose_calculation",
+        "administration_id"
+      ],
+      "writes": [
+        "s|col|public.dose_calculation.administration_id",
+        "n|col|public.dose_calculation.administration_id",
+        "e|col|public.dose_calculation.administration_id"
+      ],
+      "reads": [
+        "n|tbl|public.dose_calculation",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "dose_calculation",
+        "prescription_line_id"
+      ],
+      "writes": [
+        "s|colprop|public.dose_calculation.prescription_line_id.notNull"
+      ],
+      "reads": [
+        "n|tbl|public.dose_calculation",
+        "n|sch|public",
+        "n|col|public.dose_calculation.prescription_line_id"
+      ],
+      "sqlHash": "3ef0fa02a902da0e"
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "dose_calculation",
+        "dose_calculation_administration_idx"
+      ],
+      "writes": [
+        "s|idx|public.dose_calculation_administration_idx",
+        "n|idx|public.dose_calculation_administration_idx",
+        "e|idx|public.dose_calculation_administration_idx",
+        "n|rel|public.dose_calculation_administration_idx"
+      ],
+      "reads": [
+        "n|tbl|public.dose_calculation",
+        "n|sch|public",
+        "n|col|public.dose_calculation.administration_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "dose_calculation"
+      ],
+      "writes": [
+        "s|fk|public.dose_calculation.dose_calculation_administration_id_administration_id_fkey",
+        "n|fk|public.dose_calculation.dose_calculation_administration_id_administration_id_fkey",
+        "e|fk|public.dose_calculation.dose_calculation_administration_id_administration_id_fkey",
+        "n|con|public.dose_calculation.dose_calculation_administration_id_administration_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.dose_calculation",
+        "n|sch|public",
+        "n|tbl|public.administration",
+        "n|sch|public",
+        "n|col|public.dose_calculation.administration_id",
+        "n|col|public.administration.id",
+        "e|uniqueness|public.administration.id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "dose_calculation"
+      ],
+      "writes": [
+        "s|ck|public.dose_calculation.dose_calculation_one_of_check",
+        "n|ck|public.dose_calculation.dose_calculation_one_of_check",
+        "e|ck|public.dose_calculation.dose_calculation_one_of_check",
+        "n|con|public.dose_calculation.dose_calculation_one_of_check"
+      ],
+      "reads": [
+        "n|tbl|public.dose_calculation",
+        "n|sch|public",
+        "n|col|public.dose_calculation.prescription_line_id",
+        "n|col|public.dose_calculation.administration_id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "dose_calculation",
+        "name": "administration_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "dose_calculation",
+        "name": "dose_calculation_administration_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "administration_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "dose_calculation",
+        "name": "dose_calculation_administration_id_administration_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "administration_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "administration",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "dose_calculation",
+        "name": "dose_calculation_one_of_check",
+        "value": "num_nonnulls(\"prescription_line_id\", \"administration_id\") = 1",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"dose_calculation\",\"prescription_line_id\"]",
+      "set": {
+        "notNull": false
+      }
+    }
+  ]
+}

@@ -4409,6 +4409,18 @@ export interface paths {
                                     dose: number;
                                     /** @enum {string} */
                                     route: "oral" | "subcutaneous" | "intramuscular" | "intravenous" | "topical" | "eye" | "ear";
+                                    calculation: {
+                                        weightKg: number;
+                                        perKg: number;
+                                        /** @enum {string} */
+                                        unit: "mcg" | "mg" | "g" | "iu";
+                                        concentration: {
+                                            amount: number;
+                                            /** @enum {string} */
+                                            unit: "mcg" | "mg" | "g" | "iu";
+                                        };
+                                        amount: number;
+                                    } | null;
                                 } | null;
                                 quantity: number;
                                 batch: {
@@ -4475,7 +4487,7 @@ export interface paths {
         get?: never;
         /**
          * Give a medicine at a visit, from a lot
-         * @description Records a drug given to the visit's patient, or a consumable used, in one transaction: what was given, the stock it takes out of the lot, and its line on the visit's draft invoice, which is created when there is none. The dose is what the patient received and the quantity what left the lot. The id is a UUID v7 the client generates: the same request again changes nothing. A completed visit takes one too.
+         * @description Records a drug given to the visit's patient, or a consumable used, in one transaction: what was given, the stock it takes out of the lot, and its line on the visit's draft invoice, which is created when there is none. The dose is what the patient received and the quantity what left the lot. With a dose per kg, the dose is worked out from the patient's weight and the product's concentration, and kept beside it (RX-5). The id is a UUID v7 the client generates: the same request again changes nothing. A completed visit takes one too.
          */
         put: {
             parameters: {
@@ -4501,6 +4513,12 @@ export interface paths {
                             dose: number;
                             /** @enum {string} */
                             route: "oral" | "subcutaneous" | "intramuscular" | "intravenous" | "topical" | "eye" | "ear";
+                            calculation?: {
+                                perKg: number;
+                                /** @enum {string} */
+                                unit: "mcg" | "mg" | "g" | "iu";
+                                shown: number;
+                            };
                         } | null;
                         quantity: number;
                     };
@@ -4531,6 +4549,18 @@ export interface paths {
                                     dose: number;
                                     /** @enum {string} */
                                     route: "oral" | "subcutaneous" | "intramuscular" | "intravenous" | "topical" | "eye" | "ear";
+                                    calculation: {
+                                        weightKg: number;
+                                        perKg: number;
+                                        /** @enum {string} */
+                                        unit: "mcg" | "mg" | "g" | "iu";
+                                        concentration: {
+                                            amount: number;
+                                            /** @enum {string} */
+                                            unit: "mcg" | "mg" | "g" | "iu";
+                                        };
+                                        amount: number;
+                                    } | null;
                                 } | null;
                                 quantity: number;
                                 batch: {
@@ -4577,7 +4607,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Refused by a rule of the record: a lot that is expired, put aside, elsewhere or of another product, more than the lot holds, or the visit's invoice issued (problem details naming the rule); or the id is of something else given (problem details) */
+                /** @description Refused by a rule of the record: a lot that is expired, put aside, elsewhere or of another product, more than the lot holds, or the visit's invoice issued (problem details naming the rule); or the id is of something else given, or the dose cannot be worked out or comes out otherwise than it was shown (problem details) */
                 409: {
                     headers: {
                         [name: string]: unknown;

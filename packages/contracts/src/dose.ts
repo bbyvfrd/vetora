@@ -5,7 +5,7 @@ import type { StockUnit } from './products.js'
 /**
  * The dose calculator (spec #41, "The dose calculator"; stories 14 to 25; #44; RX-5): the weight in kilograms times the
  * dose per kg, divided by the concentration, the active substance in one stock unit. Worked out here alone: the visit
- * page shows it while the vet types, and the API stores its own result from the weight, the species and the
+ * page shows it while the dose is typed, and the API stores its own result from the weight, the species and the
  * concentration it reads itself.
  */
 
@@ -49,8 +49,13 @@ export function calculateDose(input: {
   const factor = conversion(input.doseUnit, input.concentrationUnit)
   if (factor === undefined) return undefined
   const amount = exact((input.weightKg * input.dosePerKg * factor) / input.concentration)
-  const steps = Math.round(exact(amount * stepsIn[input.stockUnit]))
-  return { amount, offered: steps === 0 ? null : steps / stepsIn[input.stockUnit] }
+  return { amount, offered: offeredDose(amount, input.stockUnit) }
+}
+
+/** The nearest dose that can be measured out to one worked out; null when that would be nothing. */
+export function offeredDose(amount: number, stockUnit: StockUnit): number | null {
+  const steps = Math.round(exact(amount * stepsIn[stockUnit]))
+  return steps === 0 ? null : steps / stepsIn[stockUnit]
 }
 
 /** Why no dose can be worked out; undefined when one can, as far as is known before the dose's unit is. */
@@ -119,12 +124,13 @@ export const DosePerKg = z.object({
 export type DosePerKg = z.infer<typeof DosePerKg>
 
 /**
- * What a line saved with the calculator says of it. The API reads the weight, the species and the concentration
- * itself, and keeps its own result; one that is no longer what the vet was shown answers 409 (a colleague recorded
- * another weight), so a dose is never kept beside a calculation it did not come from.
+ * What a dose saved with the calculator, on a prescription's line or given at a visit, says of it. The API reads the
+ * weight, the species and the concentration itself, and keeps its own result; one that is no longer what the person was
+ * shown answers 409 (a colleague recorded another weight), so a dose is never kept beside a calculation it did not
+ * come from.
  */
 export const NewDoseCalculation = DosePerKg.extend({
-  /** The result the vet was shown, in the line's stock unit and not rounded. */
+  /** The result the person was shown, in the product's stock unit and not rounded. */
   shown: z.number().positive(),
 })
 export type NewDoseCalculation = z.infer<typeof NewDoseCalculation>
@@ -138,7 +144,7 @@ export const DoseCalculation = z.object({
   unit: SubstanceUnit,
   /** The active substance in one stock unit, as it was then. */
   concentration: z.object({ amount: z.number().positive(), unit: SubstanceUnit }),
-  /** The result, in the line's stock unit and not rounded. */
+  /** The result, in the product's stock unit and not rounded. */
   amount: z.number().positive(),
 })
 export type DoseCalculation = z.infer<typeof DoseCalculation>

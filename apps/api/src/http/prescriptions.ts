@@ -3,7 +3,6 @@ import {
   DoseBasis,
   DoseBasisQuery,
   LineChange,
-  type NewDoseCalculation,
   NewPrescription,
   NewPrescriptionLine,
   PracticeHeaders,
@@ -29,7 +28,6 @@ import {
   cancelPrescription,
   changeLine,
   createPrescription,
-  type DoseWorking,
   issuePrescription,
   type LineOutcome,
   type PrescriptionView,
@@ -38,6 +36,7 @@ import {
   visitPrescriptions,
 } from '../modules/prescription-dispensing/index.js'
 import { problem } from '../platform/problem.js'
+import { DOSE_MOVED, NO_DOSE, withWorking } from './dose-working.js'
 import type { Env } from './env.js'
 import { practiceRoute, refusals } from './practice-context.js'
 
@@ -238,8 +237,6 @@ export function answer(c: Context<Env>, view: PrescriptionView) {
 }
 
 const NO_PRODUCT = 'No such drug among the products'
-const NO_DOSE = 'The dose cannot be worked out: no weight, no concentration, or units that do not match'
-const DOSE_MOVED = 'The dose comes out otherwise than it was shown: the weight or the concentration has changed'
 
 /** The answer to a change against a version: the prescription as it now stands, or why nothing changed. */
 function changed(c: Context<Env>, outcome: LineOutcome | CancelOutcome) {
@@ -291,21 +288,6 @@ export const getDoseBasis: RouteHandler<typeof doseBasisRoute, Env> = async (c) 
     },
     200,
   )
-}
-
-/**
- * A line as asked for, its dose per kg, when it has one, joined by what the dose is worked out from: the visit's weight
- * now and the patient's species. Undefined when the patient has no weight.
- */
-async function withWorking<Line extends { calculation?: NewDoseCalculation }>(
-  visit: { id: string; patientId: string } | undefined,
-  { calculation, ...line }: Line,
-): Promise<(Omit<Line, 'calculation'> & { calculation?: DoseWorking }) | undefined> {
-  // With no visit there is no prescription either, which the change itself answers.
-  if (!calculation || !visit) return line
-  const weight = await doseWeight(visit)
-  const speciesId = await speciesOf(visit.patientId)
-  return weight && speciesId ? { ...line, calculation: { weight, speciesId, ...calculation } } : undefined
 }
 
 /** The visit a prescription is on, when it is one that can be read. */

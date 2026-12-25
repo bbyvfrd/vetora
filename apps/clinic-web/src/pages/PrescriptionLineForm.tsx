@@ -1,7 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import {
   type DoseCalculation,
-  DosePerKg,
   Frequency,
   type LineChange,
   LineDirections,
@@ -16,9 +15,9 @@ import { useCallback, useEffect, useId, useRef } from 'react'
 import { Controller, type Resolver, useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
-import { exactNumber, unitAfter } from '../units'
-import { DoseNotices, DosePerKgField, useDoseCalculator } from './DoseCalculator'
-import { typedNumber } from './typed-number'
+import { unitAfter } from '../units'
+import { DoseNotices, DosePerKgField, perKgField, useDoseCalculator, useFilledDose } from './DoseCalculator'
+import { asTyped, typedNumber } from './typed-number'
 
 /**
  * One line of a draft prescription, being written or changed (#43; spec #41, "Prescription behaviour"; stories 27 to
@@ -36,14 +35,7 @@ const shape = LineDirections.shape
 /** The form's fields; the days are asked only of a medicine given more than once. */
 const lineFields = (once: boolean) =>
   z.object({
-    /** Blank: the dose is typed without the calculator. */
-    perKg: z.union([
-      z
-        .string()
-        .regex(/^\s*$/)
-        .transform(() => null),
-      typedNumber.pipe(DosePerKg.shape.perKg),
-    ]),
+    perKg: perKgField,
     dose: typedNumber.pipe(shape.dose),
     route: MedicineRoute,
     frequency: Frequency,
@@ -77,8 +69,6 @@ type LineDirectionsRead = {
     ? LineDirections[Key] | null
     : LineDirections[Key]
 } & { calculation: DoseCalculation | null }
-
-const asTyped = (value: number | null | undefined) => (value == null ? '' : exactNumber(value))
 
 export function PrescriptionLineForm({
   me,
@@ -140,25 +130,7 @@ export function PrescriptionLineForm({
     changing: line !== undefined,
   })
   // As the quantity: the usual dose per kg and the dose worked out are taken until the vet types their own.
-  const { start, offered, keepUnit } = calculator
-  const started = useRef('')
-  useEffect(() => {
-    const typed = getValues('perKg')
-    if (start === undefined || (typed.trim() !== '' && typed !== started.current)) return
-    started.current = asTyped(start?.usualPerKg)
-    keepUnit(start?.unit)
-    setValue('perKg', started.current)
-  }, [start, keepUnit, getValues, setValue])
-  const offeredBefore = useRef(asTyped(line?.dose))
-  useEffect(() => {
-    const typed = getValues('dose')
-    if (offered === undefined || (typed.trim() !== '' && typed !== offeredBefore.current)) return
-    // With none to offer, the one offered before goes: it came from another dose per kg.
-    offeredBefore.current = asTyped(offered)
-    if (offeredBefore.current === typed) return
-    setValue('dose', offeredBefore.current, { shouldValidate: offered !== null })
-    suggest()
-  }, [offered, getValues, setValue, suggest])
+  useFilledDose(calculator, { opened: asTyped(line?.dose), read: getValues, write: setValue, onDose: suggest })
 
   // Opened from the search or a line's Edit: the focus goes to the first thing to type.
   useEffect(() => {
