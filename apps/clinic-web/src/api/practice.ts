@@ -6,9 +6,11 @@ import { LOCATION_HEADER, type Me } from '@vetora/contracts'
  * so the contracts' schemas load with the pages that call practice routes, not with the shell.
  */
 export function practiceParams(me: Me) {
-  const location = me.locations.find((item) => item.isDefault) ?? me.locations[0]
   return {
     path: { practiceId: me.practice.id },
-    header: { [LOCATION_HEADER]: location?.id ?? '' },
+    header: { [LOCATION_HEADER]: locationOf(me)?.id ?? '' },
   }
 }
+
+/** The location a request is made for, and a printed document names: the default one. */
+export const locationOf = (me: Me) => me.locations.find((item) => item.isDefault) ?? me.locations[0]

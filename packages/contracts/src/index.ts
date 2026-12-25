@@ -6,6 +6,7 @@
 export * from './administrations.js'
 export * from './auth.js'
 export * from './clients.js'
+export * from './controlled-drugs.js'
 export * from './descriptions.js'
 export * from './dose.js'
 export type { components, operations, paths } from './generated/api.js'

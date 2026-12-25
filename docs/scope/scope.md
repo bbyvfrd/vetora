@@ -18,7 +18,7 @@ _These are recommendations to keep your build orderly, not requirements. You dec
 | 4 | Design system & UI foundation | Foundation | done |
 | 5 | First visit from arrival to payment | Slice 1 | done |
 | 6 | Prescribe and dispense from stock | Slice 2 | done |
-| 7 | Controlled drug register | Slice 2 | planned |
+| 7 | Controlled drug register | Slice 2 | done |
 | 8 | Payments and client debt | Slice 3 | planned |
 | 9 | Stock receiving and counts | Slice 4 | planned |
 | 10 | Counter sales | Slice 4 | planned |
@@ -85,10 +85,11 @@ The vet prescribes with a dose worked out from today's weight, and the clinic di
 _Grilled on 2026-10-27 to 2026-10-29 (`docs/research/2026-10-27-grilling-feature-6.md`, ADR 0010): two paths, a prescription dispensed from a lot and a medicine given in the room as an administration (ADR 0001), each dropping the lot and landing a line on the visit's invoice in one transaction; the calculator keeps the weight, the species dose default and the product's concentration per stock unit; products and lots come from operator commands (`load-products`, `receive-stock`, with the receipt tables pulled forward from slice 4); an in-room drug is charged pro rata beside an injection service; controlled products are refused until feature 7; no printing, undo, Stock page or retail sale here. Four tracer bullets: products and stock in, prescribe with the calculator, dispense from a lot, given in the room with the walks. The spec is [issue #41](https://github.com/bbyvfrd/vetora/issues/41), its tickets #42 to #47._
 _Built by 2026-12-25, #47 last: from the two commands to a paid invoice through the real API against a real database (`apps/api/src/http/walk.test.ts`), the batch then holding what was received less what left it (RX-3), and in the browser in all three languages (recorded on #47); a dose, prescribed or given in the room, keeps its weight, dose per kg, concentration and unrounded result (RX-5, PT-2)._
 
-### 7. Controlled drug register · decide first · high stakes
+### 7. Controlled drug register · done · high stakes
 An append only register for controlled drugs, built in from the start on domain.md's interim rule (required, per administration, one signature, kept 7 years) until your lawyer answers OPEN-5 (basis: domain.md §5.5, relaxing a strict log later is cheap and retrofitting one is not). Until it landed, feature 6's product loader refused a controlled product, so none existed to move (grilled 2026-10-27).
 **Done when:** every controlled dispense or administration writes a register entry that cannot be edited or deleted and ties back to a finalised visit (RX-2, RX-4); the register prints per drug for an inspection.
 _Grilled on 2026-12-25 (`docs/research/2026-12-25-grilling-feature-7.md`, ADR 0011): the database writes one numbered entry with the balance after it for every movement of a controlled product, signed by whoever moved it; an assistant or a vet hands such a drug over, managers and vets read the register; a product's being controlled is fixed once it was received or prescribed. The spec is [issue #54](https://github.com/bbyvfrd/vetora/issues/54), its tickets #55 and #56._
+_Built by 2026-12-25, #56 last: the database writes the entry with the movement and refuses any change to it (RX-4, `apps/api/src/platform/db/dispensing.test.ts`), each dispense and administration names its visit and says when that visit is not completed yet (RX-2), and the register of a drug prints for a period, walked in the browser in all three languages (recorded on #56). OPEN-5 is still the lawyer's, and is needed before a real clinic keeps controlled drugs here._
 
 ## Slice 3: Money at the desk
 

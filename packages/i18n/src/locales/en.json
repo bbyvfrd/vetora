@@ -152,6 +152,40 @@
     "drug": "Controlled drug",
     "note": "Controlled drug: it is entered in the register under your name."
   },
+  "register": {
+    "title": "Controlled drugs",
+    "document": "Controlled drug register",
+    "filters": "Drug and period",
+    "from": "From",
+    "to": "To",
+    "period": "Period",
+    "unit": "Unit",
+    "number": "No.",
+    "date": "Date",
+    "movement": "Movement",
+    "dose": "Dose given",
+    "onHand": "On hand",
+    "onHandBefore": "On hand before: {{amount}}",
+    "onHandAfter": "On hand after: {{amount}}",
+    "deliveryNumber": "No. {{number}}",
+    "signedBy": "Signed by",
+    "visitOpen": "Visit not completed",
+    "responsible": "Responsible person",
+    "signature": "Signature",
+    "stamp": "Stamp",
+    "issued": "Date of issue",
+    "kind": {
+      "receipt": "Stock received",
+      "dispense": "Dispensing",
+      "administration": "Given in the room",
+      "sale": "Sale",
+      "adjustment": "Correction",
+      "count": "Stock take",
+      "return": "Return",
+      "write_off": "Write-off",
+      "transfer": "Transfer"
+    }
+  },
   "route": {
     "oral": "By mouth",
     "subcutaneous": "Subcutaneous",
@@ -257,6 +291,12 @@
     },
     "given": {
       "title": "Nothing given yet"
+    },
+    "controlledDrugs": {
+      "title": "No controlled drugs"
+    },
+    "register": {
+      "title": "No entries in this period"
     }
   },
   "error": {
@@ -351,7 +391,9 @@
     "cancelReason": "Enter the reason for cancelling",
     "batchGone": "Choose another batch: this one can no longer be used",
     "quantityLeft": "Enter no more than is left to dispense: {{amount}}",
-    "quantityOnHand": "Enter no more than the batch holds: {{amount}}"
+    "quantityOnHand": "Enter no more than the batch holds: {{amount}}",
+    "periodOrder": "Choose a day no earlier than the first",
+    "periodMax": "Choose a period of up to a year"
   },
   "unit": {
     "kg": "kg",
@@ -413,7 +455,8 @@
     "select": "Select",
     "edit": "Edit",
     "remove": "Remove",
-    "save": "Save"
+    "save": "Save",
+    "print": "Print"
   },
   "toast": {
     "patient": {

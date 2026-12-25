@@ -36,6 +36,11 @@ export interface DatePickerProps extends FieldProps {
   labels?: Partial<DatePickerLabels>
   /** Shown when the typed text is not a date or falls outside min and max: "Enter a date as 12.10.2026". */
   invalidMessage?: string
+  /**
+   * Called when the typed text stops being a date it can take, and when it is one again. The value stays what it was
+   * meanwhile, so a page that acts on it at once holds back until then.
+   */
+  onValidityChange?: (valid: boolean) => void
   /** Form field name. The submitted value is YYYY-MM-DD. */
   name?: string
   /** Open on first render (for documentation and tests). */
@@ -202,6 +207,7 @@ export function DatePicker({
   size = 'md',
   labels,
   invalidMessage,
+  onValidityChange,
   name,
   defaultOpen = false,
 }: DatePickerProps) {
@@ -239,18 +245,22 @@ export function DatePicker({
     if (el) el.focus()
   }, [open, focus])
 
+  const mark = (next: boolean) => {
+    setBad(next)
+    if (next !== bad) onValidityChange?.(!next)
+  }
   const commit = () => {
     if (!text.trim()) {
-      setBad(false)
+      mark(false)
       if (value) onChange('')
       return
     }
     const v = parse(text, p)
     if (!v || !inRange(v)) {
-      setBad(true)
+      mark(true)
       return
     }
-    setBad(false)
+    mark(false)
     setText(format(v, p))
     if (toIso(v) !== value) onChange(toIso(v))
   }
@@ -265,7 +275,7 @@ export function DatePicker({
     if (returnTo?.current) returnTo.current.focus()
   }
   const pick = (v: YMD) => {
-    setBad(false)
+    mark(false)
     setText(format(v, p))
     if (toIso(v) !== value) onChange(toIso(v))
     close(input)
@@ -349,7 +359,7 @@ export function DatePicker({
             aria-describedby={shown || hint ? `${fieldId}-msg` : undefined}
             onChange={(e) => {
               setText(e.target.value)
-              setBad(false)
+              mark(false)
             }}
             onBlur={commit}
             onKeyDown={(e) => {

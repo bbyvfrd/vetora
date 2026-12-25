@@ -18,6 +18,7 @@ import {
   currencyCode,
   MEDICINE_ROUTES,
   minorUnits,
+  STOCK_MOVEMENT_KINDS,
   STOCK_UNITS,
   SUBSTANCE_UNITS,
   sqlList,
@@ -293,19 +294,6 @@ export const goodsReceiptLine = pgTable(
     index('goods_receipt_line_lot_idx').on(table.lotId),
   ],
 )
-
-/** Why stock moved (spec 0002's sketch); this ticket writes receipts, the rest arrive with the work that moves it. */
-export const STOCK_MOVEMENT_KINDS = [
-  'receipt',
-  'dispense',
-  'sale',
-  'administration',
-  'adjustment',
-  'count',
-  'return',
-  'write_off',
-  'transfer',
-] as const
 
 /**
  * A change to a lot's balance (docs/domain.md §7.3: StockMovement), append only and location scoped (IN-5): a

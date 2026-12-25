@@ -48,6 +48,8 @@ export const permissions = {
   give: ['assistant', 'veterinarian'],
   /** Read prescriptions, what was given, products and lots (spec #41). */
   readMedicines: ['manager', 'veterinarian', 'assistant', 'receptionist'],
+  /** Read and print the controlled drug register (spec #54). */
+  readRegister: ['manager', 'veterinarian'],
 } as const satisfies Record<string, readonly StaffRole[]>
 
 export type Action = keyof typeof permissions

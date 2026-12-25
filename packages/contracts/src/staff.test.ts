@@ -6,7 +6,7 @@ import { type Action, can, joinRoles, parseRoles, STAFF_ROLES, type StaffRole } 
  * changed row in the code disagrees with this one.
  */
 const allowedBySpec: Record<StaffRole, Action[]> = {
-  manager: ['registerClientsAndPatients', 'invoiceAndTakePayment', 'readRecords', 'readMedicines'],
+  manager: ['registerClientsAndPatients', 'invoiceAndTakePayment', 'readRecords', 'readMedicines', 'readRegister'],
   veterinarian: [
     'registerClientsAndPatients',
     'recordWeight',
@@ -19,6 +19,7 @@ const allowedBySpec: Record<StaffRole, Action[]> = {
     'dispenseControlled',
     'give',
     'readMedicines',
+    'readRegister',
   ],
   assistant: [
     'registerClientsAndPatients',
@@ -54,6 +55,7 @@ const actions: Action[] = [
   'dispenseControlled',
   'give',
   'readMedicines',
+  'readRegister',
 ]
 
 describe('the permission matrix (spec #18 story 74, spec #41 story 39)', () => {

@@ -9,6 +9,12 @@ import {
   visitAdministrationsRoute,
 } from './http/administrations.js'
 import { getSession, getSessionRoute, signIn, signInRoute, signOut, signOutRoute } from './http/auth.js'
+import {
+  controlledDrugsRoute,
+  drugRegisterRoute,
+  getControlledDrugs,
+  getDrugRegister,
+} from './http/controlled-drugs.js'
 import { dispenseRoute, getUsableLots, putDispense, usableLotsRoute } from './http/dispenses.js'
 import type { Env } from './http/env.js'
 import { healthRoute } from './http/health.js'
@@ -166,6 +172,8 @@ app.openapi(usableLotsRoute, getUsableLots)
 app.openapi(dispenseRoute, putDispense)
 app.openapi(visitAdministrationsRoute, getVisitAdministrations)
 app.openapi(giveRoute, putAdministration)
+app.openapi(controlledDrugsRoute, getControlledDrugs)
+app.openapi(drugRegisterRoute, getDrugRegister)
 
 app.doc31('/api/openapi.json', openApiInfo)
 
