@@ -1,5 +1,5 @@
 import { queryOptions } from '@tanstack/react-query'
-import type { DoseBasis, Me, Prescription, Products } from '@vetora/contracts'
+import type { DoseBasis, Me, Prescription, Products, UsableLots } from '@vetora/contracts'
 import { api } from './client'
 import { practiceParams } from './practice'
 
@@ -7,7 +7,7 @@ import { practiceParams } from './practice'
  * What the visit page's Prescription card reads (#43): the products its medication search offers, and the visit's
  * prescriptions, oldest first. Every change to a prescription answers it as it then stands, which the card puts in
  * place of the one in this query's data. The dose calculator (#44) reads what it starts from for one drug; a weight
- * recorded on the page marks it stale.
+ * recorded on the page marks it stale. The Dispense dialog (#45) reads the lots of the drug it hands over.
  */
 
 export const productsQuery = (me: Me) =>
@@ -47,4 +47,18 @@ export const doseBasisQuery = (me: Me, visitId: string, productId: string) =>
       if (!data) throw new Error(`dose basis answered ${response.status}`)
       return data
     },
+  })
+
+/** The lots a product can be dispensed from at this location, earliest expiry first; asked again each time. */
+export const usableLotsQuery = (me: Me, productId: string) =>
+  queryOptions({
+    queryKey: ['usable-lots', me.practice.id, practiceParams(me).header, productId] as const,
+    queryFn: async (): Promise<UsableLots['lots']> => {
+      const { data, response } = await api.GET('/api/p/{practiceId}/products/{productId}/lots', {
+        params: { ...practiceParams(me), path: { practiceId: me.practice.id, productId } },
+      })
+      if (!data) throw new Error(`usable lots answered ${response.status}`)
+      return data.lots
+    },
+    staleTime: 0,
   })

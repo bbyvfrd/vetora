@@ -18,11 +18,13 @@ import { useTranslation } from 'react-i18next'
 import { productsQuery } from '../api/prescriptions'
 import { nameIn } from '../names'
 import { wallClock } from '../time'
-import { amountIn, kgIn, perKgIn } from '../units'
+import { amountIn, exactNumber, kgIn, perKgIn } from '../units'
 import { CancelPrescriptionDialog } from './CancelPrescriptionDialog'
 import { ChangeProblem } from './changes'
+import { DispenseDialog } from './DispenseDialog'
 import { PrescriptionLineForm } from './PrescriptionLineForm'
 import {
+  awaitsDispensing,
   draftOf,
   type Line,
   type LineForm,
@@ -37,7 +39,9 @@ import {
  * the draft: the search offers the drugs among the products by any of their three names, the one chosen opens its
  * directions in place (`PrescriptionLineForm.tsx`), and the first line creates the draft. Issue prescription is the
  * draft's one button; issued, it is read only but for Cancel prescription, which asks for the reason, and New
- * prescription starts another. Everyone else reads, with nothing to press. As on the invoice card, changes go one at a
+ * prescription starts another. Each issued line the clinic supplies says how much of it was dispensed, and whoever
+ * dispenses has Dispense on it until all of it is (#45, `DispenseDialog.tsx`); once some is, it can no longer be
+ * cancelled. Everyone else reads, with nothing to press. As on the invoice card, changes go one at a
  * time, each against the version the last one answered, and a change a colleague's beat says so and offers the
  * prescriptions as they now stand, what is typed in an open form kept (`prescription-changes.ts`).
  */
@@ -132,8 +136,8 @@ export function PrescriptionCards({ me, visit }: { me: Me; visit: Visit }) {
         <StoredPrescription
           key={prescription.id}
           title={titleAt(index)}
+          me={me}
           prescription={prescription}
-          timeZone={me.practice.timeZone}
           problem={banner}
           settled={settled?.id === prescription.id ? settled.status : undefined}
           onCancel={
@@ -182,12 +186,25 @@ type LinesCardProps = {
   /** Above the table: the search, or a line's directions. */
   children?: ReactNode
   footer?: ReactNode
-  /** A line's buttons, while it can change. */
+  /** It is issued: each line the clinic supplies says how much of it was dispensed. */
+  dispensing?: boolean
+  /** A line's buttons, and what their column is named. */
   actions?: (line: Line, name: string) => ReactNode
+  actionsLabel?: string
 }
 
 /** A prescription as a table of its medications. */
-function LinesCard({ title, subtitle, lines, emptyText, children, footer, actions }: LinesCardProps) {
+function LinesCard({
+  title,
+  subtitle,
+  lines,
+  emptyText,
+  children,
+  footer,
+  dispensing,
+  actions,
+  actionsLabel,
+}: LinesCardProps) {
   const { t, i18n } = useTranslation()
   const columns: TableColumn<Line>[] = [
     { key: 'medication', header: t('prescription.medication'), render: (line) => nameOf(line, i18n.language) },
@@ -196,7 +213,16 @@ function LinesCard({ title, subtitle, lines, emptyText, children, footer, action
       key: 'quantity',
       header: t('prescription.quantity'),
       numeric: true,
-      render: (line) => amountIn(t, line.quantity, line.unit),
+      render: (line) => (
+        <>
+          {amountIn(t, line.quantity, line.unit)}
+          {dispensing && line.suppliedByClinic ? (
+            <div className="caption">
+              {t('dispense.progress', { done: exactNumber(line.dispensed), total: exactNumber(line.quantity) })}
+            </div>
+          ) : null}
+        </>
+      ),
     },
     {
       key: 'supply',
@@ -207,7 +233,7 @@ function LinesCard({ title, subtitle, lines, emptyText, children, footer, action
       ? [
           {
             key: 'actions',
-            header: <span className="vt-sr">{t('action.edit')}</span>,
+            header: <span className="vt-sr">{actionsLabel}</span>,
             render: (line: Line) => actions(line, nameOf(line, i18n.language)),
           },
         ]
@@ -223,8 +249,8 @@ function LinesCard({ title, subtitle, lines, emptyText, children, footer, action
 
 type StoredPrescriptionProps = {
   title: string
+  me: Me
   prescription: Prescription
-  timeZone: string
   /** Why the last change did not go through, said again in the dialog, which covers the page. */
   problem: ReactNode
   /** What this person just made it, issued or cancelled: its card takes the focus. */
@@ -234,32 +260,36 @@ type StoredPrescriptionProps = {
   onNew?: () => void
 }
 
-/** An issued prescription, or one issued and then cancelled: read only, but for its cancelling. */
-function StoredPrescription({
-  title,
-  prescription,
-  timeZone,
-  problem,
-  settled,
-  onCancel,
-  onNew,
-}: StoredPrescriptionProps) {
-  const { t } = useTranslation()
+/** An issued prescription, or one issued and then cancelled: read only, but for its cancelling and its dispensing. */
+function StoredPrescription({ title, me, prescription, problem, settled, onCancel, onNew }: StoredPrescriptionProps) {
+  const { t, i18n } = useTranslation()
   const [asking, setAsking] = useState(false)
+  /** The line whose Dispense was pressed last, and whether its dialog is still open. */
+  const [dispensing, setDispensing] = useState<{ lineId: string; open: boolean }>()
   const cancelled = prescription.status === 'cancelled'
   const cardRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (settled === prescription.status) cardRef.current?.focus()
   }, [settled, prescription.status])
+  const pressed = prescription.lines.find((line) => line.id === dispensing?.lineId)
+  // Dispensed in full, the line has no button left to hold the focus the dialog gave back: the card takes it.
+  const done = pressed !== undefined && !dispensing?.open && !awaitsDispensing(prescription, pressed)
+  useEffect(() => {
+    if (done && document.activeElement === document.body) cardRef.current?.focus()
+  }, [done])
   const at = cancelled ? prescription.cancelledAt : prescription.issuedAt
   const subtitle = [
     t(`prescription.status.${prescription.status}`),
-    at && formatDate(wallClock(at, timeZone), { style: 'long' }),
+    at && formatDate(wallClock(at, me.practice.timeZone), { style: 'long' }),
     cancelled ? prescription.cancelReason : prescription.prescriber.displayName,
   ]
     .filter(Boolean)
     .join(' · ')
-  const cancel = onCancel && !cancelled ? onCancel : undefined
+  // Something handed over cannot be withdrawn: the record refuses it (vetora.prescription_dispensed).
+  const untouched = prescription.lines.every((line) => line.dispensed === 0)
+  const cancel = onCancel && !cancelled && untouched ? onCancel : undefined
+  const dispenses =
+    can(me.practice.roles, 'dispense') && prescription.lines.some((line) => awaitsDispensing(prescription, line))
 
   return (
     // biome-ignore lint/a11y/useSemanticElements: the card inside is the region; this only takes the focus.
@@ -269,6 +299,19 @@ function StoredPrescription({
         subtitle={subtitle}
         lines={prescription.lines}
         emptyText={t('empty.prescriptions.title')}
+        dispensing={prescription.status === 'issued'}
+        actionsLabel={t('dispense.action')}
+        actions={
+          dispenses
+            ? (line, name) =>
+                awaitsDispensing(prescription, line) ? (
+                  <Button size="sm" onClick={() => setDispensing({ lineId: line.id, open: true })}>
+                    {t('dispense.action')}
+                    <span className="vt-sr">{`: ${name}`}</span>
+                  </Button>
+                ) : null
+            : undefined
+        }
         footer={
           cancel || onNew ? (
             <>
@@ -278,6 +321,15 @@ function StoredPrescription({
           ) : undefined
         }
       />
+      {pressed && dispensing?.open ? (
+        <DispenseDialog
+          me={me}
+          prescription={prescription}
+          line={pressed}
+          name={nameOf(pressed, i18n.language)}
+          onClose={() => setDispensing({ ...dispensing, open: false })}
+        />
+      ) : null}
       {asking && cancel ? (
         <CancelPrescriptionDialog
           onClose={() => setAsking(false)}
@@ -363,6 +415,7 @@ function DraftPrescription({ title, me, visitId, draft, work, form, focused, onI
       subtitle={draft ? t('prescription.status.draft') : undefined}
       lines={lines}
       emptyText={t('empty.prescriptionLines.title')}
+      actionsLabel={t('action.edit')}
       actions={(item, name) => (
         <span style={{ display: 'flex', justifyContent: 'flex-end', gap: 'var(--space-1)' }}>
           <Button

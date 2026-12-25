@@ -1,9 +1,10 @@
 /**
  * The public interface of the Prescription & Dispensing module (spec 0001, "Repository layout"): a visit's
  * prescriptions read, a draft created with its first line, its lines changed, issued under the care relationship it is
- * given, and cancelled with a reason; and the draft Cancel visit takes with it (#43). Every function runs in the
+ * given, and cancelled with a reason; the draft Cancel visit takes with it (#43); and Dispense (#45). Every function runs in the
  * request's transaction. It never calls the Clinical Record module, which calls it (spec #41, "Modules and direction").
  */
+export { type DispenseOutcome, dispense } from './dispenses.js'
 export {
   addLine,
   type CancelOutcome,
@@ -19,6 +20,7 @@ export {
   type NewLine,
   type PrescriptionChange,
   type PrescriptionView,
+  readPrescription,
   removeLine,
   visitOfPrescription,
   visitPrescriptions,

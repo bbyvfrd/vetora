@@ -211,6 +211,7 @@ describe.skipIf(!databaseTestsEnabled())('the rules the database refuses to bend
           ['vetora.frozen_record', 'VT003'],
           ['vetora.backdated_too_far', 'VT004'],
           ['vetora.incomplete_allocation', 'VT005'],
+          ['vetora.incomplete_dispense', 'VT005'],
           ['vetora.incomplete_fixture_companion', 'VT005'],
           ['vetora.incomplete_goods_receipt', 'VT005'],
           ['vetora.incomplete_invoice', 'VT005'],
@@ -224,6 +225,10 @@ describe.skipIf(!databaseTestsEnabled())('the rules the database refuses to bend
           ['vetora.prescription_line_required', 'VT012'],
           ['vetora.visit_has_medicines', 'VT013'],
           ['vetora.wrong_dose_weight', 'VT014'],
+          ['vetora.not_dispensable', 'VT015'],
+          ['vetora.more_than_prescribed', 'VT016'],
+          ['vetora.lot_not_usable', 'VT017'],
+          ['vetora.prescription_dispensed', 'VT018'],
         ]),
       )
       // The guard: the SQL and errors.ts agree pair by pair, in both directions.

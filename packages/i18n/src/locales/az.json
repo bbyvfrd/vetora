@@ -128,6 +128,18 @@
     },
     "weightChanged": "Bu doza hesablandıqdan sonra çəki dəyişib"
   },
+  "dispense": {
+    "action": "Burax",
+    "title": "Buraxılış",
+    "progress": "Buraxılıb: {{done}} / {{total}}",
+    "left": "Hələ buraxılmayıb: {{amount}}"
+  },
+  "batch": {
+    "label": "Seriya",
+    "numbered": "Seriya: {{number}}",
+    "expiry": "Son istifadə tarixi: {{date}}",
+    "onHand": "Qalıq: {{amount}}"
+  },
   "route": {
     "oral": "Ağızdan",
     "subcutaneous": "Dərialtı",
@@ -155,6 +167,9 @@
     },
     "ampoule": {
       "other": "ampula"
+    },
+    "medication": {
+      "other": "dərman"
     }
   },
   "invoice": {
@@ -169,7 +184,7 @@
     "addService": "Xidmət əlavə et",
     "issue": "Hesab-fakturanı rəsmiləşdir",
     "column": {
-      "service": "Xidmət",
+      "item": "Xidmət və ya məhsul",
       "quantity": "Miqdar",
       "price": "Qiymət, ₼",
       "amount": "Məbləğ, ₼"
@@ -219,6 +234,10 @@
     },
     "prescriptionLines": {
       "title": "Hələ dərman əlavə edilməyib"
+    },
+    "batches": {
+      "title": "Buraxmaq üçün seriya yoxdur",
+      "body": "Bu filialda dərman bitib və ya son istifadə tarixi keçib."
     }
   },
   "error": {
@@ -264,6 +283,12 @@
     "visitPrescribed": {
       "title": "Qəbulu ləğv etmək mümkün olmadı",
       "body": "Qəbulda rəsmiləşdirilmiş resept var. Əvvəlcə resepti ləğv edin və ya qəbulu tamamlayın."
+    },
+    "dispense": {
+      "title": "Dərmanı buraxmaq mümkün olmadı",
+      "invoiced": "Qəbulun hesab-fakturası artıq rəsmiləşdirilib, ona heç nə əlavə etmək olmur.",
+      "cancelled": "Resept ləğv edilib.",
+      "all": "Dərmanın hamısı artıq buraxılıb."
     }
   },
   "notice": {
@@ -297,7 +322,10 @@
     "frequency": "Tezliyi seçin",
     "days": "1–365 arasında gün sayı daxil edin",
     "quantity": "Miqdarı daxil edin, məsələn 14",
-    "cancelReason": "Ləğv səbəbini daxil edin"
+    "cancelReason": "Ləğv səbəbini daxil edin",
+    "batchGone": "Başqa seriya seçin: bu seriyadan artıq istifadə etmək olmaz",
+    "quantityLeft": "Buraxılmamış miqdardan çox daxil etməyin: {{amount}}",
+    "quantityOnHand": "Seriyanın qalığından çox daxil etməyin: {{amount}}"
   },
   "unit": {
     "kg": "kq",
@@ -377,7 +405,8 @@
     },
     "prescription": {
       "issued": "Resept rəsmiləşdirildi",
-      "cancelled": "Resept ləğv edildi"
+      "cancelled": "Resept ləğv edildi",
+      "dispensed": "Dərman buraxıldı"
     }
   },
   "warning": {
@@ -392,6 +421,10 @@
     "doseAboveMax": {
       "title": "Maksimum dozadan yüksəkdir",
       "body": "Bu növ üçün maksimum {{max}}. Dozanı yoxlayın; yadda saxlamaq mümkündür."
+    },
+    "notDispensed": {
+      "title": "Hələ buraxılmayıb: {{count}}",
+      "body": "Əvvəlcə dərmanı buraxın: rəsmiləşdirilmiş hesab-fakturaya heç nə əlavə etmək olmur."
     }
   },
   "form": {

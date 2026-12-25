@@ -35,6 +35,14 @@ export const ruleErrors = {
   'vetora.visit_has_medicines': 'VT013',
   /** RX-5, PT-2, AC-6: a dose calculation whose weight is not the patient's, not a weight, or not its exact value (check_dose_weight()). */
   'vetora.wrong_dose_weight': 'VT014',
+  /** RX-2, AC-3: a dispense of a line that is not on an issued prescription, is removed, or is to buy at a pharmacy (check_dispense()). */
+  'vetora.not_dispensable': 'VT015',
+  /** AC-3: dispenses adding up to more than their line's quantity (check_dispense()). */
+  'vetora.more_than_prescribed': 'VT016',
+  /** RX-1, AC-3: a medicine taken from a lot that is expired, put aside, elsewhere or of another product (require_usable_lot()). */
+  'vetora.lot_not_usable': 'VT017',
+  /** Spec #41: a prescription cancelled after something of it was dispensed (refuse_cancel_dispensed()). */
+  'vetora.prescription_dispensed': 'VT018',
 } as const satisfies Record<`vetora.${string}`, `VT${string}`>
 
 /**
@@ -59,6 +67,7 @@ const rulesByCode = new Map<string, RuleName>(
 /**
  * The rule a failed query or commit broke, from the SQLSTATE of the Postgres error at the root of `error` (Drizzle
  * wraps it as the `cause`), and for a deferred check from its message; undefined for any other error.
+ * @public
  */
 export function ruleOf(error: unknown): RuleName | undefined {
   const root = postgresError(error)

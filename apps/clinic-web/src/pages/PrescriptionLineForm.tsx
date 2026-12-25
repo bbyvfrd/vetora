@@ -11,13 +11,14 @@ import {
   type StockUnit,
   suggestedQuantity,
 } from '@vetora/contracts'
-import { Button, parseNumber, RadioGroup, Select, TextField } from '@vetora/ui'
+import { Button, RadioGroup, Select, TextField } from '@vetora/ui'
 import { useCallback, useEffect, useId, useRef } from 'react'
 import { Controller, type Resolver, useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
 import { exactNumber, unitAfter } from '../units'
 import { DoseNotices, DosePerKgField, useDoseCalculator } from './DoseCalculator'
+import { typedNumber } from './typed-number'
 
 /**
  * One line of a draft prescription, being written or changed (#43; spec #41, "Prescription behaviour"; stories 27 to
@@ -31,16 +32,6 @@ import { DoseNotices, DosePerKgField, useDoseCalculator } from './DoseCalculator
 export type LineProduct = { id: string; name: string; unit: StockUnit; packSize: number | null }
 
 const shape = LineDirections.shape
-
-/** A typed number, read as the language writes it and held to the contract's own bounds. */
-const typedNumber = z.string().transform((text, ctx) => {
-  const value = parseNumber(text)
-  if (value === null) {
-    ctx.addIssue({ code: 'custom', message: 'not a number' })
-    return z.NEVER
-  }
-  return value
-})
 
 /** The form's fields; the days are asked only of a medicine given more than once. */
 const lineFields = (once: boolean) =>

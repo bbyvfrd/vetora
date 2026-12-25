@@ -46,4 +46,6 @@ _Avoid_: email, login (the pair, not the part)
 
 2026-12-24 (ticket #44, work out a dose from the weight): no new model terms. The design system glossary (artifact version 36) gained Dose per kg (1 kq üçün doza, Доза на кг), Calculated (Hesablanıb, Рассчитано), Calculate again (Yenidən hesabla, Рассчитать заново) and the units µg (mkq, мкг) and IU (BV, МЕ); confirmed by jeff on 2026-12-24.
 
+2026-12-25 (ticket #45, dispense from a batch): no new model terms. The design system glossary (artifact version 37) gained the screen words settled on 2026-10-27, Dispense (Burax, Отпустить) in Actions and Dispensing (Buraxılış, Отпуск) in Visit and treatment, with Service or product (Xidmət və ya məhsul, Услуга или товар) over an invoice's lines and medication as a counted noun (dərman; препарат, препарата, препаратов). Messages gained the toast, the warning Not yet dispensed (Hələ buraxılmayıb, Ещё не отпущено), what the dialog says when it cannot dispense, and three field errors. The Azerbaijani and Russian are Claude's drafts, for jeff to look over.
+
 Last fold: 2026-10-22, from the `/grill-with-docs` session; see domain.md's change log, `docs/adr/0001-administration-belongs-to-dispensing.md`, and `docs/research/2026-10-22-grilling-domain-terms.md` for the spec and scope edits it implies.

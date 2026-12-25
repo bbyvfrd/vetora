@@ -54,7 +54,8 @@ import { practiceRoute, refusals } from './practice-context.js'
  * browser (RX-5).
  */
 
-const prescriptionContent = { content: { 'application/json': { schema: Prescription } } } as const
+/** An answer carrying the prescription as it now stands; Dispense's too (dispenses.ts). */
+export const prescriptionContent = { content: { 'application/json': { schema: Prescription } } } as const
 
 const changeRefusals = {
   404: { description: 'No such prescription, or no such line on it (problem details)' },
@@ -231,7 +232,7 @@ const asJson = (view: PrescriptionView) => ({
 })
 
 /** The answer with a prescription: its version as the entity tag, so the next change can send it back. */
-function answer(c: Context<Env>, view: PrescriptionView) {
+export function answer(c: Context<Env>, view: PrescriptionView) {
   c.header('etag', versionTag(view.version))
   return c.json(asJson(view), 200)
 }
@@ -308,7 +309,7 @@ async function withWorking<Line extends { calculation?: NewDoseCalculation }>(
 }
 
 /** The visit a prescription is on, when it is one that can be read. */
-async function visitOf(prescriptionId: string) {
+export async function visitOf(prescriptionId: string) {
   const visitId = await visitOfPrescription(prescriptionId)
   return visitId ? readEncounter(visitId) : undefined
 }

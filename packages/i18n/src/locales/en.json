@@ -128,6 +128,18 @@
     },
     "weightChanged": "The weight has changed since this dose was calculated"
   },
+  "dispense": {
+    "action": "Dispense",
+    "title": "Dispensing",
+    "progress": "{{done}} of {{total}} dispensed",
+    "left": "Left to dispense: {{amount}}"
+  },
+  "batch": {
+    "label": "Batch",
+    "numbered": "Batch: {{number}}",
+    "expiry": "Expiry date: {{date}}",
+    "onHand": "On hand: {{amount}}"
+  },
   "route": {
     "oral": "By mouth",
     "subcutaneous": "Subcutaneous",
@@ -158,6 +170,10 @@
     "ampoule": {
       "one": "ampoule",
       "other": "ampoules"
+    },
+    "medication": {
+      "one": "medication",
+      "other": "medications"
     }
   },
   "invoice": {
@@ -172,7 +188,7 @@
     "addService": "Add a service",
     "issue": "Issue invoice",
     "column": {
-      "service": "Service",
+      "item": "Service or product",
       "quantity": "Quantity",
       "price": "Price, AZN",
       "amount": "Amount, AZN"
@@ -222,6 +238,10 @@
     },
     "prescriptionLines": {
       "title": "No medications added yet"
+    },
+    "batches": {
+      "title": "No batch to dispense from",
+      "body": "This branch has none of this medication in stock, or all of it has expired."
     }
   },
   "error": {
@@ -267,6 +287,12 @@
     "visitPrescribed": {
       "title": "The visit could not be cancelled",
       "body": "It has an issued prescription. Cancel the prescription first, or complete the visit."
+    },
+    "dispense": {
+      "title": "The medication could not be dispensed",
+      "invoiced": "The visit's invoice is already issued, and nothing can be added to it.",
+      "cancelled": "The prescription has been cancelled.",
+      "all": "All of it has already been dispensed."
     }
   },
   "notice": {
@@ -300,7 +326,10 @@
     "frequency": "Choose the frequency",
     "days": "Enter a number of days from 1 to 365",
     "quantity": "Enter the quantity, such as 14",
-    "cancelReason": "Enter the reason for cancelling"
+    "cancelReason": "Enter the reason for cancelling",
+    "batchGone": "Choose another batch: this one can no longer be used",
+    "quantityLeft": "Enter no more than is left to dispense: {{amount}}",
+    "quantityOnHand": "Enter no more than the batch holds: {{amount}}"
   },
   "unit": {
     "kg": "kg",
@@ -380,7 +409,8 @@
     },
     "prescription": {
       "issued": "Prescription issued",
-      "cancelled": "Prescription cancelled"
+      "cancelled": "Prescription cancelled",
+      "dispensed": "Medication dispensed"
     }
   },
   "warning": {
@@ -395,6 +425,10 @@
     "doseAboveMax": {
       "title": "Above the maximum dose",
       "body": "The maximum for this species is {{max}}. Check the dose; it can still be saved."
+    },
+    "notDispensed": {
+      "title": "Not yet dispensed: {{count}}",
+      "body": "Dispense first: nothing can be added to an issued invoice."
     }
   },
   "form": {

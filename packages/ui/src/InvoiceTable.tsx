@@ -19,6 +19,8 @@ export interface InvoiceLine {
   discount?: number
   /** What the line comes to, in minor units. Worked out by the application, not by the table. */
   amount: number | bigint
+  /** The line stays as it is while the others can change: a medicine already dispensed. */
+  fixed?: boolean
 }
 
 export interface InvoiceTotal {
@@ -54,9 +56,9 @@ export interface InvoiceTableProps {
   labels: InvoiceLabels
   /** Language tag for number formatting. Defaults to the page's `lang`. */
   locale?: string
-  /** Makes the quantity editable. Called with the line id and the new quantity. */
+  /** Makes the quantity editable, except on a `fixed` line. Called with the line id and the new quantity. */
   onQuantityChange?: (id: string, quantity: number) => void
-  /** Adds a remove button to each line. */
+  /** Adds a remove button to each line, except a `fixed` one. */
   onRemove?: (id: string) => void
   /** Shown when there are no lines: "No services added yet". */
   emptyText?: React.ReactNode
@@ -166,12 +168,12 @@ export function InvoiceTable({
                   {line.detail ? <span className="vt-invoice-detail">{line.detail}</span> : null}
                 </th>
                 <td className="is-numeric">
-                  {onQuantityChange ? (
+                  {onQuantityChange && !line.fixed ? (
                     <Quantity line={line} label={labels.quantity} locale={locale} onChange={onQuantityChange} />
                   ) : (
                     <>
                       {formatNumber(line.quantity, { locale })}
-                      {line.unit ? <span className="vt-lab-unit"> {line.unit}</span> : null}
+                      {line.unit ? <span className="vt-lab-unit">{`\u00a0${line.unit}`}</span> : null}
                     </>
                   )}
                 </td>
@@ -182,15 +184,17 @@ export function InvoiceTable({
                 <td className="is-numeric vt-invoice-amount">{money(line.amount)}</td>
                 {onRemove ? (
                   <td className="vt-invoice-remove">
-                    <button
-                      type="button"
-                      className="vt-input-btn"
-                      aria-label={`${labels.remove || ''}: ${line.name}`}
-                      title={labels.remove}
-                      onClick={() => onRemove(line.id)}
-                    >
-                      <Icon name="delete" />
-                    </button>
+                    {line.fixed ? null : (
+                      <button
+                        type="button"
+                        className="vt-input-btn"
+                        aria-label={`${labels.remove || ''}: ${line.name}`}
+                        title={labels.remove}
+                        onClick={() => onRemove(line.id)}
+                      >
+                        <Icon name="delete" />
+                      </button>
+                    )}
                   </td>
                 ) : null}
               </tr>

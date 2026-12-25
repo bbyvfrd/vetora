@@ -1,6 +1,6 @@
 import { z } from 'zod'
+import { Descriptions } from './descriptions.js'
 import { DoseCalculation, NewDoseCalculation } from './dose.js'
-import { Descriptions } from './invoices.js'
 import { MedicineRoute } from './medicine-routes.js'
 import { PracticeHeaders, PracticePath, VersionTag } from './practice.js'
 import { StockUnit } from './products.js'
@@ -125,6 +125,14 @@ export type NewPrescription = z.infer<typeof NewPrescription>
 export const PrescriptionCancel = z.object({ reason: z.string().trim().min(1).max(500) })
 export type PrescriptionCancel = z.infer<typeof PrescriptionCancel>
 
+/** The path of a dispense: its id, a UUID v7 the client generates, on the line it hands over. */
+export const DispensePath = PrescriptionLinePath.extend({ dispenseId: z.uuidv7() })
+export type DispensePath = z.infer<typeof DispensePath>
+
+/** PUT …/prescriptions/{prescriptionId}/lines/{lineId}/dispenses/{dispenseId} request (#45): which lot, and how much of it. */
+export const NewDispense = z.object({ lotId: z.uuid(), quantity: stockAmount })
+export type NewDispense = z.infer<typeof NewDispense>
+
 /** draft while lines are written; issued by a veterinarian, frozen from then on; cancelled with a reason. */
 export const PrescriptionStatus = z.enum(['draft', 'issued', 'cancelled'])
 export type PrescriptionStatus = z.infer<typeof PrescriptionStatus>
@@ -155,6 +163,8 @@ export const Prescription = z.object({
       frequency: Frequency.nullable(),
       days: z.int().positive().nullable(),
       quantity: z.number().positive(),
+      /** How much of the quantity was dispensed so far (#45); zero for a line to buy at a pharmacy. */
+      dispensed: z.number().nonnegative(),
       note: z.string(),
       suppliedByClinic: z.boolean(),
       /** The calculation in force, the newest; null for a dose typed without one. */

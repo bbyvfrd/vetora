@@ -25,6 +25,14 @@ import { type Problem, useChanges } from './changes'
 export type Line = Prescription['lines'][number]
 export type Product = Products['products'][number]
 
+/** How much of a line is still to be dispensed; as fine as a quantity is written, past the noise binary fractions leave. */
+export const leftToDispense = (line: Pick<Line, 'quantity' | 'dispensed'>) =>
+  Number((line.quantity - line.dispensed).toFixed(3))
+
+/** Whether the clinic still owes some of a line: of an issued prescription, not to buy at a pharmacy (#45). */
+export const awaitsDispensing = ({ status }: Pick<Prescription, 'status'>, line: Line) =>
+  status === 'issued' && line.suppliedByClinic && leftToDispense(line) > 0
+
 export const draftOf = (prescriptions: Prescription[]) => prescriptions.find((item) => item.status === 'draft')
 
 /** The visit's prescriptions and the changes to them, sent one at a time. */

@@ -51,10 +51,10 @@ export function stubApi(fetchMock: Mock<typeof fetch>, routes: Routes): Asked[] 
   return asked
 }
 
-/** A problem details answer, as the API sends its refusals. */
-export const problemAnswer = (status: number, title: string): Response =>
+/** A problem details answer, as the API sends its refusals; `code` is the rule the database refused it by. */
+export const problemAnswer = (status: number, title: string, code?: string): Response =>
   Response.json(
-    { type: 'about:blank', title, status },
+    { type: 'about:blank', title, status, code },
     { status, headers: { 'content-type': 'application/problem+json' } },
   )
 

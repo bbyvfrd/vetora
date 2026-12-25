@@ -186,6 +186,25 @@ describe.skipIf(!databaseTestsEnabled())('load-products (spec #41, Commands; #42
     expect(await products()).toEqual(before)
   }, 30_000)
 
+  it('a product with stock keeps its stock unit: a file counting it in another is refused by entry, and nothing of it is written', async () => {
+    await load([meloxicam])
+    await migrator.query("select set_config('app.migration', 'load-products.test', false)")
+    await migrator.query(
+      `insert into ${schema}.lot (product_id, lot_number, expiry_on, received_at, stock_location_id)
+       select p.id, 'A1', '2027-05-31', now(), s.id from ${schema}.product p, ${schema}.stock_location s
+       where p.name_en = $1`,
+      [meloxicam.names.en],
+    )
+    const before = await products()
+    const run = await load([
+      { ...syringe, names: { en: 'Needle' } },
+      { ...meloxicam, stockUnit: 'gram' },
+    ])
+    expect(run.code).toBe(1)
+    expect(run.lines.at(-1)).toMatchObject({ entry: 1, msg: expect.stringContaining('stock unit') })
+    expect(await products()).toEqual(before)
+  }, 30_000)
+
   it('refuses a file that is not a list of products, a misspelt field, an unknown practice and missing arguments, exit 1, writing nothing', async () => {
     const before = await products()
     const files = [

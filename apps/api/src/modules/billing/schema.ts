@@ -94,7 +94,7 @@ export const invoice = pgTable(
   ],
 )
 
-/** What a line charges for (spec 0002's sketch); service lines alone in feature 5, the rest arrive with their slices. */
+/** What a line charges for (spec 0002's sketch); a service (feature 5) or a dispense (#45), the rest arrive with their slices. */
 export const INVOICE_LINE_KINDS = [
   'service',
   'dispense',
@@ -111,9 +111,11 @@ export const INVOICE_LINE_KINDS = [
  * `removed_at` is set once (set_once() with its `free:` columns); a removed line is excluded from totals. The names
  * and the unit price are snapshots of the service at the time (spec 0002, "Value sourcing": Add an invoice line), so a
  * later price change touches no line. `total_minor` is `quantity` times `unit_price_minor`, rounded half up, minus
- * `discount_minor` (a check), and the discount stays zero until feature 8. `service_id` is the Inventory module's
- * table, a plain uuid here with its key in the migration; `product_id`, `lot_id`, `dispense_event_id`,
- * `administration_id` (slice 2) and `lab_order_id` (slice 9) arrive as nullable forward columns.
+ * `discount_minor` (a check), and the discount stays zero until feature 8. A dispense's line names its event, its
+ * product and its lot (#45): the deferred assert_dispense() keeps it on the invoice, at the quantity dispensed.
+ * `service_id`, `product_id`, `lot_id` and `dispense_event_id` are the Inventory and the Prescription & Dispensing
+ * modules' tables, plain uuids here with their keys in the migration; `administration_id` (#46) and `lab_order_id`
+ * (slice 9) arrive as nullable forward columns.
  */
 export const invoiceLine = pgTable(
   'invoice_line',
@@ -124,11 +126,14 @@ export const invoiceLine = pgTable(
       .references(() => invoice.id),
     kind: text('kind', { enum: INVOICE_LINE_KINDS }).notNull(),
     serviceId: uuid('service_id'),
+    productId: uuid('product_id'),
+    lotId: uuid('lot_id'),
+    dispenseEventId: uuid('dispense_event_id'),
     descriptionAz: text('description_az'),
     descriptionRu: text('description_ru'),
     descriptionEn: text('description_en'),
     quantity: numeric('quantity', { mode: 'number' }).notNull(),
-    /** The price list's price per unit when the line was added. */
+    /** The price per unit when the line was added: the price list's, or a product's per stock unit. */
     unitPriceMinor: minorUnits('unit_price_minor').notNull(),
     discountMinor: minorUnits('discount_minor').notNull().default(sql`0`),
     discountReason: text('discount_reason'),
@@ -142,6 +147,10 @@ export const invoiceLine = pgTable(
   (table) => [
     check('invoice_line_kind_check', sql`${table.kind} in (${sqlList(INVOICE_LINE_KINDS)})`),
     check('invoice_line_service_check', sql`${table.kind} <> 'service' or ${table.serviceId} is not null`),
+    check(
+      'invoice_line_dispense_check',
+      sql`(${table.kind} = 'dispense') = (${table.dispenseEventId} is not null) and (${table.kind} <> 'dispense' or (${table.productId} is not null and ${table.lotId} is not null))`,
+    ),
     check(
       'invoice_line_description_check',
       sql`coalesce(${table.descriptionAz}, ${table.descriptionRu}, ${table.descriptionEn}) is not null`,
@@ -163,6 +172,10 @@ export const invoiceLine = pgTable(
     ),
     index('invoice_line_invoice_idx').on(table.invoiceId),
     index('invoice_line_service_idx').on(table.serviceId),
+    index('invoice_line_product_idx').on(table.productId),
+    index('invoice_line_lot_idx').on(table.lotId),
+    /** Charged once. */
+    uniqueIndex('invoice_line_dispense_event_idx').on(table.dispenseEventId),
   ],
 )
 

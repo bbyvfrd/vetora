@@ -15,6 +15,7 @@ const allowedBySpec: Record<StaffRole, Action[]> = {
     'invoiceAndTakePayment',
     'readRecords',
     'prescribe',
+    'dispense',
     'readMedicines',
   ],
   assistant: [
@@ -23,9 +24,17 @@ const allowedBySpec: Record<StaffRole, Action[]> = {
     'recordVitalSignsAndNote',
     'invoiceAndTakePayment',
     'readRecords',
+    'dispense',
     'readMedicines',
   ],
-  receptionist: ['registerClientsAndPatients', 'recordWeight', 'invoiceAndTakePayment', 'readRecords', 'readMedicines'],
+  receptionist: [
+    'registerClientsAndPatients',
+    'recordWeight',
+    'invoiceAndTakePayment',
+    'readRecords',
+    'dispense',
+    'readMedicines',
+  ],
   groomer: [],
 }
 
@@ -37,6 +46,7 @@ const actions: Action[] = [
   'invoiceAndTakePayment',
   'readRecords',
   'prescribe',
+  'dispense',
   'readMedicines',
 ]
 
