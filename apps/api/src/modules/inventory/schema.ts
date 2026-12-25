@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm'
 import {
+  bigint,
   boolean,
   check,
   date,
@@ -29,6 +30,7 @@ import { location, staffMember, standardColumns } from '../../platform/db/platfo
  * 2, #42; the receipts by ADR 0010), `stock_count`, `stock_count_line`, `stock_transfer` (slice 4). What drizzle-kit
  * does not model is written by hand in the migration: the key to the Patient module's species, the movement trigger,
  * the lot freeze, the deferred check on a receipt line, and the Store of each location that existed.
+ * `controlled_drug_entry` is feature 7's (#55; ADR 0011).
  */
 
 /** The key a supplier's document runs into when it is received twice (violatedKeyOf()). */
@@ -82,7 +84,8 @@ export const PRODUCT_KINDS = ['drug', 'consumable', 'retail'] as const
  * deleted (IN-6). Loaded by `load-products` until feature 15's screen. Its price is per stock unit, in integer minor
  * units with its currency (IN-4), and an invoice line snapshots it, so a later change touches no line. `concentration`
  * is the active substance in one stock unit (0.5 mg in a millilitre, 50 mg in a tablet), which the dose calculator
- * divides by (RX-5). A controlled product needs a prescription; the loader refuses one until feature 7's register.
+ * divides by (RX-5). A controlled product needs a prescription, and every movement of it enters its register
+ * (`controlled_drug_entry`); once the product is in use neither that nor its stock unit changes (`freeze_product()`).
  */
 export const product = pgTable(
   'product',
@@ -346,5 +349,58 @@ export const stockMovement = pgTable(
     uniqueIndex('stock_movement_administration_idx').on(table.administrationId),
     index('stock_movement_lot_idx').on(table.lotId),
     index('stock_movement_location_idx').on(table.locationId),
+  ],
+)
+
+/**
+ * The controlled drug register (docs/domain.md §8.3, RX-4; #55; ADR 0011), function written: an entry for every
+ * movement of a controlled product, which `register_controlled_movement()` writes as the movement is inserted, so
+ * nobody can forget one, and nobody may add, change or delete one. Numbered without gaps per product and location, with
+ * the balance of all its lots there after it. A dispense and an administration carry their visit and patient (RX-2),
+ * the other modules' tables: plain uuids here, their keys in the migration. `signed_by` is who acted (IN-1).
+ */
+export const controlledDrugEntry = pgTable(
+  'controlled_drug_entry',
+  {
+    id: uuid('id').primaryKey().default(sql`uuidv7()`),
+    locationId: uuid('location_id')
+      .notNull()
+      .references(() => location.id),
+    productId: uuid('product_id')
+      .notNull()
+      .references(() => product.id),
+    entryNo: bigint('entry_no', { mode: 'number' }).notNull(),
+    kind: text('kind', { enum: STOCK_MOVEMENT_KINDS }).notNull(),
+    lotId: uuid('lot_id')
+      .notNull()
+      .references(() => lot.id),
+    stockMovementId: uuid('stock_movement_id')
+      .notNull()
+      .references(() => stockMovement.id),
+    /** In the product's stock unit: what came in is positive, what left negative. */
+    quantityDelta: numeric('quantity_delta', { mode: 'number' }).notNull(),
+    balanceAfter: numeric('balance_after', { mode: 'number' }).notNull(),
+    encounterId: uuid('encounter_id'),
+    patientId: uuid('patient_id'),
+    signedBy: uuid('signed_by')
+      .notNull()
+      .references(() => staffMember.id),
+    occurredAt: timestamp('occurred_at', { withTimezone: true }).notNull(),
+    ...standardColumns(),
+  },
+  (table) => [
+    check('controlled_drug_entry_number_check', sql`${table.entryNo} > 0`),
+    check('controlled_drug_entry_balance_check', sql`${table.balanceAfter} >= 0`),
+    check(
+      'controlled_drug_entry_visit_check',
+      sql`(${table.kind} in ('dispense', 'administration')) = (${table.encounterId} is not null) and (${table.encounterId} is null) = (${table.patientId} is null)`,
+    ),
+    uniqueIndex('controlled_drug_entry_number_idx').on(table.productId, table.locationId, table.entryNo),
+    uniqueIndex('controlled_drug_entry_movement_idx').on(table.stockMovementId),
+    index('controlled_drug_entry_location_idx').on(table.locationId),
+    index('controlled_drug_entry_lot_idx').on(table.lotId),
+    index('controlled_drug_entry_encounter_idx').on(table.encounterId),
+    index('controlled_drug_entry_patient_idx').on(table.patientId),
+    index('controlled_drug_entry_signed_by_idx').on(table.signedBy),
   ],
 )

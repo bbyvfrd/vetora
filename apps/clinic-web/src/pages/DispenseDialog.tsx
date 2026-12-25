@@ -143,6 +143,7 @@ export function DispenseDialog({ me, prescription, line, name, onClose }: Dispen
       <p className="body-strong" style={{ marginTop: 0 }}>
         {name}
       </p>
+      {line.isControlled ? <p className="caption">{t('controlled.note')}</p> : null}
       <div ref={bodyRef} tabIndex={-1}>
         {body}
       </div>

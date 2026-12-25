@@ -93,33 +93,52 @@ export async function receiveStock(options: {
       await session.query(`select set_config('app.actor_id', $1, true)`, [staffId])
       const place = await stockLocationOf(session, schema, delivery)
       const receiptId = await writeReceipt(session, schema, { delivery, staffId, locationId: place.locationId })
+      const refuse = (line: number, problem: LineProblem) =>
+        new Refused<ReceiptOutcome>({ status: 'line-refused', line, problem })
+      const lines: ResolvedLine[] = []
       for (const [index, line] of delivery.lines.entries()) {
-        const refuse = (problem: LineProblem) =>
-          new Refused<ReceiptOutcome>({ status: 'line-refused', line: index, problem })
         const productId = await productNamed(session, schema, line.product)
-        if (!productId) throw refuse('unknown-product')
-        const lot = await lotOf(session, schema, {
-          line,
-          productId,
-          stockLocationId: place.id,
-          supplier: delivery.supplier,
-        })
-        if (!lot.sameExpiry) throw refuse('expiry-differs')
-        if (lot.status === 'quarantined') throw refuse('quarantined')
+        if (!productId) throw refuse(index, 'unknown-product')
+        lines.push({ ...line, index, productId })
+      }
+      // Every lot is locked before the first movement, and lots and movements each go in one order: a delivery and a
+      // dispense of a controlled product, or two deliveries, would otherwise wait for each other (docs/database.md).
+      const inOrder = lines.toSorted(byProductAndBatch)
+      const lotIds = new Map<ResolvedLine, string>()
+      for (const line of inOrder) {
+        const lot = await lotOf(session, schema, { line, stockLocationId: place.id, supplier: delivery.supplier })
+        if (!lot.sameExpiry) throw refuse(line.index, 'expiry-differs')
+        if (lot.status === 'quarantined') throw refuse(line.index, 'quarantined')
+        lotIds.set(line, lot.id)
+      }
+      const receiptLineIds = new Map<ResolvedLine, string>()
+      for (const line of lines) {
+        const written = await session.query<{ id: string }>(
+          `insert into ${schema}.goods_receipt_line
+             (goods_receipt_id, product_id, lot_id, quantity, cost_total_minor, currency)
+           values ($1, $2, $3, $4, $5, $6) returning id`,
+          [receiptId, line.productId, lotIds.get(line), line.quantity, line.costTotalMinor, line.currency],
+        )
+        receiptLineIds.set(line, written.rows[0]?.id as string)
+      }
+      for (const line of inOrder) {
         await session.query(
-          `with line as (
-             insert into ${schema}.goods_receipt_line
-               (goods_receipt_id, product_id, lot_id, quantity, cost_total_minor, currency)
-             values ($1, $2, $3, $4, $5, $6) returning id, lot_id, quantity
-           )
-           insert into ${schema}.stock_movement (location_id, lot_id, quantity_delta, kind, goods_receipt_line_id)
-           select $7, lot_id, quantity, 'receipt', id from line`,
-          [receiptId, productId, lot.id, line.quantity, line.costTotalMinor, line.currency, place.locationId],
+          `insert into ${schema}.stock_movement (location_id, lot_id, quantity_delta, kind, goods_receipt_line_id)
+           values ($1, $2, $3, 'receipt', $4)`,
+          [place.locationId, lotIds.get(line), line.quantity, receiptLineIds.get(line)],
         )
       }
       return { status: 'received', receiptId, lines: delivery.lines.length }
     })
   })
+}
+
+/** A delivery's line with its place in the document, counted from 0, and the product it names. */
+type ResolvedLine = DeliveryLine & { index: number; productId: string }
+
+/** The order every delivery locks its lots and writes its movements in. */
+function byProductAndBatch(a: ResolvedLine, b: ResolvedLine): number {
+  return a.productId.localeCompare(b.productId) || a.lotNumber.localeCompare(b.lotNumber)
 }
 
 /** The one active stock location the delivery names, its names left out while there is only one to mean. */
@@ -181,9 +200,9 @@ async function productNamed(session: CommandSession, schema: string, name: strin
 async function lotOf(
   session: CommandSession,
   schema: string,
-  lot: { line: DeliveryLine; productId: string; stockLocationId: string; supplier: string },
+  lot: { line: ResolvedLine; stockLocationId: string; supplier: string },
 ): Promise<{ id: string; status: LotStatus; sameExpiry: boolean }> {
-  const key = [lot.productId, lot.line.lotNumber, lot.stockLocationId, lot.line.expiryOn]
+  const key = [lot.line.productId, lot.line.lotNumber, lot.stockLocationId, lot.line.expiryOn]
   await session.query(
     `insert into ${schema}.lot (product_id, lot_number, stock_location_id, expiry_on, received_at, supplier)
      values ($1, $2, $3, $4, now(), $5)

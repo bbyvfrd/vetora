@@ -2898,6 +2898,7 @@ export interface paths {
                                 stockUnit: "ml" | "tablet" | "piece" | "gram" | "ampoule";
                                 packSize: number | null;
                                 strength: string | null;
+                                isControlled: boolean;
                             }[];
                         };
                     };
@@ -3102,6 +3103,7 @@ export interface paths {
                                         en: string | null;
                                     };
                                     strength: string | null;
+                                    isControlled: boolean;
                                     /** @enum {string} */
                                     unit: "ml" | "tablet" | "piece" | "gram" | "ampoule";
                                     dose: number | null;
@@ -3258,6 +3260,7 @@ export interface paths {
                                     en: string | null;
                                 };
                                 strength: string | null;
+                                isControlled: boolean;
                                 /** @enum {string} */
                                 unit: "ml" | "tablet" | "piece" | "gram" | "ampoule";
                                 dose: number | null;
@@ -3422,6 +3425,7 @@ export interface paths {
                                     en: string | null;
                                 };
                                 strength: string | null;
+                                isControlled: boolean;
                                 /** @enum {string} */
                                 unit: "ml" | "tablet" | "piece" | "gram" | "ampoule";
                                 dose: number | null;
@@ -3591,6 +3595,7 @@ export interface paths {
                                     en: string | null;
                                 };
                                 strength: string | null;
+                                isControlled: boolean;
                                 /** @enum {string} */
                                 unit: "ml" | "tablet" | "piece" | "gram" | "ampoule";
                                 dose: number | null;
@@ -3741,6 +3746,7 @@ export interface paths {
                                     en: string | null;
                                 };
                                 strength: string | null;
+                                isControlled: boolean;
                                 /** @enum {string} */
                                 unit: "ml" | "tablet" | "piece" | "gram" | "ampoule";
                                 dose: number | null;
@@ -3889,6 +3895,7 @@ export interface paths {
                                     en: string | null;
                                 };
                                 strength: string | null;
+                                isControlled: boolean;
                                 /** @enum {string} */
                                 unit: "ml" | "tablet" | "piece" | "gram" | "ampoule";
                                 dose: number | null;
@@ -4043,6 +4050,7 @@ export interface paths {
                                     en: string | null;
                                 };
                                 strength: string | null;
+                                isControlled: boolean;
                                 /** @enum {string} */
                                 unit: "ml" | "tablet" | "piece" | "gram" | "ampoule";
                                 dose: number | null;
@@ -4220,7 +4228,7 @@ export interface paths {
         get?: never;
         /**
          * Dispense a prescription's medicine from a lot
-         * @description Hands over a quantity of a line's medicine from a lot, in one transaction: the dispense, the stock it takes out of the lot, and its line on the visit's draft invoice, which is created when there is none. The dispense id is a UUID v7 the client generates: the same request again changes nothing. A line may be dispensed in parts, up to its quantity.
+         * @description Hands over a quantity of a line's medicine from a lot, in one transaction: the dispense, the stock it takes out of the lot, and its line on the visit's draft invoice, which is created when there is none. The dispense id is a UUID v7 the client generates: the same request again changes nothing. A line may be dispensed in parts, up to its quantity. A controlled medicine is handed over by an assistant or a veterinarian.
          */
         put: {
             parameters: {
@@ -4281,6 +4289,7 @@ export interface paths {
                                     en: string | null;
                                 };
                                 strength: string | null;
+                                isControlled: boolean;
                                 /** @enum {string} */
                                 unit: "ml" | "tablet" | "piece" | "gram" | "ampoule";
                                 dose: number | null;

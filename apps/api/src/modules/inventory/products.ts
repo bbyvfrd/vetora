@@ -42,29 +42,34 @@ const doseEntry = z
  * One product of the file. Strict, unlike a service: a misspelt optional field would otherwise load a medicine without
  * its maximum dose or its concentration and say nothing.
  */
-const productEntry = z.strictObject({
-  names: entryNames,
-  kind: z.enum(PRODUCT_KINDS),
-  stockUnit: z.enum(STOCK_UNITS),
-  /** Stock units in a pack. */
-  packSize: z.number().positive().optional(),
-  /** As the label says it. */
-  strength: z.string().trim().min(1).max(200).optional(),
-  /** The active substance in one stock unit. */
-  concentration: z.strictObject({ amount: z.number().positive(), unit: z.enum(SUBSTANCE_UNITS) }).optional(),
-  isControlled: z.boolean(),
-  requiresPrescription: z.boolean(),
-  /** Per stock unit (IN-4). */
-  priceMinor: z.int().nonnegative(),
-  currency: z.enum(CURRENCY_CODES),
-  doses: z
-    .array(doseEntry)
-    .refine(
-      (doses) => new Set(doses.map((dose) => `${dose.species}/${dose.route ?? ''}`)).size === doses.length,
-      'one dose per species and route',
-    )
-    .default([]),
-})
+const productEntry = z
+  .strictObject({
+    names: entryNames,
+    kind: z.enum(PRODUCT_KINDS),
+    stockUnit: z.enum(STOCK_UNITS),
+    /** Stock units in a pack. */
+    packSize: z.number().positive().optional(),
+    /** As the label says it. */
+    strength: z.string().trim().min(1).max(200).optional(),
+    /** The active substance in one stock unit. */
+    concentration: z.strictObject({ amount: z.number().positive(), unit: z.enum(SUBSTANCE_UNITS) }).optional(),
+    isControlled: z.boolean(),
+    requiresPrescription: z.boolean(),
+    /** Per stock unit (IN-4). */
+    priceMinor: z.int().nonnegative(),
+    currency: z.enum(CURRENCY_CODES),
+    doses: z
+      .array(doseEntry)
+      .refine(
+        (doses) => new Set(doses.map((dose) => `${dose.species}/${dose.route ?? ''}`)).size === doses.length,
+        'one dose per species and route',
+      )
+      .default([]),
+  })
+  .refine((entry) => entry.requiresPrescription || !entry.isControlled, {
+    path: ['requiresPrescription'],
+    message: 'a controlled product requires a prescription',
+  })
 
 /** The file `load-products` reads: a JSON array of products. */
 export const productsFile = z.array(productEntry).min(1)
@@ -78,10 +83,11 @@ type ProductsOutcome =
   | { status: 'no-practice' }
   /** Which product an entry means cannot be told (matchEntries()): nothing was written. */
   | AmbiguousEntry
-  /** An entry is a controlled product, which waits for feature 7's register: nothing was written. */
-  | { status: 'controlled'; entry: number }
-  /** An entry counts a product in another unit than its lots or its prescriptions do: nothing was written. */
-  | { status: 'unit-in-use'; entry: number }
+  /**
+   * An entry changes the stock unit of a product that has lots or prescriptions, or whether it is controlled (a
+   * register would start in the middle): nothing was written.
+   */
+  | { status: 'in-use'; entry: number }
   /** An entry has a dose for a species code the practice does not know: nothing was written. */
   | { status: 'unknown-species'; entry: number }
 
@@ -98,8 +104,6 @@ export async function loadProducts(options: {
   products: readonly ProductEntry[]
 }): Promise<ProductsOutcome> {
   const { products } = options
-  const controlled = products.findIndex((entry) => entry.isControlled)
-  if (controlled !== -1) return { status: 'controlled', entry: controlled }
   return withCommandSession({ url: options.migratorUrl, command: 'load-products' }, async (session) => {
     const schema = await activeSchema(session, options.practiceCode)
     if (!schema) return { status: 'no-practice' }
@@ -110,9 +114,9 @@ export async function loadProducts(options: {
       for (const [index, entry] of products.entries()) {
         const match = matches[index]
         const written = await writeProduct(session, schema, match, entry).catch((error: unknown) => {
-          // The one thing of a product the database freezes (freeze_stock_unit()).
+          // What of a product in use the database freezes (freeze_product()).
           if (ruleOf(error) !== 'vetora.frozen_record') throw error
-          throw new Refused<ProductsOutcome>({ status: 'unit-in-use', entry: index })
+          throw new Refused<ProductsOutcome>({ status: 'in-use', entry: index })
         })
         let changed = written.changed
         for (const dose of entry.doses) {
@@ -201,6 +205,7 @@ const listed = {
   stockUnit: product.stockUnit,
   packSize: product.packSize,
   strength: product.strength,
+  isControlled: product.isControlled,
 }
 
 /** The active products, for the visit page's search (spec #41, "Contracts and routes"). */

@@ -57,6 +57,7 @@ export type PrescriptionView = {
     productId: string
     names: { az: string | null; ru: string | null; en: string | null }
     strength: string | null
+    isControlled: boolean
     unit: LineRow['doseUnit']
     dose: number | null
     route: LineRow['route']
@@ -144,6 +145,7 @@ async function read(where: ReturnType<typeof eq>): Promise<PrescriptionView[]> {
           productId: line.productId,
           names: product.names,
           strength: product.strength,
+          isControlled: product.isControlled,
           unit: line.doseUnit,
           dose: line.doseAmount,
           route: line.route,

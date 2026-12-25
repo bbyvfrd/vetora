@@ -180,6 +180,36 @@ describe.skipIf(!databaseTestsEnabled())('receive-stock (spec #41, Commands; #42
     expect(await stock()).toEqual(before)
   }, 60_000)
 
+  it('RX-4: a delivery of two batches of a controlled product waits for a batch without holding the register a dispense of it needs next (#55)', async () => {
+    const loaded = await withJsonFile([{ ...drug({ en: 'Ketamine' }), isControlled: true }], (file) =>
+      runCommand('load-products', ['--practice', practice.slug, '--file', file], commandEnv(urls)),
+    )
+    expect(loaded.code, loaded.stdout).toBe(0)
+    const batch = (lotNumber: string) => ({ ...line, product: 'Ketamine', lotNumber })
+    const both = (documentNumber: string) => ({ ...delivery, documentNumber, lines: [batch('K-1'), batch('K-2')] })
+    expect((await receive(both('KET-1'))).code).toBe(0)
+
+    // As a dispense does: the batch is locked, then the product.
+    const dispenser = await connectTestClient(urls.migrator, 'receive-stock.test')
+    await dispenser.query('begin')
+    const { rows } = await dispenser.query<{ product_id: string; pid: number }>(
+      `select product_id, pg_backend_pid() as pid from ${schema}.lot where lot_number = 'K-2' for no key update`,
+    )
+    const second = receive(both('KET-2'))
+    await expect
+      .poll(
+        async () =>
+          (await migrator.query('select from pg_stat_activity where $1 = any(pg_blocking_pids(pid))', [rows[0]?.pid]))
+            .rowCount,
+        { timeout: 15_000 },
+      )
+      .toBe(1)
+    await dispenser.query(`select from ${schema}.product where id = $1 for no key update nowait`, [rows[0]?.product_id])
+    await dispenser.query('commit')
+    await dispenser.end()
+    expect((await second).code).toBe(0)
+  }, 40_000)
+
   it('refuses an unknown or inactive handle, an unknown practice, an unknown product, a file that is not a delivery and missing arguments, exit 1, writing nothing', async () => {
     await practice.addStaff('former', ['assistant'])
     await migrator.query(

@@ -1,8 +1,9 @@
 import { createRoute, type RouteHandler } from '@hono/zod-openapi'
-import { DispensePath, NewDispense, PracticeHeaders, ProductPath, UsableLots } from '@vetora/contracts'
+import { can, DispensePath, NewDispense, PracticeHeaders, ProductPath, UsableLots } from '@vetora/contracts'
 import { usableLots } from '../modules/inventory/index.js'
 import { dispense, readPrescription } from '../modules/prescription-dispensing/index.js'
 import { problem } from '../platform/problem.js'
+import { practiceContext } from '../platform/request-context.js'
 import type { Env } from './env.js'
 import { practiceRoute, refusals } from './practice-context.js'
 import { answer, prescriptionContent, visitOf } from './prescriptions.js'
@@ -35,7 +36,7 @@ export const dispenseRoute = createRoute({
   middleware: [practiceRoute('dispense')],
   summary: "Dispense a prescription's medicine from a lot",
   description:
-    "Hands over a quantity of a line's medicine from a lot, in one transaction: the dispense, the stock it takes out of the lot, and its line on the visit's draft invoice, which is created when there is none. The dispense id is a UUID v7 the client generates: the same request again changes nothing. A line may be dispensed in parts, up to its quantity.",
+    "Hands over a quantity of a line's medicine from a lot, in one transaction: the dispense, the stock it takes out of the lot, and its line on the visit's draft invoice, which is created when there is none. The dispense id is a UUID v7 the client generates: the same request again changes nothing. A line may be dispensed in parts, up to its quantity. A controlled medicine is handed over by an assistant or a veterinarian.",
   request: {
     params: DispensePath,
     headers: PracticeHeaders,
@@ -61,10 +62,20 @@ export const putDispense: RouteHandler<typeof dispenseRoute, Env> = async (c) =>
   const { prescriptionId, lineId, dispenseId } = c.req.valid('param')
   const visit = await visitOf(prescriptionId)
   if (!visit) return problem(c, 404, NO_LINE)
-  const outcome = await dispense({ id: dispenseId, prescriptionId, lineId, ...c.req.valid('json'), visit })
+  const mayDispenseControlled = can(practiceContext().actor.roles, 'dispenseControlled')
+  const outcome = await dispense({
+    id: dispenseId,
+    prescriptionId,
+    lineId,
+    ...c.req.valid('json'),
+    visit,
+    mayDispenseControlled,
+  })
   switch (outcome.status) {
     case 'missing':
       return problem(c, 404, NO_LINE)
+    case 'controlled':
+      return problem(c, 403, 'Not permitted for these roles: the medicine is controlled')
     case 'taken':
       return problem(c, 409, "The dispense id is another dispense's")
     case 'invoiced':

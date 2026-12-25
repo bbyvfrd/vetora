@@ -17,7 +17,7 @@ pnpm --filter @vetora/api unlock-login -- --practice alfa --handle dr.leyla
 
 ```bash
 pnpm --filter @vetora/api load-services -- --practice alfa --file services.json    # the price list; matched by name in any language, so a rerun updates and doubles nothing
-pnpm --filter @vetora/api load-products -- --practice alfa --file products.json    # products with their prices and doses per species, the same way; a controlled product is refused until feature 7, and a product's stock unit cannot change once it was received or prescribed
+pnpm --filter @vetora/api load-products -- --practice alfa --file products.json    # products with their prices and doses per species, the same way; `isControlled` puts every movement of it in the controlled drug register; a product's stock unit and whether it is controlled cannot change once it was received or prescribed
 pnpm --filter @vetora/api receive-stock -- --practice alfa --file delivery.json --received-by dr.leyla   # one supplier's delivery; the staff member named is the actor of every row; a document already received is refused, so a rerun counts nothing twice
 ```
 

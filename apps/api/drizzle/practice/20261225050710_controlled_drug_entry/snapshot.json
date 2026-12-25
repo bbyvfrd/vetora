@@ -1,0 +1,997 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "4adca0ba-65cc-4554-84fd-68c1cd221ea1",
+  "prevIds": [
+    "cfbcb997-d13b-4b9c-9378-e54c598c76d9"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "controlled_drug_entry"
+      ],
+      "writes": [
+        "s|tbl|public.controlled_drug_entry",
+        "n|tbl|public.controlled_drug_entry",
+        "e|tbl|public.controlled_drug_entry",
+        "n|rel|public.controlled_drug_entry",
+        "n|type|public.controlled_drug_entry",
+        "n|rel|public.controlled_drug_entry_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "controlled_drug_entry",
+        "controlled_drug_entry_number_idx"
+      ],
+      "writes": [
+        "s|idx|public.controlled_drug_entry_number_idx",
+        "n|idx|public.controlled_drug_entry_number_idx",
+        "e|idx|public.controlled_drug_entry_number_idx",
+        "n|rel|public.controlled_drug_entry_number_idx"
+      ],
+      "reads": [
+        "n|tbl|public.controlled_drug_entry",
+        "n|sch|public",
+        "n|col|public.controlled_drug_entry.product_id",
+        "n|col|public.controlled_drug_entry.location_id",
+        "n|col|public.controlled_drug_entry.entry_no"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "controlled_drug_entry",
+        "controlled_drug_entry_movement_idx"
+      ],
+      "writes": [
+        "s|idx|public.controlled_drug_entry_movement_idx",
+        "n|idx|public.controlled_drug_entry_movement_idx",
+        "e|idx|public.controlled_drug_entry_movement_idx",
+        "n|rel|public.controlled_drug_entry_movement_idx"
+      ],
+      "reads": [
+        "n|tbl|public.controlled_drug_entry",
+        "n|sch|public",
+        "n|col|public.controlled_drug_entry.stock_movement_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "controlled_drug_entry",
+        "controlled_drug_entry_location_idx"
+      ],
+      "writes": [
+        "s|idx|public.controlled_drug_entry_location_idx",
+        "n|idx|public.controlled_drug_entry_location_idx",
+        "e|idx|public.controlled_drug_entry_location_idx",
+        "n|rel|public.controlled_drug_entry_location_idx"
+      ],
+      "reads": [
+        "n|tbl|public.controlled_drug_entry",
+        "n|sch|public",
+        "n|col|public.controlled_drug_entry.location_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "controlled_drug_entry",
+        "controlled_drug_entry_lot_idx"
+      ],
+      "writes": [
+        "s|idx|public.controlled_drug_entry_lot_idx",
+        "n|idx|public.controlled_drug_entry_lot_idx",
+        "e|idx|public.controlled_drug_entry_lot_idx",
+        "n|rel|public.controlled_drug_entry_lot_idx"
+      ],
+      "reads": [
+        "n|tbl|public.controlled_drug_entry",
+        "n|sch|public",
+        "n|col|public.controlled_drug_entry.lot_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "controlled_drug_entry",
+        "controlled_drug_entry_encounter_idx"
+      ],
+      "writes": [
+        "s|idx|public.controlled_drug_entry_encounter_idx",
+        "n|idx|public.controlled_drug_entry_encounter_idx",
+        "e|idx|public.controlled_drug_entry_encounter_idx",
+        "n|rel|public.controlled_drug_entry_encounter_idx"
+      ],
+      "reads": [
+        "n|tbl|public.controlled_drug_entry",
+        "n|sch|public",
+        "n|col|public.controlled_drug_entry.encounter_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "controlled_drug_entry",
+        "controlled_drug_entry_patient_idx"
+      ],
+      "writes": [
+        "s|idx|public.controlled_drug_entry_patient_idx",
+        "n|idx|public.controlled_drug_entry_patient_idx",
+        "e|idx|public.controlled_drug_entry_patient_idx",
+        "n|rel|public.controlled_drug_entry_patient_idx"
+      ],
+      "reads": [
+        "n|tbl|public.controlled_drug_entry",
+        "n|sch|public",
+        "n|col|public.controlled_drug_entry.patient_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "controlled_drug_entry",
+        "controlled_drug_entry_signed_by_idx"
+      ],
+      "writes": [
+        "s|idx|public.controlled_drug_entry_signed_by_idx",
+        "n|idx|public.controlled_drug_entry_signed_by_idx",
+        "e|idx|public.controlled_drug_entry_signed_by_idx",
+        "n|rel|public.controlled_drug_entry_signed_by_idx"
+      ],
+      "reads": [
+        "n|tbl|public.controlled_drug_entry",
+        "n|sch|public",
+        "n|col|public.controlled_drug_entry.signed_by"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "controlled_drug_entry"
+      ],
+      "writes": [
+        "s|fk|public.controlled_drug_entry.controlled_drug_entry_location_id_location_id_fkey",
+        "n|fk|public.controlled_drug_entry.controlled_drug_entry_location_id_location_id_fkey",
+        "e|fk|public.controlled_drug_entry.controlled_drug_entry_location_id_location_id_fkey",
+        "n|con|public.controlled_drug_entry.controlled_drug_entry_location_id_location_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.controlled_drug_entry",
+        "n|sch|public",
+        "n|tbl|public.location",
+        "n|sch|public",
+        "n|col|public.controlled_drug_entry.location_id",
+        "n|col|public.location.id",
+        "e|uniqueness|public.location.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "controlled_drug_entry"
+      ],
+      "writes": [
+        "s|fk|public.controlled_drug_entry.controlled_drug_entry_product_id_product_id_fkey",
+        "n|fk|public.controlled_drug_entry.controlled_drug_entry_product_id_product_id_fkey",
+        "e|fk|public.controlled_drug_entry.controlled_drug_entry_product_id_product_id_fkey",
+        "n|con|public.controlled_drug_entry.controlled_drug_entry_product_id_product_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.controlled_drug_entry",
+        "n|sch|public",
+        "n|tbl|public.product",
+        "n|sch|public",
+        "n|col|public.controlled_drug_entry.product_id",
+        "n|col|public.product.id",
+        "e|uniqueness|public.product.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "controlled_drug_entry"
+      ],
+      "writes": [
+        "s|fk|public.controlled_drug_entry.controlled_drug_entry_lot_id_lot_id_fkey",
+        "n|fk|public.controlled_drug_entry.controlled_drug_entry_lot_id_lot_id_fkey",
+        "e|fk|public.controlled_drug_entry.controlled_drug_entry_lot_id_lot_id_fkey",
+        "n|con|public.controlled_drug_entry.controlled_drug_entry_lot_id_lot_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.controlled_drug_entry",
+        "n|sch|public",
+        "n|tbl|public.lot",
+        "n|sch|public",
+        "n|col|public.controlled_drug_entry.lot_id",
+        "n|col|public.lot.id",
+        "e|uniqueness|public.lot.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "controlled_drug_entry"
+      ],
+      "writes": [
+        "s|fk|public.controlled_drug_entry.controlled_drug_entry_stock_movement_id_stock_movement_id_fkey",
+        "n|fk|public.controlled_drug_entry.controlled_drug_entry_stock_movement_id_stock_movement_id_fkey",
+        "e|fk|public.controlled_drug_entry.controlled_drug_entry_stock_movement_id_stock_movement_id_fkey",
+        "n|con|public.controlled_drug_entry.controlled_drug_entry_stock_movement_id_stock_movement_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.controlled_drug_entry",
+        "n|sch|public",
+        "n|tbl|public.stock_movement",
+        "n|sch|public",
+        "n|col|public.controlled_drug_entry.stock_movement_id",
+        "n|col|public.stock_movement.id",
+        "e|uniqueness|public.stock_movement.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "controlled_drug_entry"
+      ],
+      "writes": [
+        "s|fk|public.controlled_drug_entry.controlled_drug_entry_signed_by_staff_member_id_fkey",
+        "n|fk|public.controlled_drug_entry.controlled_drug_entry_signed_by_staff_member_id_fkey",
+        "e|fk|public.controlled_drug_entry.controlled_drug_entry_signed_by_staff_member_id_fkey",
+        "n|con|public.controlled_drug_entry.controlled_drug_entry_signed_by_staff_member_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.controlled_drug_entry",
+        "n|sch|public",
+        "n|tbl|public.staff_member",
+        "n|sch|public",
+        "n|col|public.controlled_drug_entry.signed_by",
+        "n|col|public.staff_member.id",
+        "e|uniqueness|public.staff_member.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "controlled_drug_entry"
+      ],
+      "writes": [
+        "s|fk|public.controlled_drug_entry.controlled_drug_entry_created_by_staff_member_id_fkey",
+        "n|fk|public.controlled_drug_entry.controlled_drug_entry_created_by_staff_member_id_fkey",
+        "e|fk|public.controlled_drug_entry.controlled_drug_entry_created_by_staff_member_id_fkey",
+        "n|con|public.controlled_drug_entry.controlled_drug_entry_created_by_staff_member_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.controlled_drug_entry",
+        "n|sch|public",
+        "n|tbl|public.staff_member",
+        "n|sch|public",
+        "n|col|public.controlled_drug_entry.created_by",
+        "n|col|public.staff_member.id",
+        "e|uniqueness|public.staff_member.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "controlled_drug_entry"
+      ],
+      "writes": [
+        "s|fk|public.controlled_drug_entry.controlled_drug_entry_updated_by_staff_member_id_fkey",
+        "n|fk|public.controlled_drug_entry.controlled_drug_entry_updated_by_staff_member_id_fkey",
+        "e|fk|public.controlled_drug_entry.controlled_drug_entry_updated_by_staff_member_id_fkey",
+        "n|con|public.controlled_drug_entry.controlled_drug_entry_updated_by_staff_member_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.controlled_drug_entry",
+        "n|sch|public",
+        "n|tbl|public.staff_member",
+        "n|sch|public",
+        "n|col|public.controlled_drug_entry.updated_by",
+        "n|col|public.staff_member.id",
+        "e|uniqueness|public.staff_member.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "controlled_drug_entry",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "controlled_drug_entry",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "controlled_drug_entry",
+        "name": "location_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "controlled_drug_entry",
+        "name": "product_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "controlled_drug_entry",
+        "name": "entry_no",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "controlled_drug_entry",
+        "name": "kind",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "controlled_drug_entry",
+        "name": "lot_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "controlled_drug_entry",
+        "name": "stock_movement_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "controlled_drug_entry",
+        "name": "quantity_delta",
+        "type": "numeric",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "controlled_drug_entry",
+        "name": "balance_after",
+        "type": "numeric",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "controlled_drug_entry",
+        "name": "encounter_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "controlled_drug_entry",
+        "name": "patient_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "controlled_drug_entry",
+        "name": "signed_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "controlled_drug_entry",
+        "name": "occurred_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "controlled_drug_entry",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "controlled_drug_entry",
+        "name": "created_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "controlled_drug_entry",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "controlled_drug_entry",
+        "name": "updated_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "controlled_drug_entry",
+        "name": "version",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "1",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "controlled_drug_entry",
+        "name": "controlled_drug_entry_number_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "product_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "location_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "entry_no",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "controlled_drug_entry",
+        "name": "controlled_drug_entry_movement_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "stock_movement_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "controlled_drug_entry",
+        "name": "controlled_drug_entry_location_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "location_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "controlled_drug_entry",
+        "name": "controlled_drug_entry_lot_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "lot_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "controlled_drug_entry",
+        "name": "controlled_drug_entry_encounter_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "encounter_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "controlled_drug_entry",
+        "name": "controlled_drug_entry_patient_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "patient_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "controlled_drug_entry",
+        "name": "controlled_drug_entry_signed_by_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "signed_by",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "controlled_drug_entry",
+        "name": "controlled_drug_entry_location_id_location_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "location_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "location",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "controlled_drug_entry",
+        "name": "controlled_drug_entry_product_id_product_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "product_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "product",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "controlled_drug_entry",
+        "name": "controlled_drug_entry_lot_id_lot_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "lot_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "lot",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "controlled_drug_entry",
+        "name": "controlled_drug_entry_stock_movement_id_stock_movement_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "stock_movement_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "stock_movement",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "controlled_drug_entry",
+        "name": "controlled_drug_entry_signed_by_staff_member_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "signed_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "staff_member",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "controlled_drug_entry",
+        "name": "controlled_drug_entry_created_by_staff_member_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "created_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "staff_member",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "controlled_drug_entry",
+        "name": "controlled_drug_entry_updated_by_staff_member_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "updated_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "staff_member",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "controlled_drug_entry",
+        "name": "controlled_drug_entry_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "controlled_drug_entry",
+        "name": "controlled_drug_entry_number_check",
+        "value": "\"entry_no\" > 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "controlled_drug_entry",
+        "name": "controlled_drug_entry_balance_check",
+        "value": "\"balance_after\" >= 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "controlled_drug_entry",
+        "name": "controlled_drug_entry_visit_check",
+        "value": "(\"kind\" in ('dispense', 'administration')) = (\"encounter_id\" is not null) and (\"encounter_id\" is null) = (\"patient_id\" is null)",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

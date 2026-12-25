@@ -183,7 +183,16 @@ function LinesCard({
 }: LinesCardProps) {
   const { t, i18n } = useTranslation()
   const columns: TableColumn<Line>[] = [
-    { key: 'medication', header: t('prescription.medication'), render: (line) => nameOf(line, i18n.language) },
+    {
+      key: 'medication',
+      header: t('prescription.medication'),
+      render: (line) => (
+        <>
+          {nameOf(line, i18n.language)}
+          {line.isControlled ? <div className="caption">{t('controlled.drug')}</div> : null}
+        </>
+      ),
+    },
     { key: 'directions', header: t('prescription.directions'), render: (line) => <Directions line={line} /> },
     {
       key: 'quantity',
@@ -264,8 +273,10 @@ function StoredPrescription({ title, me, prescription, problem, settled, onCance
   // Something handed over cannot be withdrawn: the record refuses it (vetora.prescription_dispensed).
   const untouched = prescription.lines.every((line) => line.dispensed === 0)
   const cancel = onCancel && !cancelled && untouched ? onCancel : undefined
-  const dispenses =
-    can(me.practice.roles, 'dispense') && prescription.lines.some((line) => awaitsDispensing(prescription, line))
+  // A controlled medicine is for clinical staff to hand over (RX-4).
+  const mayDispense = (line: Line) =>
+    awaitsDispensing(prescription, line) &&
+    can(me.practice.roles, line.isControlled ? 'dispenseControlled' : 'dispense')
 
   return (
     // biome-ignore lint/a11y/useSemanticElements: the card inside is the region; this only takes the focus.
@@ -278,9 +289,9 @@ function StoredPrescription({ title, me, prescription, problem, settled, onCance
         dispensing={prescription.status === 'issued'}
         actionsLabel={t('dispense.action')}
         actions={
-          dispenses
+          prescription.lines.some(mayDispense)
             ? (line, name) =>
-                awaitsDispensing(prescription, line) ? (
+                mayDispense(line) ? (
                   <Button size="sm" onClick={() => setDispensing({ lineId: line.id, open: true })}>
                     {t('dispense.action')}
                     <span className="vt-sr">{`: ${name}`}</span>

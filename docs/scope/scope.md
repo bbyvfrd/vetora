@@ -86,8 +86,9 @@ _Grilled on 2026-10-27 to 2026-10-29 (`docs/research/2026-10-27-grilling-feature
 _Built by 2026-12-25, #47 last: from the two commands to a paid invoice through the real API against a real database (`apps/api/src/http/walk.test.ts`), the batch then holding what was received less what left it (RX-3), and in the browser in all three languages (recorded on #47); a dose, prescribed or given in the room, keeps its weight, dose per kg, concentration and unrounded result (RX-5, PT-2)._
 
 ### 7. Controlled drug register · decide first · high stakes
-An append only register for controlled drugs, built in from the start on domain.md's interim rule (required, per administration, one signature, kept 7 years) until your lawyer answers OPEN-5 (basis: domain.md §5.5, relaxing a strict log later is cheap and retrofitting one is not). Until it lands, feature 6's product loader refuses a controlled product, so none exists to move (grilled 2026-10-27).
+An append only register for controlled drugs, built in from the start on domain.md's interim rule (required, per administration, one signature, kept 7 years) until your lawyer answers OPEN-5 (basis: domain.md §5.5, relaxing a strict log later is cheap and retrofitting one is not). Until it landed, feature 6's product loader refused a controlled product, so none existed to move (grilled 2026-10-27).
 **Done when:** every controlled dispense or administration writes a register entry that cannot be edited or deleted and ties back to a finalised visit (RX-2, RX-4); the register prints per drug for an inspection.
+_Grilled on 2026-12-25 (`docs/research/2026-12-25-grilling-feature-7.md`, ADR 0011): the database writes one numbered entry with the balance after it for every movement of a controlled product, signed by whoever moved it; an assistant or a vet hands such a drug over, managers and vets read the register; a product's being controlled is fixed once it was received or prescribed. The spec is [issue #54](https://github.com/bbyvfrd/vetora/issues/54), its tickets #55 and #56._
 
 ## Slice 3: Money at the desk
 

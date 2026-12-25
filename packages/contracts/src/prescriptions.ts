@@ -156,6 +156,8 @@ export const Prescription = z.object({
       productId: z.uuid(),
       names: Descriptions,
       strength: z.string().nullable(),
+      /** Handed over by an assistant or a veterinarian alone (`dispenseControlled`). */
+      isControlled: z.boolean(),
       /** What the dose and the quantity are counted in. */
       unit: StockUnit,
       dose: z.number().positive().nullable(),

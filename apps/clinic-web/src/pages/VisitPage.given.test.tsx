@@ -397,6 +397,23 @@ describe('given in the room on the visit page (#46, seam 3)', () => {
     expect(screen.queryByRole('option')).toBeNull()
   })
 
+  it.each([
+    ['az', 'Ketamin 50 mg/ml', 'Nəzarət olunan dərman: jurnalda sizin adınızla qeyd olunur.'],
+    ['ru', 'Кетамин 50 mg/ml', 'Контролируемый препарат: запись в журнале будет на ваше имя.'],
+    ['en', 'Ketamine 50 mg/ml', 'Controlled drug: it is entered in the register under your name.'],
+  ] as const)(
+    '%s: a controlled drug says that it is entered in the register; another does not (RX-4, #55)',
+    async (language, name, note) => {
+      const { w, region, user } = await opened({ language })
+      await drugForm(user, region, w)
+      expect(region.textContent).not.toContain(note)
+      await press(user, region, w.cancel)
+      await choose(user, region, w.search, name.slice(0, 4), name)
+      await shows(region, note)
+      expect(violationsOf(await axe(document.body, axeOptions))).toEqual([])
+    },
+  )
+
   it('the quantity follows the dose until it is typed, and a millilitre is taken exactly', async () => {
     const { w, region, user } = await opened()
     let form = await drugForm(user, region, w)
