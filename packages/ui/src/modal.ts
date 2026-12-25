@@ -28,6 +28,14 @@ export function useModal(open: boolean, onClose: () => void, dismissible: boolea
     }
   }, [open])
 
+  // A control that is switched off while it has the focus (a button that saves) drops it to the page behind, where
+  // neither Escape nor Tab reaches the modal any more: the modal takes it back.
+  React.useEffect(() => {
+    if (open && document.hasFocus() && document.activeElement === document.body) {
+      panel.current?.focus({ preventScroll: true })
+    }
+  })
+
   const onKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Escape' && dismissible) {
       e.stopPropagation()

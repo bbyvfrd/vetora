@@ -199,9 +199,11 @@ export function InvoiceCard({ me, visit }: { me: Me; visit: Visit }) {
   const language = i18n.language
   const issued = current?.status === 'issued'
   const title = issued && current.number ? t('invoice.numbered', { number: current.number }) : t('invoice.title')
-  /** "Discount 10%: Regular client", the percentage only when it was given as one. */
+  /** The percentage only when it was given as one. */
   const discountLabel = ({ percent, reason }: GivenDiscount) =>
-    `${t('discount.title')}${percent === null ? '' : ` ${formatNumber(percent)}%`}: ${reason}`
+    percent === null
+      ? t('discount.given', { reason })
+      : t('discount.givenPercent', { percent: formatNumber(percent), reason })
   const lines: InvoiceLine[] = (current?.lines ?? []).map((line) => ({
     id: line.id,
     name: nameIn(line.description, language),

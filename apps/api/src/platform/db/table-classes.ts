@@ -129,7 +129,15 @@ export const tableClassRegistry: TableClassRegistry = {
       {
         class: 'set_once',
         setOnce: ['removed_at'],
-        free: ['quantity', 'discount_percent', 'discount_minor', 'discount_reason', 'total_minor', 'sort'],
+        free: [
+          'quantity',
+          'discount_percent',
+          'discount_given_minor',
+          'discount_minor',
+          'discount_reason',
+          'total_minor',
+          'sort',
+        ],
       },
     ],
     [getTableName(ledgerEntry), { class: 'append_only' }],

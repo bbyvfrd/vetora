@@ -3,7 +3,7 @@ import { practiceContext } from '../../platform/request-context.js'
 import { invoice, invoiceLine } from './schema.js'
 
 /**
- * What a discount comes to (#60; spec 0002, "Value sourcing": Give a discount; ADR 0012). A line's own is worked out
+ * What a discount comes to (#60; IN-4; spec 0002, "Value sourcing": Give a discount; ADR 0012). A line's own is worked out
  * against that line; the whole invoice's is worked out against its lines together and split over them by largest
  * remainder, so the parts always add up to it, and worked out again whenever a line changes.
  */
@@ -14,8 +14,11 @@ export type DiscountInput = { reason: string } & (
   | { type: 'amount'; amountMinor: bigint }
 )
 
+/** The size a discount was given as; neither when there is none. */
+type Size = { percent: number | null; amountMinor: bigint | null }
+
 /** What `size` takes off `grossMinor`: a percentage rounded half up, an amount as it is, never more than the gross. */
-function comesTo(size: { percent: number | null; amountMinor: bigint | null }, grossMinor: bigint): bigint {
+function comesTo(size: Size, grossMinor: bigint): bigint {
   // A percentage has two decimals at most, so in hundredths it is a whole number.
   const off =
     size.percent === null
@@ -45,8 +48,8 @@ export const grossOf = sql<string>`round(${invoiceLine.quantity} * ${invoiceLine
 
 /**
  * Write what the discounts of a draft invoice come to onto its live lines, after a line or a discount changed: the
- * whole invoice's while it has one, which leaves no line one of its own, else each line's own percentage. The caller
- * holds the invoice's lock.
+ * whole invoice's while it has one, which leaves no line one of its own, else each line's own, as it was given. The
+ * caller holds the invoice's lock.
  */
 export async function reprice(invoiceId: string): Promise<void> {
   const { db } = practiceContext()
@@ -60,7 +63,7 @@ export async function reprice(invoiceId: string): Promise<void> {
       id: invoiceLine.id,
       gross: grossOf,
       percent: invoiceLine.discountPercent,
-      amountMinor: invoiceLine.discountMinor,
+      amountMinor: invoiceLine.discountGivenMinor,
       reason: invoiceLine.discountReason,
     })
     .from(invoiceLine)
@@ -83,6 +86,7 @@ export async function reprice(invoiceId: string): Promise<void> {
       .update(invoiceLine)
       .set({
         discountPercent: stands ? null : line.percent,
+        discountGivenMinor: stands ? null : line.amountMinor,
         discountMinor,
         discountReason: stands ? whole.reason : line.reason,
         totalMinor: line.gross - discountMinor,

@@ -43,6 +43,17 @@ export async function findClientsByPhone(phone: string): Promise<ClientMatch[]> 
     .orderBy(asc(client.createdAt), asc(client.id))
 }
 
+/**
+ * Hold a client until the transaction ends: whatever moves their money takes this first, so two such changes run one
+ * after the other (billing's settlement.ts). A row lock, since request code takes no advisory locks (spec 0001,
+ * "Connections"); new rows that name the client do not wait for it. False when there is no such client.
+ */
+export async function holdClient(id: string): Promise<boolean> {
+  const { db } = practiceContext()
+  const held = await db.select({ id: client.id }).from(client).where(eq(client.id, id)).for('no key update')
+  return held.length > 0
+}
+
 export type ClientInput = {
   id: string
   firstName: string

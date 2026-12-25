@@ -1,22 +1,28 @@
 import { and, asc, eq, gt, isNotNull, sql } from 'drizzle-orm'
 import { allocatePayment, type CurrencyCode } from '../../platform/db/domains.js'
 import { practiceContext } from '../../platform/request-context.js'
+import { holdClient } from '../client/index.js'
 import { invoice, invoiceLine, payment, paymentAllocation } from './schema.js'
 
 /**
- * How a client's payments settle their invoices (#61; spec #59, "Allocation", "Locking", "Issue"; BL-5): what they owe
+ * How a client's payments settle their invoices (#61; spec #59, "Allocation", "Locking", "Issue"; BL-5, IN-4): what they owe
  * and what they paid ahead are worked out from the allocations, never stored, and `settle()` brings the two together
  * whenever a payment is taken or an invoice issued. The database holds the bounds at commit whatever this code does
  * (vetora.incomplete_allocation).
  */
 
 /**
- * Take the lock everything that moves a client's money takes first, before any invoice's row, until the transaction
- * ends: two payments, a payment and an issue of one client run one after the other, each counting the one before.
+ * Hold the client an invoice is for, before the invoice's own row, as everything that moves a client's money does: two
+ * payments, a payment and an issue of one client run one after the other, each counting the one before. An invoice's
+ * client is fixed when it is made, so it is read before the lock. Null when there is no such invoice, or it has no
+ * client: a counter sale's (feature 10), which nothing makes yet.
  */
-export async function lockClientMoney(clientId: string): Promise<void> {
+export async function holdClientOf(invoiceId: string): Promise<string | null> {
   const { db } = practiceContext()
-  await db.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`client-money:${clientId}`}, 0))`)
+  const [row] = await db.select({ clientId: invoice.clientId }).from(invoice).where(eq(invoice.id, invoiceId))
+  if (!row?.clientId) return null
+  await holdClient(row.clientId)
+  return row.clientId
 }
 
 /** What a client owes on issued invoices, the oldest first, and what they paid that no invoice has taken yet. */

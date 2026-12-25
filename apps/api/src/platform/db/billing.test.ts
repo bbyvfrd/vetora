@@ -392,6 +392,17 @@ describe.skipIf(!databaseTestsEnabled())('the price list, the invoice and the le
       ['its status', `update ${schema}.invoice set status = 'draft' where id = $1`, [invoiceId]],
       ['a line', `update ${schema}.invoice_line set quantity = 2, total_minor = 5000 where id = $1`, [lineId]],
       ['a removal', `update ${schema}.invoice_line set removed_at = now() where id = $1`, [lineId]],
+      [
+        'its discount',
+        `update ${schema}.invoice set discount_percent = 10, discount_reason = 'Regular client' where id = $1`,
+        [invoiceId],
+      ],
+      [
+        "a line's discount",
+        `update ${schema}.invoice_line set discount_percent = 10, discount_minor = 250, discount_reason = 'Regular client',
+         total_minor = 2250 where id = $1`,
+        [lineId],
+      ],
     ] as const) {
       expect(ruleOf(await asManagerRefusal(sql, [...values])), what).toBe('vetora.frozen_record')
     }

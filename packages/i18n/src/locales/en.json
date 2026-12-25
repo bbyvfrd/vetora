@@ -258,7 +258,8 @@
     "earlier": "Owed on earlier invoices: {{amount}}",
     "all": "Pay all that is owed: {{amount}}",
     "toEarlier": "Goes to earlier invoices: {{amount}}",
-    "toPrepayment": "Stays as a prepayment: {{amount}}"
+    "toPrepayment": "Stays as a prepayment: {{amount}}",
+    "covered": "The prepayment covers this invoice in full. Issuing it is enough."
   },
   "balance": {
     "due": "Balance due: {{amount}}",
@@ -368,6 +369,10 @@
     "debtChanged": {
       "title": "What the client owes has changed",
       "body": "Someone else took a payment or issued an invoice. Check the amount and record it again."
+    },
+    "paymentTaken": {
+      "title": "This payment is already recorded",
+      "body": "The earlier try was saved. Check the invoice before you record another payment."
     }
   },
   "notice": {
@@ -407,9 +412,9 @@
     "periodOrder": "Choose a day no earlier than the first",
     "periodMax": "Choose a period of up to a year",
     "percent": "Enter a percentage above 0 and up to 100",
-    "discountMax": "Enter no more than {{amount}}",
     "discountReason": "Enter the reason for the discount",
-    "receivedMin": "Enter at least {{amount}}"
+    "receivedMin": "Enter at least {{amount}}",
+    "amountMax": "Enter no more than {{amount}}"
   },
   "unit": {
     "kg": "kg",
@@ -537,6 +542,8 @@
     "as": "Type of discount",
     "percent": "Percentage",
     "amount": "Amount",
-    "reason": "Reason for the discount"
+    "reason": "Reason for the discount",
+    "given": "Discount: {{reason}}",
+    "givenPercent": "Discount {{percent}}%: {{reason}}"
   }
 }

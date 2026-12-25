@@ -47,7 +47,7 @@ const discountFields = (currency: Invoice['currency'], language: string, mostMin
       }
       return z.NEVER
     })
-type DiscountInput = z.input<ReturnType<typeof discountFields>>
+type DiscountFields = z.input<ReturnType<typeof discountFields>>
 
 type DiscountDialogProps = {
   /** The draft it is given on, with its lines. */
@@ -64,7 +64,7 @@ export function DiscountDialog({ invoice, onClose, onGive, problem }: DiscountDi
   const formId = useId()
   const { currency } = invoice
   /** The form on a line, or on the whole invoice: what stands there, or nothing yet. */
-  const fieldsOf = (on: string): DiscountInput => {
+  const fieldsOf = (on: string): DiscountFields => {
     const { discount } = invoice.lines.find((item) => item.id === on) ?? invoice
     if (!discount) return { type: 'percent', size: '', reason: '' }
     return discount.percent === null
@@ -82,7 +82,7 @@ export function DiscountDialog({ invoice, onClose, onGive, problem }: DiscountDi
   const line = invoice.lines.find((item) => item.id === target)
   const mostMinor = line ? line.grossMinor : invoice.subtotalMinor
   const standing = line ? line.discount : invoice.discount
-  const { control, handleSubmit, formState, reset } = useForm<DiscountInput, unknown, Discount>({
+  const { control, handleSubmit, formState, reset } = useForm<DiscountFields, unknown, Discount>({
     resolver: zodResolver(discountFields(currency, i18n.language, mostMinor)),
     mode: 'onTouched',
     defaultValues: fieldsOf(target),
@@ -175,7 +175,7 @@ export function DiscountDialog({ invoice, onClose, onGive, problem }: DiscountDi
                         : field.value === 'percent'
                           ? t('field.percent')
                           : fieldState.error.message === 'above'
-                            ? t('field.discountMax', { amount: formatMinorUnits(mostMinor, currency) })
+                            ? t('field.amountMax', { amount: formatMinorUnits(mostMinor, currency) })
                             : t('field.amount')
                     }
                   />

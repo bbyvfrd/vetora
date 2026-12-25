@@ -542,6 +542,46 @@ describe('the invoice card on the visit page (#25, seam 3)', () => {
     },
   )
 
+  it('an issued invoice shows its discount and offers none (#60)', async () => {
+    const lineDiscount = { percent: null, amountMinor: 500, reason: 'Aksiya' }
+    stubInvoiceApi({
+      id: '019a3f00-0000-7000-8000-0000000001a1',
+      status: 'issued',
+      version: 4,
+      number: '41',
+      issuedAt: '2026-10-27T05:40:00.000Z',
+      visitId,
+      patientId: visit.patient.id,
+      clientId: visit.owner.id,
+      currency: 'AZN',
+      lines: [
+        {
+          id: '019a3f00-0000-7000-8000-0000000001b1',
+          kind: 'service',
+          serviceId: services[0]?.id as string,
+          description: services[0]?.names as Invoice['lines'][number]['description'],
+          quantity: 1,
+          unit: null,
+          batch: null,
+          actId: null,
+          unitPriceMinor: 2500,
+          grossMinor: 2500,
+          discount: lineDiscount,
+          totalMinor: 2000,
+        },
+      ],
+      subtotalMinor: 2500,
+      discount: null,
+      totalMinor: 2000,
+      paidMinor: 0,
+      remainderMinor: 2000,
+    })
+    renderApp(`/visits/${visitId}`)
+    const region = await card('Hesab-faktura № 41')
+    expect(within(region).getByText('Endirim: Aksiya')).toBeInTheDocument()
+    expect(within(region).queryByRole('button', { name: 'Endirim' })).toBeNull()
+  })
+
   it('a change a colleague beat says so, and Refresh shows the invoice as it now stands', async () => {
     const { server } = stubInvoiceApi({
       id: '019a3f00-0000-7000-8000-0000000001a1',

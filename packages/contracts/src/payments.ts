@@ -20,14 +20,20 @@ export const PAYMENT_METHODS = ['cash', 'card', 'transfer'] as const
 export const PaymentMethod = z.enum(PAYMENT_METHODS)
 export type PaymentMethod = z.infer<typeof PaymentMethod>
 
+/**
+ * The most one payment can be, a million manat: far above any bill, so a slipped key is caught, and every sum of
+ * payments stays a whole number JavaScript holds exactly.
+ */
+export const PAYMENT_MAX_MINOR = 100_000_000
+
 /** PUT /api/p/{practiceId}/invoices/{invoiceId}/payments/{paymentId} request: what was paid, and how. Above zero. */
 export const NewPayment = z
   .object({
     /** The amount in whole minor units: 2550 is 25,50 ₼. */
-    amountMinor: MinorUnits.positive(),
+    amountMinor: MinorUnits.positive().max(PAYMENT_MAX_MINOR),
     method: PaymentMethod,
     /** The cash the client handed over, when it was written down; the change is what is above the amount. */
-    receivedMinor: MinorUnits.positive().nullable(),
+    receivedMinor: MinorUnits.positive().max(PAYMENT_MAX_MINOR).nullable(),
     /**
      * What the client owed in all as the person read it (`owedInAll()`): refused with 409 when it is no longer so, or
      * two people taking the same debt would turn the second payment into a Prepayment.

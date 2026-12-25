@@ -5884,7 +5884,8 @@
                 "properties": {
                   "amountMinor": {
                     "type": "integer",
-                    "exclusiveMinimum": 0
+                    "exclusiveMinimum": 0,
+                    "maximum": 100000000
                   },
                   "method": {
                     "type": "string",
@@ -5899,7 +5900,8 @@
                       "integer",
                       "null"
                     ],
-                    "exclusiveMinimum": 0
+                    "exclusiveMinimum": 0,
+                    "maximum": 100000000
                   },
                   "owedMinor": {
                     "type": "integer"

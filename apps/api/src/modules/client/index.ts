@@ -11,5 +11,6 @@ export {
   clientExists,
   clientNames,
   findClientsByPhone,
+  holdClient,
   registerClient,
 } from './clients.js'

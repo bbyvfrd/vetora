@@ -97,7 +97,9 @@ export const putPayment: RouteHandler<typeof takePaymentRoute, Env> = async (c) 
     case 'stale':
       return problem(c, 412, 'The invoice changed since it was read')
     case 'taken':
-      return problem(c, 409, 'The payment id is another payment')
+      return problem(c, 409, 'The payment id is another payment', {
+        errors: [{ path: ['paymentId'], code: 'payment_taken', message: 'A payment was recorded under this id' }],
+      })
     case 'debt-changed':
       return problem(c, 409, 'What the client owes changed since it was read', {
         errors: [{ path: ['owedMinor'], code: 'debt_changed', message: 'Read what the client owes again' }],

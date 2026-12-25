@@ -1,14 +1,14 @@
-import { eq, sql } from 'drizzle-orm'
+import { and, eq, sql } from 'drizzle-orm'
 import { type CurrencyCode, owedInAll, type PAYMENT_METHODS } from '../../platform/db/domains.js'
 import { practiceDayOf } from '../../platform/db/platform-tables.js'
 import { practiceContext } from '../../platform/request-context.js'
 import { type InvoiceView, issueLocked, written } from './invoices.js'
-import { invoice, ledgerEntry, payment } from './schema.js'
-import { clientDebt, lockClientMoney, settle } from './settlement.js'
+import { invoice, ledgerEntry, payment, paymentAllocation } from './schema.js'
+import { clientDebt, holdClientOf, settle } from './settlement.js'
 
 /**
  * Take payment (spec #18, "Visit and money behaviour": Take payment; stories 62 to 67; #26), in the request's
- * transaction: the client's money locked, then the invoice, issued first when it is a draft (#25's issue), then the
+ * transaction: the client held, then the invoice, issued first when it is a draft (#25's issue), then the
  * payment taken now at the request's location and received by the actor, its ledger entry moving the client's balance,
  * and what it settles: that invoice, then the client's other issued ones, oldest first, the rest left as a Prepayment
  * (#61, settlement.ts). The database holds the rules whatever this code does: the entry at commit
@@ -42,17 +42,31 @@ export type PaymentOutcome =
   /** The client no longer owes what the person read, or paid ahead since; nothing was written. */
   | { status: 'debt-changed' }
 
-/** Whether a payment id is taken already: by this same payment (a retry), by another, or not at all. */
-async function paymentTaken(input: PaymentInput, clientId: string | null): Promise<'this' | 'other' | undefined> {
+/**
+ * Whether a payment id is taken already: by this same payment (a retry), by another, or not at all. A payment settles
+ * the invoice it was taken for before any other, so one that left this invoice unpaid without giving it anything was
+ * taken for another.
+ */
+async function paymentTaken(
+  input: PaymentInput,
+  clientId: string,
+  invoiceId: string,
+): Promise<'this' | 'other' | undefined> {
   const { db } = practiceContext()
   const [row] = await db
     .select({ clientId: payment.clientId, amountMinor: payment.amountMinor, method: payment.method })
     .from(payment)
     .where(eq(payment.id, input.id))
   if (!row) return undefined
-  return row.clientId === clientId && row.amountMinor === input.amountMinor && row.method === input.method
-    ? 'this'
-    : 'other'
+  if (row.clientId !== clientId || row.amountMinor !== input.amountMinor || row.method !== input.method) return 'other'
+  const [given] = await db
+    .select({ id: paymentAllocation.id })
+    .from(paymentAllocation)
+    .where(and(eq(paymentAllocation.paymentId, input.id), eq(paymentAllocation.invoiceId, invoiceId)))
+    .limit(1)
+  if (given) return 'this'
+  const { status, remainderMinor } = await written(invoiceId)
+  return status === 'issued' && remainderMinor === 0n ? 'this' : 'other'
 }
 
 /**
@@ -101,19 +115,15 @@ export async function takePayment(input: {
   payment: PaymentInput
 }): Promise<PaymentOutcome> {
   const { db } = practiceContext()
-  // Fixed when the invoice was made, so it is read before the lock that depends on it.
-  const [of] = await db.select({ clientId: invoice.clientId }).from(invoice).where(eq(invoice.id, input.invoiceId))
-  // An invoice with no client is a counter sale's (feature 10), which nothing makes yet.
-  if (!of?.clientId) return { status: 'missing' }
-  const { clientId } = of
-  await lockClientMoney(clientId)
+  const clientId = await holdClientOf(input.invoiceId)
+  if (!clientId) return { status: 'missing' }
   const [row] = await db
     .select({ status: invoice.status, version: invoice.version, currency: invoice.currency })
     .from(invoice)
     .where(eq(invoice.id, input.invoiceId))
     .for('update')
   if (!row || (row.status !== 'draft' && row.status !== 'issued')) return { status: 'missing' }
-  const taken = await paymentTaken(input.payment, clientId)
+  const taken = await paymentTaken(input.payment, clientId, input.invoiceId)
   if (taken === 'this') return { status: 'existing', invoice: await written(input.invoiceId) }
   if (taken === 'other') return { status: 'taken' }
   if (row.version !== input.version) return { status: 'stale' }

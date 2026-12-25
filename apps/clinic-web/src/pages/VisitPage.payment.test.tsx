@@ -202,7 +202,7 @@ const words = {
  * payment as the API does when less is owed than asked.
  */
 function stubPaymentApi(
-  server: { visit: Visit; invoice: Invoice; refuse?: Invoice; debt?: Partial<ClientDebt> },
+  server: { visit: Visit; invoice: Invoice; refuse?: Invoice; debt?: Partial<ClientDebt>; fail?: () => Response },
   language: Language,
 ) {
   const ifMatches: (string | null)[] = []
@@ -219,8 +219,24 @@ function stubPaymentApi(
     [`GET ${visitPath}/invoice`]: () => Response.json({ invoice: server.invoice }),
     [`GET ${practicePath}/services`]: () => Response.json({ services: [] }),
     [`GET ${practicePath}/clients/${server.visit.owner.id}/debt`]: () =>
-      Response.json({ unpaid: [], prepaymentMinor: 0, currency: 'AZN', ...server.debt }),
+      Response.json({
+        unpaid:
+          server.invoice.status === 'issued' && server.invoice.remainderMinor > 0
+            ? [
+                {
+                  invoiceId,
+                  number: '41',
+                  issuedAt: '2026-10-27T05:40:00.000Z',
+                  remainderMinor: server.invoice.remainderMinor,
+                },
+              ]
+            : [],
+        prepaymentMinor: 0,
+        currency: 'AZN',
+        ...server.debt,
+      }),
     [`PUT ${paymentsPath}*`]: (body) => {
+      if (server.fail) return server.fail()
       if (server.refuse) {
         server.invoice = server.refuse
         return Response.json(
@@ -415,6 +431,90 @@ describe('Take payment on the visit page (#26, seam 3)', () => {
     setLanguage('en')
     renderApp(`/visits/${visitId}`)
     expect(within(await loadedHeader()).getByText(words.en.prepayment('10.00'), asWritten)).toBeInTheDocument()
+  })
+
+  /** Opens the dialog of an English page, its amount field ready. */
+  async function opened(server: Parameters<typeof stubPaymentApi>[0]) {
+    const { payments } = stubPaymentApi(server, 'en')
+    setLanguage('en')
+    const user = userEvent.setup()
+    renderApp(`/visits/${visitId}`)
+    await user.click(await within(await loadedHeader()).findByRole('button', { name: words.en.take }))
+    const dialog = within(await dialogNamed(words.en.take))
+    const amount = await dialog.findByRole('textbox', { name: words.en.amount })
+    return { user, dialog, amount, payments }
+  }
+
+  it('a draft the Prepayment covers says that issuing it is enough (#61)', async () => {
+    const { dialog, amount } = await opened({
+      visit: visitOf('draft', -14_000),
+      invoice: invoiceOf('draft'),
+      debt: { prepaymentMinor: 14_000 },
+    })
+    expect(amount).toHaveValue('')
+    expect(dialog.getByText('The prepayment covers this invoice in full. Issuing it is enough.')).toBeInTheDocument()
+  })
+
+  it('counts what a colleague took since the card was read (#61)', async () => {
+    const { dialog, amount } = await opened({
+      visit: visitOf('finalised', 4350),
+      invoice: invoiceOf('issued'),
+      debt: { unpaid: [{ invoiceId, number: '41', issuedAt: '2026-10-27T05:40:00.000Z', remainderMinor: 1350 }] },
+    })
+    expect(amount).toHaveValue('13.50')
+    expect(dialog.getByText(words.en.owes('13.50'), asWritten)).toBeInTheDocument()
+  })
+
+  it('a try whose answer was lost, then another amount: says the payment is already recorded, and Refresh shows it (#61)', async () => {
+    const server: Parameters<typeof stubPaymentApi>[0] = {
+      visit: visitOf('finalised', 4350),
+      invoice: invoiceOf('issued'),
+      fail: () => new Response(null, { status: 502 }),
+    }
+    const { user, dialog, amount } = await opened(server)
+    await user.clear(amount)
+    await user.type(amount, '20')
+    await user.click(dialog.getByRole('button', { name: words.en.record }))
+    expect(await dialog.findByText('The changes could not be saved')).toBeInTheDocument()
+
+    server.invoice = invoiceOf('issued', 2000)
+    server.fail = () =>
+      Response.json(
+        {
+          type: 'about:blank',
+          title: 'The payment id is another payment',
+          status: 409,
+          errors: [{ path: ['paymentId'], code: 'payment_taken', message: 'A payment was recorded under this id' }],
+        },
+        { status: 409, headers: { 'content-type': 'application/problem+json' } },
+      )
+    await user.clear(amount)
+    await user.type(amount, '30')
+    await user.click(dialog.getByRole('button', { name: words.en.record }))
+    expect(await dialog.findByText('This payment is already recorded')).toBeInTheDocument()
+    await user.click(dialog.getByRole('button', { name: 'Refresh' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    const card = screen.getByRole('region', { name: words.en.invoice })
+    await waitFor(() => expect(within(card).getByText(words.en.partlyPaid, { selector: 'p' })).toBeInTheDocument())
+  })
+
+  it('an amount typed in stays when the debt changed, and more than one payment can be is refused (#61)', async () => {
+    const { user, dialog, amount, payments } = await opened({
+      visit: visitOf('finalised', 4350),
+      invoice: invoiceOf('issued'),
+      refuse: invoiceOf('issued', 1000),
+    })
+    await user.clear(amount)
+    await user.type(amount, '1000000.01')
+    await user.click(dialog.getByRole('button', { name: words.en.record }))
+    expect(await dialog.findByText(`Enter no more than AZN${NBSP}1,000,000.00`, asWritten)).toBeInTheDocument()
+    expect(payments()).toEqual([])
+    await user.clear(amount)
+    await user.type(amount, '30')
+    await user.click(dialog.getByRole('button', { name: words.en.record }))
+    expect(await dialog.findByText('What the client owes has changed')).toBeInTheDocument()
+    expect(dialog.getByText(words.en.owes('33.50'), asWritten)).toBeInTheDocument()
+    expect(amount).toHaveValue('30')
   })
 
   it('on a draft visit Take payment is a secondary action beside Complete visit; paying the whole by card issues the invoice, paid', async () => {

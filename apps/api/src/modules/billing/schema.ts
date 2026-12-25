@@ -126,7 +126,7 @@ export const INVOICE_LINE_KINDS = [
  * `sort` change and `removed_at` is set once (set_once() with its `free:` columns); a removed line is excluded from totals. The names
  * and the unit price are snapshots of the service at the time (spec 0002, "Value sourcing": Add an invoice line), so a
  * later price change touches no line. `total_minor` is `quantity` times `unit_price_minor`, rounded half up, minus
- * `discount_minor` (a check): the line's own discount, with `discount_percent` when it was given as one, or its share
+ * `discount_minor` (a check): the line's own discount, with the size it was given as (`discount_percent` or `discount_given_minor`), or its share
  * of the whole invoice's (#60, ADR 0012). The line of a dispense (#45) or of an
  * administration (#46) names it, its product and its lot: the deferred assert_dispense() and assert_administration()
  * keep it on the invoice, at the quantity taken from stock. `service_id`, `product_id`, `lot_id`, `dispense_event_id`
@@ -154,6 +154,8 @@ export const invoiceLine = pgTable(
     unitPriceMinor: minorUnits('unit_price_minor').notNull(),
     /** Set when the line's own discount is a percentage, which follows its quantity. */
     discountPercent: numeric('discount_percent', { mode: 'number' }),
+    /** Set when it is an amount: the amount as given, which `discount_minor` holds to what the line comes to. */
+    discountGivenMinor: minorUnits('discount_given_minor'),
     discountMinor: minorUnits('discount_minor').notNull().default(sql`0`),
     discountReason: text('discount_reason'),
     totalMinor: minorUnits('total_minor').notNull(),
@@ -184,6 +186,10 @@ export const invoiceLine = pgTable(
     check(
       'invoice_line_discount_check',
       sql`${table.discountMinor} >= 0 and ${table.discountMinor} <= round(${table.quantity} * ${table.unitPriceMinor})`,
+    ),
+    check(
+      'invoice_line_discount_given_check',
+      sql`num_nonnulls(${table.discountPercent}, ${table.discountGivenMinor}) <= 1 and ${table.discountGivenMinor} > 0`,
     ),
     check('invoice_line_discount_percent_check', sql`${table.discountPercent} > 0 and ${table.discountPercent} <= 100`),
     check(

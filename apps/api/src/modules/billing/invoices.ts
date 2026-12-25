@@ -12,7 +12,7 @@ import {
 } from '../inventory/index.js'
 import { type DiscountInput, grossOf, reprice } from './discounts.js'
 import { invoice, invoiceLine, ledgerEntry, paymentAllocation } from './schema.js'
-import { lockClientMoney, settle } from './settlement.js'
+import { holdClientOf, settle } from './settlement.js'
 
 /**
  * A visit's invoice (spec #18, "Visit and money behaviour": the invoice; #25): the draft created with its first line
@@ -388,12 +388,10 @@ export async function setQuantity(
   const { db } = practiceContext()
   const refused = await lockForChange(invoiceId, version)
   if (refused) return refused
-  const gross = sql`round(${quantity}::numeric * ${invoiceLine.unitPriceMinor})`
-  // Held to what the line now comes to, which its checks ask of every statement; reprice() then works it out.
-  const off = sql`least(${invoiceLine.discountMinor}, ${gross})`
   const changed = await db
     .update(invoiceLine)
-    .set({ quantity, discountMinor: off, totalMinor: sql`${gross} - ${off}` })
+    // In full, as its checks ask of every statement; reprice() then takes the discount off.
+    .set({ quantity, discountMinor: 0n, totalMinor: sql`round(${quantity}::numeric * ${invoiceLine.unitPriceMinor})` })
     .where(and(eq(invoiceLine.id, lineId), eq(invoiceLine.invoiceId, invoiceId), isNull(invoiceLine.removedAt)))
     .returning({ id: invoiceLine.id })
   if (changed.length === 0) return { status: 'missing' }
@@ -414,16 +412,22 @@ export async function removeLine(invoiceId: string, version: number, lineId: str
   return changedTo(invoiceId)
 }
 
-/** The three columns a discount is kept in; none of them set takes it away. */
-const discountColumns = (discount: DiscountInput | null) => ({
-  discountPercent: discount?.type === 'percent' ? discount.percent : null,
-  discountMinor: discount?.type === 'amount' ? discount.amountMinor : null,
-  discountReason: discount?.reason ?? null,
-})
+/**
+ * What a discount is kept as, on an invoice or a line of `grossMinor`: its size and its reason, or none of them to take
+ * it away. An amount above what it is given on is held to it (ADR 0012).
+ */
+const kept = (discount: DiscountInput | null, grossMinor: bigint) => {
+  if (!discount) return { percent: null, amountMinor: null, reason: null }
+  const { reason } = discount
+  if (discount.type === 'percent') return { percent: discount.percent, amountMinor: null, reason }
+  // On what comes to nothing yet, a free line or no line at all, the amount stays as given: a discount is above zero.
+  const above = grossMinor > 0n && discount.amountMinor > grossMinor
+  return { percent: null, amountMinor: above ? grossMinor : discount.amountMinor, reason }
+}
 
 /**
- * Give a draft line a discount, or take it away (#60; spec 0002, "Value sourcing": Give a discount). An amount above
- * what the line comes to is held to it. Refused while the whole invoice has one.
+ * Give a draft line a discount, or take it away (#60; spec 0002, "Value sourcing": Give a discount).
+ * Refused while the whole invoice has one.
  */
 export async function setLineDiscount(
   invoiceId: string,
@@ -436,14 +440,21 @@ export async function setLineDiscount(
   if (refused) return refused
   const [whole] = await db.select({ reason: invoice.discountReason }).from(invoice).where(eq(invoice.id, invoiceId))
   if (whole?.reason) return { status: 'whole-discounted' }
-  const { discountPercent, discountMinor, discountReason } = discountColumns(discount)
-  const off = sql`least(${discountMinor ?? 0n}::numeric, ${grossOf})`
-  const changed = await db
+  const line = and(eq(invoiceLine.id, lineId), eq(invoiceLine.invoiceId, invoiceId), isNull(invoiceLine.removedAt))
+  const [stored] = await db.select({ gross: grossOf }).from(invoiceLine).where(line)
+  if (!stored) return { status: 'missing' }
+  const { percent, amountMinor, reason } = kept(discount, BigInt(stored.gross))
+  await db
     .update(invoiceLine)
-    .set({ discountPercent, discountReason, discountMinor: off, totalMinor: sql`${grossOf} - ${off}` })
-    .where(and(eq(invoiceLine.id, lineId), eq(invoiceLine.invoiceId, invoiceId), isNull(invoiceLine.removedAt)))
-    .returning({ id: invoiceLine.id })
-  if (changed.length === 0) return { status: 'missing' }
+    // In full until reprice() takes the discount off.
+    .set({
+      discountPercent: percent,
+      discountGivenMinor: amountMinor,
+      discountReason: reason,
+      discountMinor: 0n,
+      totalMinor: grossOf,
+    })
+    .where(line)
   return changedTo(invoiceId)
 }
 
@@ -459,10 +470,21 @@ export async function setInvoiceDiscount(
   const { db } = practiceContext()
   const refused = await lockForChange(invoiceId, version)
   if (refused) return refused
-  await db.update(invoice).set(discountColumns(discount)).where(eq(invoice.id, invoiceId))
+  const { subtotalMinor } = await written(invoiceId)
+  const { percent, amountMinor, reason } = kept(discount, subtotalMinor)
+  await db
+    .update(invoice)
+    .set({ discountPercent: percent, discountMinor: amountMinor, discountReason: reason })
+    .where(eq(invoice.id, invoiceId))
   await db
     .update(invoiceLine)
-    .set({ discountPercent: null, discountReason: null, discountMinor: 0n, totalMinor: grossOf })
+    .set({
+      discountPercent: null,
+      discountGivenMinor: null,
+      discountReason: null,
+      discountMinor: 0n,
+      totalMinor: grossOf,
+    })
     .where(and(eq(invoiceLine.invoiceId, invoiceId), isNull(invoiceLine.removedAt)))
   return changedTo(invoiceId)
 }
@@ -474,10 +496,7 @@ export async function setInvoiceDiscount(
  * deferred check's at commit (vetora.incomplete_invoice), which also gives the number back.
  */
 export async function issueInvoice(id: string, version: number): Promise<InvoiceChange> {
-  const { db } = practiceContext()
-  // The client's money before the invoice's row, as every change to it (settlement.ts).
-  const [of] = await db.select({ clientId: invoice.clientId }).from(invoice).where(eq(invoice.id, id))
-  if (of?.clientId) await lockClientMoney(of.clientId)
+  await holdClientOf(id)
   const refused = await lockForChange(id, version)
   if (refused) return refused
   await issueLocked(id)
@@ -485,7 +504,7 @@ export async function issueInvoice(id: string, version: number): Promise<Invoice
 }
 
 /**
- * Issue a draft invoice the caller has locked, after its client's money: its number and moment, the client's charge, and
+ * Issue a draft invoice the caller has locked, after holding its client: its number and moment, the client's charge, and
  * what they paid ahead, which settles it (#61). For Issue invoice, and Take payment on a draft.
  */
 export async function issueLocked(id: string): Promise<void> {

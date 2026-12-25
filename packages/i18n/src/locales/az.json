@@ -254,7 +254,8 @@
     "earlier": "Əvvəlki hesab-fakturalar üzrə borc: {{amount}}",
     "all": "Bütün borcu ödə: {{amount}}",
     "toEarlier": "Əvvəlki hesab-fakturalara gedəcək: {{amount}}",
-    "toPrepayment": "Avans kimi qalacaq: {{amount}}"
+    "toPrepayment": "Avans kimi qalacaq: {{amount}}",
+    "covered": "Avans bu hesab-fakturanı tam ödəyir. Onu rəsmiləşdirmək kifayətdir."
   },
   "balance": {
     "due": "Borc: {{amount}}",
@@ -364,6 +365,10 @@
     "debtChanged": {
       "title": "Müştərinin borcu dəyişib",
       "body": "Başqa əməkdaş ödəniş qəbul edib və ya hesab-faktura rəsmiləşdirib. Məbləği yoxlayın və yenidən qeydə alın."
+    },
+    "paymentTaken": {
+      "title": "Bu ödəniş artıq qeydə alınıb",
+      "body": "Əvvəlki cəhd yadda qalıb. Başqa ödəniş qeydə almazdan əvvəl hesab-fakturanı yoxlayın."
     }
   },
   "notice": {
@@ -403,9 +408,9 @@
     "periodOrder": "Başlanğıc tarixindən əvvəl olmayan tarix seçin",
     "periodMax": "Bir ildən çox olmayan dövr seçin",
     "percent": "0-dan böyük, 100-dən çox olmayan faiz daxil edin",
-    "discountMax": "Ən çoxu {{amount}} daxil edin",
     "discountReason": "Endirimin səbəbini daxil edin",
-    "receivedMin": "{{amount}} məbləğindən az olmayan məbləğ daxil edin"
+    "receivedMin": "{{amount}} məbləğindən az olmayan məbləğ daxil edin",
+    "amountMax": "Ən çoxu {{amount}} daxil edin"
   },
   "unit": {
     "kg": "kq",
@@ -533,6 +538,8 @@
     "as": "Endirim növü",
     "percent": "Faiz",
     "amount": "Məbləğ",
-    "reason": "Endirimin səbəbi"
+    "reason": "Endirimin səbəbi",
+    "given": "Endirim: {{reason}}",
+    "givenPercent": "Endirim {{percent}}%: {{reason}}"
   }
 }

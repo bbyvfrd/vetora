@@ -303,6 +303,11 @@ describe.skipIf(!databaseTestsEnabled())("a visit's invoice (#25, seam 2)", () =
       invoice = await bodyOf(await giveLine(invoice, consultation, { type: 'amount', amountMinor: 500, reason }))
       invoice = await bodyOf(await setQuantity(invoice, consultation, 2, desk))
       expect(lineOf(invoice, consultation)).toMatchObject({ discount: { amountMinor: 500 }, totalMinor: 4500 })
+      // Held to a smaller quantity's total, and itself again at a larger one.
+      invoice = await bodyOf(await setQuantity(invoice, consultation, 0.1, desk))
+      expect(lineOf(invoice, consultation)).toMatchObject({ discount: { amountMinor: 250 }, totalMinor: 0 })
+      invoice = await bodyOf(await setQuantity(invoice, consultation, 2, desk))
+      expect(lineOf(invoice, consultation)).toMatchObject({ discount: { amountMinor: 500 }, totalMinor: 4500 })
 
       invoice = await bodyOf(await giveLine(invoice, consultation, null))
       expect(lineOf(invoice, consultation)).toMatchObject({ discount: null, totalMinor: 5000 })
@@ -336,6 +341,11 @@ describe.skipIf(!databaseTestsEnabled())("a visit's invoice (#25, seam 2)", () =
       expect(invoice).toMatchObject({ discount: { amountMinor: 2500 }, totalMinor: 0 })
       invoice = await bodyOf(await addLine(invoice, services.vaccination, desk))
       expect(invoice).toMatchObject({ discount: { amountMinor: 3000 }, totalMinor: 1350 })
+      // Given above the whole invoice, it is the whole invoice's and no more: a line added later is owed.
+      invoice = await bodyOf(await giveWhole(invoice, { type: 'amount', amountMinor: 100_000, reason }))
+      invoice = await bodyOf(await addLine(invoice, services.consultation, desk))
+      expect(invoice).toMatchObject({ discount: { amountMinor: 4350 }, totalMinor: 2500 })
+      invoice = await bodyOf(await giveWhole(invoice, { type: 'amount', amountMinor: 5500, reason }))
 
       const issued = await bodyOf(await issue(invoice, desk))
       const charge = await migrator.query(
@@ -343,6 +353,20 @@ describe.skipIf(!databaseTestsEnabled())("a visit's invoice (#25, seam 2)", () =
         [invoice.id],
       )
       expect(charge.rows).toEqual([{ amount_minor: '1350' }])
+      const listed = async () => {
+        const today = (await (await practice.request(desk, '/visits')).json()) as {
+          visits: { id: string; invoice: string }[]
+        }
+        return today.visits.find((row) => row.id === visit.visitId)?.invoice
+      }
+      expect(await listed()).toBe('unpaid')
+      const paid = await practice.request(desk, `/invoices/${invoice.id}/payments/${uuidv7()}`, {
+        method: 'PUT',
+        headers: ifMatch(issued.version),
+        body: { amountMinor: 1350, method: 'card', receivedMinor: null, owedMinor: 1350 },
+      })
+      expect(paid.status).toBe(200)
+      expect(await listed()).toBe('paid')
       for (const refused of [
         await giveWhole(issued, null),
         await giveWhole(issued, { type: 'percent', percent: 5, reason }),
@@ -692,6 +716,11 @@ describe.skipIf(!databaseTestsEnabled())("a visit's invoice (#25, seam 2)", () =
       // The retry changes nothing; the same id for another amount is another payment.
       expect(await json(await takePayment(draft, 5000, options))).toEqual(paid)
       expect((await takePayment(draft, 4000, options)).status).toBe(409)
+      // As is the same payment for an invoice it gave nothing to.
+      expect(await (await takePayment(older, 5000, options)).json()).toMatchObject({
+        status: 409,
+        errors: [{ path: ['paymentId'], code: 'payment_taken' }],
+      })
 
       await json(await takePayment({ ...oldest, remainderMinor: 0 }, 5000, { owedMinor: 3700, receivedMinor: 10_000 }))
       expect(await debtOf(clientId)).toMatchObject({ unpaid: [], prepaymentMinor: 1300 })
@@ -747,6 +776,19 @@ describe.skipIf(!databaseTestsEnabled())("a visit's invoice (#25, seam 2)", () =
       expect(again.map((response) => response.status).sort()).toEqual([200, 409, 409, 409])
       await settledOf(clientId)
       expect((await debtOf(clientId)).unpaid.reduce((sum, item) => sum + item.remainderMinor, 0)).toBe(5850)
+
+      // A payment racing an issue: whichever is second counts the first, so the payment is taken whole or refused.
+      const last = await json(await create(await started(first.visit), services.consultation))
+      const owing = issued.find((_, index) => again[index]?.status !== 200) as InvoiceBody
+      const [paid, issuedLast] = await Promise.all([
+        takePayment(owing, 6000, { owedMinor: 5850, login: vet }),
+        issue(last, desk),
+      ])
+      expect(issuedLast.status).toBe(200)
+      expect([200, 409]).toContain(paid.status)
+      await settledOf(clientId)
+      const debt = await debtOf(clientId)
+      expect(debt.unpaid.reduce((sum, item) => sum + item.remainderMinor, 0)).toBe(paid.status === 200 ? 2350 : 8350)
     })
 
     it('only cash is received, at least the amount; a groomer does not read what a client owes', async () => {

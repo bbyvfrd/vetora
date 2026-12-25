@@ -1,0 +1,77 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "f915496b-315e-4178-9e02-266746220c78",
+  "prevIds": [
+    "d6d11378-5d7e-48bd-a4fa-f8e690444d42"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "invoice_line",
+        "discount_given_minor"
+      ],
+      "writes": [
+        "s|col|public.invoice_line.discount_given_minor",
+        "n|col|public.invoice_line.discount_given_minor",
+        "e|col|public.invoice_line.discount_given_minor"
+      ],
+      "reads": [
+        "n|tbl|public.invoice_line",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "invoice_line"
+      ],
+      "writes": [
+        "s|ck|public.invoice_line.invoice_line_discount_given_check",
+        "n|ck|public.invoice_line.invoice_line_discount_given_check",
+        "e|ck|public.invoice_line.invoice_line_discount_given_check",
+        "n|con|public.invoice_line.invoice_line_discount_given_check"
+      ],
+      "reads": [
+        "n|tbl|public.invoice_line",
+        "n|sch|public",
+        "n|col|public.invoice_line.discount_percent",
+        "n|col|public.invoice_line.discount_given_minor"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invoice_line",
+        "name": "discount_given_minor",
+        "type": "minor_units",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invoice_line",
+        "name": "invoice_line_discount_given_check",
+        "value": "num_nonnulls(\"discount_percent\", \"discount_given_minor\") <= 1 and \"discount_given_minor\" > 0",
+        "entityType": "checks"
+      }
+    }
+  ]
+}
