@@ -1,6 +1,9 @@
 import { createRoute, type RouteHandler } from '@hono/zod-openapi'
 import {
-  LineDirections,
+  DoseBasis,
+  DoseBasisQuery,
+  LineChange,
+  type NewDoseCalculation,
   NewPrescription,
   NewPrescriptionLine,
   PracticeHeaders,
@@ -17,14 +20,16 @@ import {
   versionTag,
 } from '@vetora/contracts'
 import type { Context } from 'hono'
-import { readEncounter, renewVisitCareRelationship } from '../modules/clinical-record/index.js'
-import { productList } from '../modules/inventory/index.js'
+import { doseWeight, readEncounter, renewVisitCareRelationship } from '../modules/clinical-record/index.js'
+import { drugForLine, productList, speciesDoses } from '../modules/inventory/index.js'
+import { speciesOf } from '../modules/patient/index.js'
 import {
   addLine,
   type CancelOutcome,
   cancelPrescription,
   changeLine,
   createPrescription,
+  type DoseWorking,
   issuePrescription,
   type LineOutcome,
   type PrescriptionView,
@@ -43,6 +48,10 @@ import { practiceRoute, refusals } from './practice-context.js'
  * reads. The draft and each line carry a UUID v7 the client made, so a retry changes nothing; every later change
  * carries the prescription's version in `If-Match` and answers 412 when it is stale. What the database refuses (the
  * issue trigger, the freeze) answers 409 naming its rule, through the request context.
+ *
+ * The dose calculator (#44; "The dose calculator", stories 14 to 25) reads what it starts from, and a line saved with it
+ * sends the dose per kg alone: the weight, the species and the concentration are read here, never taken from the
+ * browser (RX-5).
  */
 
 const prescriptionContent = { content: { 'application/json': { schema: Prescription } } } as const
@@ -84,6 +93,21 @@ export const visitPrescriptionsRoute = createRoute({
   },
 })
 
+export const doseBasisRoute = createRoute({
+  method: 'get',
+  path: '/api/p/{practiceId}/visits/{visitId}/dose-basis',
+  middleware: [practiceRoute('readMedicines')],
+  summary: 'What the dose calculator starts from',
+  description:
+    "For one drug and the visit's patient: the newest weight of this visit, else the patient's newest; the drug's concentration; and its usual and maximum dose per kg for the species, one for each route or one for any.",
+  request: { params: VisitPath, headers: PracticeHeaders, query: DoseBasisQuery },
+  responses: {
+    200: { description: 'What the calculator starts from', content: { 'application/json': { schema: DoseBasis } } },
+    404: { description: 'No such visit, or a cancelled one; or no such active drug (problem details)' },
+    ...refusals,
+  },
+})
+
 export const createPrescriptionRoute = createRoute({
   method: 'put',
   path: '/api/p/{practiceId}/prescriptions/{prescriptionId}',
@@ -101,7 +125,7 @@ export const createPrescriptionRoute = createRoute({
     404: { description: 'No such visit, or a cancelled one; or no such active drug (problem details)' },
     409: {
       description:
-        "The visit already has a draft prescription, or an id is another visit's prescription, or a line written otherwise or elsewhere (problem details)",
+        "The visit already has a draft prescription, or an id is another visit's prescription, or a line written otherwise or elsewhere; or the dose cannot be worked out as asked (problem details)",
     },
     ...refusals,
   },
@@ -125,7 +149,7 @@ export const addPrescriptionLineRoute = createRoute({
     404: { description: 'No such prescription, or no such active drug (problem details)' },
     409: {
       description:
-        'Refused by a rule of the record: issued or cancelled (problem details naming the rule); or the line id is a line already, written otherwise or on another prescription (problem details)',
+        'Refused by a rule of the record: issued or cancelled (problem details naming the rule); or the line id is a line already, written otherwise or on another prescription; or the dose cannot be worked out as asked (problem details)',
     },
     ...refusals,
   },
@@ -137,11 +161,11 @@ export const lineDirectionsRoute = createRoute({
   middleware: [practiceRoute('prescribe')],
   summary: "Change a draft line's directions",
   description:
-    "Replaces a line's dose, route, frequency, days, quantity, note and who supplies it against the prescription's version in If-Match; its medication stays.",
+    "Replaces a line's dose, route, frequency, days, quantity, note and who supplies it against the prescription's version in If-Match; its medication stays. With a dose per kg, the dose is worked out again and kept beside the calculations before it; without one, the line keeps the calculation it has.",
   request: {
     params: PrescriptionLinePath,
     headers: PrescriptionChangeHeaders,
-    body: { content: { 'application/json': { schema: LineDirections } }, required: true },
+    body: { content: { 'application/json': { schema: LineChange } }, required: true },
   },
   responses: {
     200: { description: 'Changed', ...prescriptionContent },
@@ -213,6 +237,8 @@ function answer(c: Context<Env>, view: PrescriptionView) {
 }
 
 const NO_PRODUCT = 'No such drug among the products'
+const NO_DOSE = 'The dose cannot be worked out: no weight, no concentration, or units that do not match'
+const DOSE_MOVED = 'The dose comes out otherwise than it was shown: the weight or the concentration has changed'
 
 /** The answer to a change against a version: the prescription as it now stands, or why nothing changed. */
 function changed(c: Context<Env>, outcome: LineOutcome | CancelOutcome) {
@@ -223,6 +249,10 @@ function changed(c: Context<Env>, outcome: LineOutcome | CancelOutcome) {
       return problem(c, 412, 'The prescription changed since it was read')
     case 'no-product':
       return problem(c, 404, NO_PRODUCT)
+    case 'no-dose':
+      return problem(c, 409, NO_DOSE)
+    case 'dose-moved':
+      return problem(c, 409, DOSE_MOVED)
     case 'taken':
       return problem(c, 409, 'The line id is already a line, written otherwise or on another prescription')
     case 'not-issued':
@@ -241,20 +271,68 @@ export const getVisitPrescriptions: RouteHandler<typeof visitPrescriptionsRoute,
   return c.json({ prescriptions: prescriptions.map(asJson) }, 200)
 }
 
+export const getDoseBasis: RouteHandler<typeof doseBasisRoute, Env> = async (c) => {
+  const visit = await readEncounter(c.req.valid('param').visitId)
+  if (!visit) return problem(c, 404, 'No such visit')
+  const drug = await drugForLine(c.req.valid('query').productId)
+  if (!drug) return problem(c, 404, NO_PRODUCT)
+  const weight = await doseWeight(visit)
+  const speciesId = await speciesOf(visit.patientId)
+  return c.json(
+    {
+      weight: weight && {
+        kg: weight.kg,
+        occurredAt: weight.occurredAt.toISOString(),
+        onThisVisit: weight.onThisVisit,
+      },
+      concentration: drug.concentration,
+      doses: speciesId ? await speciesDoses(drug.id, speciesId) : [],
+    },
+    200,
+  )
+}
+
+/**
+ * A line as asked for, its dose per kg, when it has one, joined by what the dose is worked out from: the visit's weight
+ * now and the patient's species. Undefined when the patient has no weight.
+ */
+async function withWorking<Line extends { calculation?: NewDoseCalculation }>(
+  visit: { id: string; patientId: string } | undefined,
+  { calculation, ...line }: Line,
+): Promise<(Omit<Line, 'calculation'> & { calculation?: DoseWorking }) | undefined> {
+  // With no visit there is no prescription either, which the change itself answers.
+  if (!calculation || !visit) return line
+  const weight = await doseWeight(visit)
+  const speciesId = await speciesOf(visit.patientId)
+  return weight && speciesId ? { ...line, calculation: { weight, speciesId, ...calculation } } : undefined
+}
+
+/** The visit a prescription is on, when it is one that can be read. */
+async function visitOf(prescriptionId: string) {
+  const visitId = await visitOfPrescription(prescriptionId)
+  return visitId ? readEncounter(visitId) : undefined
+}
+
 export const putPrescription: RouteHandler<typeof createPrescriptionRoute, Env> = async (c) => {
   const { visitId, line } = c.req.valid('json')
   // A cancelled visit reads as gone; the database refuses a prescription on one too (lock_parent()).
   const visit = await readEncounter(visitId)
   if (!visit) return problem(c, 404, 'No such visit')
+  const worked = await withWorking(visit, line)
+  if (!worked) return problem(c, 409, NO_DOSE)
   const outcome = await createPrescription({
     id: c.req.valid('param').prescriptionId,
     visitId,
     patientId: visit.patientId,
-    line,
+    line: worked,
   })
   switch (outcome.status) {
     case 'no-product':
       return problem(c, 404, NO_PRODUCT)
+    case 'no-dose':
+      return problem(c, 409, NO_DOSE)
+    case 'dose-moved':
+      return problem(c, 409, DOSE_MOVED)
     case 'taken':
       return problem(c, 409, 'The prescription id or the line id is already used, written otherwise or elsewhere')
     case 'visit-has-draft':
@@ -268,13 +346,15 @@ export const putPrescription: RouteHandler<typeof createPrescriptionRoute, Env> 
 export const putPrescriptionLine: RouteHandler<typeof addPrescriptionLineRoute, Env> = async (c) => {
   const { prescriptionId, lineId } = c.req.valid('param')
   const version = versionOfTag(c.req.valid('header')['if-match'])
-  return changed(c, await addLine(prescriptionId, version, { id: lineId, ...c.req.valid('json') }))
+  const line = await withWorking(await visitOf(prescriptionId), c.req.valid('json'))
+  return line ? changed(c, await addLine(prescriptionId, version, { id: lineId, ...line })) : problem(c, 409, NO_DOSE)
 }
 
 export const putLineDirections: RouteHandler<typeof lineDirectionsRoute, Env> = async (c) => {
   const { prescriptionId, lineId } = c.req.valid('param')
   const version = versionOfTag(c.req.valid('header')['if-match'])
-  return changed(c, await changeLine(prescriptionId, version, lineId, c.req.valid('json')))
+  const line = await withWorking(await visitOf(prescriptionId), c.req.valid('json'))
+  return line ? changed(c, await changeLine(prescriptionId, version, lineId, line)) : problem(c, 409, NO_DOSE)
 }
 
 export const postRemovePrescriptionLine: RouteHandler<typeof removePrescriptionLineRoute, Env> = async (c) => {

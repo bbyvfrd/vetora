@@ -1,7 +1,7 @@
 import { and, asc, eq, inArray } from 'drizzle-orm'
 import { z } from 'zod'
 import { type CommandSession, withCommandSession } from '../../platform/db/command-session.js'
-import { CURRENCY_CODES, MEDICINE_ROUTES, STOCK_UNITS } from '../../platform/db/domains.js'
+import { CURRENCY_CODES, MEDICINE_ROUTES, STOCK_UNITS, SUBSTANCE_UNITS } from '../../platform/db/domains.js'
 import { practiceContext } from '../../platform/request-context.js'
 import { speciesIdsByCode } from '../patient/index.js'
 import {
@@ -13,12 +13,13 @@ import {
   nameColumns,
   Refused,
 } from './entries.js'
-import { PRODUCT_KINDS, product, SUBSTANCE_UNITS } from './schema.js'
+import { PRODUCT_KINDS, product, productSpeciesDose } from './schema.js'
 
 /**
  * The products (spec #41, "Commands": load-products; stories 1 to 6; #42): loaded from a file by the operator until
  * feature 15's screen, as the migrator, every row audited as `migration:load-products`. Read by the visit page's
- * medication search in the request's transaction (#43).
+ * medication search in the request's transaction (#43), and by the dose calculator: a drug's concentration and its
+ * usual doses for a species (#44).
  */
 
 /** The usual and the maximum dose per kg for a species, and for one route when it is given. */
@@ -201,14 +202,37 @@ export async function productList() {
   return db.select(listed).from(product).where(eq(product.active, true)).orderBy(asc(product.id))
 }
 
-/** A drug about to be prescribed: undefined when there is no such product, it is no longer active, or it is no drug. */
+/** The active substance in one stock unit; null when the product has none, and its dose cannot be worked out (RX-5). */
+const concentrationOf = (row: Pick<typeof product.$inferSelect, 'concentration' | 'concentrationUnit'>) =>
+  row.concentration !== null && row.concentrationUnit !== null
+    ? { amount: row.concentration, unit: row.concentrationUnit }
+    : null
+
+/** A drug's usual and maximum doses per kg for a species, one for each route or one for any (PT-3). */
+export async function speciesDoses(productId: string, speciesId: string) {
+  const { db } = practiceContext()
+  return db
+    .select({
+      route: productSpeciesDose.route,
+      usualPerKg: productSpeciesDose.defaultDosePerKg,
+      maxPerKg: productSpeciesDose.maxDosePerKg,
+      unit: productSpeciesDose.doseUnit,
+    })
+    .from(productSpeciesDose)
+    .where(and(eq(productSpeciesDose.productId, productId), eq(productSpeciesDose.speciesId, speciesId)))
+    .orderBy(asc(productSpeciesDose.id))
+}
+
+/** A drug about to be prescribed, with its concentration: undefined when there is no such product, it is no longer active, or it is no drug. */
 export async function drugForLine(id: string) {
   const { db } = practiceContext()
   const [row] = await db
-    .select(listed)
+    .select({ ...listed, concentration: product.concentration, concentrationUnit: product.concentrationUnit })
     .from(product)
     .where(and(eq(product.id, id), eq(product.active, true), eq(product.kind, 'drug')))
-  return row
+  if (!row) return undefined
+  const { concentrationUnit: _, ...drug } = row
+  return { ...drug, concentration: concentrationOf(row) }
 }
 
 /** The products by id, retired ones with them: what a prescription's lines name. */

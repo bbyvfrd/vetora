@@ -5,7 +5,7 @@
  * named by a prescription's lines (#43).
  */
 export { loadInput } from './entries.js'
-export { drugForLine, loadProducts, productList, productsById, productsFile } from './products.js'
+export { drugForLine, loadProducts, productList, productsById, productsFile, speciesDoses } from './products.js'
 export { deliveryFile, receiveInput, receiveStock } from './receipts.js'
 export {
   type LoadOutcome,

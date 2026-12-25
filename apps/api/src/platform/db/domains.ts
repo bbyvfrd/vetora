@@ -2,6 +2,8 @@ import {
   FREQUENCIES as CONTRACT_FREQUENCIES,
   MEDICINE_ROUTES as CONTRACT_MEDICINE_ROUTES,
   STOCK_UNITS as CONTRACT_STOCK_UNITS,
+  SUBSTANCE_UNITS as CONTRACT_SUBSTANCE_UNITS,
+  calculateDose as contractCalculateDose,
 } from '@vetora/contracts'
 import { sql } from 'drizzle-orm'
 import { customType } from 'drizzle-orm/pg-core'
@@ -59,7 +61,7 @@ export const langCode = customType<{ data: LangCode; driverData: string }>({
 })
 
 /**
- * How a medicine is given and how often, and what a product is counted in, defined once in @vetora/contracts and held by the checks
+ * How a medicine is given and how often, what a product is counted in and its active substance measured in, defined once in @vetora/contracts and held by the checks
  * of the Inventory and the Prescription & Dispensing tables; for a module, which may import only tagged platform exports.
  * @public
  */
@@ -68,3 +70,11 @@ export const MEDICINE_ROUTES = CONTRACT_MEDICINE_ROUTES
 export const FREQUENCIES = CONTRACT_FREQUENCIES
 /** @public */
 export const STOCK_UNITS = CONTRACT_STOCK_UNITS
+/** @public */
+export const SUBSTANCE_UNITS = CONTRACT_SUBSTANCE_UNITS
+
+/**
+ * The dose calculator's arithmetic (RX-5), the web app's own from @vetora/contracts, for the module that stores a dose.
+ * @public
+ */
+export const calculateDose = contractCalculateDose

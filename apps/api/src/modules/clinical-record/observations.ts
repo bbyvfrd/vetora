@@ -153,3 +153,23 @@ export async function lastWeight(patientId: string, excludingVisit?: string): Pr
     .limit(1)
   return row ? answered(row) : null
 }
+
+/** The weight a dose is worked out from (#44): the reading, and whether this visit took it. */
+export type DoseWeight = { observationId: string; kg: number; occurredAt: Date; onThisVisit: boolean }
+
+/**
+ * The weight a visit's doses rest on (spec #41, "The dose calculator"; stories 14 and 15): the newest one taken on the
+ * visit, else the patient's newest, a cancelled visit's left out as lastWeight() does. Null when there is none.
+ */
+export async function doseWeight(visit: { id: string; patientId: string }): Promise<DoseWeight | null> {
+  const { db } = practiceContext()
+  const [taken] = await db
+    .select(columns)
+    .from(clinicalObservation)
+    .innerJoin(staffMember, eq(staffMember.id, clinicalObservation.measuredBy))
+    .where(and(eq(clinicalObservation.encounterId, visit.id), eq(clinicalObservation.kind, 'weight')))
+    .orderBy(desc(clinicalObservation.occurredAt), desc(clinicalObservation.id))
+    .limit(1)
+  const row = taken ?? (await lastWeight(visit.patientId, visit.id))
+  return row && { observationId: row.id, kg: row.value, occurredAt: row.occurredAt, onThisVisit: taken !== undefined }
+}

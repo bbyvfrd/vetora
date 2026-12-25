@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import pg from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { ruleOf } from './errors.js'
@@ -361,6 +362,70 @@ describe.skipIf(!databaseTestsEnabled())('the prescription and its lines (#43, s
     await discard(visitId)
     expect(ruleOf(await refusalOf(issue(id, relationshipId)))).toBe('vetora.frozen_record')
     expect(await statusOf('prescription', id)).toBe('draft')
+  })
+
+  /** A reading of the visit's patient. */
+  const observed = (visit: { visitId: string; patientId: string }, value: number, kind = 'weight', unit = 'kg') =>
+    as((client) =>
+      insertedId(
+        client,
+        `insert into ${schema}.clinical_observation (location_id, patient_id, encounter_id, kind, value, unit, measured_by)
+         values ($1, $2, $3, $4, $5, $6, $7)`,
+        [locationId, visit.patientId, visit.visitId, kind, value, unit, staff.vet],
+      ),
+    )
+  const calculate = (lineId: string, observationId: string, weightKg: number) =>
+    as((client) =>
+      insertedId(
+        client,
+        `insert into ${schema}.dose_calculation
+           (prescription_line_id, weight_observation_id, weight_kg, species_id, concentration, concentration_unit,
+            dose_per_kg, dose_unit, result_amount, result_unit, calculated_by)
+         select $1, $2, $3, id, 0.5, 'mg', 0.05, 'mg', 0.42, 'tablet', $4 from ${schema}.species where code = 'dog'`,
+        [lineId, observationId, weightKg, staff.vet],
+      ),
+    )
+
+  it('AC-6, PT-2: a corrected weight leaves the saved calculation with its weight and value; neither is changed or deleted', async () => {
+    const draft = await drafted()
+    const weight = await observed(draft, 4.2)
+    const id = await calculate(draft.lineId, weight, 4.2)
+    await observed(draft, 3.9)
+    const kept = await migrator.query(
+      `select weight_observation_id, weight_kg::float8 as kg from ${schema}.dose_calculation where prescription_line_id = $1`,
+      [draft.lineId],
+    )
+    expect(kept.rows).toEqual([{ weight_observation_id: weight, kg: 4.2 }])
+
+    for (const [label, sql, row] of [
+      ['change', `update ${schema}.dose_calculation set weight_kg = 3.9 where id = $1`, id],
+      ['delete', `delete from ${schema}.dose_calculation where id = $1`, id],
+      ['the weight', `update ${schema}.clinical_observation set value = 3.9 where id = $1`, weight],
+    ] as const) {
+      expect(await refusalOf(run(sql, [row])), label).toMatchObject(PERMISSION_DENIED)
+    }
+    const audited = await migrator.query(`select action, actor_id from ${schema}.audit_event where row_id = $1`, [id])
+    expect(audited.rows).toEqual([{ action: 'insert', actor_id: staff.vet }])
+  })
+
+  it('RX-5: a calculation on another patient’s weight, on a reading that is no weight or not there, or with another value is refused, and one of no line', async () => {
+    const draft = await drafted()
+    for (const [label, observation, kg] of [
+      ['another patient’s', await observed(await visited(), 4.2), 4.2],
+      ['a temperature', await observed(draft, 38.5, 'temperature', '°C'), 38.5],
+      ['another value', await observed(draft, 4.2), 4.3],
+      ['no reading', randomUUID(), 4.2],
+    ] as const) {
+      expect(ruleOf(await refusalOf(calculate(draft.lineId, observation, kg))), label).toBe('vetora.wrong_dose_weight')
+    }
+    const weight = await observed(draft, 4.2)
+    expect(ruleOf(await refusalOf(calculate(randomUUID(), weight, 4.2)))).toBe('vetora.frozen_record')
+  })
+
+  it('once the prescription is issued, a new calculation of its line is refused as frozen', async () => {
+    const prescription = await issued()
+    const weight = await observed(prescription, 4.2)
+    expect(ruleOf(await refusalOf(calculate(prescription.lineId, weight, 4.2)))).toBe('vetora.frozen_record')
   })
 
   /**

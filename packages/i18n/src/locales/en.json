@@ -116,6 +116,18 @@
       "pharmacy": "To buy at a pharmacy"
     }
   },
+  "dose": {
+    "perKg": "Dose per kg",
+    "calculated": "Calculated: {{working}}",
+    "again": "Calculate again",
+    "off": {
+      "noWeight": "Record the weight to calculate the dose",
+      "noConcentration": "The dose cannot be calculated: the product has no concentration",
+      "units": "The dose cannot be calculated: its units do not match the concentration",
+      "body": "You can still type the dose by hand."
+    },
+    "weightChanged": "The weight has changed since this dose was calculated"
+  },
   "route": {
     "oral": "By mouth",
     "subcutaneous": "Subcutaneous",
@@ -283,6 +295,7 @@
     "amountPositive": "Enter an amount greater than 0",
     "amountMax": "Enter no more than the balance due: {{amount}}",
     "dose": "Enter the dose, such as 0.5",
+    "dosePerKg": "Enter the dose per kg, such as 0.5",
     "route": "Choose the route",
     "frequency": "Choose the frequency",
     "days": "Enter a number of days from 1 to 365",
@@ -292,6 +305,9 @@
   "unit": {
     "kg": "kg",
     "g": "g",
+    "mg": "mg",
+    "mcg": "µg",
+    "iu": "IU",
     "celsius": "°C",
     "perMinute": "/min",
     "ml": "ml",
@@ -371,6 +387,14 @@
     "phoneShared": {
       "title": "Another client has this phone number",
       "body": "Check that this is a different person. Both clients keep the number."
+    },
+    "weightOld": {
+      "title": "The weight is more than 30 days old",
+      "body": "Weigh the patient again if you can."
+    },
+    "doseAboveMax": {
+      "title": "Above the maximum dose",
+      "body": "The maximum for this species is {{max}}. Check the dose; it can still be saved."
     }
   },
   "form": {

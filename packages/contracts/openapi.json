@@ -4563,6 +4563,183 @@
         }
       }
     },
+    "/api/p/{practiceId}/visits/{visitId}/dose-basis": {
+      "get": {
+        "summary": "What the dose calculator starts from",
+        "description": "For one drug and the visit's patient: the newest weight of this visit, else the patient's newest; the drug's concentration; and its usual and maximum dose per kg for the species, one for each route or one for any.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "practiceId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "visitId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "productId",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "vetora-location",
+            "in": "header"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "What the calculator starts from",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "weight": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "kg": {
+                          "type": "number",
+                          "exclusiveMinimum": 0
+                        },
+                        "occurredAt": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "onThisVisit": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "kg",
+                        "occurredAt",
+                        "onThisVisit"
+                      ]
+                    },
+                    "concentration": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "amount": {
+                          "type": "number",
+                          "exclusiveMinimum": 0
+                        },
+                        "unit": {
+                          "type": "string",
+                          "enum": [
+                            "mcg",
+                            "mg",
+                            "g",
+                            "iu"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "amount",
+                        "unit"
+                      ]
+                    },
+                    "doses": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "route": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "enum": [
+                              "oral",
+                              "subcutaneous",
+                              "intramuscular",
+                              "intravenous",
+                              "topical",
+                              "eye",
+                              "ear",
+                              null
+                            ]
+                          },
+                          "usualPerKg": {
+                            "type": "number",
+                            "exclusiveMinimum": 0
+                          },
+                          "maxPerKg": {
+                            "type": [
+                              "number",
+                              "null"
+                            ],
+                            "exclusiveMinimum": 0
+                          },
+                          "unit": {
+                            "type": "string",
+                            "enum": [
+                              "mcg",
+                              "mg",
+                              "g",
+                              "iu"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "route",
+                          "usualPerKg",
+                          "maxPerKg",
+                          "unit"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "weight",
+                    "concentration",
+                    "doses"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed, or no location header or one not of this practice (problem details)"
+          },
+          "401": {
+            "description": "No session (problem details)"
+          },
+          "403": {
+            "description": "Not a member, a practice not active, or an action the roles may not perform (problem details)"
+          },
+          "404": {
+            "description": "No such visit, or a cancelled one; or no such active drug (problem details)"
+          },
+          "503": {
+            "description": "The practice is being updated (problem details)"
+          }
+        }
+      }
+    },
     "/api/p/{practiceId}/visits/{visitId}/prescriptions": {
       "get": {
         "summary": "A visit's prescriptions",
@@ -4777,6 +4954,64 @@
                                 },
                                 "suppliedByClinic": {
                                   "type": "boolean"
+                                },
+                                "calculation": {
+                                  "type": [
+                                    "object",
+                                    "null"
+                                  ],
+                                  "properties": {
+                                    "weightKg": {
+                                      "type": "number",
+                                      "exclusiveMinimum": 0
+                                    },
+                                    "perKg": {
+                                      "type": "number",
+                                      "exclusiveMinimum": 0
+                                    },
+                                    "unit": {
+                                      "type": "string",
+                                      "enum": [
+                                        "mcg",
+                                        "mg",
+                                        "g",
+                                        "iu"
+                                      ]
+                                    },
+                                    "concentration": {
+                                      "type": "object",
+                                      "properties": {
+                                        "amount": {
+                                          "type": "number",
+                                          "exclusiveMinimum": 0
+                                        },
+                                        "unit": {
+                                          "type": "string",
+                                          "enum": [
+                                            "mcg",
+                                            "mg",
+                                            "g",
+                                            "iu"
+                                          ]
+                                        }
+                                      },
+                                      "required": [
+                                        "amount",
+                                        "unit"
+                                      ]
+                                    },
+                                    "amount": {
+                                      "type": "number",
+                                      "exclusiveMinimum": 0
+                                    }
+                                  },
+                                  "required": [
+                                    "weightKg",
+                                    "perKg",
+                                    "unit",
+                                    "concentration",
+                                    "amount"
+                                  ]
                                 }
                               },
                               "required": [
@@ -4791,7 +5026,8 @@
                                 "days",
                                 "quantity",
                                 "note",
-                                "suppliedByClinic"
+                                "suppliedByClinic",
+                                "calculation"
                               ]
                             }
                           }
@@ -4935,6 +5171,34 @@
                       },
                       "suppliedByClinic": {
                         "type": "boolean"
+                      },
+                      "calculation": {
+                        "type": "object",
+                        "properties": {
+                          "perKg": {
+                            "type": "number",
+                            "exclusiveMinimum": 0,
+                            "maximum": 99999
+                          },
+                          "unit": {
+                            "type": "string",
+                            "enum": [
+                              "mcg",
+                              "mg",
+                              "g",
+                              "iu"
+                            ]
+                          },
+                          "shown": {
+                            "type": "number",
+                            "exclusiveMinimum": 0
+                          }
+                        },
+                        "required": [
+                          "perKg",
+                          "unit",
+                          "shown"
+                        ]
                       }
                     },
                     "required": [
@@ -5134,6 +5398,64 @@
                           },
                           "suppliedByClinic": {
                             "type": "boolean"
+                          },
+                          "calculation": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "weightKg": {
+                                "type": "number",
+                                "exclusiveMinimum": 0
+                              },
+                              "perKg": {
+                                "type": "number",
+                                "exclusiveMinimum": 0
+                              },
+                              "unit": {
+                                "type": "string",
+                                "enum": [
+                                  "mcg",
+                                  "mg",
+                                  "g",
+                                  "iu"
+                                ]
+                              },
+                              "concentration": {
+                                "type": "object",
+                                "properties": {
+                                  "amount": {
+                                    "type": "number",
+                                    "exclusiveMinimum": 0
+                                  },
+                                  "unit": {
+                                    "type": "string",
+                                    "enum": [
+                                      "mcg",
+                                      "mg",
+                                      "g",
+                                      "iu"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "amount",
+                                  "unit"
+                                ]
+                              },
+                              "amount": {
+                                "type": "number",
+                                "exclusiveMinimum": 0
+                              }
+                            },
+                            "required": [
+                              "weightKg",
+                              "perKg",
+                              "unit",
+                              "concentration",
+                              "amount"
+                            ]
                           }
                         },
                         "required": [
@@ -5148,7 +5470,8 @@
                           "days",
                           "quantity",
                           "note",
-                          "suppliedByClinic"
+                          "suppliedByClinic",
+                          "calculation"
                         ]
                       }
                     }
@@ -5181,7 +5504,7 @@
             "description": "No such visit, or a cancelled one; or no such active drug (problem details)"
           },
           "409": {
-            "description": "The visit already has a draft prescription, or an id is another visit's prescription, or a line written otherwise or elsewhere (problem details)"
+            "description": "The visit already has a draft prescription, or an id is another visit's prescription, or a line written otherwise or elsewhere; or the dose cannot be worked out as asked (problem details)"
           },
           "503": {
             "description": "The practice is being updated (problem details)"
@@ -5299,6 +5622,34 @@
                   },
                   "suppliedByClinic": {
                     "type": "boolean"
+                  },
+                  "calculation": {
+                    "type": "object",
+                    "properties": {
+                      "perKg": {
+                        "type": "number",
+                        "exclusiveMinimum": 0,
+                        "maximum": 99999
+                      },
+                      "unit": {
+                        "type": "string",
+                        "enum": [
+                          "mcg",
+                          "mg",
+                          "g",
+                          "iu"
+                        ]
+                      },
+                      "shown": {
+                        "type": "number",
+                        "exclusiveMinimum": 0
+                      }
+                    },
+                    "required": [
+                      "perKg",
+                      "unit",
+                      "shown"
+                    ]
                   }
                 },
                 "required": [
@@ -5491,6 +5842,64 @@
                           },
                           "suppliedByClinic": {
                             "type": "boolean"
+                          },
+                          "calculation": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "weightKg": {
+                                "type": "number",
+                                "exclusiveMinimum": 0
+                              },
+                              "perKg": {
+                                "type": "number",
+                                "exclusiveMinimum": 0
+                              },
+                              "unit": {
+                                "type": "string",
+                                "enum": [
+                                  "mcg",
+                                  "mg",
+                                  "g",
+                                  "iu"
+                                ]
+                              },
+                              "concentration": {
+                                "type": "object",
+                                "properties": {
+                                  "amount": {
+                                    "type": "number",
+                                    "exclusiveMinimum": 0
+                                  },
+                                  "unit": {
+                                    "type": "string",
+                                    "enum": [
+                                      "mcg",
+                                      "mg",
+                                      "g",
+                                      "iu"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "amount",
+                                  "unit"
+                                ]
+                              },
+                              "amount": {
+                                "type": "number",
+                                "exclusiveMinimum": 0
+                              }
+                            },
+                            "required": [
+                              "weightKg",
+                              "perKg",
+                              "unit",
+                              "concentration",
+                              "amount"
+                            ]
                           }
                         },
                         "required": [
@@ -5505,7 +5914,8 @@
                           "days",
                           "quantity",
                           "note",
-                          "suppliedByClinic"
+                          "suppliedByClinic",
+                          "calculation"
                         ]
                       }
                     }
@@ -5538,7 +5948,7 @@
             "description": "No such prescription, or no such active drug (problem details)"
           },
           "409": {
-            "description": "Refused by a rule of the record: issued or cancelled (problem details naming the rule); or the line id is a line already, written otherwise or on another prescription (problem details)"
+            "description": "Refused by a rule of the record: issued or cancelled (problem details naming the rule); or the line id is a line already, written otherwise or on another prescription; or the dose cannot be worked out as asked (problem details)"
           },
           "412": {
             "description": "Another change came first: the version is stale (problem details)"
@@ -5552,7 +5962,7 @@
     "/api/p/{practiceId}/prescriptions/{prescriptionId}/lines/{lineId}/directions": {
       "put": {
         "summary": "Change a draft line's directions",
-        "description": "Replaces a line's dose, route, frequency, days, quantity, note and who supplies it against the prescription's version in If-Match; its medication stays.",
+        "description": "Replaces a line's dose, route, frequency, days, quantity, note and who supplies it against the prescription's version in If-Match; its medication stays. With a dose per kg, the dose is worked out again and kept beside the calculations before it; without one, the line keeps the calculation it has.",
         "parameters": [
           {
             "schema": {
@@ -5655,6 +6065,34 @@
                   },
                   "suppliedByClinic": {
                     "type": "boolean"
+                  },
+                  "calculation": {
+                    "type": "object",
+                    "properties": {
+                      "perKg": {
+                        "type": "number",
+                        "exclusiveMinimum": 0,
+                        "maximum": 99999
+                      },
+                      "unit": {
+                        "type": "string",
+                        "enum": [
+                          "mcg",
+                          "mg",
+                          "g",
+                          "iu"
+                        ]
+                      },
+                      "shown": {
+                        "type": "number",
+                        "exclusiveMinimum": 0
+                      }
+                    },
+                    "required": [
+                      "perKg",
+                      "unit",
+                      "shown"
+                    ]
                   }
                 },
                 "required": [
@@ -5846,6 +6284,64 @@
                           },
                           "suppliedByClinic": {
                             "type": "boolean"
+                          },
+                          "calculation": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "weightKg": {
+                                "type": "number",
+                                "exclusiveMinimum": 0
+                              },
+                              "perKg": {
+                                "type": "number",
+                                "exclusiveMinimum": 0
+                              },
+                              "unit": {
+                                "type": "string",
+                                "enum": [
+                                  "mcg",
+                                  "mg",
+                                  "g",
+                                  "iu"
+                                ]
+                              },
+                              "concentration": {
+                                "type": "object",
+                                "properties": {
+                                  "amount": {
+                                    "type": "number",
+                                    "exclusiveMinimum": 0
+                                  },
+                                  "unit": {
+                                    "type": "string",
+                                    "enum": [
+                                      "mcg",
+                                      "mg",
+                                      "g",
+                                      "iu"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "amount",
+                                  "unit"
+                                ]
+                              },
+                              "amount": {
+                                "type": "number",
+                                "exclusiveMinimum": 0
+                              }
+                            },
+                            "required": [
+                              "weightKg",
+                              "perKg",
+                              "unit",
+                              "concentration",
+                              "amount"
+                            ]
                           }
                         },
                         "required": [
@@ -5860,7 +6356,8 @@
                           "days",
                           "quantity",
                           "note",
-                          "suppliedByClinic"
+                          "suppliedByClinic",
+                          "calculation"
                         ]
                       }
                     }
@@ -6131,6 +6628,64 @@
                           },
                           "suppliedByClinic": {
                             "type": "boolean"
+                          },
+                          "calculation": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "weightKg": {
+                                "type": "number",
+                                "exclusiveMinimum": 0
+                              },
+                              "perKg": {
+                                "type": "number",
+                                "exclusiveMinimum": 0
+                              },
+                              "unit": {
+                                "type": "string",
+                                "enum": [
+                                  "mcg",
+                                  "mg",
+                                  "g",
+                                  "iu"
+                                ]
+                              },
+                              "concentration": {
+                                "type": "object",
+                                "properties": {
+                                  "amount": {
+                                    "type": "number",
+                                    "exclusiveMinimum": 0
+                                  },
+                                  "unit": {
+                                    "type": "string",
+                                    "enum": [
+                                      "mcg",
+                                      "mg",
+                                      "g",
+                                      "iu"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "amount",
+                                  "unit"
+                                ]
+                              },
+                              "amount": {
+                                "type": "number",
+                                "exclusiveMinimum": 0
+                              }
+                            },
+                            "required": [
+                              "weightKg",
+                              "perKg",
+                              "unit",
+                              "concentration",
+                              "amount"
+                            ]
                           }
                         },
                         "required": [
@@ -6145,7 +6700,8 @@
                           "days",
                           "quantity",
                           "note",
-                          "suppliedByClinic"
+                          "suppliedByClinic",
+                          "calculation"
                         ]
                       }
                     }
@@ -6407,6 +6963,64 @@
                           },
                           "suppliedByClinic": {
                             "type": "boolean"
+                          },
+                          "calculation": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "weightKg": {
+                                "type": "number",
+                                "exclusiveMinimum": 0
+                              },
+                              "perKg": {
+                                "type": "number",
+                                "exclusiveMinimum": 0
+                              },
+                              "unit": {
+                                "type": "string",
+                                "enum": [
+                                  "mcg",
+                                  "mg",
+                                  "g",
+                                  "iu"
+                                ]
+                              },
+                              "concentration": {
+                                "type": "object",
+                                "properties": {
+                                  "amount": {
+                                    "type": "number",
+                                    "exclusiveMinimum": 0
+                                  },
+                                  "unit": {
+                                    "type": "string",
+                                    "enum": [
+                                      "mcg",
+                                      "mg",
+                                      "g",
+                                      "iu"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "amount",
+                                  "unit"
+                                ]
+                              },
+                              "amount": {
+                                "type": "number",
+                                "exclusiveMinimum": 0
+                              }
+                            },
+                            "required": [
+                              "weightKg",
+                              "perKg",
+                              "unit",
+                              "concentration",
+                              "amount"
+                            ]
                           }
                         },
                         "required": [
@@ -6421,7 +7035,8 @@
                           "days",
                           "quantity",
                           "note",
-                          "suppliedByClinic"
+                          "suppliedByClinic",
+                          "calculation"
                         ]
                       }
                     }
@@ -6703,6 +7318,64 @@
                           },
                           "suppliedByClinic": {
                             "type": "boolean"
+                          },
+                          "calculation": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "weightKg": {
+                                "type": "number",
+                                "exclusiveMinimum": 0
+                              },
+                              "perKg": {
+                                "type": "number",
+                                "exclusiveMinimum": 0
+                              },
+                              "unit": {
+                                "type": "string",
+                                "enum": [
+                                  "mcg",
+                                  "mg",
+                                  "g",
+                                  "iu"
+                                ]
+                              },
+                              "concentration": {
+                                "type": "object",
+                                "properties": {
+                                  "amount": {
+                                    "type": "number",
+                                    "exclusiveMinimum": 0
+                                  },
+                                  "unit": {
+                                    "type": "string",
+                                    "enum": [
+                                      "mcg",
+                                      "mg",
+                                      "g",
+                                      "iu"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "amount",
+                                  "unit"
+                                ]
+                              },
+                              "amount": {
+                                "type": "number",
+                                "exclusiveMinimum": 0
+                              }
+                            },
+                            "required": [
+                              "weightKg",
+                              "perKg",
+                              "unit",
+                              "concentration",
+                              "amount"
+                            ]
                           }
                         },
                         "required": [
@@ -6717,7 +7390,8 @@
                           "days",
                           "quantity",
                           "note",
-                          "suppliedByClinic"
+                          "suppliedByClinic",
+                          "calculation"
                         ]
                       }
                     }

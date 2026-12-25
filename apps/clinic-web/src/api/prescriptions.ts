@@ -1,12 +1,13 @@
 import { queryOptions } from '@tanstack/react-query'
-import type { Me, Prescription, Products } from '@vetora/contracts'
+import type { DoseBasis, Me, Prescription, Products } from '@vetora/contracts'
 import { api } from './client'
 import { practiceParams } from './practice'
 
 /**
  * What the visit page's Prescription card reads (#43): the products its medication search offers, and the visit's
  * prescriptions, oldest first. Every change to a prescription answers it as it then stands, which the card puts in
- * place of the one in this query's data.
+ * place of the one in this query's data. The dose calculator (#44) reads what it starts from for one drug; a weight
+ * recorded on the page marks it stale.
  */
 
 export const productsQuery = (me: Me) =>
@@ -30,5 +31,20 @@ export const visitPrescriptionsQuery = (me: Me, visitId: string) =>
       })
       if (!data) throw new Error(`visit prescriptions answered ${response.status}`)
       return data.prescriptions
+    },
+  })
+
+/** What the calculator starts from on a visit, for every drug: the key a recorded weight marks stale. */
+export const doseBasisKey = (me: Me, visitId: string) => ['dose-basis', me.practice.id, visitId] as const
+
+export const doseBasisQuery = (me: Me, visitId: string, productId: string) =>
+  queryOptions({
+    queryKey: [...doseBasisKey(me, visitId), productId] as const,
+    queryFn: async (): Promise<DoseBasis> => {
+      const { data, response } = await api.GET('/api/p/{practiceId}/visits/{visitId}/dose-basis', {
+        params: { ...practiceParams(me), path: { practiceId: me.practice.id, visitId }, query: { productId } },
+      })
+      if (!data) throw new Error(`dose basis answered ${response.status}`)
+      return data
     },
   })

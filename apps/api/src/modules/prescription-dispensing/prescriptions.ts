@@ -1,8 +1,9 @@
-import { and, asc, eq, inArray, isNotNull, isNull, or, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, inArray, isNotNull, isNull, or, sql } from 'drizzle-orm'
+import { calculateDose } from '../../platform/db/domains.js'
 import { staffMember } from '../../platform/db/platform-tables.js'
 import { practiceContext } from '../../platform/request-context.js'
 import { drugForLine, productsById } from '../inventory/index.js'
-import { type PRESCRIPTION_STATUSES, prescription, prescriptionLine } from './schema.js'
+import { doseCalculation, type PRESCRIPTION_STATUSES, prescription, prescriptionLine } from './schema.js'
 
 /**
  * A visit's prescriptions (spec #41, "Prescription behaviour"; stories 26 to 40; #43): the draft created with its
@@ -11,9 +12,24 @@ import { type PRESCRIPTION_STATUSES, prescription, prescriptionLine } from './sc
  * request's transaction (practiceContext()), as the actor. The database holds the rules whatever this code does: the
  * issue trigger (RX-2, AC-14, at least one line), the freeze of an issued prescription and its lines
  * (vetora.frozen_record), and the visit's one draft, each surfacing as the request's 409.
+ *
+ * A line saved with the calculator (#44) keeps how its dose was worked out: the caller names the weight and the species
+ * from the Clinical Record and Patient modules, the vet the dose per kg, and the result is worked out here from the
+ * product's own concentration (RX-5). A calculation is never changed; the newest of a line is the one read.
  */
 
 type LineRow = typeof prescriptionLine.$inferSelect
+type CalculationRow = typeof doseCalculation.$inferSelect
+
+/** What a dose is worked out from but the concentration: the weight and species the caller read, the vet's dose per kg. */
+export type DoseWorking = {
+  weight: { observationId: string; kg: number }
+  speciesId: string
+  perKg: number
+  unit: CalculationRow['doseUnit']
+  /** The result the vet was shown. */
+  shown: number
+}
 
 /** A line's directions, its quantity and who supplies it. */
 export type LineInput = {
@@ -24,6 +40,8 @@ export type LineInput = {
   quantity: number
   note: string
   suppliedByClinic: boolean
+  /** Left out when the dose was typed without the calculator, or changed after it. */
+  calculation?: DoseWorking
 }
 
 /** A line to write: its id, made by the client, its medication and its directions. */
@@ -52,6 +70,14 @@ export type PrescriptionView = {
     quantity: number
     note: string
     suppliedByClinic: boolean
+    /** The newest calculation; null for a dose typed without one. */
+    calculation: {
+      weightKg: number
+      perKg: number
+      unit: CalculationRow['doseUnit']
+      concentration: { amount: number; unit: CalculationRow['concentrationUnit'] }
+      amount: number
+    } | null
   }[]
 }
 
@@ -61,8 +87,15 @@ export type PrescriptionChange =
   | { status: 'stale' }
   | { status: 'missing' }
 
+/** The dose cannot be worked out: the product has no concentration, or its unit and the dose's do not match. */
+type NoDose =
+  | { status: 'no-dose' }
+  /** The dose comes out other than the vet was shown: the weight or the concentration changed meanwhile. */
+  | { status: 'dose-moved' }
+
 export type LineOutcome =
   | PrescriptionChange
+  | NoDose
   /** The line is already on this prescription (a retry): the prescription as it stands. */
   | { status: 'existing'; prescription: PrescriptionView }
   /** The line id names another prescription's line, or one of this prescription's written otherwise. */
@@ -71,6 +104,7 @@ export type LineOutcome =
   | { status: 'no-product' }
 
 export type CreateOutcome =
+  | NoDose
   | { status: 'created' | 'existing'; prescription: PrescriptionView }
   /** The prescription id names another visit's prescription, or the line id a line written otherwise or elsewhere. */
   | { status: 'taken' }
@@ -82,6 +116,29 @@ export type CancelOutcome =
   | PrescriptionChange
   /** A draft: there is nothing to withdraw yet. */
   | { status: 'not-issued' }
+
+/** The calculation in force of each line that has one: its newest (RX-5). */
+async function calculationsInForce(lineIds: string[]): Promise<Map<string, CalculationRow>> {
+  if (lineIds.length === 0) return new Map()
+  const { db } = practiceContext()
+  const rows = await db
+    .selectDistinctOn([doseCalculation.prescriptionLineId])
+    .from(doseCalculation)
+    .where(inArray(doseCalculation.prescriptionLineId, lineIds))
+    .orderBy(doseCalculation.prescriptionLineId, desc(doseCalculation.id))
+  return new Map(rows.map((row) => [row.prescriptionLineId, row]))
+}
+
+const calculationOf = (row: CalculationRow | undefined) =>
+  row
+    ? {
+        weightKg: row.weightKg,
+        perKg: row.dosePerKg,
+        unit: row.doseUnit,
+        concentration: { amount: row.concentration, unit: row.concentrationUnit },
+        amount: row.resultAmount,
+      }
+    : null
 
 /** The prescriptions `where` names with their live lines, oldest first. */
 async function read(where: ReturnType<typeof eq>): Promise<PrescriptionView[]> {
@@ -100,6 +157,7 @@ async function read(where: ReturnType<typeof eq>): Promise<PrescriptionView[]> {
     .where(and(inArray(prescriptionLine.prescriptionId, ids), isNull(prescriptionLine.removedAt)))
     .orderBy(asc(prescriptionLine.sort), asc(prescriptionLine.id))
   const products = await productsById(lines.map((line) => line.productId))
+  const calculations = await calculationsInForce(lines.map((line) => line.id))
   return rows.map(({ row, prescriberName }) => ({
     id: row.id,
     visitId: row.encounterId,
@@ -128,6 +186,7 @@ async function read(where: ReturnType<typeof eq>): Promise<PrescriptionView[]> {
           quantity: line.quantity,
           note: line.instructions ?? '',
           suppliedByClinic: line.dispenseAtClinic,
+          calculation: calculationOf(calculations.get(line.id)),
         }
       }),
   }))
@@ -170,11 +229,64 @@ const columnsOf = (line: LineInput) => ({
   dispenseAtClinic: line.suppliedByClinic,
 })
 
+type Drug = NonNullable<Awaited<ReturnType<typeof drugForLine>>>
+
+/** The calculation of a line's dose, from the drug as it is now; undefined when it cannot be worked out. */
+function workedOut(lineId: string, drug: Drug, { weight, speciesId, perKg, unit }: DoseWorking, actorId: string) {
+  const { concentration, stockUnit } = drug
+  const result =
+    concentration &&
+    calculateDose({
+      weightKg: weight.kg,
+      dosePerKg: perKg,
+      doseUnit: unit,
+      concentration: concentration.amount,
+      concentrationUnit: concentration.unit,
+      stockUnit,
+    })
+  if (!concentration || !result) return undefined
+  return {
+    prescriptionLineId: lineId,
+    weightObservationId: weight.observationId,
+    weightKg: weight.kg,
+    speciesId,
+    concentration: concentration.amount,
+    concentrationUnit: concentration.unit,
+    dosePerKg: perKg,
+    doseUnit: unit,
+    resultAmount: result.amount,
+    resultUnit: stockUnit,
+    calculatedBy: actorId,
+  }
+}
+
 /**
- * Write a line after the prescription's others, counted in the product's stock unit as it is now. False when the id
- * is already a line (of this prescription or another).
+ * Keep how a line's dose was worked out, when it was. Refused when it cannot be, and when it comes out other than the
+ * vet was shown: a weight or a concentration has changed since.
  */
-async function insertLine(prescriptionId: string, line: NewLine, unit: LineRow['doseUnit']): Promise<boolean> {
+async function saveCalculation(
+  lineId: string,
+  drug: Drug,
+  working: DoseWorking | undefined,
+): Promise<NoDose | undefined> {
+  if (!working) return undefined
+  const { db, actor } = practiceContext()
+  const calculation = workedOut(lineId, drug, working, actor.id)
+  if (!calculation) return { status: 'no-dose' }
+  if (calculation.resultAmount !== working.shown) return { status: 'dose-moved' }
+  await db.insert(doseCalculation).values(calculation)
+  return undefined
+}
+
+/**
+ * Write a line after the prescription's others, counted in the product's stock unit as it is now, with its
+ * calculation; undefined once it is written. Taken when the id is already a line (of this prescription or another).
+ */
+async function insertLine(
+  prescriptionId: string,
+  line: NewLine,
+  drug: Drug,
+): Promise<{ status: 'taken' } | NoDose | undefined> {
   const { db } = practiceContext()
   const inserted = await db
     .insert(prescriptionLine)
@@ -182,19 +294,20 @@ async function insertLine(prescriptionId: string, line: NewLine, unit: LineRow['
       id: line.id,
       prescriptionId,
       productId: line.productId,
-      doseUnit: unit,
+      doseUnit: drug.stockUnit,
       ...columnsOf(line),
       sort: sql`(select coalesce(max(${prescriptionLine.sort}), 0) + 1 from ${prescriptionLine} where ${prescriptionLine.prescriptionId} = ${prescriptionId})`,
     })
     .onConflictDoNothing({ target: prescriptionLine.id })
     .returning({ id: prescriptionLine.id })
-  return inserted.length > 0
+  if (inserted.length === 0) return { status: 'taken' }
+  return saveCalculation(line.id, drug, line.calculation)
 }
 
 /**
- * The prescription holding a line's id, when it is stored already: `same` when its medication and directions are the
- * ones asked for. A retry is answered as stored only then, so a line corrected after a lost answer is never taken for
- * saved.
+ * The prescription holding a line's id, when it is stored already: `same` when its medication, its directions and the
+ * dose per kg it was worked out from are the ones asked for. A retry is answered as stored only then, so a line
+ * corrected after a lost answer is never taken for saved.
  */
 async function storedLine(line: NewLine): Promise<{ prescriptionId: string; same: boolean } | undefined> {
   const { db } = practiceContext()
@@ -202,7 +315,10 @@ async function storedLine(line: NewLine): Promise<{ prescriptionId: string; same
   if (!stored) return undefined
   const asked = { productId: line.productId, ...columnsOf(line) }
   const same = (Object.keys(asked) as (keyof typeof asked)[]).every((column) => stored[column] === asked[column])
-  return { prescriptionId: stored.prescriptionId, same }
+  const calculation = (await calculationsInForce([line.id])).get(line.id)
+  const sameDose =
+    calculation?.dosePerKg === line.calculation?.perKg && calculation?.doseUnit === line.calculation?.unit
+  return { prescriptionId: stored.prescriptionId, same: same && sameDose }
 }
 
 /** The prescription a create's id already names: a retry's when it is this visit's with the same line, else taken. */
@@ -242,7 +358,8 @@ export async function createPrescription(input: {
     .returning({ id: prescription.id })
   if (created.length === 0)
     return (await storedCreate(input.id, input.visitId, input.line)) ?? { status: 'visit-has-draft' }
-  if (!(await insertLine(input.id, input.line, drug.stockUnit))) return { status: 'taken' }
+  const refused = await insertLine(input.id, input.line, drug)
+  if (refused) return refused
   return { status: 'created', prescription: await readBack(input.id) }
 }
 
@@ -285,8 +402,7 @@ export async function addLine(prescriptionId: string, version: number, line: New
   if (refused) return refused
   const drug = await drugForLine(line.productId)
   if (!drug) return { status: 'no-product' }
-  if (!(await insertLine(prescriptionId, line, drug.stockUnit))) return { status: 'taken' }
-  return bumpVersion(prescriptionId)
+  return (await insertLine(prescriptionId, line, drug)) ?? bumpVersion(prescriptionId)
 }
 
 /** Update one live line of a draft prescription against its version; `missing` also when it is no live line of it. */
@@ -313,9 +429,27 @@ async function updateLine(
   return changed.length === 0 ? { status: 'missing' } : bumpVersion(prescriptionId)
 }
 
-/** Change a draft line's directions, quantity and supply (story 32); its medication stays: another one is another line. */
-export const changeLine = (prescriptionId: string, version: number, lineId: string, line: LineInput) =>
-  updateLine(prescriptionId, version, lineId, columnsOf(line))
+/**
+ * Change a draft line's directions, quantity and supply (story 32); its medication stays: another one is another line.
+ * Worked out again, its dose has a new calculation beside the ones before; otherwise it keeps the one it has, whatever
+ * dose is stored (story 22).
+ */
+export async function changeLine(
+  prescriptionId: string,
+  version: number,
+  lineId: string,
+  line: LineInput,
+): Promise<LineOutcome> {
+  const changed = await updateLine(prescriptionId, version, lineId, columnsOf(line))
+  const stored = changed.status === 'changed' && changed.prescription.lines.find((item) => item.id === lineId)
+  if (!stored || !line.calculation) return changed
+  const drug = await drugForLine(stored.productId)
+  if (!drug) return { status: 'no-product' }
+  // The product is counted otherwise since the line was written: a dose worked out now would be in another unit.
+  if (drug.stockUnit !== stored.unit) return { status: 'no-dose' }
+  const refused = await saveCalculation(lineId, drug, line.calculation)
+  return refused ?? { status: 'changed', prescription: await readBack(prescriptionId) }
+}
 
 /** Remove a line from a draft prescription (story 32); it stays in the table, left out of what is read (ADR 0010). */
 export const removeLine = (prescriptionId: string, version: number, lineId: string) =>

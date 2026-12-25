@@ -17,4 +17,5 @@ export {
   patientsOwnedBy,
   registerPatient,
   speciesIdsByCode,
+  speciesOf,
 } from './patients.js'

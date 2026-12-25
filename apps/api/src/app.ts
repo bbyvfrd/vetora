@@ -36,6 +36,8 @@ import {
   addPrescriptionLineRoute,
   cancelPrescriptionRoute,
   createPrescriptionRoute,
+  doseBasisRoute,
+  getDoseBasis,
   getProducts,
   getVisitPrescriptions,
   issuePrescriptionRoute,
@@ -145,6 +147,7 @@ app.openapi(removeLineRoute, postRemoveLine)
 app.openapi(issueRoute, postIssue)
 app.openapi(takePaymentRoute, putPayment)
 app.openapi(productsRoute, getProducts)
+app.openapi(doseBasisRoute, getDoseBasis)
 app.openapi(visitPrescriptionsRoute, getVisitPrescriptions)
 app.openapi(createPrescriptionRoute, putPrescription)
 app.openapi(addPrescriptionLineRoute, putPrescriptionLine)

@@ -18,7 +18,7 @@ import { useTranslation } from 'react-i18next'
 import { productsQuery } from '../api/prescriptions'
 import { nameIn } from '../names'
 import { wallClock } from '../time'
-import { amountIn } from '../units'
+import { amountIn, kgIn, perKgIn } from '../units'
 import { CancelPrescriptionDialog } from './CancelPrescriptionDialog'
 import { ChangeProblem } from './changes'
 import { PrescriptionLineForm } from './PrescriptionLineForm'
@@ -57,6 +57,22 @@ function directionsOf(t: TFunction, line: Line): string {
   ]
     .filter(Boolean)
     .join(' · ')
+}
+
+/** A line's directions, and under them what its dose was worked out from (RX-5). */
+function Directions({ line }: { line: Line }) {
+  const { t } = useTranslation()
+  const { calculation } = line
+  return (
+    <>
+      {directionsOf(t, line)}
+      {calculation ? (
+        <div className="caption">
+          {t('dose.calculated', { working: `${kgIn(t, calculation.weightKg)} × ${perKgIn(t, calculation)}` })}
+        </div>
+      ) : null}
+    </>
+  )
 }
 
 export function PrescriptionCards({ me, visit }: { me: Me; visit: Visit }) {
@@ -136,6 +152,7 @@ export function PrescriptionCards({ me, visit }: { me: Me; visit: Visit }) {
         <DraftPrescription
           title={titleAt(stored.length)}
           me={me}
+          visitId={visit.id}
           draft={draft}
           work={work}
           form={form}
@@ -174,7 +191,7 @@ function LinesCard({ title, subtitle, lines, emptyText, children, footer, action
   const { t, i18n } = useTranslation()
   const columns: TableColumn<Line>[] = [
     { key: 'medication', header: t('prescription.medication'), render: (line) => nameOf(line, i18n.language) },
-    { key: 'directions', header: t('prescription.directions'), render: (line) => directionsOf(t, line) },
+    { key: 'directions', header: t('prescription.directions'), render: (line) => <Directions line={line} /> },
     {
       key: 'quantity',
       header: t('prescription.quantity'),
@@ -281,6 +298,7 @@ const focusField = (around: HTMLElement | null) => around?.querySelector('input'
 type DraftPrescriptionProps = {
   title: string
   me: Me
+  visitId: string
   /** Left out before the first line is saved. */
   draft?: Prescription
   work: Prescriptions
@@ -291,7 +309,7 @@ type DraftPrescriptionProps = {
 }
 
 /** The prescription being written, for a vet. */
-function DraftPrescription({ title, me, draft, work, form, focused, onIssued }: DraftPrescriptionProps) {
+function DraftPrescription({ title, me, visitId, draft, work, form, focused, onIssued }: DraftPrescriptionProps) {
   const { t, i18n } = useTranslation()
   const language = i18n.language
   const products = useQuery(productsQuery(me)).data ?? []
@@ -382,8 +400,11 @@ function DraftPrescription({ title, me, draft, work, form, focused, onIssued }: 
     >
       {line ? (
         <PrescriptionLineForm
+          me={me}
+          visitId={visitId}
           key={line.id}
           product={{
+            id: line.productId,
             name: nameOf(line, language),
             unit: line.unit,
             packSize: productOf(line)?.packSize ?? null,
@@ -396,8 +417,10 @@ function DraftPrescription({ title, me, draft, work, form, focused, onIssued }: 
         />
       ) : adding ? (
         <PrescriptionLineForm
+          me={me}
+          visitId={visitId}
           key={adding.id}
-          product={{ name: nameOf(adding, language), unit: adding.stockUnit, packSize: adding.packSize }}
+          product={{ id: adding.id, name: nameOf(adding, language), unit: adding.stockUnit, packSize: adding.packSize }}
           saving={form.saving}
           blocked={form.problem !== undefined}
           onSave={(directions) => void form.save(directions)}

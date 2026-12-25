@@ -1,4 +1,4 @@
-import type { StockUnit } from '@vetora/contracts'
+import type { DosePerKg, StockUnit, SubstanceUnit } from '@vetora/contracts'
 import { formatCount, formatNumber, parseNumber, plural } from '@vetora/ui'
 import type { TFunction } from 'i18next'
 
@@ -32,3 +32,30 @@ export function unitAfter(t: TFunction, typed: string, unit: StockUnit): string 
   if ('noun' in words) return plural(parseNumber(typed) ?? 1, t(words.noun, { returnObjects: true }))
   return t(words.symbol)
 }
+
+/** A number with every decimal it has, for a dose, where a thousandth can matter: "0,0005". */
+export const exactNumber = (value: number) => {
+  const [, fraction = ''] = value.toFixed(9).replace(/0+$/, '').split('.')
+  return formatNumber(value, { decimals: fraction.length })
+}
+
+const substanceWords = { mcg: 'unit.mcg', mg: 'unit.mg', g: 'unit.g', iu: 'unit.iu' } as const satisfies Record<
+  SubstanceUnit,
+  string
+>
+
+/** What a dose per kg is measured in: "mg/kg". */
+export const perKgUnit = (t: TFunction, unit: SubstanceUnit) => `${t(substanceWords[unit])}/${t('unit.kg')}`
+
+/** A dose per kg with its unit: "0.05 mg/kg". */
+export const perKgIn = (t: TFunction, { perKg, unit }: DosePerKg) => `${exactNumber(perKg)}${NBSP}${perKgUnit(t, unit)}`
+
+/** A weight as a dose is worked out from it, never rounded: "4.257 kg". */
+export const kgIn = (t: TFunction, kg: number) => `${exactNumber(kg)}${NBSP}${t('unit.kg')}`
+
+/** A concentration: "0.5 mg/ml", "250 mg/tablet". */
+export const concentrationIn = (
+  t: TFunction,
+  { amount, unit }: { amount: number; unit: SubstanceUnit },
+  stockUnit: StockUnit,
+) => `${exactNumber(amount)}${NBSP}${t(substanceWords[unit])}/${unitAfter(t, '1', stockUnit)}`

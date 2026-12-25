@@ -223,6 +223,7 @@ describe.skipIf(!databaseTestsEnabled())('the rules the database refuses to bend
           ['vetora.stock_location_mismatch', 'VT011'],
           ['vetora.prescription_line_required', 'VT012'],
           ['vetora.visit_has_medicines', 'VT013'],
+          ['vetora.wrong_dose_weight', 'VT014'],
         ]),
       )
       // The guard: the SQL and errors.ts agree pair by pair, in both directions.

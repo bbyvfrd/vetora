@@ -12,6 +12,7 @@ export {
   cancelPrescription,
   changeLine,
   createPrescription,
+  type DoseWorking,
   issuePrescription,
   type LineInput,
   type LineOutcome,
