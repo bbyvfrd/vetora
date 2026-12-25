@@ -30,9 +30,8 @@ Each file's own comments say what it owns and why; this index finds the file.
 | `src/api/practice.ts`, `src/ids.ts` | `practiceParams(me)`, the practice id and location header every practice request sends; `uuidv7()`, a create's ids |
 | `src/api/visits.ts` | `visitsTodayQuery(me)`, the list two pages share (a visit's change marks it stale); `visitQuery(me, visitId)` |
 | `src/api/observations.ts` | The vital signs the visit page reads; a reading recorded there marks them stale |
-| `src/api/invoices.ts`, `src/pages/InvoiceCard.tsx`, `TakePaymentDialog.tsx` | The invoice card (#25), its changes sent one at a time (`changes.tsx`); Take payment (#26) |
-| `src/api/prescriptions.ts`, `src/pages/PrescriptionCard.tsx`, `prescription-changes.ts`, `DoseCalculator.tsx` | Prescription card; dose (#44, #47) |
-| `src/pages/medicine-act.tsx` | What Dispense and `GivenCard.tsx` share |
+| `src/pages/InvoiceCard.tsx`, `PrescriptionCard.tsx`, `GivenCard.tsx` | The visit page's cards, each reading through its file in `src/api/`; changes go one at a time (`changes.tsx`), and `medicine-act.tsx` is what Dispense and Give share |
+| `src/pages/ControlledDrugsPage.tsx` | The register and its printed sheet (#56) |
 | `src/drafts.ts` | The draft note's copy on this computer (IndexedDB, keyed by person and visit, deleted at sign out); `useNote` in `src/pages/VisitPage.tsx` owns the save rhythm over it |
 | `src/time.ts`, `src/names.ts`, `src/units.ts` | The time zone boundary: `wallClock()` and `practiceToday()` in `me.practice.timeZone`; names; stock units |
 | `src/i18n.ts`, `src/i18next.d.ts` | i18next and the per browser language; the typed translation keys |
@@ -61,7 +60,7 @@ pnpm --filter @vetora/clinic-web preview    # serves the built dist/
 - No personal data in URLs: search parameters hold only filters that are not personal (status, dates, location); names and phones travel in request bodies (spec 0001, "API conventions").
 - Imports carry no extension (bundler resolution); `verbatimModuleSyntax` and `erasableSyntaxOnly` are on, so types are imported with `import type`, and enums, namespaces, and parameter properties are out.
 - A route file exports only `Route`; the page it mounts lives under `src/pages/`, so a page test renders the page without the router, and `src/app.test.tsx` mounts the real route tree for the shell.
-- A new routed place is a route file under `src/routes/_app/`, a page under `src/pages/` that renders a `PageHeader` (the page's h1) and a `PageBody`, and a row in `_app.tsx`'s `places` with its icon from the set by meaning (the artifact's `assets/Icons/README.md`) and its title key; the rail lists routed places only, so there are no dead links.
+- A new routed place is a route file under `src/routes/_app/`, a page under `src/pages/` that renders a `PageHeader` (the page's h1) and a `PageBody`, and a row in `_app.tsx`'s `places` with its icon from the set by meaning (the artifact's `assets/Icons/README.md`) and its title key; a place some roles may not open names its `action`.
 - Every page behind the shell is signed in: `_app.tsx`'s guard has read `/api/me`, so a page reads the person, the practice id and the locations with `useSuspenseQuery(meQuery)` and never from Better Auth's active organization. Sign in and sign out go through `src/session.ts`; a 401 anywhere is the router's to handle (`src/router.ts`), not a page's.
 - No stylesheet of its own: styling comes from `@vetora/ui`'s stylesheet and its components, the colour scheme is light (`index.html`), and the only CSS this app may ever add is layout glue.
 - Tests go beside the code as `*.test.tsx` and run with `pnpm test` at the root in jsdom (the `test` block of `vite.config.ts`) with Testing Library: `@testing-library/react`, `user-event`, and jest-dom's matchers through `src/test-setup.ts`. A page test renders the page with a `QueryClient` and the real translations (`import '../i18n'`), stubs `fetch` inside `vi.hoisted` (the typed client captures `globalThis.fetch` when it is created), and asserts what a person sees: roles, names, text; the shell test adds `user-event`'s Tab and `axe` from `vitest-axe`.

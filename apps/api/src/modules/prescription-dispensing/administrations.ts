@@ -1,4 +1,4 @@
-import { asc, eq } from 'drizzle-orm'
+import { asc, eq, inArray } from 'drizzle-orm'
 import type { MEDICINE_ROUTES, STOCK_UNITS } from '../../platform/db/domains.js'
 import { staffMember } from '../../platform/db/platform-tables.js'
 import { practiceContext } from '../../platform/request-context.js'
@@ -154,4 +154,15 @@ export async function visitAdministrations(visitId: string): Promise<Administrat
       givenAt: row.occurredAt,
     }
   })
+}
+
+/** What the patient received of each thing given, by id; a consumable, which has no dose, is not there (#56). */
+export async function dosesGiven(ids: readonly string[]): Promise<Map<string, number>> {
+  if (ids.length === 0) return new Map()
+  const { db } = practiceContext()
+  const rows = await db
+    .select({ id: administration.id, dose: administration.doseAmount })
+    .from(administration)
+    .where(inArray(administration.id, [...ids]))
+  return new Map(rows.flatMap(({ id, dose }) => (dose === null ? [] : [[id, dose] as const])))
 }

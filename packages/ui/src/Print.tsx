@@ -81,7 +81,10 @@ export function PrintPreview({
           {printLabel}
         </Button>
       </header>
-      <div className="vt-preview-canvas">{children}</div>
+      {/* Focusable, so the arrow keys scroll a document longer than the window. */}
+      <section className="vt-preview-canvas" tabIndex={0} aria-labelledby={titleId}>
+        {children}
+      </section>
     </div>
   )
   return ReactDOM.createPortal(node, document.body)

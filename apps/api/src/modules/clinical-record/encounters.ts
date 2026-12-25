@@ -1,4 +1,4 @@
-import { and, desc, eq, gt, isNull, ne, or, sql } from 'drizzle-orm'
+import { and, desc, eq, gt, inArray, isNull, ne, or, sql } from 'drizzle-orm'
 import { practiceSettings, practiceToday, staffMember } from '../../platform/db/platform-tables.js'
 import { practiceContext } from '../../platform/request-context.js'
 import { discardVisitInvoice } from '../billing/index.js'
@@ -318,4 +318,15 @@ export async function visitsToday() {
       veterinarian: { id: veterinarianId, displayName: veterinarianName },
     })),
   }
+}
+
+/** Whether each visit is completed, and its client, by id: what the controlled drug register says of it (RX-2; #56). */
+export async function visitsById(ids: readonly string[]) {
+  if (ids.length === 0) return new Map<string, { completed: boolean; clientId: string }>()
+  const { db } = practiceContext()
+  const rows = await db
+    .select({ id: encounter.id, status: encounter.status, clientId: encounter.clientId })
+    .from(encounter)
+    .where(inArray(encounter.id, [...ids]))
+  return new Map(rows.map(({ id, status, clientId }) => [id, { completed: status === 'finalised', clientId }]))
 }

@@ -52,4 +52,6 @@ _Avoid_: email, login (the pair, not the part)
 
 2026-12-25 (ticket #55, a controlled drug enters the register as it moves): no new model terms. The design system glossary (artifact version 39) gained Controlled drug (Nəzarət olunan dərman, Контролируемый препарат), under a prescribed medication's name; Claude's draft, for jeff to look over, and the law's own term may replace it with OPEN-5's answer.
 
+2026-12-25 (ticket #56, read and print the register): no new model terms. The design system glossary (artifact versions 40 and 41) gained the page Controlled drugs (Nəzarət olunan dərmanlar, Препараты на учёте), the document Controlled drug register, Movement (Əməliyyat, Операция) with the kinds it lacked (Sale, Correction, Return, Transfer), Dose given, Visit not completed, Signed by, Responsible person, Period, From and To; Claude's drafts, for jeff to look over.
+
 Last fold: 2026-10-22, from the `/grill-with-docs` session; see domain.md's change log, `docs/adr/0001-administration-belongs-to-dispensing.md`, and `docs/research/2026-10-22-grilling-domain-terms.md` for the spec and scope edits it implies.

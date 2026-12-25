@@ -1,7 +1,7 @@
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { createFileRoute, Outlet, redirect, useLocation, useNavigate, useRouter } from '@tanstack/react-router'
-import type { StaffRole } from '@vetora/contracts'
-import { AppShell, Banner, NavRail, PageBody, Toaster } from '@vetora/ui'
+import { type Action, can, type StaffRole } from '@vetora/contracts'
+import { AppShell, Banner, type IconName, NavRail, PageBody, Toaster } from '@vetora/ui'
 import { type MouseEvent, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import logo from '../assets/vetora-logo-horizontal-reversed.svg'
@@ -27,13 +27,20 @@ export const Route = createFileRoute('/_app')({
 
 /**
  * The places the rail lists: routed ones only, each arriving with its slice (spec #9, "The shell replaces the
- * placeholder"): Visits today, the signed in home, then the status page. An item's label is its page's title key, and
- * its icon comes from the set by meaning.
+ * placeholder"): Visits today, the signed in home, then the controlled drugs for those who may read their register
+ * (#56), then the status page. An item's label is its page's title key, and its icon comes from the set by meaning.
  */
 const places = [
   { id: 'visits', to: '/', icon: 'stethoscope', title: 'visitsToday.title' },
+  {
+    id: 'controlled-drugs',
+    to: '/controlled-drugs',
+    icon: 'medication',
+    title: 'register.title',
+    action: 'readRegister',
+  },
   { id: 'status', to: '/status', icon: 'info', title: 'health.title' },
-] as const
+] as const satisfies readonly { id: string; to: string; icon: IconName; title: string; action?: Action }[]
 
 /** A click meant for this page: the main button with no modifier, so a new tab or a copied address work as for any link. */
 function isPlainClick(event: MouseEvent): boolean {
@@ -61,6 +68,7 @@ function AppLayout() {
     event.preventDefault()
     void navigate({ to })
   }
+  const offered = places.filter((place) => !('action' in place) || can(me.practice.roles, place.action))
   const roles = me.practice.roles.map((role: StaffRole) => t(`role.${role}`)).join(', ')
 
   return (
@@ -72,7 +80,12 @@ function AppLayout() {
           brand={<img src={logo} alt={t('app.name')} />}
           sections={[
             {
-              items: places.map((place) => ({ id: place.id, label: t(place.title), icon: place.icon, href: place.to })),
+              items: offered.map((place) => ({
+                id: place.id,
+                label: t(place.title),
+                icon: place.icon,
+                href: place.to,
+              })),
             },
           ]}
           activeId={places.find((place) => place.to === pathname)?.id}

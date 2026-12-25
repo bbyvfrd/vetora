@@ -51,10 +51,10 @@ export const VisitStatus = z.enum(['draft', 'finalised'])
 export type VisitStatus = z.infer<typeof VisitStatus>
 
 /** A staff member as a visit names them. */
-const StaffName = z.object({ id: z.uuid(), displayName: z.string() })
+export const StaffName = z.object({ id: z.uuid(), displayName: z.string() })
 
 /** A client's name, as the clinic writes it: last name, first name, patronymic. */
-const ClientName = z.object({
+export const ClientName = z.object({
   id: z.uuid(),
   firstName: z.string().nullable(),
   lastName: z.string().nullable(),

@@ -1,6 +1,7 @@
 import {
   FREQUENCIES as CONTRACT_FREQUENCIES,
   MEDICINE_ROUTES as CONTRACT_MEDICINE_ROUTES,
+  STOCK_MOVEMENT_KINDS as CONTRACT_STOCK_MOVEMENT_KINDS,
   STOCK_UNITS as CONTRACT_STOCK_UNITS,
   SUBSTANCE_UNITS as CONTRACT_SUBSTANCE_UNITS,
   calculateDose as contractCalculateDose,
@@ -70,6 +71,12 @@ export const MEDICINE_ROUTES = CONTRACT_MEDICINE_ROUTES
 export const FREQUENCIES = CONTRACT_FREQUENCIES
 /** @public */
 export const STOCK_UNITS = CONTRACT_STOCK_UNITS
+
+/**
+ * Why stock moved (packages/contracts): what `stock_movement` and `controlled_drug_entry` check.
+ * @public
+ */
+export const STOCK_MOVEMENT_KINDS = CONTRACT_STOCK_MOVEMENT_KINDS
 /** @public */
 export const SUBSTANCE_UNITS = CONTRACT_SUBSTANCE_UNITS
 

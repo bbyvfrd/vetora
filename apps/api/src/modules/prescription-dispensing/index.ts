@@ -6,6 +6,7 @@
  */
 export {
   type AdministrationView,
+  dosesGiven,
   type GivenInput,
   type GiveOutcome,
   give,

@@ -152,6 +152,40 @@
     "drug": "Nəzarət olunan dərman",
     "note": "Nəzarət olunan dərman: jurnalda sizin adınızla qeyd olunur."
   },
+  "register": {
+    "title": "Nəzarət olunan dərmanlar",
+    "document": "Nəzarət olunan dərmanların qeydiyyat jurnalı",
+    "filters": "Dərman və dövr",
+    "from": "Başlanğıc tarixi",
+    "to": "Bitmə tarixi",
+    "period": "Dövr",
+    "unit": "Ölçü vahidi",
+    "number": "№",
+    "date": "Tarix",
+    "movement": "Əməliyyat",
+    "dose": "Tətbiq edilən doza",
+    "onHand": "Qalıq",
+    "onHandBefore": "Dövrün əvvəlinə qalıq: {{amount}}",
+    "onHandAfter": "Dövrün sonuna qalıq: {{amount}}",
+    "deliveryNumber": "№ {{number}}",
+    "signedBy": "İmza edən",
+    "visitOpen": "Qəbul tamamlanmayıb",
+    "responsible": "Məsul şəxs",
+    "signature": "İmza",
+    "stamp": "M.Y.",
+    "issued": "Verilmə tarixi",
+    "kind": {
+      "receipt": "Mədaxil",
+      "dispense": "Buraxılış",
+      "administration": "Qəbulda tətbiq edilib",
+      "sale": "Satış",
+      "adjustment": "Düzəliş",
+      "count": "İnventarizasiya",
+      "return": "Qaytarma",
+      "write_off": "Silinmə",
+      "transfer": "Yerdəyişmə"
+    }
+  },
   "route": {
     "oral": "Ağızdan",
     "subcutaneous": "Dərialtı",
@@ -253,6 +287,12 @@
     },
     "given": {
       "title": "Hələ heç nə tətbiq edilməyib"
+    },
+    "controlledDrugs": {
+      "title": "Nəzarət olunan dərman yoxdur"
+    },
+    "register": {
+      "title": "Bu dövrdə qeyd yoxdur"
     }
   },
   "error": {
@@ -347,7 +387,9 @@
     "cancelReason": "Ləğv səbəbini daxil edin",
     "batchGone": "Başqa seriya seçin: bu seriyadan artıq istifadə etmək olmaz",
     "quantityLeft": "Buraxılmamış miqdardan çox daxil etməyin: {{amount}}",
-    "quantityOnHand": "Seriyanın qalığından çox daxil etməyin: {{amount}}"
+    "quantityOnHand": "Seriyanın qalığından çox daxil etməyin: {{amount}}",
+    "periodOrder": "Başlanğıc tarixindən əvvəl olmayan tarix seçin",
+    "periodMax": "Bir ildən çox olmayan dövr seçin"
   },
   "unit": {
     "kg": "kq",
@@ -409,7 +451,8 @@
     "select": "Seç",
     "edit": "Redaktə et",
     "remove": "Çıxar",
-    "save": "Yadda saxla"
+    "save": "Yadda saxla",
+    "print": "Çap et"
   },
   "toast": {
     "patient": {
