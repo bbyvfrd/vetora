@@ -126,7 +126,11 @@ export const tableClassRegistry: TableClassRegistry = {
     [getTableName(invoice), { class: 'frozen_by_status' }],
     [
       getTableName(invoiceLine),
-      { class: 'set_once', setOnce: ['removed_at'], free: ['quantity', 'total_minor', 'sort'] },
+      {
+        class: 'set_once',
+        setOnce: ['removed_at'],
+        free: ['quantity', 'discount_percent', 'discount_minor', 'discount_reason', 'total_minor', 'sort'],
+      },
     ],
     [getTableName(ledgerEntry), { class: 'append_only' }],
     // A payment and what it paid are never changed: a refund or a reversal is a new row (BL-6, AC-9; #26).

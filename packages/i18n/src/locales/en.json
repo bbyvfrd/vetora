@@ -242,7 +242,8 @@
     "remove": "Remove",
     "total": "Total",
     "paid": "Paid",
-    "balanceDue": "Balance due"
+    "balanceDue": "Balance due",
+    "subtotal": "Subtotal"
   },
   "payment": {
     "take": "Take payment",
@@ -393,7 +394,10 @@
     "quantityLeft": "Enter no more than is left to dispense: {{amount}}",
     "quantityOnHand": "Enter no more than the batch holds: {{amount}}",
     "periodOrder": "Choose a day no earlier than the first",
-    "periodMax": "Choose a period of up to a year"
+    "periodMax": "Choose a period of up to a year",
+    "percent": "Enter a percentage above 0 and up to 100",
+    "discountMax": "Enter no more than {{amount}}",
+    "discountReason": "Enter the reason for the discount"
   },
   "unit": {
     "kg": "kg",
@@ -510,5 +514,17 @@
   },
   "notifications": {
     "label": "Notifications"
+  },
+  "discount": {
+    "title": "Discount",
+    "give": "Give discount",
+    "remove": "Remove discount",
+    "target": "Discount on",
+    "whole": "Whole invoice",
+    "wholeStands": "To discount one line, remove this discount first.",
+    "as": "Type of discount",
+    "percent": "Percentage",
+    "amount": "Amount",
+    "reason": "Reason for the discount"
   }
 }

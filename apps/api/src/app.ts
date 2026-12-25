@@ -23,11 +23,15 @@ import {
   createInvoiceRoute,
   getServices,
   getVisitInvoice,
+  invoiceDiscountRoute,
   issueRoute,
+  lineDiscountRoute,
   postIssue,
   postRemoveLine,
   putInvoice,
+  putInvoiceDiscount,
   putLine,
+  putLineDiscount,
   putQuantity,
   quantityRoute,
   removeLineRoute,
@@ -156,6 +160,8 @@ app.openapi(visitInvoiceRoute, getVisitInvoice)
 app.openapi(createInvoiceRoute, putInvoice)
 app.openapi(addLineRoute, putLine)
 app.openapi(quantityRoute, putQuantity)
+app.openapi(lineDiscountRoute, putLineDiscount)
+app.openapi(invoiceDiscountRoute, putInvoiceDiscount)
 app.openapi(removeLineRoute, postRemoveLine)
 app.openapi(issueRoute, postIssue)
 app.openapi(takePaymentRoute, putPayment)

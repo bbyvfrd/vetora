@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, isNull, ne, sql } from 'drizzle-orm'
+import { and, asc, eq, getTableColumns, inArray, isNull, ne, sql } from 'drizzle-orm'
 import type { CurrencyCode, STOCK_UNITS } from '../../platform/db/domains.js'
 import { practiceContext } from '../../platform/request-context.js'
 import {
@@ -10,6 +10,7 @@ import {
   referenceTo,
   serviceForLine,
 } from '../inventory/index.js'
+import { type DiscountInput, grossOf, reprice } from './discounts.js'
 import { invoice, invoiceLine, ledgerEntry, paymentAllocation } from './schema.js'
 
 /**
@@ -29,6 +30,9 @@ const LIVE = ['draft', 'issued'] as const
 
 /** The kinds of line written so far. */
 type ShownKind = 'service' | MedicineAct['kind']
+
+/** A discount as the card shows it: the percentage it was given as, if it was one, and what it takes off now. */
+export type GivenDiscount = { percent: number | null; amountMinor: bigint; reason: string }
 
 /** An invoice as the card shows it: its live lines, and its totals worked out from them. */
 export type InvoiceView = {
@@ -53,8 +57,14 @@ export type InvoiceView = {
     /** What took it from stock: assert_dispense() or assert_administration() refuses a change to its line. */
     actId: string | null
     unitPriceMinor: bigint
+    grossMinor: bigint
+    /** Its own; null while the whole invoice has one. */
+    discount: GivenDiscount | null
     totalMinor: bigint
   }[]
+  subtotalMinor: bigint
+  /** The whole invoice's. */
+  discount: GivenDiscount | null
   totalMinor: bigint
   paidMinor: bigint
   remainderMinor: bigint
@@ -62,6 +72,11 @@ export type InvoiceView = {
 
 /** How a change against a version ended: the invoice as it now stands, a stale version, or no such invoice. */
 export type InvoiceChange = { status: 'changed'; invoice: InvoiceView } | { status: 'stale' } | { status: 'missing' }
+
+export type DiscountOutcome =
+  | InvoiceChange
+  /** The whole invoice has a discount, so a line has none of its own (ADR 0012). */
+  | { status: 'whole-discounted' }
 
 export type LineOutcome =
   | InvoiceChange
@@ -90,11 +105,13 @@ export async function readInvoice(id: string): Promise<InvoiceView | undefined> 
   // A void invoice (feature 8) is not live either; nothing makes one yet.
   if (!row || (row.status !== 'draft' && row.status !== 'issued')) return undefined
   const lines = await db
-    .select()
+    .select({ ...getTableColumns(invoiceLine), gross: grossOf })
     .from(invoiceLine)
     .where(and(eq(invoiceLine.invoiceId, id), isNull(invoiceLine.removedAt)))
     .orderBy(asc(invoiceLine.sort), asc(invoiceLine.id))
   const totalMinor = lines.reduce((sum, line) => sum + line.totalMinor, 0n)
+  const subtotalMinor = lines.reduce((sum, line) => sum + BigInt(line.gross), 0n)
+  const whole = row.discountReason
   const products = await productsById(lines.flatMap((line) => line.productId ?? []))
   const batches = await batchesById(lines.flatMap((line) => line.lotId ?? []))
   const paidMinor = await allocatedTo(id)
@@ -118,8 +135,16 @@ export async function readInvoice(id: string): Promise<InvoiceView | undefined> 
       batch: batches.get(line.lotId ?? '') ?? null,
       actId: line.dispenseEventId ?? line.administrationId,
       unitPriceMinor: line.unitPriceMinor,
+      grossMinor: BigInt(line.gross),
+      discount:
+        whole === null && line.discountReason !== null
+          ? { percent: line.discountPercent, amountMinor: line.discountMinor, reason: line.discountReason }
+          : null,
       totalMinor: line.totalMinor,
     })),
+    subtotalMinor,
+    discount:
+      whole === null ? null : { percent: row.discountPercent, amountMinor: subtotalMinor - totalMinor, reason: whole },
     totalMinor,
     paidMinor,
     remainderMinor: totalMinor - paidMinor,
@@ -263,14 +288,19 @@ async function lockForChange(id: string, version: number): Promise<InvoiceChange
   return undefined
 }
 
-/** A change to the lines moves the invoice's version on, so the next change is made against what it changed. */
-async function bumpVersion(id: string): Promise<InvoiceView> {
-  await moveVersion(id)
-  return written(id)
+/** After a change to the lines or a discount: the invoice as it now stands. */
+async function changedTo(id: string): Promise<InvoiceChange> {
+  await linesChanged(id)
+  return { status: 'changed', invoice: await written(id) }
 }
 
-async function moveVersion(id: string): Promise<void> {
+/**
+ * A change to the lines works the discounts out again and moves the invoice's version on, so the next change is made
+ * against what it changed.
+ */
+async function linesChanged(id: string): Promise<void> {
   const { db } = practiceContext()
+  await reprice(id)
   await db.update(invoice).set({ updatedAt: sql`now()` }).where(eq(invoice.id, id))
 }
 
@@ -293,7 +323,7 @@ export async function addLine(
   const priced = await serviceForLine(line.serviceId)
   if (!priced) return { status: 'no-service' }
   if (!(await insertLine(invoiceId, line, priced))) return { status: 'taken' }
-  return { status: 'changed', invoice: await bumpVersion(invoiceId) }
+  return changedTo(invoiceId)
 }
 
 /**
@@ -341,12 +371,12 @@ export async function addMedicineLine(
     ...charged(priced, taken.quantity),
     sort: nextSort(invoiceId),
   })
-  await moveVersion(invoiceId)
+  await linesChanged(invoiceId)
 }
 
 /**
- * Change a draft line's quantity (story 58), its total worked out again from the unit price it snapshotted; `missing`
- * also when the line is not a live line of this invoice.
+ * Change a draft line's quantity (story 58), its total and its discount worked out again from the unit price it
+ * snapshotted; `missing` also when the line is not a live line of this invoice.
  */
 export async function setQuantity(
   invoiceId: string,
@@ -357,13 +387,16 @@ export async function setQuantity(
   const { db } = practiceContext()
   const refused = await lockForChange(invoiceId, version)
   if (refused) return refused
+  const gross = sql`round(${quantity}::numeric * ${invoiceLine.unitPriceMinor})`
+  // Held to what the line now comes to, which its checks ask of every statement; reprice() then works it out.
+  const off = sql`least(${invoiceLine.discountMinor}, ${gross})`
   const changed = await db
     .update(invoiceLine)
-    .set({ quantity, totalMinor: sql`round(${quantity}::numeric * ${invoiceLine.unitPriceMinor})` })
+    .set({ quantity, discountMinor: off, totalMinor: sql`${gross} - ${off}` })
     .where(and(eq(invoiceLine.id, lineId), eq(invoiceLine.invoiceId, invoiceId), isNull(invoiceLine.removedAt)))
     .returning({ id: invoiceLine.id })
   if (changed.length === 0) return { status: 'missing' }
-  return { status: 'changed', invoice: await bumpVersion(invoiceId) }
+  return changedTo(invoiceId)
 }
 
 /** Remove a mistaken line from a draft invoice (story 58); it stays in the table, left out of every total. */
@@ -377,7 +410,60 @@ export async function removeLine(invoiceId: string, version: number, lineId: str
     .where(and(eq(invoiceLine.id, lineId), eq(invoiceLine.invoiceId, invoiceId), isNull(invoiceLine.removedAt)))
     .returning({ id: invoiceLine.id })
   if (removed.length === 0) return { status: 'missing' }
-  return { status: 'changed', invoice: await bumpVersion(invoiceId) }
+  return changedTo(invoiceId)
+}
+
+/** The three columns a discount is kept in; none of them set takes it away. */
+const discountColumns = (discount: DiscountInput | null) => ({
+  discountPercent: discount?.type === 'percent' ? discount.percent : null,
+  discountMinor: discount?.type === 'amount' ? discount.amountMinor : null,
+  discountReason: discount?.reason ?? null,
+})
+
+/**
+ * Give a draft line a discount, or take it away (#60; spec 0002, "Value sourcing": Give a discount). An amount above
+ * what the line comes to is held to it. Refused while the whole invoice has one.
+ */
+export async function setLineDiscount(
+  invoiceId: string,
+  version: number,
+  lineId: string,
+  discount: DiscountInput | null,
+): Promise<DiscountOutcome> {
+  const { db } = practiceContext()
+  const refused = await lockForChange(invoiceId, version)
+  if (refused) return refused
+  const [whole] = await db.select({ reason: invoice.discountReason }).from(invoice).where(eq(invoice.id, invoiceId))
+  if (whole?.reason) return { status: 'whole-discounted' }
+  const { discountPercent, discountMinor, discountReason } = discountColumns(discount)
+  const off = sql`least(${discountMinor ?? 0n}::numeric, ${grossOf})`
+  const changed = await db
+    .update(invoiceLine)
+    .set({ discountPercent, discountReason, discountMinor: off, totalMinor: sql`${grossOf} - ${off}` })
+    .where(and(eq(invoiceLine.id, lineId), eq(invoiceLine.invoiceId, invoiceId), isNull(invoiceLine.removedAt)))
+    .returning({ id: invoiceLine.id })
+  if (changed.length === 0) return { status: 'missing' }
+  return changedTo(invoiceId)
+}
+
+/**
+ * Give the whole draft invoice a discount in place of any its lines have, or take it away, which leaves them none
+ * (#60, ADR 0012).
+ */
+export async function setInvoiceDiscount(
+  invoiceId: string,
+  version: number,
+  discount: DiscountInput | null,
+): Promise<InvoiceChange> {
+  const { db } = practiceContext()
+  const refused = await lockForChange(invoiceId, version)
+  if (refused) return refused
+  await db.update(invoice).set(discountColumns(discount)).where(eq(invoice.id, invoiceId))
+  await db
+    .update(invoiceLine)
+    .set({ discountPercent: null, discountReason: null, discountMinor: 0n, totalMinor: grossOf })
+    .where(and(eq(invoiceLine.invoiceId, invoiceId), isNull(invoiceLine.removedAt)))
+  return changedTo(invoiceId)
 }
 
 /**

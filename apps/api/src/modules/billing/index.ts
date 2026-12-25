@@ -3,14 +3,17 @@
  * with its first line, its lines changed while a draft, issued with its number and the client's charge, and read; the
  * invoice state of each visit for Visits today; and the discard Cancel visit asks for (#25). Take payment, which issues
  * a draft and records the payment with its ledger entry and allocation, and a client's balance (#26). The line of a
- * medicine dispensed (#45) or given (#46), on the visit's draft. Every function runs in the request's transaction.
+ * medicine dispensed (#45) or given (#46), on the visit's draft. A discount on a line or the whole invoice (#60). Every function runs in the request's transaction.
  */
+export type { DiscountInput } from './discounts.js'
 export {
   addLine,
   addMedicineLine,
   type CreateOutcome,
   createInvoice,
+  type DiscountOutcome,
   discardVisitInvoice,
+  type GivenDiscount,
   type InvoiceChange,
   type InvoiceState,
   type InvoiceView,
@@ -20,6 +23,8 @@ export {
   lockVisitDraft,
   readInvoice,
   removeLine,
+  setInvoiceDiscount,
+  setLineDiscount,
   setQuantity,
   visitInvoice,
 } from './invoices.js'

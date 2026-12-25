@@ -216,7 +216,6 @@ describe.skipIf(!databaseTestsEnabled())('the price list, the invoice and the le
       'unit_price_minor = 3000, total_minor = 6000',
       "description_en = 'Exam'",
       `service_id = '${await priced(100)}'`,
-      'discount_minor = 100, discount_reason = $$Regular client$$, total_minor = 4900',
     ]) {
       const statement = `update ${schema}.invoice_line set ${change} where id = $1`
       expect(await refusalOf(asManager((client) => client.query(statement, [lineId]))), change).toMatchObject(
@@ -235,15 +234,52 @@ describe.skipIf(!databaseTestsEnabled())('the price list, the invoice and the le
     await asManager((client) =>
       client.query(`update ${schema}.invoice_line set quantity = 1.5, total_minor = 2999 where id = $1`, [lineId]),
     )
+    // A discount goes with its reason, up to what the line comes to, rounded as its total is (#60).
+    for (const [change, constraint] of [
+      ["discount_minor = 3000, discount_reason = 'Regular client', total_minor = -1", 'invoice_line_discount_check'],
+      ['discount_minor = 100, total_minor = 2899', 'invoice_line_discount_reason_check'],
+      ["discount_minor = 100, discount_reason = 'Regular client'", 'invoice_line_total_check'],
+      ["discount_percent = 101, discount_reason = 'Regular client'", 'invoice_line_discount_percent_check'],
+    ] as const) {
+      const statement = `update ${schema}.invoice_line set ${change} where id = $1`
+      expect(await refusalOf(asManager((client) => client.query(statement, [lineId]))), change).toMatchObject({
+        code: CHECK_VIOLATION,
+        constraint,
+      })
+    }
+    await asManager((client) =>
+      client.query(
+        `update ${schema}.invoice_line set discount_minor = 2999, discount_reason = 'Regular client', total_minor = 0
+         where id = $1`,
+        [lineId],
+      ),
+    )
+    for (const [change, constraint] of [
+      ["discount_percent = 10, discount_minor = 100, discount_reason = 'Regular client'", 'invoice_discount_check'],
+      ['discount_percent = 10', 'invoice_discount_reason_check'],
+      ["discount_reason = 'Regular client'", 'invoice_discount_reason_check'],
+    ] as const) {
+      const statement = `update ${schema}.invoice set ${change} where id = $1`
+      expect(await refusalOf(asManager((client) => client.query(statement, [invoiceId]))), change).toMatchObject({
+        code: CHECK_VIOLATION,
+        constraint,
+      })
+    }
     const wrongTotal = await refusalOf(
       asManager((client) =>
-        client.query(`update ${schema}.invoice_line set quantity = 2, total_minor = 2999 where id = $1`, [lineId]),
+        client.query(
+          `update ${schema}.invoice_line set quantity = 2, discount_minor = 0, total_minor = 2999 where id = $1`,
+          [lineId],
+        ),
       ),
     )
     expect(wrongTotal).toMatchObject({ code: CHECK_VIOLATION, constraint: 'invoice_line_total_check' })
     const noQuantity = await refusalOf(
       asManager((client) =>
-        client.query(`update ${schema}.invoice_line set quantity = 0, total_minor = 0 where id = $1`, [lineId]),
+        client.query(
+          `update ${schema}.invoice_line set quantity = 0, discount_minor = 0, total_minor = 0 where id = $1`,
+          [lineId],
+        ),
       ),
     )
     expect(noQuantity).toMatchObject({ code: CHECK_VIOLATION, constraint: 'invoice_line_quantity_check' })
@@ -263,7 +299,7 @@ describe.skipIf(!databaseTestsEnabled())('the price list, the invoice and the le
       `select quantity::text, total_minor, removed_at is not null as removed from ${schema}.invoice_line where id = $1`,
       [lineId],
     )
-    expect(row.rows).toEqual([{ quantity: '1.5', total_minor: '2999', removed: true }])
+    expect(row.rows).toEqual([{ quantity: '1.5', total_minor: '0', removed: true }])
   })
 
   it('AC-4: issuing writes the number and one charge entry equal to the live lines, removed lines left out', async () => {

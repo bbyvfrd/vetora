@@ -238,7 +238,8 @@
     "remove": "Çıxar",
     "total": "Cəmi",
     "paid": "Ödənilib",
-    "balanceDue": "Borc"
+    "balanceDue": "Borc",
+    "subtotal": "Aralıq cəm"
   },
   "payment": {
     "take": "Ödəniş qəbul et",
@@ -389,7 +390,10 @@
     "quantityLeft": "Buraxılmamış miqdardan çox daxil etməyin: {{amount}}",
     "quantityOnHand": "Seriyanın qalığından çox daxil etməyin: {{amount}}",
     "periodOrder": "Başlanğıc tarixindən əvvəl olmayan tarix seçin",
-    "periodMax": "Bir ildən çox olmayan dövr seçin"
+    "periodMax": "Bir ildən çox olmayan dövr seçin",
+    "percent": "0-dan böyük, 100-dən çox olmayan faiz daxil edin",
+    "discountMax": "Ən çoxu {{amount}} daxil edin",
+    "discountReason": "Endirimin səbəbini daxil edin"
   },
   "unit": {
     "kg": "kq",
@@ -506,5 +510,17 @@
   },
   "notifications": {
     "label": "Bildirişlər"
+  },
+  "discount": {
+    "title": "Endirim",
+    "give": "Endirim et",
+    "remove": "Endirimi çıxar",
+    "target": "Nəyə endirim",
+    "whole": "Bütün hesab-faktura",
+    "wholeStands": "Bir sətrə endirim etmək üçün əvvəlcə bu endirimi çıxarın.",
+    "as": "Endirim növü",
+    "percent": "Faiz",
+    "amount": "Məbləğ",
+    "reason": "Endirimin səbəbi"
   }
 }

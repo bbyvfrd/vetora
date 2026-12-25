@@ -253,6 +253,121 @@ describe.skipIf(!databaseTestsEnabled())("a visit's invoice (#25, seam 2)", () =
     expect(await visitInvoice(visit.visitId)).toBeNull()
   })
 
+  describe('a discount (#60)', () => {
+    const giveLine = (invoice: InvoiceBody, lineId: string, discount: unknown, login: Login = desk) =>
+      practice.request(login, `/invoices/${invoice.id}/lines/${lineId}/discount`, {
+        method: 'PUT',
+        headers: ifMatch(invoice.version),
+        body: { discount },
+      })
+    const giveWhole = (invoice: InvoiceBody, discount: unknown, login: Login = desk) =>
+      practice.request(login, `/invoices/${invoice.id}/discount`, {
+        method: 'PUT',
+        headers: ifMatch(invoice.version),
+        body: { discount },
+      })
+    const reason = 'Regular client'
+    const bodyOf = async (response: Response) => {
+      expect(response.status).toBe(200)
+      return (await response.json()) as InvoiceBody
+    }
+    const lineOf = (invoice: InvoiceBody, id: string) => invoice.lines.find((line) => line.id === id)
+
+    it('on a line: a percentage follows its quantity, an amount stays, both held to what the line comes to, and null takes it away', async () => {
+      const visit = await started()
+      const consultation = uuidv7()
+      const vaccination = uuidv7()
+      let invoice = await bodyOf(await create(visit, services.consultation, desk, uuidv7(), consultation))
+      invoice = await bodyOf(await addLine(invoice, services.vaccination, desk, vaccination))
+
+      invoice = await bodyOf(await giveLine(invoice, vaccination, { type: 'percent', percent: 12.5, reason }))
+      // 12.5 % of 18,50 is 2,3125, rounded half up to 2,31.
+      expect(lineOf(invoice, vaccination)).toMatchObject({
+        grossMinor: 1850,
+        discount: { percent: 12.5, amountMinor: 231, reason },
+        totalMinor: 1619,
+      })
+      expect(invoice).toMatchObject({ subtotalMinor: 4350, discount: null, totalMinor: 4119 })
+      invoice = await bodyOf(await setQuantity(invoice, vaccination, 3, desk))
+      expect(lineOf(invoice, vaccination)).toMatchObject({ discount: { amountMinor: 694 }, totalMinor: 4856 })
+
+      invoice = await bodyOf(await giveLine(invoice, consultation, { type: 'amount', amountMinor: 9900, reason }))
+      expect(lineOf(invoice, consultation)).toMatchObject({
+        discount: { percent: null, amountMinor: 2500 },
+        totalMinor: 0,
+      })
+      invoice = await bodyOf(await giveLine(invoice, consultation, { type: 'amount', amountMinor: 500, reason }))
+      invoice = await bodyOf(await setQuantity(invoice, consultation, 2, desk))
+      expect(lineOf(invoice, consultation)).toMatchObject({ discount: { amountMinor: 500 }, totalMinor: 4500 })
+
+      invoice = await bodyOf(await giveLine(invoice, consultation, null))
+      expect(lineOf(invoice, consultation)).toMatchObject({ discount: null, totalMinor: 5000 })
+    })
+
+    it('on the whole invoice: it replaces the lines’ own, adds up to the minor unit, follows a line added, changed and removed, and is what the client is charged', async () => {
+      const visit = await started()
+      const consultation = uuidv7()
+      const vaccination = uuidv7()
+      let invoice = await bodyOf(await create(visit, services.consultation, desk, uuidv7(), consultation))
+      invoice = await bodyOf(await giveLine(invoice, consultation, { type: 'percent', percent: 50, reason: 'Staff' }))
+      invoice = await bodyOf(await giveWhole(invoice, { type: 'percent', percent: 10, reason }))
+      expect(invoice).toMatchObject({ discount: { percent: 10, amountMinor: 250, reason }, totalMinor: 2250 })
+      expect(lineOf(invoice, consultation)).toMatchObject({ discount: null, totalMinor: 2250 })
+      expect((await giveLine(invoice, consultation, { type: 'percent', percent: 5, reason })).status).toBe(409)
+
+      invoice = await bodyOf(await addLine(invoice, services.vaccination, desk, vaccination))
+      invoice = await bodyOf(await setQuantity(invoice, vaccination, 1.5, desk))
+      // 25,00 and 27,75 are 52,75; a tenth is 5,275, rounded to 5,28 and split 2,50 and 2,78.
+      expect(invoice).toMatchObject({ subtotalMinor: 5275, discount: { amountMinor: 528 }, totalMinor: 4747 })
+      expect(invoice.lines.map((line) => line.totalMinor)).toEqual([2250, 2497])
+
+      // An amount above what is left on it is held to it, and is itself again when a line comes back.
+      invoice = await bodyOf(await giveWhole(invoice, { type: 'amount', amountMinor: 3000, reason }))
+      invoice = await bodyOf(
+        await practice.request(desk, `/invoices/${invoice.id}/lines/${vaccination}/remove`, {
+          method: 'POST',
+          headers: ifMatch(invoice.version),
+        }),
+      )
+      expect(invoice).toMatchObject({ discount: { amountMinor: 2500 }, totalMinor: 0 })
+      invoice = await bodyOf(await addLine(invoice, services.vaccination, desk))
+      expect(invoice).toMatchObject({ discount: { amountMinor: 3000 }, totalMinor: 1350 })
+
+      const issued = await bodyOf(await issue(invoice, desk))
+      const charge = await migrator.query(
+        `select amount_minor from ${schema()}.ledger_entry where invoice_id = $1 and kind = 'charge'`,
+        [invoice.id],
+      )
+      expect(charge.rows).toEqual([{ amount_minor: '1350' }])
+      for (const refused of [
+        await giveWhole(issued, null),
+        await giveWhole(issued, { type: 'percent', percent: 5, reason }),
+      ]) {
+        expect(refused.status).toBe(409)
+        expect(await refused.json()).toMatchObject({ code: 'vetora.frozen_record' })
+      }
+    })
+
+    it('needs a reason and a size it can be, the version it was read at, and someone who may invoice', async () => {
+      const lineId = uuidv7()
+      const invoice = await bodyOf(await create(await started(), services.consultation, desk, uuidv7(), lineId))
+      for (const wrong of [
+        { type: 'percent', percent: 10, reason: ' ' },
+        { type: 'percent', percent: 0, reason },
+        { type: 'percent', percent: 100.5, reason },
+        { type: 'amount', amountMinor: 0, reason },
+      ]) {
+        expect((await giveWhole(invoice, wrong)).status, JSON.stringify(wrong)).toBe(400)
+        expect((await giveLine(invoice, lineId, wrong)).status, JSON.stringify(wrong)).toBe(400)
+      }
+      const ten = { type: 'percent', percent: 10, reason }
+      expect((await giveWhole({ ...invoice, version: invoice.version + 1 }, ten)).status).toBe(412)
+      expect((await giveLine(invoice, uuidv7(), ten)).status).toBe(404)
+      expect((await giveWhole(invoice, ten, groomer)).status).toBe(403)
+      expect((await giveLine(invoice, lineId, ten, groomer)).status).toBe(403)
+    })
+  })
+
   it('AC-4: Issue invoice takes the next number and writes one charge equal to the live lines; Balance due is the total', async () => {
     const first = await started()
     let invoice = await json(await create(first, services.consultation))

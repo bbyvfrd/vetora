@@ -1,5 +1,13 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { can, type Invoice, type Me, type Visit, versionTag } from '@vetora/contracts'
+import {
+  can,
+  type Discount,
+  type GivenDiscount,
+  type Invoice,
+  type Me,
+  type Visit,
+  versionTag,
+} from '@vetora/contracts'
 import {
   Banner,
   Button,
@@ -26,6 +34,7 @@ import { uuidv7 } from '../ids'
 import { nameIn } from '../names'
 import { unitAfter } from '../units'
 import { ChangeProblem, useChanges } from './changes'
+import { DiscountDialog } from './DiscountDialog'
 import { LoadProblem } from './load-problem'
 import { awaitsDispensing } from './prescription-changes'
 
@@ -41,7 +50,8 @@ import { awaitsDispensing } from './prescription-changes'
  * against the version the last one answered, so quick clicks never refuse each other; a change a colleague's beat says
  * so and offers the invoice as it now stands. A medicine dispensed (#45) is a line with its unit and its batch, fixed
  * while the services can still change; until the invoice is issued, the card warns how many medications of the visit's
- * prescriptions are not yet dispensed, and stops nothing.
+ * prescriptions are not yet dispensed, and stops nothing. Discount opens `DiscountDialog.tsx` (#60): a line's own
+ * discount is told under its name, the whole invoice's as rows above Total.
  */
 
 /** An invoice's state as its card names it: a draft, or once issued what its payments cover (story 69). */
@@ -63,6 +73,7 @@ export function InvoiceCard({ me, visit }: { me: Me; visit: Visit }) {
   // The draft's id, made once, so a retry of its create changes nothing.
   const [draftId] = useState(uuidv7)
   const [issuing, setIssuing] = useState(false)
+  const [discounting, setDiscounting] = useState(false)
   const [chosen, setChosen] = useState<string | null>(null)
   const { send, problem, clearProblem } = useChanges<Invoice>((answer) =>
     queryClient.setQueryData(invoiceQuery.queryKey, answer),
@@ -133,6 +144,23 @@ export function InvoiceCard({ me, visit }: { me: Me; visit: Visit }) {
       })
     })
 
+  const discount = (lineId: string | null, given: Discount | null) =>
+    send(async () => {
+      const stored = latest()
+      if (!stored) throw new Error('a discount on no invoice')
+      const path = { practiceId: me.practice.id, invoiceId: stored.id }
+      const body = { discount: given }
+      return lineId === null
+        ? api.PUT('/api/p/{practiceId}/invoices/{invoiceId}/discount', {
+            params: { ...changeParams(stored), path },
+            body,
+          })
+        : api.PUT('/api/p/{practiceId}/invoices/{invoiceId}/lines/{lineId}/discount', {
+            params: { ...changeParams(stored), path: { ...path, lineId } },
+            body,
+          })
+    })
+
   const issue = async () => {
     setIssuing(true)
     const issued = await send(async () => {
@@ -171,23 +199,37 @@ export function InvoiceCard({ me, visit }: { me: Me; visit: Visit }) {
   const language = i18n.language
   const issued = current?.status === 'issued'
   const title = issued && current.number ? t('invoice.numbered', { number: current.number }) : t('invoice.title')
+  /** "Discount 10%: Regular client", the percentage only when it was given as one. */
+  const discountLabel = ({ percent, reason }: GivenDiscount) =>
+    `${t('discount.title')}${percent === null ? '' : ` ${formatNumber(percent)}%`}: ${reason}`
   const lines: InvoiceLine[] = (current?.lines ?? []).map((line) => ({
     id: line.id,
     name: nameIn(line.description, language),
     quantity: line.quantity,
     unit: line.unit ? unitAfter(t, formatNumber(line.quantity), line.unit) : undefined,
-    detail: line.batch
-      ? [
-          t('batch.numbered', { number: line.batch.number }),
-          t('batch.expiry', { date: formatDate(line.batch.expiryOn) }),
-        ].join(' · ')
-      : undefined,
+    detail:
+      [
+        ...(line.batch
+          ? [
+              t('batch.numbered', { number: line.batch.number }),
+              t('batch.expiry', { date: formatDate(line.batch.expiryOn) }),
+            ]
+          : []),
+        ...(line.discount ? [discountLabel(line.discount)] : []),
+      ].join(' · ') || undefined,
     price: line.unitPriceMinor,
-    amount: line.totalMinor,
+    // The whole invoice's discount is a row of its own under the lines, which then show what they come to before it.
+    amount: current?.discount ? line.grossMinor : line.totalMinor,
     fixed: line.actId !== null,
   }))
   const totals: InvoiceTotal[] = current
     ? [
+        ...(current.discount
+          ? [
+              { id: 'subtotal', label: t('invoice.subtotal'), amount: current.subtotalMinor },
+              { id: 'discount', label: discountLabel(current.discount), amount: -current.discount.amountMinor },
+            ]
+          : []),
         { id: 'total', label: t('invoice.total'), amount: current.totalMinor, strong: true },
         ...(issued
           ? [
@@ -220,13 +262,18 @@ export function InvoiceCard({ me, visit }: { me: Me; visit: Visit }) {
       padding="none"
       footer={
         editable && current && current.lines.length > 0 ? (
-          <Button loading={issuing} onClick={() => void issue()}>
-            {t('invoice.issue')}
-          </Button>
+          <>
+            <Button variant="ghost" onClick={() => setDiscounting(true)}>
+              {t('discount.title')}
+            </Button>
+            <Button loading={issuing} onClick={() => void issue()}>
+              {t('invoice.issue')}
+            </Button>
+          </>
         ) : undefined
       }
     >
-      <ChangeProblem problem={problem} onReload={() => void reload()} />
+      {discounting ? null : <ChangeProblem problem={problem} onReload={() => void reload()} />}
       {waiting > 0 ? (
         // Layout glue, as the search below it.
         <div style={{ padding: '0 var(--space-4) var(--space-3)' }}>
@@ -272,6 +319,14 @@ export function InvoiceCard({ me, visit }: { me: Me; visit: Visit }) {
         onQuantityChange={editable && current ? setQuantity : undefined}
         onRemove={editable && current ? remove : undefined}
       />
+      {discounting && editable && current ? (
+        <DiscountDialog
+          invoice={current}
+          onClose={() => setDiscounting(false)}
+          onGive={discount}
+          problem={<ChangeProblem problem={problem} onReload={() => void reload()} />}
+        />
+      ) : null}
     </Card>
   )
 }
