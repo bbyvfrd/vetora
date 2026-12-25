@@ -17,9 +17,9 @@ export const ruleErrors = {
   'vetora.frozen_record': 'VT003',
   /** AC-13: occurred_at earlier than now() minus practice_settings.backdate_limit_hours (assert_backdate_limit()); the future half is the table's CHECK. */
   'vetora.backdated_too_far': 'VT004',
-  /** CR-2: a visit finalised by someone other than the acting, active veterinarian (finalise_encounter()). */
+  /** CR-2, RX-2: a visit finalised or a prescription issued by someone other than the acting, active veterinarian (finalise_encounter(), issue_prescription()). */
   'vetora.not_veterinarian': 'VT006',
-  /** CR-4, AC-14: a visit finalised without the patient's current care relationship with that vet, or any vet under delegation (finalise_encounter()). */
+  /** CR-4, AC-14: a visit finalised or a prescription issued without the patient's current care relationship with that vet, or any vet under delegation (finalise_encounter(), issue_prescription()). */
   'vetora.no_care_relationship': 'VT007',
   /** Spec 0002: a visit finalised with a blank reason for visit (finalise_encounter()). */
   'vetora.reason_for_visit_required': 'VT008',
@@ -29,6 +29,10 @@ export const ruleErrors = {
   'vetora.stock_below_zero': 'VT010',
   /** IN-5: a movement at another location than its lot's (apply_stock_movement()). */
   'vetora.stock_location_mismatch': 'VT011',
+  /** Spec #41: a prescription issued with no live line (issue_prescription()). */
+  'vetora.prescription_line_required': 'VT012',
+  /** RX-2: a visit discarded while a prescription issued on it stands (refuse_discard_with_medicines()). */
+  'vetora.visit_has_medicines': 'VT013',
 } as const satisfies Record<`vetora.${string}`, `VT${string}`>
 
 /**
@@ -90,6 +94,14 @@ export function violatedKeyOf(error: unknown): string | undefined {
   if (!root || typeof root !== 'object' || !('code' in root) || typeof root.code !== 'string') return undefined
   if (!KEY_VIOLATIONS.has(root.code)) return undefined
   return 'constraint' in root && typeof root.constraint === 'string' ? root.constraint : undefined
+}
+
+/** SQLSTATE character_not_in_repertoire: text holding a NUL, which Postgres stores in no text column. */
+const UNSTORABLE_TEXT = '22021'
+
+/** Whether a query failed because the text sent cannot be stored: the request's fault, not the server's. */
+export function isUnstorableText(error: unknown): boolean {
+  return postgresError(error)?.code === UNSTORABLE_TEXT
 }
 
 /** The Postgres error at the root of the cause chain, when there is one: its SQLSTATE and message. */

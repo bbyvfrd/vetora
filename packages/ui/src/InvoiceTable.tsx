@@ -82,7 +82,7 @@ function Quantity({
     setBad(false)
   }, [shown])
   const commit = () => {
-    const n = parseNumber(text)
+    const n = parseNumber(text, locale)
     if (n === null || n <= 0) {
       setBad(true)
       return

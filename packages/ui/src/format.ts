@@ -43,10 +43,18 @@ export function formatMoney(value: number, locale?: string): string {
   return langOf(locale) === 'en' ? `AZN${NBSP}${number}` : `${number + NBSP}₼`
 }
 
-/** Reads a typed number: a comma or a point as the decimal mark, spaces between thousands. Returns null when it is not a number. */
-export function parseNumber(text: string): number | null {
+/** English thousands as formatNumber() writes them, and nothing else: "1,200", "12,345,678". */
+const GROUPED = /^-?[1-9]\d{0,2}(,\d{3})+$/
+
+/**
+ * Reads a typed number: a comma or a point as the decimal mark, spaces between thousands. Returns null when it is not a
+ * number. What formatNumber() writes in a language reads back in that language as the same number, so in English the
+ * comma of "1,200" groups thousands, where in Azerbaijani and Russian it is the decimal mark.
+ */
+export function parseNumber(text: string, locale?: string): number | null {
   let s = text.replace(/[\s  ]/g, '').replace(MINUS, '-')
   if (!s) return null
+  if (langOf(locale) === 'en' && GROUPED.test(s)) s = s.replaceAll(',', '')
   const comma = s.lastIndexOf(',')
   const point = s.lastIndexOf('.')
   if (comma >= 0 && point >= 0) {

@@ -29,10 +29,11 @@ Each file's own comments say what it owns and why; this index finds the file.
 | `src/api/client.ts` | `api`, the typed client on the page's own origin |
 | `src/api/practice.ts`, `src/ids.ts` | `practiceParams(me)`, the practice id and location header every practice request sends; `uuidv7()`, a create's ids |
 | `src/api/visits.ts` | `visitsTodayQuery(me)`, the list two pages share (Visits today shows it, a visit's change marks it stale); `visitQuery(me, visitId)` |
-| `src/api/observations.ts` | `observationsQuery(me, visitId)` and `lastWeightQuery(me, patientId)`, the vital signs the visit page reads; a reading recorded there marks them stale |
-| `src/api/invoices.ts`, `src/pages/InvoiceCard.tsx`, `src/pages/TakePaymentDialog.tsx` | `servicesQuery(me)` and `visitInvoiceQuery(me, visitId)`; the visit page's invoice card (#25), which sends its changes one at a time, each against the version the last one answered; Take payment's dialog (#26) |
+| `src/api/observations.ts` | The vital signs the visit page reads; a reading recorded there marks them stale |
+| `src/api/invoices.ts`, `src/pages/InvoiceCard.tsx`, `src/pages/TakePaymentDialog.tsx` | The visit page's invoice card (#25), its changes sent one at a time (`changes.tsx`); Take payment (#26) |
+| `src/api/prescriptions.ts`, `src/pages/PrescriptionCard.tsx`, `prescription-changes.ts` | The Prescription card (#43), sent the same way |
 | `src/drafts.ts` | The draft note's copy on this computer (IndexedDB, keyed by person and visit, deleted at sign out); `useNote` in `src/pages/VisitPage.tsx` owns the save rhythm over it |
-| `src/time.ts`, `src/names.ts` | The time zone boundary: `wallClock()` and `practiceToday()` in `me.practice.timeZone`; `fullName()` and `nameIn()` |
+| `src/time.ts`, `src/names.ts`, `src/units.ts` | The time zone boundary: `wallClock()` and `practiceToday()` in `me.practice.timeZone`; `fullName()`, `nameIn()`; stock units |
 | `src/i18n.ts`, `src/i18next.d.ts` | i18next and the per browser language; the typed translation keys |
 | `src/sentry.ts` | Sentry from `/config.json`, every collection option off |
 | `src/assets/`, `index.html`, `public/` | The logos, the favicon set and the manifest from the artifact; `public/config.json`, the local runtime config |

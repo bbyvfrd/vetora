@@ -16,7 +16,7 @@ export const PracticePath = z.object({
 })
 export type PracticePath = z.infer<typeof PracticePath>
 
-/** A version as the entity tag `If-Match` carries: the number in quotes, `"3"` (a visit's #22, an invoice's #25). */
+/** A version as the entity tag `If-Match` carries: the number in quotes, `"3"` (a visit's #22, an invoice's #25, a prescription's #43). */
 export const VersionTag = z.string().regex(/^"[1-9]\d*"$/, 'The version in quotes, such as "3"')
 
 /** The `If-Match` value for a version. */

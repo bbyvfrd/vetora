@@ -33,6 +33,24 @@ import {
 } from './http/observations.js'
 import { putPayment, takePaymentRoute } from './http/payments.js'
 import {
+  addPrescriptionLineRoute,
+  cancelPrescriptionRoute,
+  createPrescriptionRoute,
+  getProducts,
+  getVisitPrescriptions,
+  issuePrescriptionRoute,
+  lineDirectionsRoute,
+  postCancelPrescription,
+  postIssuePrescription,
+  postRemovePrescriptionLine,
+  productsRoute,
+  putLineDirections,
+  putPrescription,
+  putPrescriptionLine,
+  removePrescriptionLineRoute,
+  visitPrescriptionsRoute,
+} from './http/prescriptions.js'
+import {
   breedRoute,
   getSpecies,
   lookUpClients,
@@ -56,7 +74,7 @@ import {
   visitRoute,
   visitsTodayRoute,
 } from './http/visits.js'
-import { ruleOf } from './platform/db/errors.js'
+import { isUnstorableText, ruleOf } from './platform/db/errors.js'
 import { checkDatabase } from './platform/db/index.js'
 import { log, scrubError } from './platform/log.js'
 import { problem, ruleProblem } from './platform/problem.js'
@@ -126,6 +144,14 @@ app.openapi(quantityRoute, putQuantity)
 app.openapi(removeLineRoute, postRemoveLine)
 app.openapi(issueRoute, postIssue)
 app.openapi(takePaymentRoute, putPayment)
+app.openapi(productsRoute, getProducts)
+app.openapi(visitPrescriptionsRoute, getVisitPrescriptions)
+app.openapi(createPrescriptionRoute, putPrescription)
+app.openapi(addPrescriptionLineRoute, putPrescriptionLine)
+app.openapi(lineDirectionsRoute, putLineDirections)
+app.openapi(removePrescriptionLineRoute, postRemovePrescriptionLine)
+app.openapi(issuePrescriptionRoute, postIssuePrescription)
+app.openapi(cancelPrescriptionRoute, postCancelPrescription)
 
 app.doc31('/api/openapi.json', openApiInfo)
 
@@ -138,6 +164,7 @@ app.onError((error, c) => {
   // A rule the database enforces refused the request: an answer, not a fault (the request context rolls it back).
   const rule = ruleOf(error)
   if (rule) return ruleProblem(c, rule)
+  if (isUnstorableText(error)) return problem(c, 400, 'Text holds a character that cannot be stored')
   scrubError(error)
   log.error({ err: error, requestId: c.get('requestId') }, 'unhandled error')
   Sentry.captureException(error)

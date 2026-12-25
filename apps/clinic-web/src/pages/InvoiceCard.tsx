@@ -12,7 +12,7 @@ import {
   Skeleton,
   toast,
 } from '@vetora/ui'
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api } from '../api/client'
 import { servicesQuery, visitInvoiceQuery } from '../api/invoices'
@@ -20,6 +20,7 @@ import { practiceParams } from '../api/practice'
 import { visitQuery, visitsTodayQuery } from '../api/visits'
 import { uuidv7 } from '../ids'
 import { nameIn } from '../names'
+import { ChangeProblem, useChanges } from './changes'
 
 /**
  * The visit page's invoice card (#25; spec #18, "Web app": the invoice card; stories 56 to 61), as the design system's
@@ -33,8 +34,6 @@ import { nameIn } from '../names'
  * against the version the last one answered, so quick clicks never refuse each other; a change a colleague's beat says
  * so and offers the invoice as it now stands.
  */
-
-type Change = () => Promise<{ data?: Invoice; response: Response }>
 
 /** An invoice's state as its card names it: a draft, or once issued what its payments cover (story 69). */
 function stateOf(invoice: Invoice): 'draft' | 'unpaid' | 'partlyPaid' | 'paid' {
@@ -53,36 +52,17 @@ export function InvoiceCard({ me, visit }: { me: Me; visit: Visit }) {
   const services = useQuery({ ...servicesQuery(me), enabled: editable })
   // The draft's id, made once, so a retry of its create changes nothing.
   const [draftId] = useState(uuidv7)
-  const [problem, setProblem] = useState<'save' | 'conflict'>()
   const [issuing, setIssuing] = useState(false)
   const [chosen, setChosen] = useState<string | null>(null)
-  const queue = useRef<Promise<unknown>>(Promise.resolve())
+  const { send, problem, clearProblem } = useChanges<Invoice>((answer) =>
+    queryClient.setQueryData(invoiceQuery.queryKey, answer),
+  )
 
   /** The invoice as the last change left it, read when a change is sent, not when it was asked for. */
   const latest = () => queryClient.getQueryData(invoiceQuery.queryKey) ?? null
   const changeParams = (stored: Invoice) => ({
     header: { ...practiceParams(me).header, 'if-match': versionTag(stored.version) },
   })
-
-  /** Send one change after those before it; its answer becomes the card's invoice. Whether it went through. */
-  function send(change: Change): Promise<boolean> {
-    const sent = queue.current.then(async () => {
-      try {
-        const { data, response } = await change()
-        if (data) {
-          queryClient.setQueryData(invoiceQuery.queryKey, data)
-          setProblem(undefined)
-          return true
-        }
-        setProblem(response.status === 412 ? 'conflict' : 'save')
-      } catch {
-        setProblem('save')
-      }
-      return false
-    })
-    queue.current = sent
-    return sent
-  }
 
   const refreshList = () => queryClient.invalidateQueries({ queryKey: visitsTodayQuery(me).queryKey })
 
@@ -163,7 +143,7 @@ export function InvoiceCard({ me, visit }: { me: Me; visit: Visit }) {
   /** After a 412: the invoice as it now stands, and the problem gone. */
   const reload = async () => {
     await invoice.refetch()
-    setProblem(undefined)
+    clearProblem()
   }
 
   if (!invoice.isSuccess) {
@@ -231,19 +211,7 @@ export function InvoiceCard({ me, visit }: { me: Me; visit: Visit }) {
         ) : undefined
       }
     >
-      {problem === 'conflict' ? (
-        <Banner
-          status="danger"
-          title={t('error.conflict.title')}
-          action={{ label: t('error.conflict.button'), onClick: () => void reload() }}
-        >
-          {t('error.conflict.body')}
-        </Banner>
-      ) : problem === 'save' ? (
-        <Banner status="danger" title={t('error.save.title')}>
-          {t('error.save.body')}
-        </Banner>
-      ) : null}
+      <ChangeProblem problem={problem} onReload={() => void reload()} />
       {editable ? (
         // Layout glue, as the example pads the search above the table.
         <div style={{ padding: '0 var(--space-4) var(--space-3)' }}>

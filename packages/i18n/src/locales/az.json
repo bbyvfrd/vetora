@@ -89,6 +89,62 @@
     },
     "lastWeight": "Son çəki: {{value}}, {{date}}"
   },
+  "prescription": {
+    "title": "Resept",
+    "numbered": "Resept {{number}}",
+    "status": {
+      "draft": "Qaralama",
+      "issued": "Rəsmiləşdirilib",
+      "cancelled": "Ləğv edilib"
+    },
+    "add": "Dərman əlavə et",
+    "issue": "Resepti rəsmiləşdir",
+    "cancel": "Resepti ləğv et",
+    "new": "Yeni resept",
+    "cancelReason": "Ləğv səbəbi",
+    "medication": "Dərman",
+    "directions": "İstifadə qaydası",
+    "dose": "Doza",
+    "route": "Yeridilmə yolu",
+    "frequency": "Tezlik",
+    "days": "Gün sayı",
+    "quantity": "Miqdar",
+    "note": "Qeyd",
+    "supply": "Təminat",
+    "suppliedBy": {
+      "clinic": "Klinikadan verilir",
+      "pharmacy": "Aptekdən alınır"
+    }
+  },
+  "route": {
+    "oral": "Ağızdan",
+    "subcutaneous": "Dərialtı",
+    "intramuscular": "Əzələdaxili",
+    "intravenous": "Venadaxili",
+    "topical": "Dəri üzərinə",
+    "eye": "Gözə",
+    "ear": "Qulağa"
+  },
+  "frequency": {
+    "once": "Bir dəfə",
+    "once_a_day": "Gündə 1 dəfə",
+    "twice_a_day": "Gündə 2 dəfə",
+    "three_times_a_day": "Gündə 3 dəfə",
+    "four_times_a_day": "Gündə 4 dəfə",
+    "every_other_day": "Günaşırı",
+    "weekly": "Həftədə 1 dəfə"
+  },
+  "count": {
+    "day": {
+      "other": "gün"
+    },
+    "tablet": {
+      "other": "tablet"
+    },
+    "ampoule": {
+      "other": "ampula"
+    }
+  },
   "invoice": {
     "title": "Hesab-faktura",
     "numbered": "Hesab-faktura № {{number}}",
@@ -128,6 +184,12 @@
       "body": "Qəbul bugünkü qəbullar siyahısından çıxarılacaq.",
       "button": "Qəbulu ləğv et",
       "back": "Qəbulu saxla"
+    },
+    "prescriptionCancel": {
+      "title": "Resept ləğv edilsin?",
+      "body": "Resept tibbi kartda ləğv edilmiş kimi, səbəbi ilə birlikdə qalacaq.",
+      "button": "Resepti ləğv et",
+      "back": "Resepti saxla"
     }
   },
   "empty": {
@@ -139,6 +201,12 @@
     },
     "invoiceLines": {
       "title": "Hələ xidmət əlavə edilməyib"
+    },
+    "prescriptions": {
+      "title": "Resept yoxdur"
+    },
+    "prescriptionLines": {
+      "title": "Hələ dərman əlavə edilməyib"
     }
   },
   "error": {
@@ -180,6 +248,10 @@
       "title": "Siz redaktə edərkən başqa əməkdaş qeydi dəyişib",
       "body": "Dəyişiklikləri görmək üçün son versiyanı yükləyin. Yazdıqlarınız bu kompüterdə saxlanılıb.",
       "button": "Son versiyanı yüklə"
+    },
+    "visitPrescribed": {
+      "title": "Qəbulu ləğv etmək mümkün olmadı",
+      "body": "Qəbulda rəsmiləşdirilmiş resept var. Əvvəlcə resepti ləğv edin və ya qəbulu tamamlayın."
     }
   },
   "notice": {
@@ -206,13 +278,21 @@
     "respiratoryRate": "Tənəffüs tezliyini dəqiqədəki sayla daxil edin, məsələn 24",
     "amount": "Məbləği manatla daxil edin, məsələn 25,50",
     "amountPositive": "0-dan böyük məbləğ daxil edin",
-    "amountMax": "Borcdan çox olmayan məbləğ daxil edin: {{amount}}"
+    "amountMax": "Borcdan çox olmayan məbləğ daxil edin: {{amount}}",
+    "dose": "Dozanı daxil edin, məsələn 0,5",
+    "route": "Yeridilmə yolunu seçin",
+    "frequency": "Tezliyi seçin",
+    "days": "1–365 arasında gün sayı daxil edin",
+    "quantity": "Miqdarı daxil edin, məsələn 14",
+    "cancelReason": "Ləğv səbəbini daxil edin"
   },
   "unit": {
     "kg": "kq",
     "g": "q",
     "celsius": "°C",
-    "perMinute": "/dəq"
+    "perMinute": "/dəq",
+    "ml": "ml",
+    "piece": "əd."
   },
   "newVisit": {
     "title": "Yeni qəbul",
@@ -260,7 +340,10 @@
     "close": "Bağla",
     "discard": "Yadda saxlama",
     "restore": "Bərpa et",
-    "select": "Seç"
+    "select": "Seç",
+    "edit": "Redaktə et",
+    "remove": "Çıxar",
+    "save": "Yadda saxla"
   },
   "toast": {
     "patient": {
@@ -275,6 +358,10 @@
     },
     "payment": {
       "recorded": "Ödəniş qeydə alındı"
+    },
+    "prescription": {
+      "issued": "Resept rəsmiləşdirildi",
+      "cancelled": "Resept ləğv edildi"
     }
   },
   "warning": {

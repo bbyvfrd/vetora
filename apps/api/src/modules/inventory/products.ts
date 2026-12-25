@@ -1,6 +1,8 @@
+import { and, asc, eq, inArray } from 'drizzle-orm'
 import { z } from 'zod'
 import { type CommandSession, withCommandSession } from '../../platform/db/command-session.js'
-import { CURRENCY_CODES } from '../../platform/db/domains.js'
+import { CURRENCY_CODES, MEDICINE_ROUTES, STOCK_UNITS } from '../../platform/db/domains.js'
+import { practiceContext } from '../../platform/request-context.js'
 import { speciesIdsByCode } from '../patient/index.js'
 import {
   type AmbiguousEntry,
@@ -11,11 +13,12 @@ import {
   nameColumns,
   Refused,
 } from './entries.js'
-import { PRODUCT_KINDS, ROUTES, STOCK_UNITS, SUBSTANCE_UNITS } from './schema.js'
+import { PRODUCT_KINDS, product, SUBSTANCE_UNITS } from './schema.js'
 
 /**
  * The products (spec #41, "Commands": load-products; stories 1 to 6; #42): loaded from a file by the operator until
- * feature 15's screen, as the migrator, every row audited as `migration:load-products`.
+ * feature 15's screen, as the migrator, every row audited as `migration:load-products`. Read by the visit page's
+ * medication search in the request's transaction (#43).
  */
 
 /** The usual and the maximum dose per kg for a species, and for one route when it is given. */
@@ -23,7 +26,7 @@ const doseEntry = z
   .strictObject({
     /** The species' code, as provisioning seeded it: dog, cat. */
     species: z.string().trim().min(1),
-    route: z.enum(ROUTES).optional(),
+    route: z.enum(MEDICINE_ROUTES).optional(),
     defaultPerKg: z.number().positive(),
     maxPerKg: z.number().positive().optional(),
     unit: z.enum(SUBSTANCE_UNITS),
@@ -180,4 +183,43 @@ async function writeDose(
     [productId, speciesId, dose.route ?? null, dose.defaultPerKg, dose.maxPerKg ?? null, dose.unit],
   )
   return written.rowCount === 1
+}
+
+/** What a prescription needs of a product, and the search shows. */
+const listed = {
+  id: product.id,
+  names: { az: product.nameAz, ru: product.nameRu, en: product.nameEn },
+  kind: product.kind,
+  stockUnit: product.stockUnit,
+  packSize: product.packSize,
+  strength: product.strength,
+}
+
+/** The active products, for the visit page's search (spec #41, "Contracts and routes"). */
+export async function productList() {
+  const { db } = practiceContext()
+  return db.select(listed).from(product).where(eq(product.active, true)).orderBy(asc(product.id))
+}
+
+/** A drug about to be prescribed: undefined when there is no such product, it is no longer active, or it is no drug. */
+export async function drugForLine(id: string) {
+  const { db } = practiceContext()
+  const [row] = await db
+    .select(listed)
+    .from(product)
+    .where(and(eq(product.id, id), eq(product.active, true), eq(product.kind, 'drug')))
+  return row
+}
+
+/** The products by id, retired ones with them: what a prescription's lines name. */
+export async function productsById(ids: readonly string[]) {
+  const { db } = practiceContext()
+  const rows =
+    ids.length === 0
+      ? []
+      : await db
+          .select(listed)
+          .from(product)
+          .where(inArray(product.id, [...ids]))
+  return new Map(rows.map((row) => [row.id, row]))
 }

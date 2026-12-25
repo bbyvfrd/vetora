@@ -21,7 +21,7 @@ export function parseRoles(joined: string): StaffRole[] {
 }
 
 /**
- * The permission matrix of feature 5 (spec #18, "Contracts"), defined once: each action and the roles that may
+ * The permission matrix (spec #18 and spec #41, "Contracts"), defined once: each action and the roles that may
  * perform it. The API checks a route's action against the actor's roles before its handler runs (#21) and the web app
  * reads the same table to hide what would be refused; the database still holds CR-2 by trigger.
  */
@@ -38,6 +38,10 @@ export const permissions = {
   invoiceAndTakePayment: ['receptionist', 'assistant', 'veterinarian', 'manager'],
   /** Read what feature 5 shows: visits, clients, patients and invoices; a groomer reads none of it (story 72). */
   readRecords: ['manager', 'veterinarian', 'assistant', 'receptionist'],
+  /** Write a prescription, issue it and cancel it; the database holds its issuer to a veterinarian too (spec #41). */
+  prescribe: ['veterinarian'],
+  /** Read prescriptions, products and lots (spec #41). */
+  readMedicines: ['manager', 'veterinarian', 'assistant', 'receptionist'],
 } as const satisfies Record<string, readonly StaffRole[]>
 
 export type Action = keyof typeof permissions
