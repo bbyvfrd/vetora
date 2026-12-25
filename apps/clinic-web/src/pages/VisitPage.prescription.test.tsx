@@ -1,12 +1,24 @@
 import { act, screen, waitFor, within } from '@testing-library/react'
-import userEvent, { type UserEvent } from '@testing-library/user-event'
-import type { Me, NewPrescriptionLine, Prescription, Products, Visit } from '@vetora/contracts'
+import userEvent from '@testing-library/user-event'
+import type { Me, Prescription } from '@vetora/contracts'
 import { type Language, languages } from '@vetora/i18n'
 import { dismissToast } from '@vetora/ui'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
 import { setLanguage } from '../i18n'
-import { type Answer, axeOptions, meOf, problemAnswer, renderApp, stubApi, violationsOf } from '../test-support'
+import { axeOptions, meOf, renderApp, violationsOf } from '../test-support'
+import {
+  amoxicillin,
+  card,
+  choose,
+  issuedOf,
+  linesOf,
+  me,
+  NBSP,
+  prescriptionOf,
+  stubPrescriptionApi as stub,
+  visitId,
+} from './prescription-test-support'
 
 const fetchMock = vi.hoisted(() => {
   const mock = vi.fn<typeof fetch>()
@@ -14,73 +26,11 @@ const fetchMock = vi.hoisted(() => {
   return mock
 })
 
-/** What stands between a number and its noun or unit (formats.md, Units). */
-const NBSP = '\u00a0'
-const me = meOf()
-const practicePath = `/api/p/${me.practice.id}`
-const visitId = '019a3f00-0000-7000-8000-0000000000f1'
-const visitPath = `${practicePath}/visits/${visitId}`
+const stubPrescriptionApi = (prescriptions?: Prescription[], who?: Me) => stub(fetchMock, prescriptions, who)
 
 /** The person as one with another role at the practice. */
 const as = (role: Me['practice']['roles'][number], language: Language = 'az') =>
   meOf({ language, practice: { ...me.practice, roles: [role] } })
-
-/** A draft visit of Şəkər, started by Leyla at 09:05 in Baku. */
-const visit: Visit = {
-  id: visitId,
-  status: 'draft',
-  version: 1,
-  startedAt: '2026-10-27T05:05:00.000Z',
-  finalisedAt: null,
-  veterinarian: { id: me.id, displayName: 'Leyla Həsənova' },
-  patient: {
-    id: '019a3f00-0000-7000-8000-0000000000e1',
-    name: 'Şəkər',
-    species: { az: 'Pişik', ru: 'Кошка', en: 'Cat' },
-    breed: null,
-    sex: 'female',
-    isNeutered: true,
-    birthDate: '2022-03-01',
-    birthDateIsEstimate: false,
-  },
-  owner: {
-    id: '019a3f00-0000-7000-8000-00000000c1e1',
-    firstName: 'Aysel',
-    lastName: 'Məmmədova',
-    patronymic: null,
-    phone: null,
-    balance: null,
-  },
-  note: { reasonForVisit: '', anamnesis: '', examination: '', diagnosis: '', treatment: '', recommendations: '' },
-}
-
-/** A tablet, an eye drop sold in bottles of 5 ml, and gauze, which nobody prescribes. */
-const products: Products['products'] = [
-  {
-    id: '019a3f00-0000-7000-8000-0000000007a1',
-    names: { az: 'Amoksisillin', ru: 'Амоксициллин', en: 'Amoxicillin' },
-    kind: 'drug',
-    stockUnit: 'tablet',
-    packSize: null,
-    strength: '250 mg',
-  },
-  {
-    id: '019a3f00-0000-7000-8000-0000000007a2',
-    names: { az: 'Göz damcısı', ru: 'Глазные капли', en: 'Eye drops' },
-    kind: 'drug',
-    stockUnit: 'ml',
-    packSize: 5,
-    strength: null,
-  },
-  {
-    id: '019a3f00-0000-7000-8000-0000000007a3',
-    names: { az: 'Tənzif', ru: 'Марля', en: 'Gauze' },
-    kind: 'consumable',
-    stockUnit: 'piece',
-    packSize: null,
-    strength: null,
-  },
-]
 
 /** The card's words in each language (the design system glossary and messages, through packages/i18n). */
 const words = {
@@ -199,150 +149,6 @@ const words = {
     another: 'New prescription',
   },
 } as const satisfies Record<Language, unknown>
-
-type Line = Prescription['lines'][number]
-
-const lineOf = (id: string, { productId, ...directions }: NewPrescriptionLine): Line => {
-  const product = products.find((item) => item.id === productId)
-  if (!product) throw new Error('no such product')
-  return { id, productId, names: product.names, strength: product.strength, unit: product.stockUnit, ...directions }
-}
-
-/** Amoxicillin, one tablet twice a day for 7 days with food: 14 tablets from the clinic. */
-const amoxicillin = lineOf('019a3f00-0000-7000-8000-0000000009b1', {
-  productId: products[0]?.id as string,
-  dose: 1,
-  route: 'oral',
-  frequency: 'twice_a_day',
-  days: 7,
-  quantity: 14,
-  note: 'yeməklə',
-  suppliedByClinic: true,
-})
-
-const prescriptionOf = (overrides: Partial<Prescription> = {}): Prescription => ({
-  id: '019a3f00-0000-7000-8000-0000000009a1',
-  visitId,
-  status: 'draft',
-  version: 1,
-  prescriber: { id: me.id, displayName: 'Leyla Həsənova' },
-  issuedAt: null,
-  cancelledAt: null,
-  cancelReason: null,
-  lines: [amoxicillin],
-  ...overrides,
-})
-const issuedOf = () => prescriptionOf({ status: 'issued', version: 2, issuedAt: '2026-10-27T05:30:00.000Z' })
-
-/**
- * A fake of the prescription routes, enough to answer the card as the API would: the draft created with its line,
- * lines added, changed and removed, the prescription issued and cancelled, each against the version in If-Match (412
- * when stale) and each answering the prescription as it then stands.
- */
-function stubPrescriptionApi(prescriptions: Prescription[] = [], who: Me = me) {
-  const server = {
-    prescriptions,
-    /** An answer given in place of the next changes, while set. */
-    refuse: undefined as (() => Answer) | undefined,
-    /** The next changes are stored, and their answers lost on the way. */
-    loseAnswers: false,
-    cancelVisit: (): Answer => Response.json({ ...visit, status: 'discarded' }),
-  }
-  stubApi(fetchMock, {
-    'GET /api/me': () => Response.json(who),
-    [`GET ${practicePath}/visits`]: () => Response.json({ day: '2026-10-27', visits: [] }),
-    [`GET ${visitPath}`]: () => Response.json(visit),
-    [`GET ${visitPath}/observations`]: () => Response.json({ observations: [] }),
-    [`GET ${practicePath}/patients/${visit.patient.id}/last-weight`]: () => Response.json({ lastWeight: null }),
-    [`GET ${visitPath}/invoice`]: () => Response.json({ invoice: null }),
-    [`GET ${practicePath}/services`]: () => Response.json({ services: [] }),
-    [`GET ${visitPath}/prescriptions`]: () => Response.json({ prescriptions: server.prescriptions }),
-    [`GET ${practicePath}/products`]: () => Response.json({ products }),
-    [`POST ${visitPath}/cancel`]: () => server.cancelVisit(),
-  })
-  const routed = fetchMock.getMockImplementation()
-  if (!routed) throw new Error('stubApi answers through the mock implementation')
-  const stored = (after: Prescription) => {
-    if (server.loseAnswers) throw new TypeError('Failed to fetch')
-    return Response.json(after)
-  }
-  /** A line already there: a retry when it is the same, refused when it is not. */
-  const retried = (on: Prescription, lineId: string, line: NewPrescriptionLine) =>
-    JSON.stringify(on.lines.find((item) => item.id === lineId)) === JSON.stringify(lineOf(lineId, line))
-      ? stored(on)
-      : problemAnswer(409, 'The line id is already a line')
-  const asked: { path: string; ifMatch: string | null; body: unknown }[] = []
-  fetchMock.mockImplementation(async (input, init) => {
-    const request = input instanceof Request ? input : new Request(String(input), init)
-    const path = new URL(request.url).pathname
-    const root = `${practicePath}/prescriptions/`
-    if (!path.startsWith(root)) return routed(input, init)
-    const text = await request.text()
-    const body = text ? JSON.parse(text) : undefined
-    const ifMatch = request.headers.get('if-match')
-    asked.push({ path: path.slice(root.length).replace(/[0-9a-f-]{36}/g, '*'), ifMatch, body })
-    if (server.refuse) {
-      const refused = server.refuse()
-      if (refused === 'offline') throw new TypeError('Failed to fetch')
-      return refused
-    }
-    const [id, ...rest] = path.slice(root.length).split('/')
-    const before = server.prescriptions.find((item) => item.id === id)
-    if (!before) {
-      const { id: lineId, ...line } = body.line
-      const created = prescriptionOf({ id, lines: [lineOf(lineId, line)] })
-      server.prescriptions = [...server.prescriptions, created]
-      return stored(created)
-    }
-    if (rest.length === 0) return retried(before, body.line.id, (({ id: _, ...line }) => line)(body.line))
-    if (rest.length === 2 && before.lines.some((line) => line.id === rest[1]))
-      return retried(before, rest[1] as string, body)
-    if (ifMatch !== `"${before.version}"`) return problemAnswer(412, 'The prescription changed since it was read')
-    const after = { ...before, version: before.version + 1 }
-    const [part, lineId, verb] = rest
-    if (part === 'issue') Object.assign(after, { status: 'issued', issuedAt: '2026-10-27T05:30:00.000Z' })
-    else if (part === 'cancel')
-      Object.assign(after, {
-        status: 'cancelled',
-        cancelledAt: '2026-10-27T05:40:00.000Z',
-        cancelReason: body.reason,
-      })
-    else if (verb === 'remove') after.lines = before.lines.filter((line) => line.id !== lineId)
-    else if (verb === 'directions')
-      after.lines = before.lines.map((line) => (line.id === lineId ? { ...line, ...body } : line))
-    else after.lines = [...before.lines, lineOf(lineId as string, body)]
-    server.prescriptions = server.prescriptions.map((item) => (item.id === id ? after : item))
-    return stored(after)
-  })
-  return { server, asked }
-}
-
-/** A card, once it has loaded: the region its title names, holding the table (the loading card has none). */
-const card = (title: string) =>
-  waitFor(() => {
-    const region = screen.getByRole('region', { name: title })
-    within(region).getByRole('table')
-    return region
-  })
-
-/** The table's lines as a person reads them: medication, directions, quantity, supply. */
-const linesOf = (region: HTMLElement) =>
-  within(region)
-    .getAllByRole('row')
-    .filter((row) => row.parentElement?.tagName === 'TBODY' && !row.classList.contains('vt-table-empty'))
-    .map((row) =>
-      within(row)
-        .getAllByRole('cell')
-        .slice(0, 4)
-        .map((cell) => cell.textContent),
-    )
-
-/** Choose a medication in the card's search, which opens its form. */
-async function choose(user: UserEvent, region: HTMLElement, search: string, typed: string, name: string) {
-  await user.type(within(region).getByRole('combobox', { name: search }), typed)
-  await user.click(await screen.findByRole('option', { name: new RegExp(name) }))
-  return within(region).findByRole('form', { name })
-}
 
 /** The person comes back to the page, which reads what it shows again. */
 const comeBack = () => act(() => void window.dispatchEvent(new Event('visibilitychange')))

@@ -1,9 +1,17 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { LineDirections, type Me, type Prescription, type Products, type Visit, versionTag } from '@vetora/contracts'
+import {
+  type LineChange,
+  LineDirections,
+  type Me,
+  type Prescription,
+  type Products,
+  type Visit,
+  versionTag,
+} from '@vetora/contracts'
 import { useRef, useState } from 'react'
 import { api } from '../api/client'
 import { practiceParams } from '../api/practice'
-import { visitPrescriptionsQuery } from '../api/prescriptions'
+import { doseBasisKey, visitPrescriptionsQuery } from '../api/prescriptions'
 import { uuidv7 } from '../ids'
 import { type Problem, useChanges } from './changes'
 
@@ -53,16 +61,15 @@ export function usePrescriptions(me: Me, visit: Visit) {
     problem,
     /** The prescriptions as they now stand, and the problem gone; undefined, and the problem left, when they cannot be read. */
     reload: async (): Promise<Prescription[] | undefined> => {
+      // A dose that could not be worked out as asked, too: the weight may have changed.
+      void queryClient.invalidateQueries({ queryKey: doseBasisKey(me, visit.id) })
       const { data, isError } = await prescriptions.refetch()
       if (isError) return undefined
       clearProblem()
       return data
     },
     /** A new line: on the draft, or with the draft itself when there is none yet. */
-    add: (
-      draft: Prescription | undefined,
-      { lineId, ...line }: LineDirections & { lineId: string; productId: string },
-    ) =>
+    add: (draft: Prescription | undefined, { lineId, ...line }: LineChange & { lineId: string; productId: string }) =>
       send(() => {
         if (draft) {
           const { path, header } = at(draft.id)
@@ -80,7 +87,7 @@ export function usePrescriptions(me: Me, visit: Visit) {
           body: { visitId: visit.id, line: { id: lineId, ...line } },
         })
       }),
-    change: (prescriptionId: string, lineId: string, directions: LineDirections) =>
+    change: (prescriptionId: string, lineId: string, directions: LineChange) =>
       send(() => {
         const { path, header } = at(prescriptionId)
         return api.PUT('/api/p/{practiceId}/prescriptions/{prescriptionId}/lines/{lineId}/directions', {
@@ -141,7 +148,7 @@ export function useLineForm(work: Prescriptions, draft: Prescription | undefined
     openLine: (line: Line) => setOpened({ line }),
     close: () => setOpened(undefined),
     /** Send what is typed. Whether it went through, the form then closed. */
-    save: async (directions: LineDirections): Promise<boolean> => {
+    save: async (directions: LineChange): Promise<boolean> => {
       if (!opened || moved) return false
       const lineId = 'line' in opened ? opened.line.id : opened.lineId
       setSaving(true)

@@ -1,5 +1,7 @@
 import { z } from 'zod'
+import { DoseCalculation, NewDoseCalculation } from './dose.js'
 import { Descriptions } from './invoices.js'
+import { MedicineRoute } from './medicine-routes.js'
 import { PracticeHeaders, PracticePath, VersionTag } from './practice.js'
 import { StockUnit } from './products.js'
 
@@ -9,19 +11,6 @@ import { StockUnit } from './products.js'
  * prescription's version in `If-Match` and is refused with 412 when another change came first (spec 0001, "API
  * conventions"). Issued, it is frozen, except to cancel it with a reason.
  */
-
-/** How a medicine is given. */
-export const MEDICINE_ROUTES = [
-  'oral',
-  'subcutaneous',
-  'intramuscular',
-  'intravenous',
-  'topical',
-  'eye',
-  'ear',
-] as const
-export const MedicineRoute = z.enum(MEDICINE_ROUTES)
-export type MedicineRoute = z.infer<typeof MedicineRoute>
 
 /** How often a medicine is given. */
 export const FREQUENCIES = [
@@ -107,18 +96,28 @@ const daysUnlessOnce = (line: { frequency: Frequency; days: number | null }) =>
   line.frequency === 'once' || line.days !== null
 const daysNeeded = { path: ['days'], message: 'needed unless it is given once' }
 
-/** PUT …/prescriptions/{prescriptionId}/lines/{lineId}/directions request: everything of a line but its product. */
+/** How a line's medicine is given and how much of it, everything of the line but its product. */
 export const LineDirections = z.object(directions).refine(daysUnlessOnce, daysNeeded)
 export type LineDirections = z.infer<typeof LineDirections>
 
+/**
+ * A line as it is written: with the calculator, the dose per kg the dose was worked out from. Left out, a new line has
+ * no calculation, and a changed one keeps the one it has (#44).
+ */
+const written = { ...directions, calculation: NewDoseCalculation.optional() }
+
+/** PUT …/prescriptions/{prescriptionId}/lines/{lineId}/directions request. */
+export const LineChange = z.object(written).refine(daysUnlessOnce, daysNeeded)
+export type LineChange = z.infer<typeof LineChange>
+
 /** PUT …/prescriptions/{prescriptionId}/lines/{lineId} request: the medication and how it is given. */
-export const NewPrescriptionLine = z.object({ productId: z.uuid(), ...directions }).refine(daysUnlessOnce, daysNeeded)
+export const NewPrescriptionLine = z.object({ productId: z.uuid(), ...written }).refine(daysUnlessOnce, daysNeeded)
 export type NewPrescriptionLine = z.infer<typeof NewPrescriptionLine>
 
 /** PUT /api/p/{practiceId}/prescriptions/{prescriptionId} request: a visit's draft prescription with its first line. */
 export const NewPrescription = z.object({
   visitId: z.uuid(),
-  line: z.object({ id: z.uuidv7(), productId: z.uuid(), ...directions }).refine(daysUnlessOnce, daysNeeded),
+  line: z.object({ id: z.uuidv7(), productId: z.uuid(), ...written }).refine(daysUnlessOnce, daysNeeded),
 })
 export type NewPrescription = z.infer<typeof NewPrescription>
 
@@ -158,6 +157,8 @@ export const Prescription = z.object({
       quantity: z.number().positive(),
       note: z.string(),
       suppliedByClinic: z.boolean(),
+      /** The calculation in force, the newest; null for a dose typed without one. */
+      calculation: DoseCalculation.nullable(),
     }),
   ),
 })

@@ -11,7 +11,7 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core'
-import { FREQUENCIES, MEDICINE_ROUTES, STOCK_UNITS, sqlList } from '../../platform/db/domains.js'
+import { FREQUENCIES, MEDICINE_ROUTES, STOCK_UNITS, SUBSTANCE_UNITS, sqlList } from '../../platform/db/domains.js'
 import { staffMember, standardColumns } from '../../platform/db/platform-tables.js'
 
 /**
@@ -19,7 +19,8 @@ import { staffMember, standardColumns } from '../../platform/db/platform-tables.
  * `prescription` and `prescription_line` (#43), `dose_calculation` (#44), `dispense_event` (#45), `administration`
  * (#46, ADR 0001), `controlled_drug_entry` with `record_controlled_entry()` (feature 7); `product_species_dose` is the
  * Inventory module's. What drizzle-kit does not model is written by hand in the migration: the keys to the Clinical
- * Record and Inventory modules' tables, the issue trigger (AC-14, RX-2), the freeze, and the refused discard of a visit.
+ * Record, Patient and Inventory modules' tables, the issue trigger (AC-14, RX-2), the freeze, the refused discard of a
+ * visit, and the weight a dose names (AC-6).
  */
 
 /** draft while its lines are written; issued by a veterinarian (frozen); cancelled is final. */
@@ -118,5 +119,53 @@ export const prescriptionLine = pgTable(
     check('prescription_line_quantity_check', sql`${table.quantity} > 0`),
     index('prescription_line_prescription_idx').on(table.prescriptionId),
     index('prescription_line_product_idx').on(table.productId),
+  ],
+)
+
+/**
+ * How a line's dose was worked out (docs/domain.md §7.3: DoseCalculation; RX-5), append only: the weight observation
+ * and its value as it was, the dose per kg, the concentration, and the result before rounding, so a corrected weight
+ * or a changed product leaves it alone (PT-2, AC-6). The newest row of a line is the one in force. `check_dose_weight()`
+ * requires a weight of the line's own patient and its exact value, and a prescription that is still a draft. The
+ * administration reference arrives with #47 (ADR 0010). `weight_observation_id` and `species_id` are other modules'
+ * tables: plain uuids here, their keys in the migration.
+ */
+export const doseCalculation = pgTable(
+  'dose_calculation',
+  {
+    id: uuid('id').primaryKey().default(sql`uuidv7()`),
+    prescriptionLineId: uuid('prescription_line_id')
+      .notNull()
+      .references(() => prescriptionLine.id),
+    weightObservationId: uuid('weight_observation_id').notNull(),
+    weightKg: numeric('weight_kg', { precision: 6, scale: 3, mode: 'number' }).notNull(),
+    speciesId: uuid('species_id').notNull(),
+    concentration: numeric('concentration', { mode: 'number' }).notNull(),
+    concentrationUnit: text('concentration_unit', { enum: SUBSTANCE_UNITS }).notNull(),
+    dosePerKg: numeric('dose_per_kg', { mode: 'number' }).notNull(),
+    doseUnit: text('dose_unit', { enum: SUBSTANCE_UNITS }).notNull(),
+    /** In the line's stock unit, not rounded. */
+    resultAmount: numeric('result_amount', { mode: 'number' }).notNull(),
+    resultUnit: text('result_unit', { enum: STOCK_UNITS }).notNull(),
+    calculatedBy: uuid('calculated_by')
+      .notNull()
+      .references(() => staffMember.id),
+    ...standardColumns(),
+  },
+  (table) => [
+    check(
+      'dose_calculation_amounts_check',
+      sql`${table.weightKg} > 0 and ${table.concentration} > 0 and ${table.dosePerKg} > 0 and ${table.resultAmount} > 0`,
+    ),
+    check(
+      'dose_calculation_concentration_unit_check',
+      sql`${table.concentrationUnit} in (${sqlList(SUBSTANCE_UNITS)})`,
+    ),
+    check('dose_calculation_dose_unit_check', sql`${table.doseUnit} in (${sqlList(SUBSTANCE_UNITS)})`),
+    check('dose_calculation_result_unit_check', sql`${table.resultUnit} in (${sqlList(STOCK_UNITS)})`),
+    index('dose_calculation_line_idx').on(table.prescriptionLineId, table.id),
+    index('dose_calculation_weight_idx').on(table.weightObservationId),
+    index('dose_calculation_species_idx').on(table.speciesId),
+    index('dose_calculation_calculated_by_idx').on(table.calculatedBy),
   ],
 )

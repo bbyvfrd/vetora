@@ -38,6 +38,7 @@ import { api } from '../api/client'
 import { visitInvoiceQuery } from '../api/invoices'
 import { lastWeightQuery, observationsQuery } from '../api/observations'
 import { practiceParams } from '../api/practice'
+import { doseBasisKey } from '../api/prescriptions'
 import { visitQuery, visitsTodayQuery } from '../api/visits'
 import { forgetDraft, keepDraft, keptDraft } from '../drafts'
 import { uuidv7 } from '../ids'
@@ -487,6 +488,7 @@ function useVitalSigns(me: Me, visit: Visit, observations: Observation[]) {
       if (unsaved.current[kind]?.id === id) unsaved.current[kind] = undefined
       setSaveState('saved')
       void queryClient.invalidateQueries({ queryKey: observationsQuery(me, visit.id).queryKey })
+      void queryClient.invalidateQueries({ queryKey: doseBasisKey(me, visit.id) })
     } catch {
       setSaveState('error')
     }

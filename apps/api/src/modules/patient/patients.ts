@@ -180,6 +180,13 @@ export type OwnedPatient = {
   sex: (typeof SEXES)[number]
 }
 
+/** A patient's species, which the dose calculator's usual dose is for (#44); undefined when there is no such patient. */
+export async function speciesOf(patientId: string): Promise<string | undefined> {
+  const { db } = practiceContext()
+  const [row] = await db.select({ speciesId: patient.speciesId }).from(patient).where(eq(patient.id, patientId))
+  return row?.speciesId
+}
+
 /** What a patient header shows of a patient (#22): its name, species and breed names, sex, neuter state and birth date. */
 export async function patientCard(id: string) {
   const { db } = practiceContext()

@@ -18,6 +18,8 @@ export {
   visitsToday,
 } from './encounters.js'
 export {
+  type DoseWeight,
+  doseWeight,
   lastWeight,
   type ObservationKind,
   type ObservationRow,

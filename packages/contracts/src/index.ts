@@ -5,10 +5,12 @@
 
 export * from './auth.js'
 export * from './clients.js'
+export * from './dose.js'
 export type { components, operations, paths } from './generated/api.js'
 export * from './health.js'
 export * from './invoices.js'
 export * from './me.js'
+export * from './medicine-routes.js'
 export * from './observations.js'
 export * from './patients.js'
 export * from './payments.js'

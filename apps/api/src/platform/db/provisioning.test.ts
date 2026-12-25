@@ -190,6 +190,7 @@ describe.skipIf(!databaseTestsEnabled())(
         'client_balance',
         'client_contact',
         'clinical_observation',
+        'dose_calculation',
         'encounter',
         'goods_receipt',
         'goods_receipt_line',

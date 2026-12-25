@@ -2863,6 +2863,107 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/p/{practiceId}/visits/{visitId}/dose-basis": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What the dose calculator starts from
+         * @description For one drug and the visit's patient: the newest weight of this visit, else the patient's newest; the drug's concentration; and its usual and maximum dose per kg for the species, one for each route or one for any.
+         */
+        get: {
+            parameters: {
+                query: {
+                    productId: string;
+                };
+                header: {
+                    "vetora-location": string;
+                };
+                path: {
+                    practiceId: string;
+                    visitId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description What the calculator starts from */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            weight: {
+                                kg: number;
+                                /** Format: date-time */
+                                occurredAt: string;
+                                onThisVisit: boolean;
+                            } | null;
+                            concentration: {
+                                amount: number;
+                                /** @enum {string} */
+                                unit: "mcg" | "mg" | "g" | "iu";
+                            } | null;
+                            doses: {
+                                /** @enum {string|null} */
+                                route: "oral" | "subcutaneous" | "intramuscular" | "intravenous" | "topical" | "eye" | "ear" | null;
+                                usualPerKg: number;
+                                maxPerKg: number | null;
+                                /** @enum {string} */
+                                unit: "mcg" | "mg" | "g" | "iu";
+                            }[];
+                        };
+                    };
+                };
+                /** @description Validation failed, or no location header or one not of this practice (problem details) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No session (problem details) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No such visit, or a cancelled one; or no such active drug (problem details) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The practice is being updated (problem details) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/p/{practiceId}/visits/{visitId}/prescriptions": {
         parameters: {
             query?: never;
@@ -2935,6 +3036,18 @@ export interface paths {
                                     quantity: number;
                                     note: string;
                                     suppliedByClinic: boolean;
+                                    calculation: {
+                                        weightKg: number;
+                                        perKg: number;
+                                        /** @enum {string} */
+                                        unit: "mcg" | "mg" | "g" | "iu";
+                                        concentration: {
+                                            amount: number;
+                                            /** @enum {string} */
+                                            unit: "mcg" | "mg" | "g" | "iu";
+                                        };
+                                        amount: number;
+                                    } | null;
                                 }[];
                             }[];
                         };
@@ -3021,6 +3134,12 @@ export interface paths {
                             quantity: number;
                             note: string;
                             suppliedByClinic: boolean;
+                            calculation?: {
+                                perKg: number;
+                                /** @enum {string} */
+                                unit: "mcg" | "mg" | "g" | "iu";
+                                shown: number;
+                            };
                         };
                     };
                 };
@@ -3072,6 +3191,18 @@ export interface paths {
                                 quantity: number;
                                 note: string;
                                 suppliedByClinic: boolean;
+                                calculation: {
+                                    weightKg: number;
+                                    perKg: number;
+                                    /** @enum {string} */
+                                    unit: "mcg" | "mg" | "g" | "iu";
+                                    concentration: {
+                                        amount: number;
+                                        /** @enum {string} */
+                                        unit: "mcg" | "mg" | "g" | "iu";
+                                    };
+                                    amount: number;
+                                } | null;
                             }[];
                         };
                     };
@@ -3104,7 +3235,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description The visit already has a draft prescription, or an id is another visit's prescription, or a line written otherwise or elsewhere (problem details) */
+                /** @description The visit already has a draft prescription, or an id is another visit's prescription, or a line written otherwise or elsewhere; or the dose cannot be worked out as asked (problem details) */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -3167,6 +3298,12 @@ export interface paths {
                         quantity: number;
                         note: string;
                         suppliedByClinic: boolean;
+                        calculation?: {
+                            perKg: number;
+                            /** @enum {string} */
+                            unit: "mcg" | "mg" | "g" | "iu";
+                            shown: number;
+                        };
                     };
                 };
             };
@@ -3217,6 +3354,18 @@ export interface paths {
                                 quantity: number;
                                 note: string;
                                 suppliedByClinic: boolean;
+                                calculation: {
+                                    weightKg: number;
+                                    perKg: number;
+                                    /** @enum {string} */
+                                    unit: "mcg" | "mg" | "g" | "iu";
+                                    concentration: {
+                                        amount: number;
+                                        /** @enum {string} */
+                                        unit: "mcg" | "mg" | "g" | "iu";
+                                    };
+                                    amount: number;
+                                } | null;
                             }[];
                         };
                     };
@@ -3249,7 +3398,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Refused by a rule of the record: issued or cancelled (problem details naming the rule); or the line id is a line already, written otherwise or on another prescription (problem details) */
+                /** @description Refused by a rule of the record: issued or cancelled (problem details naming the rule); or the line id is a line already, written otherwise or on another prescription; or the dose cannot be worked out as asked (problem details) */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -3289,7 +3438,7 @@ export interface paths {
         get?: never;
         /**
          * Change a draft line's directions
-         * @description Replaces a line's dose, route, frequency, days, quantity, note and who supplies it against the prescription's version in If-Match; its medication stays.
+         * @description Replaces a line's dose, route, frequency, days, quantity, note and who supplies it against the prescription's version in If-Match; its medication stays. With a dose per kg, the dose is worked out again and kept beside the calculations before it; without one, the line keeps the calculation it has.
          */
         put: {
             parameters: {
@@ -3317,6 +3466,12 @@ export interface paths {
                         quantity: number;
                         note: string;
                         suppliedByClinic: boolean;
+                        calculation?: {
+                            perKg: number;
+                            /** @enum {string} */
+                            unit: "mcg" | "mg" | "g" | "iu";
+                            shown: number;
+                        };
                     };
                 };
             };
@@ -3367,6 +3522,18 @@ export interface paths {
                                 quantity: number;
                                 note: string;
                                 suppliedByClinic: boolean;
+                                calculation: {
+                                    weightKg: number;
+                                    perKg: number;
+                                    /** @enum {string} */
+                                    unit: "mcg" | "mg" | "g" | "iu";
+                                    concentration: {
+                                        amount: number;
+                                        /** @enum {string} */
+                                        unit: "mcg" | "mg" | "g" | "iu";
+                                    };
+                                    amount: number;
+                                } | null;
                             }[];
                         };
                     };
@@ -3504,6 +3671,18 @@ export interface paths {
                                 quantity: number;
                                 note: string;
                                 suppliedByClinic: boolean;
+                                calculation: {
+                                    weightKg: number;
+                                    perKg: number;
+                                    /** @enum {string} */
+                                    unit: "mcg" | "mg" | "g" | "iu";
+                                    concentration: {
+                                        amount: number;
+                                        /** @enum {string} */
+                                        unit: "mcg" | "mg" | "g" | "iu";
+                                    };
+                                    amount: number;
+                                } | null;
                             }[];
                         };
                     };
@@ -3639,6 +3818,18 @@ export interface paths {
                                 quantity: number;
                                 note: string;
                                 suppliedByClinic: boolean;
+                                calculation: {
+                                    weightKg: number;
+                                    perKg: number;
+                                    /** @enum {string} */
+                                    unit: "mcg" | "mg" | "g" | "iu";
+                                    concentration: {
+                                        amount: number;
+                                        /** @enum {string} */
+                                        unit: "mcg" | "mg" | "g" | "iu";
+                                    };
+                                    amount: number;
+                                } | null;
                             }[];
                         };
                     };
@@ -3780,6 +3971,18 @@ export interface paths {
                                 quantity: number;
                                 note: string;
                                 suppliedByClinic: boolean;
+                                calculation: {
+                                    weightKg: number;
+                                    perKg: number;
+                                    /** @enum {string} */
+                                    unit: "mcg" | "mg" | "g" | "iu";
+                                    concentration: {
+                                        amount: number;
+                                        /** @enum {string} */
+                                        unit: "mcg" | "mg" | "g" | "iu";
+                                    };
+                                    amount: number;
+                                } | null;
                             }[];
                         };
                     };

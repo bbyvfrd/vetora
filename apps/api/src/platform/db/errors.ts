@@ -33,6 +33,8 @@ export const ruleErrors = {
   'vetora.prescription_line_required': 'VT012',
   /** RX-2: a visit discarded while a prescription issued on it stands (refuse_discard_with_medicines()). */
   'vetora.visit_has_medicines': 'VT013',
+  /** RX-5, PT-2, AC-6: a dose calculation whose weight is not the patient's, not a weight, or not its exact value (check_dose_weight()). */
+  'vetora.wrong_dose_weight': 'VT014',
 } as const satisfies Record<`vetora.${string}`, `VT${string}`>
 
 /**

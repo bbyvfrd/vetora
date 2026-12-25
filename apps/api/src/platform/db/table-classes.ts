@@ -6,6 +6,7 @@ import {
   client,
   clientContact,
   clinicalObservation,
+  doseCalculation,
   encounter,
   goodsReceipt,
   goodsReceiptLine,
@@ -146,6 +147,8 @@ export const tableClassRegistry: TableClassRegistry = {
         ],
       },
     ],
+    // Each calculation is a new row, the newest in force (RX-5, AC-6; #44).
+    [getTableName(doseCalculation), { class: 'append_only' }],
   ]),
   /** A client's balance, the sum of their ledger rows (BL-6; #25). */
   views: new Set(['client_balance']),

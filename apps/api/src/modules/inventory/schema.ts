@@ -13,7 +13,14 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core'
-import { currencyCode, MEDICINE_ROUTES, minorUnits, STOCK_UNITS, sqlList } from '../../platform/db/domains.js'
+import {
+  currencyCode,
+  MEDICINE_ROUTES,
+  minorUnits,
+  STOCK_UNITS,
+  SUBSTANCE_UNITS,
+  sqlList,
+} from '../../platform/db/domains.js'
 import { location, staffMember, standardColumns } from '../../platform/db/platform-tables.js'
 
 /**
@@ -69,13 +76,6 @@ export const service = pgTable(
 
 /** What a product is (spec 0002's sketch): a drug is prescribed or given, a consumable is used up, a retail product is sold. */
 export const PRODUCT_KINDS = ['drug', 'consumable', 'retail'] as const
-
-/**
- * What an active substance is measured in, for a concentration and a dose per kg (spec #41, "The dose calculator"):
- * micrograms, milligrams, grams, international units. Plain letters rather than the symbol, since the micro sign has
- * two code points that look the same and an operator's file may hold either.
- */
-export const SUBSTANCE_UNITS = ['mcg', 'mg', 'g', 'iu'] as const
 
 /**
  * Something the clinic uses or sells from stock (docs/domain.md §7.3: Product), mutable: retired with `active`, never
