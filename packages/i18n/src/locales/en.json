@@ -251,10 +251,18 @@
     "amount": "Amount, AZN",
     "method": "Payment method",
     "cash": "Cash",
-    "card": "Card"
+    "card": "Card",
+    "transfer": "Bank transfer",
+    "received": "Cash received, AZN",
+    "change": "Change: {{amount}}",
+    "earlier": "Owed on earlier invoices: {{amount}}",
+    "all": "Pay all that is owed: {{amount}}",
+    "toEarlier": "Goes to earlier invoices: {{amount}}",
+    "toPrepayment": "Stays as a prepayment: {{amount}}"
   },
   "balance": {
-    "due": "Balance due: {{amount}}"
+    "due": "Balance due: {{amount}}",
+    "prepayment": "Prepayment: {{amount}}"
   },
   "confirm": {
     "visitCancel": {
@@ -356,6 +364,10 @@
     },
     "give": {
       "title": "It could not be recorded"
+    },
+    "debtChanged": {
+      "title": "What the client owes has changed",
+      "body": "Someone else took a payment or issued an invoice. Check the amount and record it again."
     }
   },
   "notice": {
@@ -382,7 +394,6 @@
     "respiratoryRate": "Enter the respiratory rate per minute, such as 24",
     "amount": "Enter the amount in manat, such as 25.50",
     "amountPositive": "Enter an amount greater than 0",
-    "amountMax": "Enter no more than the balance due: {{amount}}",
     "dose": "Enter the dose, such as 0.5",
     "dosePerKg": "Enter the dose per kg, such as 0.5",
     "route": "Choose the route",
@@ -397,7 +408,8 @@
     "periodMax": "Choose a period of up to a year",
     "percent": "Enter a percentage above 0 and up to 100",
     "discountMax": "Enter no more than {{amount}}",
-    "discountReason": "Enter the reason for the discount"
+    "discountReason": "Enter the reason for the discount",
+    "receivedMin": "Enter at least {{amount}}"
   },
   "unit": {
     "kg": "kg",

@@ -48,7 +48,7 @@ import {
   recordObservationRoute,
   visitObservationsRoute,
 } from './http/observations.js'
-import { putPayment, takePaymentRoute } from './http/payments.js'
+import { clientDebtRoute, getClientDebt, putPayment, takePaymentRoute } from './http/payments.js'
 import {
   addPrescriptionLineRoute,
   cancelPrescriptionRoute,
@@ -164,6 +164,7 @@ app.openapi(lineDiscountRoute, putLineDiscount)
 app.openapi(invoiceDiscountRoute, putInvoiceDiscount)
 app.openapi(removeLineRoute, postRemoveLine)
 app.openapi(issueRoute, postIssue)
+app.openapi(clientDebtRoute, getClientDebt)
 app.openapi(takePaymentRoute, putPayment)
 app.openapi(productsRoute, getProducts)
 app.openapi(doseBasisRoute, getDoseBasis)

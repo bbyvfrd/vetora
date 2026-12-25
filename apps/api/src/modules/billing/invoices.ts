@@ -12,6 +12,7 @@ import {
 } from '../inventory/index.js'
 import { type DiscountInput, grossOf, reprice } from './discounts.js'
 import { invoice, invoiceLine, ledgerEntry, paymentAllocation } from './schema.js'
+import { lockClientMoney, settle } from './settlement.js'
 
 /**
  * A visit's invoice (spec #18, "Visit and money behaviour": the invoice; #25): the draft created with its first line
@@ -473,13 +474,20 @@ export async function setInvoiceDiscount(
  * deferred check's at commit (vetora.incomplete_invoice), which also gives the number back.
  */
 export async function issueInvoice(id: string, version: number): Promise<InvoiceChange> {
+  const { db } = practiceContext()
+  // The client's money before the invoice's row, as every change to it (settlement.ts).
+  const [of] = await db.select({ clientId: invoice.clientId }).from(invoice).where(eq(invoice.id, id))
+  if (of?.clientId) await lockClientMoney(of.clientId)
   const refused = await lockForChange(id, version)
   if (refused) return refused
   await issueLocked(id)
   return { status: 'changed', invoice: await written(id) }
 }
 
-/** Issue a draft invoice the caller has locked: its number and moment, then the client's charge (Issue invoice, and Take payment on a draft). */
+/**
+ * Issue a draft invoice the caller has locked, after its client's money: its number and moment, the client's charge, and
+ * what they paid ahead, which settles it (#61). For Issue invoice, and Take payment on a draft.
+ */
 export async function issueLocked(id: string): Promise<void> {
   const { db } = practiceContext()
   const [issued] = await db
@@ -499,6 +507,7 @@ export async function issueLocked(id: string): Promise<void> {
     currency: issued.currency,
     invoiceId: id,
   })
+  if (issued.clientId) await settle(issued.clientId, id)
 }
 
 /** The visit's live invoice, draft or issued; null when it has none. */

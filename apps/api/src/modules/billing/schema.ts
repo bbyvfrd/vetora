@@ -12,7 +12,7 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core'
-import { currencyCode, minorUnits, sqlList } from '../../platform/db/domains.js'
+import { currencyCode, minorUnits, PAYMENT_METHODS, sqlList } from '../../platform/db/domains.js'
 import { location, staffMember, standardColumns } from '../../platform/db/platform-tables.js'
 
 /**
@@ -261,9 +261,6 @@ export const ledgerEntry = pgTable(
   ],
 )
 
-/** How a payment was made (spec 0002's sketch): cash or card in feature 5; a bank transfer arrives with feature 8. */
-export const PAYMENT_METHODS = ['cash', 'card', 'transfer'] as const
-
 /**
  * Money taken from a client (docs/domain.md §7.3: Payment; BL-5), append only and location scoped (IN-5): never
  * changed, a refund being a negative payment of its own (feature 8). `occurred_at` is the database clock when it was
@@ -288,6 +285,8 @@ export const payment = pgTable(
     currency: currencyCode('currency').notNull().default(sql`'AZN'`),
     occurredAt: timestamp('occurred_at', { withTimezone: true }).notNull().defaultNow(),
     businessDate: date('business_date').notNull(),
+    /** The cash handed over, when it was written down: what is above the amount is the change (#61, ADR 0012). */
+    receivedMinor: minorUnits('received_minor'),
     receivedBy: uuid('received_by')
       .notNull()
       .references(() => staffMember.id),
@@ -296,6 +295,10 @@ export const payment = pgTable(
   (table) => [
     check('payment_method_check', sql`${table.method} in (${sqlList(PAYMENT_METHODS)})`),
     check('payment_amount_check', sql`${table.amountMinor} <> 0`),
+    check(
+      'payment_received_check',
+      sql`${table.receivedMinor} is null or (${table.method} = 'cash' and ${table.amountMinor} > 0 and ${table.receivedMinor} >= ${table.amountMinor})`,
+    ),
     check('payment_occurred_at_check', sql`${table.occurredAt} <= now()`),
     /** A location's day, which the day close sums (slice 3). */
     index('payment_location_day_idx').on(table.locationId, table.businessDate),
@@ -305,8 +308,8 @@ export const payment = pgTable(
 )
 
 /**
- * What a payment paid (docs/domain.md §7.3: PaymentAllocation), append only: in feature 5 one allocation of the whole
- * payment to the invoice it was taken for. The deferred `assert_allocation()` keeps, at commit, each invoice's
+ * What a payment paid (docs/domain.md §7.3: PaymentAllocation), append only: a payment settles one invoice or several,
+ * and what no invoice has taken yet is the client's Prepayment (#61). The deferred `assert_allocation()` keeps, at commit, each invoice's
  * allocations between zero and its total and each payment's within its amount, and refuses an allocation to an
  * invoice that is not issued or of another client or currency; it locks the invoice and the payment first, so two
  * payments committing at once are counted one after the other (the handler also locks the invoice before it writes).

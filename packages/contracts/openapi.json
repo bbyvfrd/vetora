@@ -5719,10 +5719,115 @@
         }
       }
     },
+    "/api/p/{practiceId}/clients/{clientId}/debt": {
+      "get": {
+        "summary": "What a client owes",
+        "description": "The client's issued invoices that are not paid in full, the oldest first, and what they paid that no invoice has taken yet. A client nothing was charged to owes nothing.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "practiceId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "clientId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "vetora-location",
+            "in": "header"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "What a payment would settle",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "unpaid": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "invoiceId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "number": {
+                            "type": "string"
+                          },
+                          "issuedAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "remainderMinor": {
+                            "type": "integer",
+                            "exclusiveMinimum": 0
+                          }
+                        },
+                        "required": [
+                          "invoiceId",
+                          "number",
+                          "issuedAt",
+                          "remainderMinor"
+                        ]
+                      }
+                    },
+                    "prepaymentMinor": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "currency": {
+                      "type": "string",
+                      "enum": [
+                        "AZN"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "unpaid",
+                    "prepaymentMinor",
+                    "currency"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed, or no location header or one not of this practice (problem details)"
+          },
+          "401": {
+            "description": "No session (problem details)"
+          },
+          "403": {
+            "description": "Not a member, a practice not active, or an action the roles may not perform (problem details)"
+          },
+          "503": {
+            "description": "The practice is being updated (problem details)"
+          }
+        }
+      }
+    },
     "/api/p/{practiceId}/invoices/{invoiceId}/payments/{paymentId}": {
       "put": {
         "summary": "Take payment",
-        "description": "Takes a payment for the invoice against its version in If-Match, in one transaction: the invoice issued first when it is a draft, then the payment (now, at the request's location, received by the actor), the client's ledger entry and its allocation to the invoice. Partial by default: any amount above zero up to what is still owed. The payment id is a UUID v7 the client generates: the same request again changes nothing.",
+        "description": "Takes a payment for the invoice against its version in If-Match, in one transaction: the invoice issued first when it is a draft, then the payment (now, at the request's location, received by the actor), the client's ledger entry, and what it settles: this invoice, then the client's other issued ones, oldest first. What is above all that stays as a Prepayment, which their next invoice takes when it is issued. The payment id is a UUID v7 the client generates: the same request again changes nothing.",
         "parameters": [
           {
             "schema": {
@@ -5785,13 +5890,26 @@
                     "type": "string",
                     "enum": [
                       "cash",
-                      "card"
+                      "card",
+                      "transfer"
                     ]
+                  },
+                  "receivedMinor": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "exclusiveMinimum": 0
+                  },
+                  "owedMinor": {
+                    "type": "integer"
                   }
                 },
                 "required": [
                   "amountMinor",
-                  "method"
+                  "method",
+                  "receivedMinor",
+                  "owedMinor"
                 ]
               }
             }
@@ -6089,7 +6207,7 @@
             "description": "No such invoice, or a discarded one (problem details)"
           },
           "409": {
-            "description": "The amount is above what is still owed (problem details naming `amountMinor` in `errors`), the payment id is another invoice's payment, or a rule of the record refused it (problem details naming the rule)"
+            "description": "The client no longer owes what the person read (problem details naming `owedMinor` in `errors`), the payment id is another payment, or a rule of the record refused it (problem details naming the rule)"
           },
           "412": {
             "description": "Another change came first: the version is stale (problem details)"

@@ -1,6 +1,6 @@
 import { getDefaultNormalizer, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import type { Invoice, Visit } from '@vetora/contracts'
+import type { ClientDebt, Invoice, Visit } from '@vetora/contracts'
 import { type Language, languages } from '@vetora/i18n'
 import { dismissToast } from '@vetora/ui'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -120,6 +120,15 @@ const words = {
     method: 'Ödəniş üsulu',
     cash: 'Nağd',
     card: 'Kart',
+    transfer: 'Köçürmə',
+    received: 'Alınan nağd pul, ₼',
+    change: (amount: string) => `Qaytarılan məbləğ: ${amount.replace('.', ',')}${NBSP}₼`,
+    receivedMin: (amount: string) => `${amount.replace('.', ',')}${NBSP}₼ məbləğindən az olmayan məbləğ daxil edin`,
+    earlier: (amount: string) => `Əvvəlki hesab-fakturalar üzrə borc: ${amount.replace('.', ',')}${NBSP}₼`,
+    all: (amount: string) => `Bütün borcu ödə: ${amount.replace('.', ',')}${NBSP}₼`,
+    toEarlier: (amount: string) => `Əvvəlki hesab-fakturalara gedəcək: ${amount.replace('.', ',')}${NBSP}₼`,
+    toPrepayment: (amount: string) => `Avans kimi qalacaq: ${amount.replace('.', ',')}${NBSP}₼`,
+    prepayment: (amount: string) => `Avans: ${amount.replace('.', ',')}${NBSP}₼`,
     recorded: 'Ödəniş qeydə alındı',
     invoice: 'Hesab-faktura № 41',
     partlyPaid: 'Qismən ödənilib',
@@ -129,7 +138,6 @@ const words = {
     typed: (amount: string) => amount.replace('.', ','),
     owes: (amount: string) => `Borc: ${amount.replace('.', ',')}${NBSP}₼`,
     positive: '0-dan böyük məbləğ daxil edin',
-    max: (amount: string) => `Borcdan çox olmayan məbləğ daxil edin: ${amount.replace('.', ',')}${NBSP}₼`,
     format: 'Məbləği manatla daxil edin, məsələn 25,50',
   },
   ru: {
@@ -139,6 +147,15 @@ const words = {
     method: 'Способ оплаты',
     cash: 'Наличные',
     card: 'Карта',
+    transfer: 'Перевод',
+    received: 'Получено наличными, ₼',
+    change: (amount: string) => `Сдача: ${amount.replace('.', ',')}${NBSP}₼`,
+    receivedMin: (amount: string) => `Введите не меньше ${amount.replace('.', ',')}${NBSP}₼`,
+    earlier: (amount: string) => `Долг по прежним счетам: ${amount.replace('.', ',')}${NBSP}₼`,
+    all: (amount: string) => `Оплатить весь долг: ${amount.replace('.', ',')}${NBSP}₼`,
+    toEarlier: (amount: string) => `На прежние счета пойдёт: ${amount.replace('.', ',')}${NBSP}₼`,
+    toPrepayment: (amount: string) => `Останется предоплатой: ${amount.replace('.', ',')}${NBSP}₼`,
+    prepayment: (amount: string) => `Предоплата: ${amount.replace('.', ',')}${NBSP}₼`,
     recorded: 'Оплата принята',
     invoice: 'Счёт № 41',
     partlyPaid: 'Оплачен частично',
@@ -148,7 +165,6 @@ const words = {
     typed: (amount: string) => amount.replace('.', ','),
     owes: (amount: string) => `Долг: ${amount.replace('.', ',')}${NBSP}₼`,
     positive: 'Введите сумму больше 0',
-    max: (amount: string) => `Введите сумму не больше долга: ${amount.replace('.', ',')}${NBSP}₼`,
     format: 'Введите сумму в манатах, например 25,50',
   },
   en: {
@@ -158,6 +174,15 @@ const words = {
     method: 'Payment method',
     cash: 'Cash',
     card: 'Card',
+    transfer: 'Bank transfer',
+    received: 'Cash received, AZN',
+    change: (amount: string) => `Change: AZN${NBSP}${amount}`,
+    receivedMin: (amount: string) => `Enter at least AZN${NBSP}${amount}`,
+    earlier: (amount: string) => `Owed on earlier invoices: AZN${NBSP}${amount}`,
+    all: (amount: string) => `Pay all that is owed: AZN${NBSP}${amount}`,
+    toEarlier: (amount: string) => `Goes to earlier invoices: AZN${NBSP}${amount}`,
+    toPrepayment: (amount: string) => `Stays as a prepayment: AZN${NBSP}${amount}`,
+    prepayment: (amount: string) => `Prepayment: AZN${NBSP}${amount}`,
     recorded: 'Payment recorded',
     invoice: 'Invoice No. 41',
     partlyPaid: 'Partly paid',
@@ -167,7 +192,6 @@ const words = {
     typed: (amount: string) => amount,
     owes: (amount: string) => `Balance due: AZN${NBSP}${amount}`,
     positive: 'Enter an amount greater than 0',
-    max: (amount: string) => `Enter no more than the balance due: AZN${NBSP}${amount}`,
     format: 'Enter the amount in manat, such as 25.50',
   },
 } as const satisfies Record<Language, unknown>
@@ -177,7 +201,10 @@ const words = {
  * against the invoice's version, issues a draft and pays it down, and the owner owes the rest. `refuse` answers the
  * payment as the API does when less is owed than asked.
  */
-function stubPaymentApi(server: { visit: Visit; invoice: Invoice; refuse?: Invoice }, language: Language) {
+function stubPaymentApi(
+  server: { visit: Visit; invoice: Invoice; refuse?: Invoice; debt?: Partial<ClientDebt> },
+  language: Language,
+) {
   const ifMatches: (string | null)[] = []
   const asked = stubApi(fetchMock, {
     // The login's language, which the app follows once signed in.
@@ -191,21 +218,23 @@ function stubPaymentApi(server: { visit: Visit; invoice: Invoice; refuse?: Invoi
     [`GET ${practicePath}/products`]: () => Response.json({ products: [] }),
     [`GET ${visitPath}/invoice`]: () => Response.json({ invoice: server.invoice }),
     [`GET ${practicePath}/services`]: () => Response.json({ services: [] }),
+    [`GET ${practicePath}/clients/${server.visit.owner.id}/debt`]: () =>
+      Response.json({ unpaid: [], prepaymentMinor: 0, currency: 'AZN', ...server.debt }),
     [`PUT ${paymentsPath}*`]: (body) => {
       if (server.refuse) {
         server.invoice = server.refuse
         return Response.json(
           {
             type: 'about:blank',
-            title: 'More than is still owed on the invoice',
+            title: 'What the client owes changed since it was read',
             status: 409,
-            errors: [{ path: ['amountMinor'], code: 'above_remainder', message: 'At most what is still owed' }],
+            errors: [{ path: ['owedMinor'], code: 'debt_changed', message: 'Read what the client owes again' }],
           },
           { status: 409, headers: { 'content-type': 'application/problem+json' } },
         )
       }
       const { amountMinor } = body as { amountMinor: number }
-      const paid = server.invoice.paidMinor + amountMinor
+      const paid = Math.min(4350, server.invoice.paidMinor + amountMinor)
       server.invoice = { ...invoiceOf('issued', paid), version: server.invoice.status === 'draft' ? 4 : 4 }
       server.visit = visitOf(server.visit.status, 4350 - paid)
       return Response.json(server.invoice, { headers: { etag: `"${server.invoice.version}"` } })
@@ -262,7 +291,7 @@ describe('Take payment on the visit page (#26, seam 3)', () => {
 
       await user.click(take)
       const dialog = await dialogNamed(expected.take)
-      const amount = within(dialog).getByRole('textbox', { name: expected.amount })
+      const amount = await within(dialog).findByRole('textbox', { name: expected.amount })
       expect(amount).toHaveValue(expected.typed('43.50'))
       expect(within(dialog).getByText(expected.owes('43.50'), asWritten)).toBeInTheDocument()
       expect(within(dialog).getByRole('group', { name: expected.method })).toBeInTheDocument()
@@ -275,7 +304,9 @@ describe('Take payment on the visit page (#26, seam 3)', () => {
 
       expect(await screen.findByText(expected.recorded)).toBeInTheDocument()
       await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-      expect(payments().map((request) => request.body)).toEqual([{ amountMinor: 1050, method: 'cash' }])
+      expect(payments().map((request) => request.body)).toEqual([
+        { amountMinor: 1050, method: 'cash', receivedMinor: null, owedMinor: 4350 },
+      ])
       expect(ifMatches).toEqual(['"4"'])
       // The card says what was paid under its title, and the header the rest owed.
       const card = screen.getByRole('region', { name: expected.invoice })
@@ -286,7 +317,7 @@ describe('Take payment on the visit page (#26, seam 3)', () => {
   )
 
   it.each(languages)(
-    'in %s: zero, more than is owed and what is not an amount are refused under the field, and nothing is sent',
+    'in %s: zero and what is not an amount are refused under the field, and nothing is sent',
     async (language) => {
       const server = { visit: visitOf('finalised', 4350), invoice: invoiceOf('issued') }
       const { payments } = stubPaymentApi(server, language)
@@ -297,12 +328,11 @@ describe('Take payment on the visit page (#26, seam 3)', () => {
 
       await user.click(await within(await loadedHeader()).findByRole('button', { name: expected.take }))
       const dialog = await dialogNamed(expected.take)
-      const amount = within(dialog).getByRole('textbox', { name: expected.amount })
+      const amount = await within(dialog).findByRole('textbox', { name: expected.amount })
       const record = within(dialog).getByRole('button', { name: expected.record })
 
       for (const [typed, error] of [
         ['0', expected.positive],
-        [expected.typed('43.51'), expected.max('43.50')],
         [expected.typed('12.345'), expected.format],
         ['abc', expected.format],
       ] as const) {
@@ -316,6 +346,76 @@ describe('Take payment on the visit page (#26, seam 3)', () => {
       expect(payments()).toEqual([])
     },
   )
+
+  it.each(languages)(
+    'in %s (#61): the dialog says what goes to earlier invoices and what stays as a Prepayment, fills in the whole debt, and shows the change; axe finds no violation',
+    async (language) => {
+      const older = { number: '40', issuedAt: '2026-10-01T06:00:00.000Z' }
+      const server = {
+        visit: visitOf('finalised', 9350),
+        invoice: invoiceOf('issued'),
+        debt: {
+          unpaid: [
+            { ...older, invoiceId: '019a3f00-0000-7000-8000-0000000001a0', remainderMinor: 6000 },
+            { ...older, invoiceId, remainderMinor: 4350 },
+          ],
+          prepaymentMinor: 1000,
+        },
+      }
+      const { payments } = stubPaymentApi(server, language)
+      setLanguage(language)
+      const user = userEvent.setup()
+      renderApp(`/visits/${visitId}`)
+      const w = words[language]
+      await user.click(await within(await loadedHeader()).findByRole('button', { name: w.take }))
+      const dialog = within(await dialogNamed(w.take))
+      const says = (text: string) => dialog.queryByText(text, asWritten)
+
+      // What was paid ahead settles this invoice first.
+      const amount = await dialog.findByRole('textbox', { name: w.amount })
+      expect(amount).toHaveValue(w.typed('33.50'))
+      expect(says(w.prepayment('10.00'))).toBeInTheDocument()
+      expect(says(w.earlier('60.00'))).toBeInTheDocument()
+      expect(says(w.toEarlier('0.50'))).toBeNull()
+      await user.clear(amount)
+      await user.type(amount, w.typed('34'))
+      expect(says(w.toEarlier('0.50'))).toBeInTheDocument()
+
+      await user.click(dialog.getByRole('button', { name: w.all('93.50') }))
+      expect(amount).toHaveValue(w.typed('93.50'))
+      expect(says(w.toEarlier('60.00'))).toBeInTheDocument()
+      expect(says(w.toPrepayment('6.50'))).toBeNull()
+      await user.clear(amount)
+      await user.type(amount, '100')
+      expect(says(w.toPrepayment('6.50'))).toBeInTheDocument()
+
+      const received = dialog.getByRole('textbox', { name: w.received })
+      await user.type(received, '50')
+      await user.click(dialog.getByRole('button', { name: w.record }))
+      await waitFor(() => expect(says(w.receivedMin('100.00'))).toBeInTheDocument())
+      await user.clear(received)
+      await user.type(received, '120')
+      expect(says(w.change('20.00'))).toBeInTheDocument()
+      expect(violationsOf(await axe(document.body, axeOptions))).toEqual([])
+      // Only cash is handed over.
+      await user.click(dialog.getByRole('radio', { name: w.transfer }))
+      expect(dialog.queryByRole('textbox', { name: w.received })).toBeNull()
+      await user.click(dialog.getByRole('radio', { name: w.cash }))
+      await user.click(dialog.getByRole('button', { name: w.record }))
+      await waitFor(() =>
+        expect(payments().map((request) => request.body)).toEqual([
+          { amountMinor: 10_000, method: 'cash', receivedMinor: 12_000, owedMinor: 9350 },
+        ]),
+      )
+    },
+  )
+
+  it('who paid ahead reads as a Prepayment beside the owner (#61)', async () => {
+    stubPaymentApi({ visit: visitOf('finalised', -1000), invoice: invoiceOf('issued', 4350) }, 'en')
+    setLanguage('en')
+    renderApp(`/visits/${visitId}`)
+    expect(within(await loadedHeader()).getByText(words.en.prepayment('10.00'), asWritten)).toBeInTheDocument()
+  })
 
   it('on a draft visit Take payment is a secondary action beside Complete visit; paying the whole by card issues the invoice, paid', async () => {
     const server = { visit: visitOf('draft', null), invoice: invoiceOf('draft') }
@@ -337,11 +437,13 @@ describe('Take payment on the visit page (#26, seam 3)', () => {
 
     await user.click(take)
     const dialog = await dialogNamed(expected.take)
-    await user.click(within(dialog).getByRole('radio', { name: expected.card }))
+    await user.click(await within(dialog).findByRole('radio', { name: expected.card }))
     await user.click(within(dialog).getByRole('button', { name: expected.record }))
 
     expect(await screen.findByText(expected.recorded)).toBeInTheDocument()
-    expect(payments().map((request) => request.body)).toEqual([{ amountMinor: 4350, method: 'card' }])
+    expect(payments().map((request) => request.body)).toEqual([
+      { amountMinor: 4350, method: 'card', receivedMinor: null, owedMinor: 4350 },
+    ])
     expect(ifMatches).toEqual(['"3"'])
     const card = await screen.findByRole('region', { name: expected.invoice })
     expect(within(card).getByText(expected.paid, { selector: 'p' })).toBeInTheDocument()
@@ -351,11 +453,11 @@ describe('Take payment on the visit page (#26, seam 3)', () => {
   })
 
   it.each([
-    ['part of it', 2350, '20.00'],
-    ['all of it', 4350, '0.00'],
+    ['part of it', 2350, '20.00', '20.00'],
+    ['all of it', 4350, '0.00', ''],
   ])(
     'when another payment of %s came first, the dialog stays and the refusal says how much is owed now',
-    async (_what, paidFirst, owedNow) => {
+    async (_what, paidFirst, owedNow, typed) => {
       const server = {
         visit: visitOf('finalised', 4350),
         invoice: invoiceOf('issued'),
@@ -369,10 +471,11 @@ describe('Take payment on the visit page (#26, seam 3)', () => {
 
       await user.click(await within(await loadedHeader()).findByRole('button', { name: expected.take }))
       const dialog = await dialogNamed(expected.take)
-      await user.click(within(dialog).getByRole('button', { name: expected.record }))
+      await user.click(await within(dialog).findByRole('button', { name: expected.record }))
 
-      await waitFor(() => expect(within(dialog).getByText(expected.max(owedNow), asWritten)).toBeInTheDocument())
-      expect(within(dialog).getByRole('textbox', { name: expected.amount })).toHaveAttribute('aria-invalid', 'true')
+      expect(await within(dialog).findByText('What the client owes has changed')).toBeInTheDocument()
+      expect(within(dialog).getByText(expected.owes(owedNow), asWritten)).toBeInTheDocument()
+      expect(within(dialog).getByRole('textbox', { name: expected.amount })).toHaveValue(typed)
       expect(screen.queryByText(expected.recorded)).toBeNull()
     },
   )

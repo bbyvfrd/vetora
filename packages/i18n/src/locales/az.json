@@ -247,10 +247,18 @@
     "amount": "Məbləğ, ₼",
     "method": "Ödəniş üsulu",
     "cash": "Nağd",
-    "card": "Kart"
+    "card": "Kart",
+    "transfer": "Köçürmə",
+    "received": "Alınan nağd pul, ₼",
+    "change": "Qaytarılan məbləğ: {{amount}}",
+    "earlier": "Əvvəlki hesab-fakturalar üzrə borc: {{amount}}",
+    "all": "Bütün borcu ödə: {{amount}}",
+    "toEarlier": "Əvvəlki hesab-fakturalara gedəcək: {{amount}}",
+    "toPrepayment": "Avans kimi qalacaq: {{amount}}"
   },
   "balance": {
-    "due": "Borc: {{amount}}"
+    "due": "Borc: {{amount}}",
+    "prepayment": "Avans: {{amount}}"
   },
   "confirm": {
     "visitCancel": {
@@ -352,6 +360,10 @@
     },
     "give": {
       "title": "Qeydə almaq mümkün olmadı"
+    },
+    "debtChanged": {
+      "title": "Müştərinin borcu dəyişib",
+      "body": "Başqa əməkdaş ödəniş qəbul edib və ya hesab-faktura rəsmiləşdirib. Məbləği yoxlayın və yenidən qeydə alın."
     }
   },
   "notice": {
@@ -378,7 +390,6 @@
     "respiratoryRate": "Tənəffüs tezliyini dəqiqədəki sayla daxil edin, məsələn 24",
     "amount": "Məbləği manatla daxil edin, məsələn 25,50",
     "amountPositive": "0-dan böyük məbləğ daxil edin",
-    "amountMax": "Borcdan çox olmayan məbləğ daxil edin: {{amount}}",
     "dose": "Dozanı daxil edin, məsələn 0,5",
     "dosePerKg": "1 kq üçün dozanı daxil edin, məsələn 0,5",
     "route": "Yeridilmə yolunu seçin",
@@ -393,7 +404,8 @@
     "periodMax": "Bir ildən çox olmayan dövr seçin",
     "percent": "0-dan böyük, 100-dən çox olmayan faiz daxil edin",
     "discountMax": "Ən çoxu {{amount}} daxil edin",
-    "discountReason": "Endirimin səbəbini daxil edin"
+    "discountReason": "Endirimin səbəbini daxil edin",
+    "receivedMin": "{{amount}} məbləğindən az olmayan məbləğ daxil edin"
   },
   "unit": {
     "kg": "kq",

@@ -1,29 +1,68 @@
 import { z } from 'zod'
-import { InvoicePath, MinorUnits } from './invoices.js'
+import { Currency, InvoicePath, MinorUnits } from './invoices.js'
+import { PracticePath } from './practice.js'
 
 /**
  * Take payment (spec #18, "Visit and money behaviour": Take payment; stories 62 to 67; #26): a payment against a
  * visit's invoice, which issues it first when it is a draft. The payment is created by a `PUT` on an id the client
  * generates, so a retry changes nothing, and carries the invoice's version in `If-Match` (`InvoiceChangeHeaders`), so a
  * payment is never taken for an invoice that changed since it was read. Its amount travels in whole minor units (IN-4):
- * the person types manat, and the web app turns it into qəpik.
+ * the person types manat, and the web app turns it into qəpik. It settles that invoice first, then the client's other
+ * issued ones, oldest first, and what is left stays as a Prepayment (#61, `allocatePayment()`).
  */
 
 /** The path of a payment of an invoice: its id, a UUID v7 the client generates when the dialog opens. */
 export const PaymentPath = InvoicePath.extend({ paymentId: z.uuidv7() })
 export type PaymentPath = z.infer<typeof PaymentPath>
 
-/** How the client paid at the desk; a bank transfer arrives with feature 8. */
-export const PaymentMethod = z.enum(['cash', 'card'])
+/** How the client paid. */
+export const PAYMENT_METHODS = ['cash', 'card', 'transfer'] as const
+export const PaymentMethod = z.enum(PAYMENT_METHODS)
 export type PaymentMethod = z.infer<typeof PaymentMethod>
 
-/**
- * PUT /api/p/{practiceId}/invoices/{invoiceId}/payments/{paymentId} request: what was paid, and how. Above zero; the
- * API refuses an amount above what is still owed on the invoice.
- */
-export const NewPayment = z.object({
-  /** The amount in whole minor units: 2550 is 25,50 ₼. */
-  amountMinor: MinorUnits.positive(),
-  method: PaymentMethod,
-})
+/** PUT /api/p/{practiceId}/invoices/{invoiceId}/payments/{paymentId} request: what was paid, and how. Above zero. */
+export const NewPayment = z
+  .object({
+    /** The amount in whole minor units: 2550 is 25,50 ₼. */
+    amountMinor: MinorUnits.positive(),
+    method: PaymentMethod,
+    /** The cash the client handed over, when it was written down; the change is what is above the amount. */
+    receivedMinor: MinorUnits.positive().nullable(),
+    /**
+     * What the client owed in all as the person read it (`owedInAll()`): refused with 409 when it is no longer so, or
+     * two people taking the same debt would turn the second payment into a Prepayment.
+     */
+    owedMinor: MinorUnits,
+  })
+  .refine(({ method, receivedMinor }) => receivedMinor === null || method === 'cash', {
+    path: ['receivedMinor'],
+    message: 'Only cash is received',
+  })
+  .refine(({ amountMinor, receivedMinor }) => receivedMinor === null || receivedMinor >= amountMinor, {
+    path: ['receivedMinor'],
+    message: 'At least the amount',
+  })
 export type NewPayment = z.infer<typeof NewPayment>
+
+/** The path of a client: their id. */
+export const ClientPath = PracticePath.extend({ clientId: z.uuid() })
+export type ClientPath = z.infer<typeof ClientPath>
+
+/** GET /api/p/{practiceId}/clients/{clientId}/debt response: what a payment would settle. */
+export const ClientDebt = z.object({
+  /** Their issued invoices that are not paid in full, the oldest first. */
+  unpaid: z.array(
+    z.object({
+      invoiceId: z.uuid(),
+      number: z.string(),
+      /** UTC instant, shown in the practice's time zone. */
+      issuedAt: z.iso.datetime(),
+      /** What is still owed of it. */
+      remainderMinor: MinorUnits.positive(),
+    }),
+  ),
+  /** What they paid that no invoice has taken yet; the next issued or paid one does. */
+  prepaymentMinor: MinorUnits.nonnegative(),
+  currency: Currency,
+})
+export type ClientDebt = z.infer<typeof ClientDebt>

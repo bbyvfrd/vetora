@@ -692,10 +692,12 @@ function VisitWork({ me, visit, observations, kept, back }: VisitWorkProps) {
       {t('payment.take')}
     </Button>
   ) : null
-  // The owner's Balance due across visits, read from their ledger (BL-6), when they owe something.
+  // The owner's balance across visits, read from their ledger (BL-6): what they owe, or paid ahead (#61).
   const balance =
-    owner.balance && owner.balance.amountMinor > 0
-      ? t('balance.due', { amount: formatMinorUnits(owner.balance.amountMinor, owner.balance.currency) })
+    owner.balance && owner.balance.amountMinor !== 0
+      ? t(owner.balance.amountMinor > 0 ? 'balance.due' : 'balance.prepayment', {
+          amount: formatMinorUnits(Math.abs(owner.balance.amountMinor), owner.balance.currency),
+        })
       : undefined
 
   return (
@@ -809,7 +811,13 @@ function VisitWork({ me, visit, observations, kept, back }: VisitWorkProps) {
       </PageBody>
       {/* Open while the invoice is there, so a payment someone else took first is refused in the dialog, with why. */}
       {paying && invoice ? (
-        <TakePaymentDialog me={me} visitId={visit.id} invoice={invoice} onClose={() => setPaying(false)} />
+        <TakePaymentDialog
+          me={me}
+          visitId={visit.id}
+          clientId={owner.id}
+          invoice={invoice}
+          onClose={() => setPaying(false)}
+        />
       ) : null}
       <Dialog
         open={asking}

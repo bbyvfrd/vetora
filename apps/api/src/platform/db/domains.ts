@@ -1,10 +1,13 @@
 import {
   FREQUENCIES as CONTRACT_FREQUENCIES,
   MEDICINE_ROUTES as CONTRACT_MEDICINE_ROUTES,
+  PAYMENT_METHODS as CONTRACT_PAYMENT_METHODS,
   STOCK_MOVEMENT_KINDS as CONTRACT_STOCK_MOVEMENT_KINDS,
   STOCK_UNITS as CONTRACT_STOCK_UNITS,
   SUBSTANCE_UNITS as CONTRACT_SUBSTANCE_UNITS,
+  allocatePayment as contractAllocatePayment,
   calculateDose as contractCalculateDose,
+  owedInAll as contractOwedInAll,
 } from '@vetora/contracts'
 import { sql } from 'drizzle-orm'
 import { customType } from 'drizzle-orm/pg-core'
@@ -79,6 +82,17 @@ export const STOCK_UNITS = CONTRACT_STOCK_UNITS
 export const STOCK_MOVEMENT_KINDS = CONTRACT_STOCK_MOVEMENT_KINDS
 /** @public */
 export const SUBSTANCE_UNITS = CONTRACT_SUBSTANCE_UNITS
+
+/** @public */
+export const PAYMENT_METHODS = CONTRACT_PAYMENT_METHODS
+
+/**
+ * What an amount settles, and what a client owes in all, as the take payment dialog works them out (packages/contracts).
+ * @public
+ */
+export const allocatePayment = contractAllocatePayment
+/** @public */
+export const owedInAll = contractOwedInAll
 
 /**
  * The dose calculator's arithmetic (RX-5), the web app's own from @vetora/contracts, for the module that stores a dose.

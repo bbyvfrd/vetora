@@ -80,29 +80,33 @@ describe.skipIf(!databaseTestsEnabled())("a visit's invoice (#25, seam 2)", () =
 
   const schema = () => ident(practice.schema)
 
-  /** A visit started by the vet for a new client and dog; its ids. */
-  async function started() {
+  /** A visit started by the vet for a new client and dog, or for `again`, theirs from an earlier one; its ids. */
+  async function started(again?: { clientId: string; patientId: string }) {
     const visitId = uuidv7()
     const response = await practice.request(vet, `/visits/${visitId}`, {
       method: 'PUT',
       body: {
-        client: {
-          type: 'new',
-          id: uuidv7(),
-          firstName: 'Aysel',
-          lastName: 'Məmmədova',
-          phone: `+994 50 ${Math.floor(1_000_000 + Math.random() * 8_999_999)}`,
-          preferredLanguage: 'az',
-        },
-        patient: {
-          type: 'new',
-          id: uuidv7(),
-          name: 'Şəkər',
-          speciesId: dog,
-          sex: 'female',
-          birthDateIsEstimate: false,
-          isNeutered: true,
-        },
+        client: again
+          ? { type: 'existing', id: again.clientId }
+          : {
+              type: 'new',
+              id: uuidv7(),
+              firstName: 'Aysel',
+              lastName: 'Məmmədova',
+              phone: `+994 50 ${Math.floor(1_000_000 + Math.random() * 8_999_999)}`,
+              preferredLanguage: 'az',
+            },
+        patient: again
+          ? { type: 'existing', id: again.patientId }
+          : {
+              type: 'new',
+              id: uuidv7(),
+              name: 'Şəkər',
+              speciesId: dog,
+              sex: 'female',
+              birthDateIsEstimate: false,
+              isNeutered: true,
+            },
       },
     })
     expect(response.status).toBe(200)
@@ -483,13 +487,22 @@ describe.skipIf(!databaseTestsEnabled())("a visit's invoice (#25, seam 2)", () =
   })
 
   describe('Take payment (#26)', () => {
-    type PaymentOptions = { login?: Login; method?: 'cash' | 'card'; paymentId?: string; version?: number }
+    type PaymentOptions = {
+      login?: Login
+      method?: 'cash' | 'card' | 'transfer'
+      paymentId?: string
+      version?: number
+      receivedMinor?: number | null
+      /** What the client owes in all as the person read it; this invoice's remainder unless they owe more. */
+      owedMinor?: number
+    }
     const takePayment = (invoice: InvoiceBody, amountMinor: number, options: PaymentOptions = {}) => {
       const { login = desk, method = 'cash', paymentId = uuidv7(), version = invoice.version } = options
+      const { receivedMinor = null, owedMinor = invoice.remainderMinor } = options
       return practice.request(login, `/invoices/${invoice.id}/payments/${paymentId}`, {
         method: 'PUT',
         headers: ifMatch(version),
-        body: { amountMinor, method },
+        body: { amountMinor, method, receivedMinor, owedMinor },
       })
     }
 
@@ -587,7 +600,7 @@ describe.skipIf(!databaseTestsEnabled())("a visit's invoice (#25, seam 2)", () =
       ])
     })
 
-    it('a payment of zero or above the remainder answers a problem response naming the amount and writes nothing', async () => {
+    it('a payment of zero, or against a debt that changed since it was read, answers a problem response naming the field and writes nothing', async () => {
       const { visit, invoice } = await drafted()
 
       for (const amount of [0, -100, 12.5]) {
@@ -596,17 +609,17 @@ describe.skipIf(!databaseTestsEnabled())("a visit's invoice (#25, seam 2)", () =
         expect(refused.headers.get('content-type')).toBe('application/problem+json')
         expect(await refused.json()).toMatchObject({ errors: [{ path: ['amountMinor'] }] })
       }
-      const tooMuch = await takePayment(invoice, 4351)
-      expect(tooMuch.status).toBe(409)
-      expect(tooMuch.headers.get('content-type')).toBe('application/problem+json')
-      expect(await tooMuch.json()).toMatchObject({ errors: [{ path: ['amountMinor'], code: 'above_remainder' }] })
+      const changed = await takePayment(invoice, 4350, { owedMinor: 4351 })
+      expect(changed.status).toBe(409)
+      expect(changed.headers.get('content-type')).toBe('application/problem+json')
+      expect(await changed.json()).toMatchObject({ errors: [{ path: ['owedMinor'], code: 'debt_changed' }] })
       expect(await invoiceStatus(invoice.id)).toBe('draft')
       expect(await charges(invoice.id)).toEqual([])
 
-      const part = await json(await takePayment(invoice, 4000))
-      const aboveRest = await takePayment(part, 351)
-      expect(aboveRest.status).toBe(409)
-      expect(await aboveRest.json()).toMatchObject({ errors: [{ path: ['amountMinor'], code: 'above_remainder' }] })
+      // Two people at two desks take the same debt: the second is told, not left with a Prepayment.
+      const issued = await json(await issue(invoice))
+      const both = await Promise.all([takePayment(issued, 4350), takePayment(issued, 4350, { login: vet })])
+      expect(both.map((response) => response.status).sort()).toEqual([200, 409])
       expect(await paymentsOf(visit.clientId)).toHaveLength(1)
     })
 
@@ -623,6 +636,132 @@ describe.skipIf(!databaseTestsEnabled())("a visit's invoice (#25, seam 2)", () =
       expect(cancelled.status).toBe(200)
       expect((await takePayment(invoice, 1000, { version: invoice.version + 1 })).status).toBe(404)
       expect(await paymentsOf(visit.clientId)).toEqual([])
+    })
+
+    /** What the client owes and paid ahead, as the take payment dialog reads it. */
+    const debtOf = async (clientId: string, login = desk) => {
+      const response = await practice.request(login, `/clients/${clientId}/debt`)
+      expect(response.status).toBe(200)
+      return (await response.json()) as {
+        unpaid: { invoiceId: string; remainderMinor: number }[]
+        prepaymentMinor: number
+      }
+    }
+    /** Where every payment of a client went, and that their balance is the ledger's sum: owed less paid ahead. */
+    const settledOf = async (clientId: string) => {
+      const { rows } = await migrator.query<{ invoice_id: string; amount_minor: string }>(
+        `select a.invoice_id, a.amount_minor from ${schema()}.payment_allocation a
+         join ${schema()}.payment p on p.id = a.payment_id where p.client_id = $1 order by p.occurred_at, a.id`,
+        [clientId],
+      )
+      const debt = await debtOf(clientId)
+      const owed = debt.unpaid.reduce((sum, item) => sum + item.remainderMinor, 0)
+      const balance = await migrator.query(
+        `select balance_minor from ${schema()}.client_balance where client_id = $1`,
+        [clientId],
+      )
+      expect(balance.rows).toEqual([{ balance_minor: String(owed - debt.prepaymentMinor) }])
+      return rows.map((row) => [row.invoice_id, Number(row.amount_minor)])
+    }
+
+    it('BL-5, BL-6 (#61): one payment settles this invoice, then the oldest; what is above the debt stays as a Prepayment, which the next issued invoice takes', async () => {
+      const first = await drafted()
+      const oldest = await json(await issue(first.invoice))
+      const second = await json(await create(await started(first.visit), services.consultation))
+      const older = await json(await issue(second))
+      const visit = await started(first.visit)
+      const draft = await json(await create(visit, services.vaccination))
+      const { clientId } = first.visit
+      expect(await debtOf(clientId)).toMatchObject({
+        unpaid: [
+          { invoiceId: oldest.id, number: oldest.number, remainderMinor: 4350 },
+          { invoiceId: older.id, remainderMinor: 2500 },
+        ],
+        prepaymentMinor: 0,
+        currency: 'AZN',
+      })
+
+      const paymentId = uuidv7()
+      const options = { method: 'transfer', owedMinor: 8700, paymentId } as const
+      const paid = await json(await takePayment(draft, 5000, options))
+      expect(paid).toMatchObject({ status: 'issued', paidMinor: 1850, remainderMinor: 0 })
+      expect(await settledOf(clientId)).toEqual([
+        [draft.id, 1850],
+        [oldest.id, 3150],
+      ])
+      // The retry changes nothing; the same id for another amount is another payment.
+      expect(await json(await takePayment(draft, 5000, options))).toEqual(paid)
+      expect((await takePayment(draft, 4000, options)).status).toBe(409)
+
+      await json(await takePayment({ ...oldest, remainderMinor: 0 }, 5000, { owedMinor: 3700, receivedMinor: 10_000 }))
+      expect(await debtOf(clientId)).toMatchObject({ unpaid: [], prepaymentMinor: 1300 })
+      expect(await ownerBalance(visit.visitId)).toEqual({ amountMinor: -1300, currency: 'AZN' })
+
+      const next = await json(await create(await started(first.visit), services.consultation))
+      const issued = await json(await issue(next))
+      expect(issued).toMatchObject({ status: 'issued', paidMinor: 1300, remainderMinor: 1200 })
+      expect((await settledOf(clientId)).slice(2)).toEqual([
+        [oldest.id, 1200],
+        [older.id, 2500],
+        [next.id, 1300],
+      ])
+      const { rows } = await migrator.query(
+        `select method, amount_minor, received_minor from ${schema()}.payment where client_id = $1 order by occurred_at`,
+        [clientId],
+      )
+      expect(rows).toEqual([
+        { method: 'transfer', amount_minor: '5000', received_minor: null },
+        { method: 'cash', amount_minor: '5000', received_minor: '10000' },
+      ])
+    })
+
+    it('a payment on a draft counts what the client paid ahead: the Prepayment settles it first, the payment the rest', async () => {
+      const first = await drafted()
+      await json(await takePayment(first.invoice, 5000))
+      const draft = await json(await create(await started(first.visit), services.consultation))
+      expect((await takePayment(draft, 1850, { owedMinor: 2500 })).status).toBe(409)
+      expect(await invoiceStatus(draft.id)).toBe('draft')
+      const paid = await json(await takePayment(draft, 1850, { owedMinor: 1850 }))
+      expect(paid).toMatchObject({ paidMinor: 2500, remainderMinor: 0 })
+      expect((await settledOf(first.visit.clientId)).slice(1)).toEqual([
+        [draft.id, 650],
+        [draft.id, 1850],
+      ])
+    })
+
+    it('a payment, an issue and another payment of one client at once leave each invoice within its total and the balance the ledger’s', async () => {
+      const first = await drafted()
+      const { clientId } = first.visit
+      await json(await takePayment(first.invoice, 6000))
+      const drafts = []
+      for (let n = 0; n < 4; n++) {
+        drafts.push(await json(await create(await started(first.visit), services.consultation)))
+      }
+      const done = await Promise.all(drafts.map((draft) => issue(draft, desk)))
+      expect(done.map((response) => response.status)).toEqual([200, 200, 200, 200])
+      const issued = await Promise.all(done.map((response) => json(response)))
+      expect(issued.reduce((sum, item) => sum + item.paidMinor, 0)).toBe(1650)
+      const again = await Promise.all(
+        issued.map((item) => takePayment(item, 2500, { owedMinor: 10_000 - 1650, login: vet })),
+      )
+      expect(again.map((response) => response.status).sort()).toEqual([200, 409, 409, 409])
+      await settledOf(clientId)
+      expect((await debtOf(clientId)).unpaid.reduce((sum, item) => sum + item.remainderMinor, 0)).toBe(5850)
+    })
+
+    it('only cash is received, at least the amount; a groomer does not read what a client owes', async () => {
+      const { visit, invoice } = await drafted()
+      for (const [method, receivedMinor] of [
+        ['card', 5000],
+        ['transfer', 5000],
+        ['cash', 999],
+      ] as const) {
+        const refused = await takePayment(invoice, 1000, { method, receivedMinor })
+        expect(refused.status, method).toBe(400)
+        expect(await refused.json()).toMatchObject({ errors: [{ path: ['receivedMinor'] }] })
+      }
+      expect((await practice.request(groomer, `/clients/${visit.clientId}/debt`)).status).toBe(403)
+      expect(await debtOf(visit.clientId, vet)).toEqual({ unpaid: [], prepaymentMinor: 0, currency: 'AZN' })
     })
 
     it("a payment's business_date is its day in the practice's time zone: Baku's, and a zone's just past its midnight while UTC is on another day", async () => {
