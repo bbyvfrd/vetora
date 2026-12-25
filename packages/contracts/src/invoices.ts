@@ -81,8 +81,8 @@ export type LineQuantity = z.infer<typeof LineQuantity>
 export const InvoiceStatus = z.enum(['draft', 'issued'])
 export type InvoiceStatus = z.infer<typeof InvoiceStatus>
 
-/** What a line charges for: a service from the price list, or a medicine dispensed (#45). */
-export const InvoiceLineKind = z.enum(['service', 'dispense'])
+/** What a line charges for: a service from the price list, a medicine dispensed (#45), or one given in the room (#46). */
+export const InvoiceLineKind = z.enum(['service', 'dispense', 'administration'])
 export type InvoiceLineKind = z.infer<typeof InvoiceLineKind>
 
 /**
@@ -114,8 +114,11 @@ export const Invoice = z.object({
       unit: StockUnit.nullable(),
       /** The batch a medicine came from; null for a service. */
       batch: Batch.nullable(),
-      /** The line records what was dispensed: it can be neither changed nor removed, on a draft either. */
-      fixed: z.boolean(),
+      /**
+       * The dispense or the administration this line charges, by its id: such a line can be neither changed nor removed,
+       * on a draft either. Null for a service.
+       */
+      actId: z.uuid().nullable(),
       /** The price per unit when the line was added: the price list's, or the medicine's per stock unit. */
       unitPriceMinor: MinorUnits.nonnegative(),
       /** Quantity times the unit price, rounded half up to a minor unit. */

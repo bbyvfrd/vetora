@@ -73,7 +73,7 @@ const withService = () => ({
       quantity: 1,
       unit: null,
       batch: null,
-      fixed: false,
+      actId: null,
       unitPriceMinor: 2500,
       totalMinor: 2500,
     },
@@ -110,7 +110,7 @@ const words = {
     tooManyNow: `Enter no more than is left to dispense: 2${NBSP}tablets`,
     beyondBatch: `Enter no more than the batch holds: 5${NBSP}tablets`,
     noNumber: 'Enter the quantity, such as 14',
-    none: 'No batch to dispense from',
+    none: 'No usable batch',
     notSaved: 'The changes could not be saved',
   },
   az: {
@@ -140,7 +140,7 @@ const words = {
     tooManyNow: `Buraxılmamış miqdardan çox daxil etməyin: 2${NBSP}tablet`,
     beyondBatch: `Seriyanın qalığından çox daxil etməyin: 5${NBSP}tablet`,
     noNumber: 'Miqdarı daxil edin, məsələn 14',
-    none: 'Buraxmaq üçün seriya yoxdur',
+    none: 'Yararlı seriya yoxdur',
     notSaved: 'Dəyişiklikləri yadda saxlamaq mümkün olmadı',
   },
   ru: {
@@ -170,7 +170,7 @@ const words = {
     tooManyNow: `Введите не больше, чем осталось отпустить: 2${NBSP}таблетки`,
     beyondBatch: `Введите не больше остатка серии: 5${NBSP}таблеток`,
     noNumber: 'Введите количество, например 14',
-    none: 'Нет серии для отпуска',
+    none: 'Нет доступной серии',
     notSaved: 'Не удалось сохранить изменения',
   },
 } as const satisfies Record<Language, unknown>
@@ -413,6 +413,8 @@ describe('dispensing on the visit page (#45, seam 3)', () => {
     expect(quantityIn(dialog, w).value).toBe('5')
     await user.selectOptions(batchIn(dialog, w), first.id)
     expect(quantityIn(dialog, w).value).toBe('14')
+    await user.selectOptions(batchIn(dialog, w), second.id)
+    expect(quantityIn(dialog, w).value).toBe('5')
   })
 
   it('a lost answer is sent again as the same dispense; one changed after it went through asks to refresh, and is then another', async () => {
@@ -420,10 +422,11 @@ describe('dispensing on the visit page (#45, seam 3)', () => {
     const dialog = await open(user, region, w)
     await type(user, quantityIn(dialog, w), '4')
     server.loseAnswers = true
+    server.loseInvoice = true
     await press(user, dialog, w)
     await shows(dialog, w.notSaved)
-    // Read again at once, so that nobody dispenses the same 4 again from a dialog opened anew.
     server.loseAnswers = false
+    server.loseInvoice = false
 
     await type(user, quantityIn(dialog, w), '5')
     await press(user, dialog, w)
@@ -437,6 +440,17 @@ describe('dispensing on the visit page (#45, seam 3)', () => {
     await closed()
     await shows(region, w.progress(9))
     expect(asked.map((item) => item.body)).toEqual([4, 5, 5].map((quantity) => ({ lotId: first.id, quantity })))
+  })
+
+  it('a dispense whose answer was lost, and that emptied its batch, is not asked for again: the invoice shows it was done', async () => {
+    const { w, region, user, server, asked } = await opened({ offered: [{ ...first, onHand: 4 }, second] })
+    const dialog = await open(user, region, w)
+    server.loseAnswers = true
+    await press(user, dialog, w)
+    await closed()
+    expect(await screen.findByText(w.toast)).toBeTruthy()
+    await shows(region, w.progress(4))
+    expect(asked).toHaveLength(1)
   })
 
   it('a manager alone reads the progress, with nothing to press', async () => {

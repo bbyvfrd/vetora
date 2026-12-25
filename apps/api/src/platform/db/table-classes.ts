@@ -1,5 +1,6 @@
 import { getTableName } from 'drizzle-orm'
 import {
+  administration,
   auditEvent,
   breed,
   careRelationship,
@@ -152,6 +153,8 @@ export const tableClassRegistry: TableClassRegistry = {
     [getTableName(doseCalculation), { class: 'append_only' }],
     // What was handed over is never changed: a mistake is a return and a new dispense (AC-3; #45).
     [getTableName(dispenseEvent), { class: 'append_only' }],
+    // Nor is what was given (HS-3, RX-3; #46).
+    [getTableName(administration), { class: 'append_only' }],
   ]),
   /** A client's balance, the sum of their ledger rows (BL-6; #25). */
   views: new Set(['client_balance']),

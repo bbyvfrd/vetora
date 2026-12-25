@@ -42,7 +42,9 @@ export const permissions = {
   prescribe: ['veterinarian'],
   /** Hand over a prescription's medicine from a lot (spec #41); the database holds what may be dispensed. */
   dispense: ['receptionist', 'assistant', 'veterinarian'],
-  /** Read prescriptions, products and lots (spec #41). */
+  /** Give a medicine or use a consumable at a visit (spec #41, "Given in the room"). */
+  give: ['assistant', 'veterinarian'],
+  /** Read prescriptions, what was given, products and lots (spec #41). */
   readMedicines: ['manager', 'veterinarian', 'assistant', 'receptionist'],
 } as const satisfies Record<string, readonly StaffRole[]>
 

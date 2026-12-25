@@ -183,6 +183,7 @@ describe.skipIf(!databaseTestsEnabled())(
       )
       expect(tables.rows.map((row) => row.table_name)).toEqual([
         '__drizzle_migrations',
+        'administration',
         'audit_event',
         'breed',
         'care_relationship',

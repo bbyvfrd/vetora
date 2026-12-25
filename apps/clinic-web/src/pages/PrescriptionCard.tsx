@@ -1,27 +1,17 @@
 import { useQuery } from '@tanstack/react-query'
 import { can, type Me, type Prescription, type Visit } from '@vetora/contracts'
-import {
-  Banner,
-  Button,
-  Card,
-  Combobox,
-  formatCount,
-  formatDate,
-  Skeleton,
-  Table,
-  type TableColumn,
-  toast,
-} from '@vetora/ui'
+import { Button, Card, Combobox, formatCount, formatDate, Skeleton, Table, type TableColumn, toast } from '@vetora/ui'
 import type { TFunction } from 'i18next'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { productsQuery } from '../api/prescriptions'
-import { nameIn } from '../names'
+import { nameOf, productOptions } from '../products'
 import { wallClock } from '../time'
 import { amountIn, exactNumber, kgIn, perKgIn } from '../units'
 import { CancelPrescriptionDialog } from './CancelPrescriptionDialog'
 import { ChangeProblem } from './changes'
 import { DispenseDialog } from './DispenseDialog'
+import { LoadProblem } from './load-problem'
 import { PrescriptionLineForm } from './PrescriptionLineForm'
 import {
   awaitsDispensing,
@@ -45,10 +35,6 @@ import {
  * time, each against the version the last one answered, and a change a colleague's beat says so and offers the
  * prescriptions as they now stand, what is typed in an open form kept (`prescription-changes.ts`).
  */
-
-/** A medication as the card names it: its name in the screen's language and its strength. */
-const nameOf = (item: Pick<Line, 'names' | 'strength'>, language: string) =>
-  [nameIn(item.names, language), item.strength].filter(Boolean).join(' ')
 
 /** How a line's medication is given, on one line: the dose, the route, how often, for how long, the note. */
 function directionsOf(t: TFunction, line: Line): string {
@@ -95,13 +81,7 @@ export function PrescriptionCards({ me, visit }: { me: Me; visit: Visit }) {
     return (
       <Card title={t('prescription.title')}>
         {work.prescriptions.isError ? (
-          <Banner
-            status="danger"
-            title={t('error.load.title')}
-            action={{ label: t('error.load.button'), onClick: () => void work.prescriptions.refetch() }}
-          >
-            {t('error.load.body')}
-          </Banner>
+          <LoadProblem onRetry={() => void work.prescriptions.refetch()} />
         ) : (
           <Skeleton variant="block" lines={3} />
         )}
@@ -397,16 +377,7 @@ function DraftPrescription({ title, me, visitId, draft, work, form, focused, onI
     onIssued(prescriptionId)
   }
 
-  // The search covers the three names, as the price list's does: the description, searched too, holds the other two.
-  const options = products
-    .filter((product) => product.kind === 'drug')
-    .map((product) => ({
-      value: product.id,
-      label: nameOf(product, language),
-      description: [
-        ...new Set(Object.values(product.names).filter((name) => name && name !== nameIn(product.names, language))),
-      ].join(' · '),
-    }))
+  const options = productOptions(products, 'drug', language)
   const productOf = (item: Line) => products.find((product) => product.id === item.productId)
 
   return (

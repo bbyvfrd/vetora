@@ -1,0 +1,996 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "81bf93b9-be38-4e4a-90d2-ac15076e4de5",
+  "prevIds": [
+    "0f44bb85-cfb7-47ef-8566-75117a8cb8c1"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "administration"
+      ],
+      "writes": [
+        "s|tbl|public.administration",
+        "n|tbl|public.administration",
+        "e|tbl|public.administration",
+        "n|rel|public.administration",
+        "n|type|public.administration",
+        "n|rel|public.administration_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "invoice_line",
+        "administration_id"
+      ],
+      "writes": [
+        "s|col|public.invoice_line.administration_id",
+        "n|col|public.invoice_line.administration_id",
+        "e|col|public.invoice_line.administration_id"
+      ],
+      "reads": [
+        "n|tbl|public.invoice_line",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "stock_movement",
+        "administration_id"
+      ],
+      "writes": [
+        "s|col|public.stock_movement.administration_id",
+        "n|col|public.stock_movement.administration_id",
+        "e|col|public.stock_movement.administration_id"
+      ],
+      "reads": [
+        "n|tbl|public.stock_movement",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "invoice_line",
+        "invoice_line_administration_idx"
+      ],
+      "writes": [
+        "s|idx|public.invoice_line_administration_idx",
+        "n|idx|public.invoice_line_administration_idx",
+        "e|idx|public.invoice_line_administration_idx",
+        "n|rel|public.invoice_line_administration_idx"
+      ],
+      "reads": [
+        "n|tbl|public.invoice_line",
+        "n|sch|public",
+        "n|col|public.invoice_line.administration_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "stock_movement",
+        "stock_movement_administration_idx"
+      ],
+      "writes": [
+        "s|idx|public.stock_movement_administration_idx",
+        "n|idx|public.stock_movement_administration_idx",
+        "e|idx|public.stock_movement_administration_idx",
+        "n|rel|public.stock_movement_administration_idx"
+      ],
+      "reads": [
+        "n|tbl|public.stock_movement",
+        "n|sch|public",
+        "n|col|public.stock_movement.administration_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "administration",
+        "administration_encounter_idx"
+      ],
+      "writes": [
+        "s|idx|public.administration_encounter_idx",
+        "n|idx|public.administration_encounter_idx",
+        "e|idx|public.administration_encounter_idx",
+        "n|rel|public.administration_encounter_idx"
+      ],
+      "reads": [
+        "n|tbl|public.administration",
+        "n|sch|public",
+        "n|col|public.administration.encounter_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "administration",
+        "administration_product_idx"
+      ],
+      "writes": [
+        "s|idx|public.administration_product_idx",
+        "n|idx|public.administration_product_idx",
+        "e|idx|public.administration_product_idx",
+        "n|rel|public.administration_product_idx"
+      ],
+      "reads": [
+        "n|tbl|public.administration",
+        "n|sch|public",
+        "n|col|public.administration.product_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "administration",
+        "administration_lot_idx"
+      ],
+      "writes": [
+        "s|idx|public.administration_lot_idx",
+        "n|idx|public.administration_lot_idx",
+        "e|idx|public.administration_lot_idx",
+        "n|rel|public.administration_lot_idx"
+      ],
+      "reads": [
+        "n|tbl|public.administration",
+        "n|sch|public",
+        "n|col|public.administration.lot_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "administration",
+        "administration_location_idx"
+      ],
+      "writes": [
+        "s|idx|public.administration_location_idx",
+        "n|idx|public.administration_location_idx",
+        "e|idx|public.administration_location_idx",
+        "n|rel|public.administration_location_idx"
+      ],
+      "reads": [
+        "n|tbl|public.administration",
+        "n|sch|public",
+        "n|col|public.administration.location_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "administration",
+        "administration_performed_by_idx"
+      ],
+      "writes": [
+        "s|idx|public.administration_performed_by_idx",
+        "n|idx|public.administration_performed_by_idx",
+        "e|idx|public.administration_performed_by_idx",
+        "n|rel|public.administration_performed_by_idx"
+      ],
+      "reads": [
+        "n|tbl|public.administration",
+        "n|sch|public",
+        "n|col|public.administration.performed_by"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "administration"
+      ],
+      "writes": [
+        "s|fk|public.administration.administration_location_id_location_id_fkey",
+        "n|fk|public.administration.administration_location_id_location_id_fkey",
+        "e|fk|public.administration.administration_location_id_location_id_fkey",
+        "n|con|public.administration.administration_location_id_location_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.administration",
+        "n|sch|public",
+        "n|tbl|public.location",
+        "n|sch|public",
+        "n|col|public.administration.location_id",
+        "n|col|public.location.id",
+        "e|uniqueness|public.location.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "administration"
+      ],
+      "writes": [
+        "s|fk|public.administration.administration_performed_by_staff_member_id_fkey",
+        "n|fk|public.administration.administration_performed_by_staff_member_id_fkey",
+        "e|fk|public.administration.administration_performed_by_staff_member_id_fkey",
+        "n|con|public.administration.administration_performed_by_staff_member_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.administration",
+        "n|sch|public",
+        "n|tbl|public.staff_member",
+        "n|sch|public",
+        "n|col|public.administration.performed_by",
+        "n|col|public.staff_member.id",
+        "e|uniqueness|public.staff_member.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "administration"
+      ],
+      "writes": [
+        "s|fk|public.administration.administration_created_by_staff_member_id_fkey",
+        "n|fk|public.administration.administration_created_by_staff_member_id_fkey",
+        "e|fk|public.administration.administration_created_by_staff_member_id_fkey",
+        "n|con|public.administration.administration_created_by_staff_member_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.administration",
+        "n|sch|public",
+        "n|tbl|public.staff_member",
+        "n|sch|public",
+        "n|col|public.administration.created_by",
+        "n|col|public.staff_member.id",
+        "e|uniqueness|public.staff_member.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "administration"
+      ],
+      "writes": [
+        "s|fk|public.administration.administration_updated_by_staff_member_id_fkey",
+        "n|fk|public.administration.administration_updated_by_staff_member_id_fkey",
+        "e|fk|public.administration.administration_updated_by_staff_member_id_fkey",
+        "n|con|public.administration.administration_updated_by_staff_member_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.administration",
+        "n|sch|public",
+        "n|tbl|public.staff_member",
+        "n|sch|public",
+        "n|col|public.administration.updated_by",
+        "n|col|public.staff_member.id",
+        "e|uniqueness|public.staff_member.id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "invoice_line"
+      ],
+      "writes": [
+        "s|ck|public.invoice_line.invoice_line_administration_check",
+        "n|ck|public.invoice_line.invoice_line_administration_check",
+        "e|ck|public.invoice_line.invoice_line_administration_check",
+        "n|con|public.invoice_line.invoice_line_administration_check"
+      ],
+      "reads": [
+        "n|tbl|public.invoice_line",
+        "n|sch|public",
+        "n|col|public.invoice_line.kind",
+        "n|col|public.invoice_line.administration_id",
+        "n|col|public.invoice_line.product_id",
+        "n|col|public.invoice_line.lot_id"
+      ]
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "stock_movement"
+      ],
+      "writes": [
+        "s|ck|public.stock_movement.stock_movement_reference_check"
+      ],
+      "reads": [
+        "n|tbl|public.stock_movement",
+        "n|sch|public",
+        "n|col|public.stock_movement.kind",
+        "n|col|public.stock_movement.goods_receipt_line_id",
+        "n|col|public.stock_movement.dispense_event_id",
+        "n|col|public.stock_movement.administration_id",
+        "e|col|public.stock_movement.kind",
+        "e|col|public.stock_movement.goods_receipt_line_id",
+        "e|col|public.stock_movement.dispense_event_id"
+      ],
+      "sqlHash": "1fefb3235ab4cbb7"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "administration",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invoice_line",
+        "name": "administration_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_movement",
+        "name": "administration_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "administration",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "administration",
+        "name": "location_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "administration",
+        "name": "encounter_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "administration",
+        "name": "product_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "administration",
+        "name": "lot_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "administration",
+        "name": "dose_amount",
+        "type": "numeric",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "administration",
+        "name": "quantity",
+        "type": "numeric",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "administration",
+        "name": "route",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "administration",
+        "name": "status",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "administration",
+        "name": "occurred_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "administration",
+        "name": "performed_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "administration",
+        "name": "note",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "administration",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "administration",
+        "name": "created_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "administration",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "administration",
+        "name": "updated_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "administration",
+        "name": "version",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "1",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invoice_line",
+        "name": "invoice_line_administration_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "administration_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_movement",
+        "name": "stock_movement_administration_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "administration_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "administration",
+        "name": "administration_encounter_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "encounter_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "administration",
+        "name": "administration_product_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "product_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "administration",
+        "name": "administration_lot_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "lot_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "administration",
+        "name": "administration_location_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "location_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "administration",
+        "name": "administration_performed_by_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "performed_by",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "administration",
+        "name": "administration_location_id_location_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "location_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "location",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "administration",
+        "name": "administration_performed_by_staff_member_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "performed_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "staff_member",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "administration",
+        "name": "administration_created_by_staff_member_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "created_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "staff_member",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "administration",
+        "name": "administration_updated_by_staff_member_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "updated_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "staff_member",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "administration",
+        "name": "administration_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invoice_line",
+        "name": "invoice_line_administration_check",
+        "value": "(\"kind\" = 'administration') = (\"administration_id\" is not null) and (\"kind\" <> 'administration' or (\"product_id\" is not null and \"lot_id\" is not null))",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "administration",
+        "name": "administration_status_check",
+        "value": "\"status\" in ('given', 'refused', 'missed')",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "administration",
+        "name": "administration_given_check",
+        "value": "(\"status\" = 'given') = (\"lot_id\" is not null) and (\"status\" = 'given') = (\"quantity\" is not null)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "administration",
+        "name": "administration_quantity_check",
+        "value": "\"quantity\" > 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "administration",
+        "name": "administration_dose_check",
+        "value": "\"dose_amount\" > 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "administration",
+        "name": "administration_route_check",
+        "value": "\"route\" in ('oral', 'subcutaneous', 'intramuscular', 'intravenous', 'topical', 'eye', 'ear')",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "administration",
+        "name": "administration_occurred_at_check",
+        "value": "\"occurred_at\" <= now()",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"stock_movement\",\"stock_movement_reference_check\"]",
+      "set": {
+        "value": "(\"kind\" = 'receipt') = (\"goods_receipt_line_id\" is not null) and (\"kind\" = 'dispense') = (\"dispense_event_id\" is not null) and (\"kind\" = 'administration') = (\"administration_id\" is not null)"
+      }
+    }
+  ]
+}

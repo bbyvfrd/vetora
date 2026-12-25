@@ -95,6 +95,20 @@ export async function readEncounter(id: string) {
   }
 }
 
+/**
+ * A visit held as it stands until the request ends, for something about to be written beside its note (#46): Cancel visit
+ * waits. Undefined when there is none, or it is cancelled.
+ */
+export async function holdVisit(id: string) {
+  const { db } = practiceContext()
+  const [row] = await db
+    .select({ id: encounter.id, patientId: encounter.patientId, clientId: encounter.clientId })
+    .from(encounter)
+    .where(and(eq(encounter.id, id), ne(encounter.status, 'discarded')))
+    .for('share')
+  return row
+}
+
 /** Why a change against a version touched no row: a stale version, or no such visit (or a cancelled one). */
 async function unchangedOutcome(id: string): Promise<ChangeOutcome> {
   const { db } = practiceContext()
@@ -240,7 +254,7 @@ export type CancelOutcome =
  * Cancel a draft visit opened by mistake (spec #18: Cancel visit): it is discarded, and a completed one is frozen. The
  * visit is locked against the version the person read, then its draft prescription cancelled with it, through the
  * Prescription & Dispensing module's public interface (#43; spec #41, story 71); one that is issued is the database's
- * refusal (vetora.visit_has_medicines). Then billing is asked, through its public interface, to discard the visit's
+ * refusal (vetora.visit_has_medicines), and so is something given (vetora.visit_has_administrations). Then billing is asked, through its public interface, to discard the visit's
  * draft invoice (#25); when the invoice is issued billing refuses, and so does the cancel.
  */
 export async function cancelEncounter(id: string, version: number): Promise<CancelOutcome> {

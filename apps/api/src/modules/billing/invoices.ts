@@ -1,22 +1,34 @@
 import { and, asc, eq, inArray, isNull, ne, sql } from 'drizzle-orm'
 import type { CurrencyCode, STOCK_UNITS } from '../../platform/db/domains.js'
 import { practiceContext } from '../../platform/request-context.js'
-import { batchesById, type PricedService, productForCharge, productsById, serviceForLine } from '../inventory/index.js'
+import {
+  batchesById,
+  type MedicineAct,
+  type PricedService,
+  productForCharge,
+  productsById,
+  referenceTo,
+  serviceForLine,
+} from '../inventory/index.js'
 import { invoice, invoiceLine, ledgerEntry, paymentAllocation } from './schema.js'
 
 /**
  * A visit's invoice (spec #18, "Visit and money behaviour": the invoice; #25): the draft created with its first line
  * from the visit page, lines added from the price list, a quantity changed or a line removed while it is a draft, and
  * Issue invoice, which takes the next number and writes the client's charge; and the line of a medicine dispensed
- * (#45), on the visit's draft, made when there is none. Everything runs in the request's
+ * (#45) or given in the room (#46), on the visit's draft, made when there is none. Everything runs in the request's
  * transaction (practiceContext()). Billing never reads clinical internals (BL-2): the visit, patient and client ids
  * are stored as given. The database holds the rules whatever this code does: a line's snapshot fixed at insert, the
  * freeze of an issued invoice and its lines (vetora.frozen_record), and the charge equal to the live lines at commit
- * (vetora.incomplete_invoice), and a dispense's line kept as it is (vetora.incomplete_dispense), each surfacing as the request's 409.
+ * (vetora.incomplete_invoice), and the line of a dispense or of what was given kept as it is (vetora.incomplete_dispense,
+ * vetora.incomplete_administration), each surfacing as the request's 409.
  */
 
 /** The live statuses: a visit has at most one invoice in them (`invoice_encounter_live_idx`). */
 const LIVE = ['draft', 'issued'] as const
+
+/** The kinds of line written so far. */
+type ShownKind = 'service' | MedicineAct['kind']
 
 /** An invoice as the card shows it: its live lines, and its totals worked out from them. */
 export type InvoiceView = {
@@ -31,15 +43,15 @@ export type InvoiceView = {
   currency: CurrencyCode
   lines: {
     id: string
-    kind: 'service' | 'dispense'
+    kind: ShownKind
     serviceId: string | null
     description: { az: string | null; ru: string | null; en: string | null }
     quantity: number
     /** What a medicine is counted in, and the batch it came from; null for a service. */
     unit: (typeof STOCK_UNITS)[number] | null
     batch: { number: string; expiryOn: string } | null
-    /** The line records what was dispensed: assert_dispense() refuses a change to it. */
-    fixed: boolean
+    /** What took it from stock: assert_dispense() or assert_administration() refuses a change to its line. */
+    actId: string | null
     unitPriceMinor: bigint
     totalMinor: bigint
   }[]
@@ -104,7 +116,7 @@ export async function readInvoice(id: string): Promise<InvoiceView | undefined> 
       quantity: line.quantity,
       unit: products.get(line.productId ?? '')?.stockUnit ?? null,
       batch: batches.get(line.lotId ?? '') ?? null,
-      fixed: line.kind === 'dispense',
+      actId: line.dispenseEventId ?? line.administrationId,
       unitPriceMinor: line.unitPriceMinor,
       totalMinor: line.totalMinor,
     })),
@@ -114,9 +126,10 @@ export async function readInvoice(id: string): Promise<InvoiceView | undefined> 
   }
 }
 
-/** The kinds written so far: a line of another would need its own words on the card. */
-function kindShown(kind: (typeof invoiceLine.$inferSelect)['kind']): 'service' | 'dispense' {
-  if (kind !== 'service' && kind !== 'dispense') throw new Error(`an invoice line of a kind nothing writes: ${kind}`)
+/** A line of a kind nothing writes yet would need its own words on the card. */
+function kindShown(kind: (typeof invoiceLine.$inferSelect)['kind']): ShownKind {
+  if (kind !== 'service' && kind !== 'dispense' && kind !== 'administration')
+    throw new Error(`an invoice line of a kind nothing writes: ${kind}`)
   return kind
 }
 
@@ -306,25 +319,26 @@ export async function lockVisitDraft(visit: {
 }
 
 /**
- * Charge a dispense on the draft lockVisitDraft() locked (spec 0002, "Value sourcing": Add an invoice line): the
- * product's three names, with its strength, and its price per stock unit now, at the quantity dispensed. The invoice's version
+ * Charge a medicine dispensed or given on the draft lockVisitDraft() locked (spec 0002, "Value sourcing": Add an invoice line): the
+ * product's three names, with its strength, and its price per stock unit now, at the quantity taken from stock. The invoice's version
  * moves on, so a change made beside it is made again against what it now holds.
  */
-export async function addDispenseLine(
+export async function addMedicineLine(
   invoiceId: string,
-  dispense: { id: string; productId: string; lotId: string; quantity: number },
+  act: MedicineAct,
+  taken: { productId: string; lotId: string; quantity: number },
 ): Promise<void> {
   const { db } = practiceContext()
-  const priced = await productForCharge(dispense.productId)
+  const priced = await productForCharge(taken.productId)
   // The key holds the product, which is never deleted (IN-6).
-  if (!priced) throw new Error('a product dispensed is not there')
+  if (!priced) throw new Error('a product taken from stock is not there')
   await db.insert(invoiceLine).values({
     invoiceId,
-    kind: 'dispense',
+    kind: act.kind,
+    ...referenceTo(act),
     productId: priced.id,
-    lotId: dispense.lotId,
-    dispenseEventId: dispense.id,
-    ...charged(priced, dispense.quantity),
+    lotId: taken.lotId,
+    ...charged(priced, taken.quantity),
     sort: nextSort(invoiceId),
   })
   await moveVersion(invoiceId)

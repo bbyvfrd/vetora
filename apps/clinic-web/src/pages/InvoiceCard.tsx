@@ -26,6 +26,7 @@ import { uuidv7 } from '../ids'
 import { nameIn } from '../names'
 import { unitAfter } from '../units'
 import { ChangeProblem, useChanges } from './changes'
+import { LoadProblem } from './load-problem'
 import { awaitsDispensing } from './prescription-changes'
 
 /**
@@ -159,13 +160,7 @@ export function InvoiceCard({ me, visit }: { me: Me; visit: Visit }) {
     return (
       <Card title={t('invoice.title')}>
         {invoice.isError ? (
-          <Banner
-            status="danger"
-            title={t('error.load.title')}
-            action={{ label: t('error.load.button'), onClick: () => void invoice.refetch() }}
-          >
-            {t('error.load.body')}
-          </Banner>
+          <LoadProblem onRetry={() => void invoice.refetch()} />
         ) : (
           <Skeleton variant="block" lines={3} />
         )}
@@ -189,7 +184,7 @@ export function InvoiceCard({ me, visit }: { me: Me; visit: Visit }) {
       : undefined,
     price: line.unitPriceMinor,
     amount: line.totalMinor,
-    fixed: line.fixed,
+    fixed: line.actId !== null,
   }))
   const totals: InvoiceTotal[] = current
     ? [

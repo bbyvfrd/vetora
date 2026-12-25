@@ -1,7 +1,7 @@
 import { and, eq, inArray, isNull, sql } from 'drizzle-orm'
 import { practiceContext } from '../../platform/request-context.js'
-import { addDispenseLine, lockVisitDraft } from '../billing/index.js'
-import { moveDispensed } from '../inventory/index.js'
+import { lockVisitDraft } from '../billing/index.js'
+import { takeAndCharge } from './medicine-acts.js'
 import { dispenseEvent, prescription, prescriptionLine } from './schema.js'
 
 /**
@@ -68,8 +68,7 @@ export async function dispense(input: {
     .returning({ id: dispenseEvent.id })
   // The id was used for another line just now, which this line's lock does not hold back.
   if (inserted.length === 0) return { status: 'taken' }
-  await moveDispensed({ id, lotId, quantity })
-  await addDispenseLine(draft.invoiceId, { id, productId: line.productId, lotId, quantity })
+  await takeAndCharge(draft.invoiceId, { kind: 'dispense', id }, { productId: line.productId, lotId, quantity })
   return { status: 'dispensed' }
 }
 

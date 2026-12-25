@@ -3,6 +3,7 @@
  * read, and the types generated from the API's OpenAPI document (spec 0001, "Contracts"; spec #18).
  */
 
+export * from './administrations.js'
 export * from './auth.js'
 export * from './clients.js'
 export * from './descriptions.js'

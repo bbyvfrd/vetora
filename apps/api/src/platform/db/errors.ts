@@ -39,10 +39,12 @@ export const ruleErrors = {
   'vetora.not_dispensable': 'VT015',
   /** AC-3: dispenses adding up to more than their line's quantity (check_dispense()). */
   'vetora.more_than_prescribed': 'VT016',
-  /** RX-1, AC-3: a medicine taken from a lot that is expired, put aside, elsewhere or of another product (require_usable_lot()). */
+  /** RX-1, AC-3: a medicine dispensed or given from a lot that is expired, put aside, elsewhere or of another product (require_usable_lot()). */
   'vetora.lot_not_usable': 'VT017',
   /** Spec #41: a prescription cancelled after something of it was dispensed (refuse_cancel_dispensed()). */
   'vetora.prescription_dispensed': 'VT018',
+  /** HS-3: a visit discarded after something was given at it (refuse_discard_with_medicines()). */
+  'vetora.visit_has_administrations': 'VT019',
 } as const satisfies Record<`vetora.${string}`, `VT${string}`>
 
 /**

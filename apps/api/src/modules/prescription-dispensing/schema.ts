@@ -20,7 +20,7 @@ import { location, staffMember, standardColumns } from '../../platform/db/platfo
  * (#46, ADR 0001), `controlled_drug_entry` with `record_controlled_entry()` (feature 7); `product_species_dose` is the
  * Inventory module's. What drizzle-kit does not model is written by hand in the migration: the keys to the Clinical
  * Record, Patient and Inventory modules' tables, the issue trigger (AC-14, RX-2), the freeze, the refused discard of a
- * visit, the weight a dose names (AC-6), and what a dispense needs and cannot be without (AC-3).
+ * visit, the weight a dose names (AC-6), and what a dispense and an administration need and cannot be without (AC-3).
  */
 
 /** draft while its lines are written; issued by a veterinarian (frozen); cancelled is final. */
@@ -205,5 +205,59 @@ export const dispenseEvent = pgTable(
     index('dispense_event_lot_idx').on(table.lotId),
     index('dispense_event_location_idx').on(table.locationId),
     index('dispense_event_dispensed_by_idx').on(table.dispensedBy),
+  ],
+)
+
+/** How an administration ended (docs/domain.md §7.3); the consult room records what was given, the ward all three (slice 8). */
+export const ADMINISTRATION_STATUSES = ['given', 'refused', 'missed'] as const
+
+/**
+ * A medicine or a consumable given to a patient at a visit (docs/domain.md §7.3: Administration, shown as Given in the
+ * room; ADR 0001; RX-1, RX-3), append only and location scoped (IN-5): what, from which lot, by whom and when. The
+ * dose is what the patient received and the quantity what left the lot, both in the product's stock unit: part of an
+ * ampoule given takes the whole one (ADR 0010). A drug has a dose and a route, a consumable neither.
+ * `require_usable_lot()` requires an active, unexpired lot of the product at this location, `lock_parent()` a visit
+ * that is not cancelled, and the deferred `assert_administration()` refuses a commit without its one stock movement
+ * and its one invoice line. `encounter_id`, `product_id` and `lot_id` are other modules' tables: plain uuids here,
+ * their keys in the migration. `treatment_due_id`, which makes the visit optional, and `service_id` wait for the ward
+ * (slice 8), the calculation for #47.
+ */
+export const administration = pgTable(
+  'administration',
+  {
+    id: uuid('id').primaryKey().default(sql`uuidv7()`),
+    locationId: uuid('location_id')
+      .notNull()
+      .references(() => location.id),
+    encounterId: uuid('encounter_id').notNull(),
+    productId: uuid('product_id').notNull(),
+    lotId: uuid('lot_id'),
+    doseAmount: numeric('dose_amount', { mode: 'number' }),
+    quantity: numeric('quantity', { mode: 'number' }),
+    route: text('route', { enum: MEDICINE_ROUTES }),
+    status: text('status', { enum: ADMINISTRATION_STATUSES }).notNull(),
+    occurredAt: timestamp('occurred_at', { withTimezone: true }).notNull().defaultNow(),
+    performedBy: uuid('performed_by')
+      .notNull()
+      .references(() => staffMember.id),
+    note: text('note'),
+    ...standardColumns(),
+  },
+  (table) => [
+    check('administration_status_check', sql`${table.status} in (${sqlList(ADMINISTRATION_STATUSES)})`),
+    /** What was given came out of a lot; what was not took nothing. */
+    check(
+      'administration_given_check',
+      sql`(${table.status} = 'given') = (${table.lotId} is not null) and (${table.status} = 'given') = (${table.quantity} is not null)`,
+    ),
+    check('administration_quantity_check', sql`${table.quantity} > 0`),
+    check('administration_dose_check', sql`${table.doseAmount} > 0`),
+    check('administration_route_check', sql`${table.route} in (${sqlList(MEDICINE_ROUTES)})`),
+    check('administration_occurred_at_check', sql`${table.occurredAt} <= now()`),
+    index('administration_encounter_idx').on(table.encounterId),
+    index('administration_product_idx').on(table.productId),
+    index('administration_lot_idx').on(table.lotId),
+    index('administration_location_idx').on(table.locationId),
+    index('administration_performed_by_idx').on(table.performedBy),
   ],
 )

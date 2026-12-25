@@ -140,6 +140,14 @@
     "expiry": "Son istifadə tarixi: {{date}}",
     "onHand": "Qalıq: {{amount}}"
   },
+  "given": {
+    "title": "Qəbulda tətbiq edilib",
+    "add": "Dərman və ya sərfiyyat materialı əlavə et",
+    "product": "Məhsul",
+    "quantity": "Anbardan götürülən miqdar",
+    "by": "Tətbiq edən",
+    "record": "Qeydə al"
+  },
   "route": {
     "oral": "Ağızdan",
     "subcutaneous": "Dərialtı",
@@ -236,8 +244,11 @@
       "title": "Hələ dərman əlavə edilməyib"
     },
     "batches": {
-      "title": "Buraxmaq üçün seriya yoxdur",
-      "body": "Bu filialda dərman bitib və ya son istifadə tarixi keçib."
+      "title": "Yararlı seriya yoxdur",
+      "body": "Bu filialda qalıq bitib və ya son istifadə tarixi keçib."
+    },
+    "given": {
+      "title": "Hələ heç nə tətbiq edilməyib"
     }
   },
   "error": {
@@ -284,11 +295,18 @@
       "title": "Qəbulu ləğv etmək mümkün olmadı",
       "body": "Qəbulda rəsmiləşdirilmiş resept var. Əvvəlcə resepti ləğv edin və ya qəbulu tamamlayın."
     },
+    "visitGiven": {
+      "title": "Qəbulu ləğv etmək mümkün olmadı",
+      "body": "Qəbulda pasiyentə dərman və ya material tətbiq edilib. Əvəzində qəbulu tamamlayın."
+    },
     "dispense": {
       "title": "Dərmanı buraxmaq mümkün olmadı",
       "invoiced": "Qəbulun hesab-fakturası artıq rəsmiləşdirilib, ona heç nə əlavə etmək olmur.",
       "cancelled": "Resept ləğv edilib.",
       "all": "Dərmanın hamısı artıq buraxılıb."
+    },
+    "give": {
+      "title": "Qeydə almaq mümkün olmadı"
     }
   },
   "notice": {
@@ -407,6 +425,9 @@
       "issued": "Resept rəsmiləşdirildi",
       "cancelled": "Resept ləğv edildi",
       "dispensed": "Dərman buraxıldı"
+    },
+    "given": {
+      "recorded": "Qeydə alındı"
     }
   },
   "warning": {

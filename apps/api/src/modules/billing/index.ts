@@ -3,11 +3,11 @@
  * with its first line, its lines changed while a draft, issued with its number and the client's charge, and read; the
  * invoice state of each visit for Visits today; and the discard Cancel visit asks for (#25). Take payment, which issues
  * a draft and records the payment with its ledger entry and allocation, and a client's balance (#26). The line of a
- * medicine dispensed, on the visit's draft (#45). Every function runs in the request's transaction.
+ * medicine dispensed (#45) or given (#46), on the visit's draft. Every function runs in the request's transaction.
  */
 export {
-  addDispenseLine,
   addLine,
+  addMedicineLine,
   type CreateOutcome,
   createInvoice,
   discardVisitInvoice,

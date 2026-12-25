@@ -75,7 +75,7 @@ export type PrescriptionChangeHeaders = z.infer<typeof PrescriptionChangeHeaders
 const MAX_DAYS = 365
 
 /** An amount of a product in its stock unit, to a thousandth: as fine as the screens write a number. */
-const stockAmount = z.number().positive().max(9999).multipleOf(0.001)
+export const stockAmount = z.number().positive().max(9999).multipleOf(0.001)
 
 const directions = {
   /** One dose, in the product's stock unit: half a tablet is 0.5. */
