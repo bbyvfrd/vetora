@@ -1917,7 +1917,7 @@ export interface paths {
                                     /** Format: uuid */
                                     id: string;
                                     /** @enum {string} */
-                                    kind: "service" | "dispense";
+                                    kind: "service" | "dispense" | "administration";
                                     /** Format: uuid */
                                     serviceId: string | null;
                                     description: {
@@ -1933,7 +1933,8 @@ export interface paths {
                                         /** Format: date */
                                         expiryOn: string;
                                     } | null;
-                                    fixed: boolean;
+                                    /** Format: uuid */
+                                    actId: string | null;
                                     unitPriceMinor: number;
                                     totalMinor: number;
                                 }[];
@@ -2053,7 +2054,7 @@ export interface paths {
                                 /** Format: uuid */
                                 id: string;
                                 /** @enum {string} */
-                                kind: "service" | "dispense";
+                                kind: "service" | "dispense" | "administration";
                                 /** Format: uuid */
                                 serviceId: string | null;
                                 description: {
@@ -2069,7 +2070,8 @@ export interface paths {
                                     /** Format: date */
                                     expiryOn: string;
                                 } | null;
-                                fixed: boolean;
+                                /** Format: uuid */
+                                actId: string | null;
                                 unitPriceMinor: number;
                                 totalMinor: number;
                             }[];
@@ -2193,7 +2195,7 @@ export interface paths {
                                 /** Format: uuid */
                                 id: string;
                                 /** @enum {string} */
-                                kind: "service" | "dispense";
+                                kind: "service" | "dispense" | "administration";
                                 /** Format: uuid */
                                 serviceId: string | null;
                                 description: {
@@ -2209,7 +2211,8 @@ export interface paths {
                                     /** Format: date */
                                     expiryOn: string;
                                 } | null;
-                                fixed: boolean;
+                                /** Format: uuid */
+                                actId: string | null;
                                 unitPriceMinor: number;
                                 totalMinor: number;
                             }[];
@@ -2338,7 +2341,7 @@ export interface paths {
                                 /** Format: uuid */
                                 id: string;
                                 /** @enum {string} */
-                                kind: "service" | "dispense";
+                                kind: "service" | "dispense" | "administration";
                                 /** Format: uuid */
                                 serviceId: string | null;
                                 description: {
@@ -2354,7 +2357,8 @@ export interface paths {
                                     /** Format: date */
                                     expiryOn: string;
                                 } | null;
-                                fixed: boolean;
+                                /** Format: uuid */
+                                actId: string | null;
                                 unitPriceMinor: number;
                                 totalMinor: number;
                             }[];
@@ -2478,7 +2482,7 @@ export interface paths {
                                 /** Format: uuid */
                                 id: string;
                                 /** @enum {string} */
-                                kind: "service" | "dispense";
+                                kind: "service" | "dispense" | "administration";
                                 /** Format: uuid */
                                 serviceId: string | null;
                                 description: {
@@ -2494,7 +2498,8 @@ export interface paths {
                                     /** Format: date */
                                     expiryOn: string;
                                 } | null;
-                                fixed: boolean;
+                                /** Format: uuid */
+                                actId: string | null;
                                 unitPriceMinor: number;
                                 totalMinor: number;
                             }[];
@@ -2616,7 +2621,7 @@ export interface paths {
                                 /** Format: uuid */
                                 id: string;
                                 /** @enum {string} */
-                                kind: "service" | "dispense";
+                                kind: "service" | "dispense" | "administration";
                                 /** Format: uuid */
                                 serviceId: string | null;
                                 description: {
@@ -2632,7 +2637,8 @@ export interface paths {
                                     /** Format: date */
                                     expiryOn: string;
                                 } | null;
-                                fixed: boolean;
+                                /** Format: uuid */
+                                actId: string | null;
                                 unitPriceMinor: number;
                                 totalMinor: number;
                             }[];
@@ -2762,7 +2768,7 @@ export interface paths {
                                 /** Format: uuid */
                                 id: string;
                                 /** @enum {string} */
-                                kind: "service" | "dispense";
+                                kind: "service" | "dispense" | "administration";
                                 /** Format: uuid */
                                 serviceId: string | null;
                                 description: {
@@ -2778,7 +2784,8 @@ export interface paths {
                                     /** Format: date */
                                     expiryOn: string;
                                 } | null;
-                                fixed: boolean;
+                                /** Format: uuid */
+                                actId: string | null;
                                 unitPriceMinor: number;
                                 totalMinor: number;
                             }[];
@@ -4331,6 +4338,246 @@ export interface paths {
                     content?: never;
                 };
                 /** @description Refused by a rule of the record: the prescription not issued, the line to buy at a pharmacy, more than is left of it, a lot that is expired, put aside, elsewhere or of another product, more than the lot holds, or the visit's invoice issued (problem details naming the rule); or the dispense id is another dispense's (problem details) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The practice is being updated (problem details) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/p/{practiceId}/visits/{visitId}/administrations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What was given at a visit
+         * @description The medicines given and the consumables used at the visit, first to last, each with its dose and route, what left stock, its batch, who gave it and when.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header: {
+                    "vetora-location": string;
+                };
+                path: {
+                    practiceId: string;
+                    visitId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description What was given */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            administrations: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                productId: string;
+                                names: {
+                                    az: string | null;
+                                    ru: string | null;
+                                    en: string | null;
+                                };
+                                strength: string | null;
+                                /** @enum {string} */
+                                unit: "ml" | "tablet" | "piece" | "gram" | "ampoule";
+                                given: {
+                                    dose: number;
+                                    /** @enum {string} */
+                                    route: "oral" | "subcutaneous" | "intramuscular" | "intravenous" | "topical" | "eye" | "ear";
+                                } | null;
+                                quantity: number;
+                                batch: {
+                                    number: string;
+                                    /** Format: date */
+                                    expiryOn: string;
+                                };
+                                givenBy: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    displayName: string;
+                                };
+                                /** Format: date-time */
+                                givenAt: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Validation failed, or no location header or one not of this practice (problem details) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No session (problem details) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The practice is being updated (problem details) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/p/{practiceId}/visits/{visitId}/administrations/{administrationId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Give a medicine at a visit, from a lot
+         * @description Records a drug given to the visit's patient, or a consumable used, in one transaction: what was given, the stock it takes out of the lot, and its line on the visit's draft invoice, which is created when there is none. The dose is what the patient received and the quantity what left the lot. The id is a UUID v7 the client generates: the same request again changes nothing. A completed visit takes one too.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header: {
+                    "vetora-location": string;
+                };
+                path: {
+                    practiceId: string;
+                    visitId: string;
+                    administrationId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        productId: string;
+                        /** Format: uuid */
+                        lotId: string;
+                        given: {
+                            dose: number;
+                            /** @enum {string} */
+                            route: "oral" | "subcutaneous" | "intramuscular" | "intravenous" | "topical" | "eye" | "ear";
+                        } | null;
+                        quantity: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Given; everything given at the visit */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            administrations: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                productId: string;
+                                names: {
+                                    az: string | null;
+                                    ru: string | null;
+                                    en: string | null;
+                                };
+                                strength: string | null;
+                                /** @enum {string} */
+                                unit: "ml" | "tablet" | "piece" | "gram" | "ampoule";
+                                given: {
+                                    dose: number;
+                                    /** @enum {string} */
+                                    route: "oral" | "subcutaneous" | "intramuscular" | "intravenous" | "topical" | "eye" | "ear";
+                                } | null;
+                                quantity: number;
+                                batch: {
+                                    number: string;
+                                    /** Format: date */
+                                    expiryOn: string;
+                                };
+                                givenBy: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    displayName: string;
+                                };
+                                /** Format: date-time */
+                                givenAt: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Validation failed, or no location header or one not of this practice (problem details) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No session (problem details) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No such visit, or a cancelled one; or no such active drug or consumable (problem details) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Refused by a rule of the record: a lot that is expired, put aside, elsewhere or of another product, more than the lot holds, or the visit's invoice issued (problem details naming the rule); or the id is of something else given (problem details) */
                 409: {
                     headers: {
                         [name: string]: unknown;

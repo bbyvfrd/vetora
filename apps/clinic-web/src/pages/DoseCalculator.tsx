@@ -19,6 +19,7 @@ import { useTranslation } from 'react-i18next'
 import { doseBasisQuery } from '../api/prescriptions'
 import { wallClock } from '../time'
 import { amountIn, concentrationIn, kgIn, perKgIn, perKgUnit } from '../units'
+import { LoadProblem } from './load-problem'
 
 /**
  * The dose calculator (#44; spec #41, "The dose calculator"; stories 14 to 25), inline in the form that writes a dose:
@@ -119,15 +120,7 @@ export function DoseNotices({ calculator, timeZone }: { calculator: DoseCalculat
   const { t } = useTranslation()
   const { basis, refusal, weight, usual, old, aboveMax } = calculator
   if (basis.isError && !basis.data) {
-    return (
-      <Banner
-        status="danger"
-        title={t('error.load.title')}
-        action={{ label: t('error.load.button'), onClick: () => void basis.refetch() }}
-      >
-        {t('error.load.body')}
-      </Banner>
-    )
+    return <LoadProblem onRetry={() => void basis.refetch()} />
   }
   if (refusal) {
     return (

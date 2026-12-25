@@ -47,6 +47,7 @@ import { practiceParams } from '../api/practice'
 import { uuidv7 } from '../ids'
 import { fullName, nameIn } from '../names'
 import { meQuery } from '../session'
+import { LoadProblem } from './load-problem'
 
 /**
  * New visit (#21; spec #18, "Web app" and "Visit and money behaviour": New visit's Save; stories 23 to 26), a form
@@ -146,15 +147,7 @@ export function NewVisitPage() {
         back={{ label: t('visitsToday.title'), href: '/', onClick: toVisitsToday }}
       />
       <PageBody width="narrow">
-        {catalog.isError ? (
-          <Banner
-            status="danger"
-            title={t('error.load.title')}
-            action={{ label: t('error.load.button'), onClick: () => void catalog.refetch() }}
-          >
-            {t('error.load.body')}
-          </Banner>
-        ) : null}
+        {catalog.isError ? <LoadProblem onRetry={() => void catalog.refetch()} /> : null}
         <PhoneSearch
           me={me}
           onFound={(phone, result) => {

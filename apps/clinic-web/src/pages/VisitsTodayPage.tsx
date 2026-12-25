@@ -1,23 +1,13 @@
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { can, type VisitsToday } from '@vetora/contracts'
-import {
-  Badge,
-  Banner,
-  Button,
-  EmptyState,
-  formatTime,
-  PageBody,
-  PageHeader,
-  Skeleton,
-  type Status,
-  Table,
-} from '@vetora/ui'
+import { Badge, Button, EmptyState, formatTime, PageBody, PageHeader, Skeleton, type Status, Table } from '@vetora/ui'
 import { useTranslation } from 'react-i18next'
 import { visitsTodayQuery } from '../api/visits'
 import { fullName } from '../names'
 import { meQuery } from '../session'
 import { wallClock } from '../time'
+import { LoadProblem } from './load-problem'
 
 /**
  * Visits today, the signed in home (spec #18, "Web app"; story 28), a list page whose primary action is New visit
@@ -89,15 +79,7 @@ export function VisitsTodayPage() {
       <PageHeader title={t('visitsToday.title')} actions={newVisit} />
       <PageBody>
         <section aria-label={t('visitsToday.title')} aria-busy={(reads && visits.isPending) || undefined}>
-          {visits.isError ? (
-            <Banner
-              status="danger"
-              title={t('error.load.title')}
-              action={{ label: t('error.load.button'), onClick: () => void visits.refetch() }}
-            >
-              {t('error.load.body')}
-            </Banner>
-          ) : null}
+          {visits.isError ? <LoadProblem onRetry={() => void visits.refetch()} /> : null}
           {reads && visits.isPending ? <Skeleton variant="block" lines={3} /> : null}
           {!reads || visits.data?.visits.length === 0 ? (
             <EmptyState icon="stethoscope" title={t('empty.visitsToday.title')} />

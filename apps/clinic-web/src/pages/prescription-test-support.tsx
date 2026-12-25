@@ -1,10 +1,12 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import type { UserEvent } from '@testing-library/user-event'
 import {
+  type Administration,
   calculateDose,
   type DoseBasis,
   type Invoice,
   type Me,
+  type NewAdministration,
   type NewDispense,
   type NewDoseCalculation,
   type NewPrescriptionLine,
@@ -19,8 +21,8 @@ import type { Mock } from 'vitest'
 import { type Answer, meOf, problemAnswer, stubApi } from '../test-support'
 
 /**
- * What the Prescription card's page tests share (#43, #44, #45): a visit, its products, a fake of the prescription routes,
- * and how a person finds the card and opens its form.
+ * What the page tests of the Prescription card (#43, #44, #45) and of the Given in the room card (#46) share: a visit,
+ * its products, a fake of their routes, and how a person finds a card and opens its form.
  */
 
 /** What stands between a number and its noun or unit (formats.md, Units). */
@@ -59,7 +61,7 @@ const visit: Visit = {
   note: { reasonForVisit: '', anamnesis: '', examination: '', diagnosis: '', treatment: '', recommendations: '' },
 }
 
-/** A tablet, an eye drop sold in bottles of 5 ml, and gauze, which nobody prescribes. */
+/** A tablet, an eye drop sold in bottles of 5 ml, gauze, which nobody prescribes, an ampoule, and food, only sold. */
 export const products: Products['products'] = [
   {
     id: '019a3f00-0000-7000-8000-0000000007a1',
@@ -81,6 +83,22 @@ export const products: Products['products'] = [
     id: '019a3f00-0000-7000-8000-0000000007a3',
     names: { az: 'Tənzif', ru: 'Марля', en: 'Gauze' },
     kind: 'consumable',
+    stockUnit: 'piece',
+    packSize: null,
+    strength: null,
+  },
+  {
+    id: '019a3f00-0000-7000-8000-0000000007a4',
+    names: { az: 'Maropitant', ru: 'Маропитант', en: 'Maropitant' },
+    kind: 'drug',
+    stockUnit: 'ampoule',
+    packSize: null,
+    strength: '10 mg/ml',
+  },
+  {
+    id: '019a3f00-0000-7000-8000-0000000007a5',
+    names: { az: 'Quru yem', ru: 'Сухой корм', en: 'Dry food' },
+    kind: 'retail',
     stockUnit: 'piece',
     packSize: null,
     strength: null,
@@ -171,17 +189,24 @@ export const emptyInvoice: Invoice = {
 }
 
 /**
- * A fake of the prescription routes, enough to answer the card as the API would: the draft created with its line,
+ * A fake of the prescription routes and of Give, enough to answer the cards as the API would: the draft created with its line,
  * lines added, changed and removed, the prescription issued and cancelled, each against the version in If-Match (412
  * when stale) and each answering the prescription as it then stands.
  */
 export function stubPrescriptionApi(fetchMock: Mock<typeof fetch>, prescriptions: Prescription[] = [], who: Me = me) {
   const server = {
     prescriptions,
+    administrations: [] as Administration[],
     /** An answer given in place of the next changes, while set. */
     refuse: undefined as (() => Answer) | undefined,
     /** The next changes are stored, and their answers lost on the way. */
     loseAnswers: false,
+    /** Changes are answered once it resolves. */
+    hold: undefined as Promise<void> | undefined,
+    /** The invoice cannot be read, while set. */
+    loseInvoice: false,
+    /** The visit was cancelled elsewhere. */
+    visitGone: false,
     basis: noBasis,
     lots: [] as UsableLots['lots'],
     invoice: null as Invoice | null,
@@ -191,12 +216,13 @@ export function stubPrescriptionApi(fetchMock: Mock<typeof fetch>, prescriptions
   stubApi(fetchMock, {
     'GET /api/me': () => Response.json(who),
     [`GET ${practicePath}/visits`]: () => Response.json({ day: '2026-10-27', visits: [] }),
-    [`GET ${visitPath}`]: () => Response.json(visit),
+    [`GET ${visitPath}`]: () => (server.visitGone ? problemAnswer(404, 'No such visit') : Response.json(visit)),
     [`GET ${visitPath}/observations`]: () => Response.json({ observations: [] }),
     [`GET ${practicePath}/patients/${visit.patient.id}/last-weight`]: () => Response.json({ lastWeight: null }),
-    [`GET ${visitPath}/invoice`]: () => Response.json({ invoice: server.invoice }),
+    [`GET ${visitPath}/invoice`]: () => (server.loseInvoice ? 'offline' : Response.json({ invoice: server.invoice })),
     [`GET ${practicePath}/services`]: () => Response.json({ services: server.services }),
     [`GET ${visitPath}/prescriptions`]: () => Response.json({ prescriptions: server.prescriptions }),
+    [`GET ${visitPath}/administrations`]: () => Response.json({ administrations: server.administrations }),
     [`GET ${practicePath}/products`]: () => Response.json({ products }),
     ...Object.fromEntries(
       products.map((product) => [
@@ -209,10 +235,11 @@ export function stubPrescriptionApi(fetchMock: Mock<typeof fetch>, prescriptions
   })
   const routed = fetchMock.getMockImplementation()
   if (!routed) throw new Error('stubApi answers through the mock implementation')
-  const stored = (after: Prescription) => {
+  const answered = (body: unknown) => {
     if (server.loseAnswers) throw new TypeError('Failed to fetch')
-    return Response.json(after)
+    return Response.json(body)
   }
+  const stored = (after: Prescription) => answered(after)
   /** A line already there: a retry when it is the same, refused when it is not. */
   const retried = (on: Prescription, lineId: string, line: NewPrescriptionLine) =>
     JSON.stringify(on.lines.find((item) => item.id === lineId)) === JSON.stringify(lineOf(lineId, line, server.basis))
@@ -224,39 +251,33 @@ export function stubPrescriptionApi(fetchMock: Mock<typeof fetch>, prescriptions
     calculationOf(line.calculation, server.basis, unit)?.amount !== line.calculation.shown
   const unitOf = (productId: string) => products.find((item) => item.id === productId)?.stockUnit as StockUnit
   const doseMoved = () => problemAnswer(409, 'The dose comes out otherwise than it was shown')
-  const dispenses = new Map<string, NewDispense>()
-  /** A dispense, as the API makes one: the line's progress, the lot's stock, and the invoice's line. */
-  const dispensed = (on: Prescription, lineId: string, id: string, asked: NewDispense) => {
-    const line = on.lines.find((item) => item.id === lineId) as Line
-    const lot = server.lots.find((item) => item.id === asked.lotId)
-    const before = dispenses.get(id)
-    if (before)
-      return JSON.stringify(before) === JSON.stringify(asked)
-        ? stored(on)
-        : problemAnswer(409, "The dispense id is another dispense's")
-    if (server.invoice?.status === 'issued')
-      return problemAnswer(409, "The visit's invoice is issued", 'vetora.frozen_record')
-    const refused = (rule: string) => problemAnswer(409, 'Refused by a rule of the record', rule)
-    if (on.status !== 'issued') return refused('vetora.not_dispensable')
-    if (line.dispensed + asked.quantity > line.quantity) return refused('vetora.more_than_prescribed')
+  const refused = (rule: string) => problemAnswer(409, 'Refused by a rule of the record', rule)
+  /** What a medicine taken from a lot does, as the API does it: the lot's stock and the invoice's line, or the rule that refuses. */
+  const takeAndCharge = (
+    id: string,
+    kind: 'dispense' | 'administration',
+    product: Pick<Line, 'names' | 'strength' | 'unit'>,
+    { lotId, quantity }: { lotId: string; quantity: number },
+  ) => {
+    const lot = server.lots.find((item) => item.id === lotId)
     if (!lot) return refused('vetora.lot_not_usable')
-    if (lot.onHand < asked.quantity) return refused('vetora.stock_below_zero')
-    dispenses.set(id, asked)
+    if (lot.onHand < quantity) return refused('vetora.stock_below_zero')
     server.lots = server.lots
-      .map((item) => (item === lot ? { ...lot, onHand: lot.onHand - asked.quantity } : item))
+      .map((item) => (item === lot ? { ...lot, onHand: lot.onHand - quantity } : item))
       .filter((item) => item.onHand > 0)
     const invoice = server.invoice ?? emptyInvoice
+    const batch = { number: lot.number, expiryOn: lot.expiryOn }
     const charge: Invoice['lines'][number] = {
       id,
-      kind: 'dispense',
+      kind,
       serviceId: null,
-      description: charged(line),
-      quantity: asked.quantity,
-      unit: line.unit,
-      batch: { number: lot.number, expiryOn: lot.expiryOn },
-      fixed: true,
+      description: charged(product),
+      quantity,
+      unit: product.unit,
+      batch,
+      actId: id,
       unitPriceMinor: 50,
-      totalMinor: Math.round(asked.quantity * 50),
+      totalMinor: Math.round(quantity * 50),
     }
     const totalMinor = invoice.totalMinor + charge.totalMinor
     server.invoice = {
@@ -266,6 +287,24 @@ export function stubPrescriptionApi(fetchMock: Mock<typeof fetch>, prescriptions
       totalMinor,
       remainderMinor: totalMinor,
     }
+    return batch
+  }
+  const dispenses = new Map<string, NewDispense>()
+  /** A dispense, as the API makes one: the line's progress, the lot's stock, and the invoice's line. */
+  const dispensed = (on: Prescription, lineId: string, id: string, asked: NewDispense) => {
+    const line = on.lines.find((item) => item.id === lineId) as Line
+    const before = dispenses.get(id)
+    if (before)
+      return JSON.stringify(before) === JSON.stringify(asked)
+        ? stored(on)
+        : problemAnswer(409, "The dispense id is another dispense's")
+    if (server.invoice?.status === 'issued')
+      return problemAnswer(409, "The visit's invoice is issued", 'vetora.frozen_record')
+    if (on.status !== 'issued') return refused('vetora.not_dispensable')
+    if (line.dispensed + asked.quantity > line.quantity) return refused('vetora.more_than_prescribed')
+    const taken = takeAndCharge(id, 'dispense', line, asked)
+    if (taken instanceof Response) return taken
+    dispenses.set(id, asked)
     const after = {
       ...on,
       lines: on.lines.map((item) => (item === line ? { ...line, dispensed: line.dispensed + asked.quantity } : item)),
@@ -273,12 +312,45 @@ export function stubPrescriptionApi(fetchMock: Mock<typeof fetch>, prescriptions
     server.prescriptions = server.prescriptions.map((item) => (item === on ? after : item))
     return stored(after)
   }
+  const administered = new Map<string, NewAdministration>()
+  /** Something given, as the API records it: the visit's list, the lot's stock, and the invoice's line. */
+  const given = (id: string, asked: NewAdministration) => {
+    const before = administered.get(id)
+    if (server.visitGone) return problemAnswer(404, 'No such visit')
+    if (before && JSON.stringify(before) !== JSON.stringify(asked))
+      return problemAnswer(409, 'The id is of something else given')
+    if (!before) {
+      if (server.invoice?.status === 'issued') return refused('vetora.frozen_record')
+      const product = products.find((item) => item.id === asked.productId)
+      if (!product) throw new Error('no such product')
+      const { names, strength, stockUnit: unit } = product
+      const batch = takeAndCharge(id, 'administration', { names, strength, unit }, asked)
+      if (batch instanceof Response) return batch
+      administered.set(id, asked)
+      const item: Administration = {
+        id,
+        productId: product.id,
+        names,
+        strength,
+        unit,
+        given: asked.given,
+        quantity: asked.quantity,
+        batch,
+        givenBy: { id: who.id, displayName: 'Leyla Həsənova' },
+        givenAt: '2026-10-27T05:20:00.000Z',
+      }
+      server.administrations = [...server.administrations, item]
+    }
+    return answered({ administrations: server.administrations })
+  }
   const asked: { path: string; ifMatch: string | null; body: unknown }[] = []
   fetchMock.mockImplementation(async (input, init) => {
     const request = input instanceof Request ? input : new Request(String(input), init)
     const path = new URL(request.url).pathname
-    const root = `${practicePath}/prescriptions/`
-    if (!path.startsWith(root)) return routed(input, init)
+    const root = [`${practicePath}/prescriptions/`, `${visitPath}/administrations/`].find((item) =>
+      path.startsWith(item),
+    )
+    if (!root) return routed(input, init)
     const text = await request.text()
     const body = text ? JSON.parse(text) : undefined
     const ifMatch = request.headers.get('if-match')
@@ -289,6 +361,8 @@ export function stubPrescriptionApi(fetchMock: Mock<typeof fetch>, prescriptions
       return refused
     }
     const [id, ...rest] = path.slice(root.length).split('/')
+    await server.hold
+    if (root.endsWith('/administrations/')) return given(id as string, body)
     const before = server.prescriptions.find((item) => item.id === id)
     if (!before) {
       const { id: lineId, ...line } = body.line
@@ -330,7 +404,7 @@ export function stubPrescriptionApi(fetchMock: Mock<typeof fetch>, prescriptions
 }
 
 /** A medicine as the API writes it on an invoice: its names with its strength. */
-const charged = ({ names, strength }: Prescription['lines'][number]) => {
+const charged = ({ names, strength }: Pick<Line, 'names' | 'strength'>) => {
   const named = (name: string | null) => (name && strength ? `${name} ${strength}` : name)
   return { az: named(names.az), ru: named(names.ru), en: named(names.en) }
 }

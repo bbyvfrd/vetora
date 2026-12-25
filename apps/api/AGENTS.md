@@ -20,7 +20,7 @@ Each file's own comments say what it owns and why; this index finds the file.
 |---|---|
 | `src/index.ts` | Startup: Sentry first (`instrument.ts`), the config, the server, a clean stop |
 | `src/app.ts` | The `OpenAPIHono` app: middleware, every route, the 404 and 500 handlers |
-| `src/http/` | Routes and middleware: `auth.ts` the three Better Auth routes (the allowlist), `me.ts` `/api/me`, `practice-context.ts` the request context, then a file per ticket's routes (#21 `registration.ts` to #45 `dispenses.ts`; `walk.test.ts` the whole visit) |
+| `src/http/` | Routes and middleware: `auth.ts` the three Better Auth routes (the allowlist), `me.ts` `/api/me`, `practice-context.ts` the request context, then a file per ticket's routes (#21 `registration.ts` to #46 `administrations.ts`; `walk.test.ts` the whole visit) |
 | `src/openapi.ts` | Writes `packages/contracts/openapi.json` (`pnpm openapi` at the root) |
 | `src/migrate.ts`, `provision-practice.ts`, `add-staff.ts`, `reset-password.ts`, `unlock-login.ts`, `load-services.ts`, `load-products.ts`, `receive-stock.ts` | The operator commands (`docs/commands.md`): arguments and exit codes over their engines; `file-command.ts` is what the three that read a file share |
 | `src/check-migrations.ts`, `src/platform/db/migration-order.ts` | The order half of `db:check` and its check (ADR 0002) |

@@ -6,12 +6,16 @@ import { fileURLToPath } from 'node:url'
 import { LOCATION_HEADER, type StaffRole } from '@vetora/contracts'
 import { app } from './app.js'
 import { addStaff } from './modules/identity-access/index.js'
+import { receiveStock } from './modules/inventory/index.js'
 import {
+  connectTestClient,
+  escapeIdentifier,
   provisionTestPractice,
   TEST_PASSWORD,
   type TestDatabaseUrls,
   type TestPractice,
 } from './platform/db/test-support.js'
+import { uuidv7 } from './platform/ids.js'
 
 /**
  * The helpers of the tests beside the entry points (spec #18, Testing Decisions: seam 2, and the rehearsal): the real
@@ -145,6 +149,72 @@ export async function provisionApiPractice(
       return signedIn(practice.slug, handle, TEST_PASSWORD, outcome.userId)
     },
   }
+}
+
+/** The day `days` from today where the test practices are, `YYYY-MM-DD`. */
+export const dateInBaku = (days: number) =>
+  new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Baku' }).format(new Date(Date.now() + days * 86_400_000))
+
+export type Received = { product: string; expiresIn: number; quantity: number }
+
+/** A lot of a product received into the practice's Store by its manager, expiring in 30 days with 100 on hand unless told otherwise. */
+export async function receiveLot(
+  urls: TestDatabaseUrls,
+  practice: ApiPractice,
+  { product, expiresIn = 30, quantity = 100 }: Partial<Received> & Pick<Received, 'product'>,
+) {
+  const lotNumber = uuidv7()
+  const expiryOn = dateInBaku(expiresIn)
+  const outcome = await receiveStock({
+    migratorUrl: urls.migrator,
+    practiceCode: practice.slug,
+    receivedBy: practice.managerHandle,
+    delivery: {
+      documentNumber: lotNumber,
+      supplier: 'Vetfarm',
+      lines: [{ product, lotNumber, expiryOn, quantity, costTotalMinor: null, currency: 'AZN' as const }],
+    },
+  })
+  if (outcome.status !== 'received') throw new Error(`receive-stock answered ${outcome.status}`)
+  const migrator = await connectTestClient(urls.migrator, 'receiveLot')
+  try {
+    const lot = await migrator.query<{ id: string }>(
+      `select id from ${escapeIdentifier(practice.schema)}.lot where lot_number = $1`,
+      [lotNumber],
+    )
+    return { id: lot.rows[0]?.id as string, number: lotNumber, expiryOn }
+  } finally {
+    await migrator.end()
+  }
+}
+
+/** A visit of a new client and patient, started through the API; the ids. */
+export async function startVisit(practice: ApiPractice, vet: Login, speciesId: string) {
+  const visit = { id: uuidv7(), clientId: uuidv7(), patientId: uuidv7() }
+  const started = await practice.request(vet, `/visits/${visit.id}`, {
+    method: 'PUT',
+    body: {
+      client: {
+        type: 'new',
+        id: visit.clientId,
+        firstName: 'Aysel',
+        lastName: 'Məmmədova',
+        phone: `+994 50 ${Math.floor(1_000_000 + Math.random() * 8_999_999)}`,
+        preferredLanguage: 'az',
+      },
+      patient: {
+        type: 'new',
+        id: visit.patientId,
+        name: 'Şəkər',
+        speciesId,
+        sex: 'female',
+        birthDateIsEstimate: false,
+        isNeutered: true,
+      },
+    },
+  })
+  if (started.status !== 200) throw new Error(`start visit answered ${started.status}`)
+  return visit
 }
 
 /** apps/api: the commands run here, so `--import=tsx` resolves from this workspace and `src/<command>.ts` is relative. */

@@ -46,6 +46,7 @@ import { fullName, nameIn } from '../names'
 import { meQuery } from '../session'
 import { practiceToday, wallClock } from '../time'
 import { NBSP } from '../units'
+import { GivenCard } from './GivenCard'
 import { InvoiceCard } from './InvoiceCard'
 import { PrescriptionCards } from './PrescriptionCard'
 import { TakePaymentDialog } from './TakePaymentDialog'
@@ -58,8 +59,9 @@ import { TakePaymentDialog } from './TakePaymentDialog'
  * without it the field says so and takes the focus, and nothing typed is lost. Once completed the note is read only.
  * Above the sections, the vital signs (#23; stories 39 to 42): each reading saved when its field is left, a new reading
  * for each new value, the last weight and its date under the weight; a receptionist records the weight and reads the
- * rest. Under the note, the Prescription card (#43, `PrescriptionCard.tsx`) and the invoice card (#25,
- * `InvoiceCard.tsx`); Cancel visit is refused once its invoice is issued or while a prescription is.
+ * rest. Under the note, the Given in the room card (#46, `GivenCard.tsx`), the Prescription card (#43,
+ * `PrescriptionCard.tsx`) and the invoice card (#25, `InvoiceCard.tsx`); Cancel visit is refused once its invoice is
+ * issued, something was given, or while a prescription is issued.
  * While anything on the invoice is unpaid, Take payment opens its dialog (#26, `TakePaymentDialog.tsx`; stories 62 to
  * 68), the header's primary action once the visit is completed and a secondary one before; the owner's Balance due
  * across visits stands beside their name and phone when they owe something.
@@ -596,14 +598,16 @@ function VisitWork({ me, visit, observations, kept, back }: VisitWorkProps) {
   })
 
   const cancel = useMutation({
-    mutationFn: async (): Promise<'cancelled' | 'invoiced' | 'prescribed'> => {
+    mutationFn: async (): Promise<'cancelled' | 'invoiced' | 'prescribed' | 'given'> => {
       const { data, error, response } = await api.POST('/api/p/{practiceId}/visits/{visitId}/cancel', {
         params: note.changeParams(),
       })
       if (data) return 'cancelled'
       const code = (error as { code?: string } | undefined)?.code
-      // The visit stays as it was: it has an issued prescription (#43), or, naming no rule, its invoice is issued (#25).
+      // The visit stays as it was: it has an issued prescription (#43), something was given at it (#46), or, naming no
+      // rule, its invoice is issued (#25).
       if (code === 'vetora.visit_has_medicines') return 'prescribed'
+      if (code === 'vetora.visit_has_administrations') return 'given'
       if (response.status === 409 && !code) return 'invoiced'
       throw new Error(`cancel answered ${response.status}`)
     },
@@ -744,6 +748,10 @@ function VisitWork({ me, visit, observations, kept, back }: VisitWorkProps) {
           <Banner status="danger" title={t('error.visitPrescribed.title')}>
             {t('error.visitPrescribed.body')}
           </Banner>
+        ) : cancel.data === 'given' ? (
+          <Banner status="danger" title={t('error.visitGiven.title')}>
+            {t('error.visitGiven.body')}
+          </Banner>
         ) : null}
         {note.phase === 'conflict' ? (
           <Banner
@@ -795,6 +803,7 @@ function VisitWork({ me, visit, observations, kept, back }: VisitWorkProps) {
             labels={labels}
           />
         </div>
+        <GivenCard me={me} visit={visit} />
         <PrescriptionCards me={me} visit={visit} />
         <InvoiceCard me={me} visit={visit} />
       </PageBody>

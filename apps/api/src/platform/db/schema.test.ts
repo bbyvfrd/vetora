@@ -288,6 +288,7 @@ describe.skipIf(!databaseTestsEnabled())('the Drizzle declarations match the mig
         live,
       ),
     ).toEqual([
+      'column "administration.version" is in the schema but not declared',
       'column "breed.version" is in the schema but not declared',
       'column "care_relationship.version" is in the schema but not declared',
       'column "client.version" is in the schema but not declared',

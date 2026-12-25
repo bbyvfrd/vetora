@@ -140,6 +140,14 @@
     "expiry": "Expiry date: {{date}}",
     "onHand": "On hand: {{amount}}"
   },
+  "given": {
+    "title": "Given in the room",
+    "add": "Add a medication or consumable",
+    "product": "Product",
+    "quantity": "Quantity from stock",
+    "by": "Given by",
+    "record": "Record"
+  },
   "route": {
     "oral": "By mouth",
     "subcutaneous": "Subcutaneous",
@@ -240,8 +248,11 @@
       "title": "No medications added yet"
     },
     "batches": {
-      "title": "No batch to dispense from",
-      "body": "This branch has none of this medication in stock, or all of it has expired."
+      "title": "No usable batch",
+      "body": "This branch has none of it in stock, or all of it has expired."
+    },
+    "given": {
+      "title": "Nothing given yet"
     }
   },
   "error": {
@@ -288,11 +299,18 @@
       "title": "The visit could not be cancelled",
       "body": "It has an issued prescription. Cancel the prescription first, or complete the visit."
     },
+    "visitGiven": {
+      "title": "The visit could not be cancelled",
+      "body": "Something was given to the patient at it. Complete the visit instead."
+    },
     "dispense": {
       "title": "The medication could not be dispensed",
       "invoiced": "The visit's invoice is already issued, and nothing can be added to it.",
       "cancelled": "The prescription has been cancelled.",
       "all": "All of it has already been dispensed."
+    },
+    "give": {
+      "title": "It could not be recorded"
     }
   },
   "notice": {
@@ -411,6 +429,9 @@
       "issued": "Prescription issued",
       "cancelled": "Prescription cancelled",
       "dispensed": "Medication dispensed"
+    },
+    "given": {
+      "recorded": "Recorded"
     }
   },
   "warning": {

@@ -319,6 +319,7 @@ describe.skipIf(!databaseTestsEnabled())(
         .filter((line) => line.msg === 'grants applied')
         .map((line) => Object.keys(line.tables as Record<string, unknown>).sort())
       const practiceTables = [
+        'administration',
         'audit_event',
         'breed',
         'care_relationship',

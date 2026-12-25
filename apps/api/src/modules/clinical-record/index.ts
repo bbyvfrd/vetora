@@ -9,6 +9,7 @@ export {
   type ChangeOutcome,
   cancelEncounter,
   completeEncounter,
+  holdVisit,
   type NoteText,
   readEncounter,
   renewVisitCareRelationship,

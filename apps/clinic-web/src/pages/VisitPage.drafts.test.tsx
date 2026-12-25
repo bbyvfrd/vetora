@@ -33,6 +33,7 @@ const noReadings = {
   [`GET /api/p/${me.practice.id}/patients/${patientId}/last-weight`]: () => Response.json({ lastWeight: null }),
   // The invoice card (#25), with no invoice yet.
   [`GET ${visitPath}/prescriptions`]: () => Response.json({ prescriptions: [] }),
+  [`GET ${visitPath}/administrations`]: () => Response.json({ administrations: [] }),
   [`GET /api/p/${me.practice.id}/products`]: () => Response.json({ products: [] }),
   [`GET ${visitPath}/invoice`]: () => Response.json({ invoice: null }),
   [`GET /api/p/${me.practice.id}/services`]: () => Response.json({ services: [] }),

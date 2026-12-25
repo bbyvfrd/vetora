@@ -17,10 +17,11 @@ import {
 } from './test-support.js'
 
 /**
- * Dispensing (#45; spec #41, "What the database refuses, whatever the code does"; AC-3, RX-1, RX-2, RX-3), seam 1: what
- * the database itself guarantees, through the practice role as a request writes, whatever the API does: which lines and
- * lots can be dispensed, how much, the movement and the invoice line a dispense cannot be without, and the cancel it
- * ends. The API seam is src/http/dispenses.test.ts.
+ * Dispensing (#45) and giving in the room (#46; spec #41, "What the database refuses, whatever the code does"; AC-3,
+ * RX-1, RX-2, RX-3, HS-3), seam 1: what the database itself guarantees, through the practice role as a request writes,
+ * whatever the API does: which lines and lots a medicine can be taken from, how much, the movement and the invoice line
+ * the act cannot be without, and the cancels it ends. The API seam is src/http/dispenses.test.ts and
+ * administrations.test.ts.
  */
 
 const CHECK_VIOLATION = '23514'
@@ -30,7 +31,7 @@ const UNIQUE_VIOLATION = '23505'
 const dateIn = (days: number, timeZone = 'Asia/Baku') =>
   new Intl.DateTimeFormat('en-CA', { timeZone }).format(new Date(Date.now() + days * 86_400_000))
 
-describe.skipIf(!databaseTestsEnabled())('dispensing from a lot (#45, seam 1)', () => {
+describe.skipIf(!databaseTestsEnabled())('taking medicines from a lot (#45, #46, seam 1)', () => {
   let urls: TestDatabaseUrls
   /** Two connections as vetora_app: what two requests at once see. */
   let app: pg.Client
@@ -536,5 +537,217 @@ describe.skipIf(!databaseTestsEnabled())('dispensing from a lot (#45, seam 1)', 
       () => dispense(cancelled, lotId, 1),
     )
     expect(ruleOf(refused)).toBe('vetora.not_dispensable')
+  })
+
+  describe('given in the room (#46)', () => {
+    /** A visit nothing stands in the way of cancelling, with its draft invoice. */
+    const visited = () => prescribed({}, 'draft')
+    type Given = { status?: string; dose?: number | null; at?: string; product?: string; when?: string }
+
+    const insertGiven = (
+      client: pg.Client,
+      visitId: string,
+      lotId: string | null,
+      quantity: number | null,
+      { status = 'given', dose = 0.4, at = here.locationId, product = productId, when = 'now()' }: Given = {},
+    ) =>
+      insertedId(
+        client,
+        `insert into ${schema}.administration
+           (location_id, encounter_id, product_id, lot_id, quantity, dose_amount, route, status, occurred_at, performed_by)
+         values ($1, $2, $3, $4, $5, $6, 'subcutaneous', $7, ${when}, $8)`,
+        [at, visitId, product, lotId, quantity, dose, status, vet],
+      )
+    const moveGiven = (client: pg.Client, id: string, lotId: string, delta: number) =>
+      client.query(
+        `insert into ${schema}.stock_movement (location_id, lot_id, quantity_delta, kind, administration_id)
+         values ($1, $2, $3, 'administration', $4)`,
+        [here.locationId, lotId, delta, id],
+      )
+    const chargeGiven = (
+      client: pg.Client,
+      invoiceId: string,
+      id: string,
+      lotId: string,
+      quantity: number,
+      product = productId,
+    ) =>
+      insertedId(
+        client,
+        `insert into ${schema}.invoice_line
+           (invoice_id, kind, product_id, lot_id, administration_id, description_en, quantity, unit_price_minor, total_minor, sort)
+         values ($1, 'administration', $2, $3, $4, 'Amoxicillin', $5::numeric, 50, round($5::numeric * 50), 1)`,
+        [invoiceId, product, lotId, id, quantity],
+      )
+    async function giveWith(client: pg.Client, visit: Prescribed, lotId: string, quantity: number, given: Given = {}) {
+      const id = await insertGiven(client, visit.visitId, lotId, quantity, given)
+      await moveGiven(client, id, lotId, -quantity)
+      return { id, chargeId: await chargeGiven(client, visit.invoiceId, id, lotId, quantity) }
+    }
+    const give = (visit: Prescribed, lotId: string, quantity: number, given: Given = {}) =>
+      as((client) => giveWith(client, visit, lotId, quantity, given))
+    const DISCARD = () => `update ${schema}.encounter set status = 'discarded' where id = $1`
+
+    it('RX-3: what is given lowers its lot, and is written with its movement, its invoice line and an audit row naming the actor', async () => {
+      const lotId = await lotOf()
+      const { id } = await give(await visited(), lotId, 1)
+      expect(await balanceOf(lotId)).toBe(99)
+      const audited = await migrator.query(
+        `select actor_id from ${schema}.audit_event where table_name = 'administration' and row_id = $1`,
+        [id],
+      )
+      expect(audited.rows).toEqual([{ actor_id: vet }])
+    })
+
+    it('HS-3: without its movement or its invoice line, or with one that differs, it is refused at commit and leaves nothing', async () => {
+      const visit = await visited()
+      const elsewhereVisit = await visited()
+      const lotId = await lotOf()
+      const otherLot = await lotOf()
+      const cases: [string, (client: pg.Client, id: string) => Promise<unknown>][] = [
+        ['stock_movement', (client, id) => chargeGiven(client, visit.invoiceId, id, lotId, 1)],
+        [
+          'stock_movement',
+          async (client, id) => {
+            await moveGiven(client, id, lotId, -2)
+            await chargeGiven(client, visit.invoiceId, id, lotId, 1)
+          },
+        ],
+        [
+          'stock_movement',
+          async (client, id) => {
+            await moveGiven(client, id, otherLot, -1)
+            await chargeGiven(client, visit.invoiceId, id, lotId, 1)
+          },
+        ],
+        ['invoice_line', (client, id) => moveGiven(client, id, lotId, -1)],
+        ...(
+          [
+            [visit.invoiceId, lotId, 2, productId],
+            [visit.invoiceId, otherLot, 1, productId],
+            [visit.invoiceId, lotId, 1, otherProductId],
+            [elsewhereVisit.invoiceId, lotId, 1, productId],
+          ] as const
+        ).map(
+          ([invoiceId, lot, quantity, product]) =>
+            [
+              'invoice_line',
+              async (client: pg.Client, id: string) => {
+                await moveGiven(client, id, lotId, -1)
+                await chargeGiven(client, invoiceId, id, lot, quantity, product)
+              },
+            ] as [string, (client: pg.Client, id: string) => Promise<unknown>],
+        ),
+      ]
+      for (const [missing, companions] of cases) {
+        const refused = await refusalOf(
+          as(async (client) => companions(client, await insertGiven(client, visit.visitId, lotId, 1))),
+        )
+        expect(ruleOf(refused)).toBe('vetora.incomplete_administration')
+        expect(missingRowOf(refused)).toBe(missing)
+      }
+      expect([await balanceOf(lotId), await balanceOf(otherLot)]).toEqual([100, 100])
+      const left = await migrator.query(`select 1 from ${schema}.administration where encounter_id = $1`, [
+        visit.visitId,
+      ])
+      expect(left.rowCount).toBe(0)
+    })
+
+    it('RX-1, IN-5: from an expired, quarantined, empty or other location’s lot, or another product’s, it is refused; the last day still counts', async () => {
+      const visit = await visited()
+      for (const lot of [
+        { expiresOn: dateIn(-1) },
+        { status: 'quarantined' },
+        { product: otherProductId },
+        { stockLocationId: elsewhere.storeId, locationId: elsewhere.locationId },
+      ]) {
+        const refused = await refusalOf(give(visit, await lotOf(lot), 1))
+        expect(ruleOf(refused), JSON.stringify(lot)).toBe('vetora.lot_not_usable')
+      }
+      expect(ruleOf(await refusalOf(give(visit, await lotOf({ onHand: 0 }), 1)))).toBe('vetora.stock_below_zero')
+      await give(visit, await lotOf({ expiresOn: dateIn(0) }), 1)
+    })
+
+    it('nothing is given at a cancelled visit, and a visit something was given at cannot be cancelled', async () => {
+      const lotId = await lotOf()
+      const cancelled = await visited()
+      await run(DISCARD(), [cancelled.visitId])
+      expect(ruleOf(await refusalOf(give(cancelled, lotId, 1)))).toBe('vetora.frozen_record')
+      const visit = await visited()
+      await give(visit, lotId, 1)
+      expect(ruleOf(await refusalOf(run(DISCARD(), [visit.visitId])))).toBe('vetora.visit_has_administrations')
+    })
+
+    it('a cancel beside something being given waits for it and is refused', async () => {
+      const visit = await visited()
+      const lotId = await lotOf()
+      const refused = await beside(
+        (client) => giveWith(client, visit, lotId, 1),
+        () => run(DISCARD(), [visit.visitId]),
+      )
+      expect(ruleOf(refused)).toBe('vetora.visit_has_administrations')
+    })
+
+    it('its invoice line can be neither edited nor removed, nor its draft discarded', async () => {
+      const visit = await visited()
+      const { chargeId } = await give(visit, await lotOf(), 2)
+      for (const change of ['removed_at = now()', 'quantity = 1, total_minor = 50']) {
+        const refused = await refusalOf(run(`update ${schema}.invoice_line set ${change} where id = $1`, [chargeId]))
+        expect(ruleOf(refused), change).toBe('vetora.incomplete_administration')
+      }
+      const discarded = run(`update ${schema}.invoice set status = 'discarded' where id = $1`, [visit.invoiceId])
+      expect(ruleOf(await refusalOf(discarded))).toBe('vetora.incomplete_administration')
+    })
+
+    it('it moves stock once and is charged once', async () => {
+      const visit = await visited()
+      const lotId = await lotOf()
+      const { id } = await give(visit, lotId, 1)
+      const twice = { code: UNIQUE_VIOLATION }
+      expect(await refusalOf(as((client) => moveGiven(client, id, lotId, -1)))).toMatchObject(twice)
+      expect(await refusalOf(as((client) => chargeGiven(client, visit.invoiceId, id, lotId, 1)))).toMatchObject(twice)
+    })
+
+    it('what was given names a lot and a quantity; what was refused or missed neither, and has no movement and no line', async () => {
+      const visit = await visited()
+      const lotId = await lotOf()
+      const checked = { code: CHECK_VIOLATION }
+      const insert = (lot: string | null, quantity: number | null, given: Given = {}) =>
+        as((client) => insertGiven(client, visit.visitId, lot, quantity, given))
+      expect(await refusalOf(insert(lotId, null))).toMatchObject(checked)
+      expect(ruleOf(await refusalOf(insert(null, 1)))).toBe('vetora.lot_not_usable')
+      expect(await refusalOf(insert(lotId, 1, { status: 'refused' }))).toMatchObject(checked)
+      expect(await refusalOf(insert(lotId, 0))).toMatchObject(checked)
+      expect(await refusalOf(insert(lotId, 1, { dose: 0 }))).toMatchObject(checked)
+      expect(await refusalOf(insert(null, null, { status: 'forgotten' }))).toMatchObject(checked)
+      await insert(null, null, { status: 'refused', dose: null })
+      for (const [missing, write] of [
+        ['stock_movement', (client: pg.Client, id: string) => moveGiven(client, id, lotId, -1)],
+        ['invoice_line', (client: pg.Client, id: string) => chargeGiven(client, visit.invoiceId, id, lotId, 1)],
+      ] as const) {
+        const refused = await refusalOf(
+          as(async (client) =>
+            write(client, await insertGiven(client, visit.visitId, null, null, { status: 'refused', dose: null })),
+          ),
+        )
+        expect(ruleOf(refused), missing).toBe('vetora.incomplete_administration')
+        expect(missingRowOf(refused)).toBe(missing)
+      }
+    })
+
+    it('it is never changed: append only, neither in the future nor too far back', async () => {
+      const visit = await visited()
+      const lotId = await lotOf()
+      const { id } = await give(visit, lotId, 1)
+      for (const statement of [
+        `update ${schema}.administration set quantity = 2 where id = $1`,
+        `delete from ${schema}.administration where id = $1`,
+      ]) {
+        expect(await refusalOf(run(statement, [id]))).toMatchObject(PERMISSION_DENIED)
+      }
+      const at = (when: string) => refusalOf(give(visit, lotId, 1, { when }))
+      expect(await at("now() + interval '1 hour'")).toMatchObject({ code: CHECK_VIOLATION })
+      expect(ruleOf(await at("now() - interval '2 days'"))).toBe('vetora.backdated_too_far')
+    })
   })
 })

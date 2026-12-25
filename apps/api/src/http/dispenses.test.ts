@@ -1,6 +1,6 @@
 import type { Invoice, Prescription, Products, StaffRole, UsableLots, VisitInvoice } from '@vetora/contracts'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { loadProducts, loadServices, receiveStock } from '../modules/inventory/index.js'
+import { loadProducts, loadServices } from '../modules/inventory/index.js'
 import { migrate } from '../platform/db/migrator.js'
 import {
   connectTestClient,
@@ -12,7 +12,15 @@ import {
   testDatabaseUrls,
 } from '../platform/db/test-support.js'
 import { uuidv7 } from '../platform/ids.js'
-import { type ApiPractice, type Login, provisionApiPractice } from '../test-support.js'
+import {
+  type ApiPractice,
+  dateInBaku,
+  type Login,
+  provisionApiPractice,
+  type Received,
+  receiveLot,
+  startVisit,
+} from '../test-support.js'
 
 /**
  * Dispensing through the API (#45; spec #41, "Dispensing, giving and the invoice"; stories 41 to 53), seam 2: the lots
@@ -30,10 +38,6 @@ describe.skipIf(!databaseTestsEnabled())('dispensing from a lot (#45, seam 2)', 
   let serviceId: string
   const products = { amoxicillin: '', meloxicam: '' }
   const schema = () => ident(practice.schema)
-
-  /** The practice's day, `days` from today. */
-  const dateIn = (days: number) =>
-    new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Baku' }).format(new Date(Date.now() + days * 86_400_000))
 
   const load = (priceMinor: number, practiceCode = practice.slug) =>
     loadProducts({
@@ -98,27 +102,12 @@ describe.skipIf(!databaseTestsEnabled())('dispensing from a lot (#45, seam 2)', 
     await migrator?.end()
   })
 
-  /** A batch received into the Store, expiring in 30 days with 100 on hand unless told otherwise; its lot's id. */
-  async function received({ product = 'Amoxicillin', expiresIn = 30, quantity = 100, by = practice } = {}) {
-    const lotNumber = uuidv7()
-    const outcome = await receiveStock({
-      migratorUrl: urls.migrator,
-      practiceCode: by.slug,
-      receivedBy: by.managerHandle,
-      delivery: {
-        documentNumber: lotNumber,
-        supplier: 'Vetfarm',
-        lines: [
-          { product, lotNumber, expiryOn: dateIn(expiresIn), quantity, costTotalMinor: null, currency: 'AZN' as const },
-        ],
-      },
-    })
-    expect(outcome.status).toBe('received')
-    const lot = await migrator.query<{ id: string }>(`select id from ${ident(by.schema)}.lot where lot_number = $1`, [
-      lotNumber,
-    ])
-    return { id: lot.rows[0]?.id as string, number: lotNumber, expiryOn: dateIn(expiresIn) }
-  }
+  /** A batch received into the Store, expiring in 30 days with 100 on hand unless told otherwise. */
+  const received = ({
+    product = 'Amoxicillin',
+    by = practice,
+    ...lot
+  }: Partial<Received> & { by?: ApiPractice } = {}) => receiveLot(urls, by, { product, ...lot })
 
   const onHand = async (lotId: string) =>
     Number(
@@ -134,30 +123,7 @@ describe.skipIf(!databaseTestsEnabled())('dispensing from a lot (#45, seam 2)', 
 
   /** A visit of a new client and dog with an issued prescription of 14 Amoxicillin, supplied by the clinic unless told otherwise. */
   async function prescribed({ suppliedByClinic = true, issue = true } = {}) {
-    const visit = { id: uuidv7(), clientId: uuidv7(), patientId: uuidv7() }
-    const started = await practice.request(vet, `/visits/${visit.id}`, {
-      method: 'PUT',
-      body: {
-        client: {
-          type: 'new',
-          id: visit.clientId,
-          firstName: 'Aysel',
-          lastName: 'Məmmədova',
-          phone: `+994 50 ${Math.floor(1_000_000 + Math.random() * 8_999_999)}`,
-          preferredLanguage: 'az',
-        },
-        patient: {
-          type: 'new',
-          id: visit.patientId,
-          name: 'Şəkər',
-          speciesId: dog,
-          sex: 'female',
-          birthDateIsEstimate: false,
-          isNeutered: true,
-        },
-      },
-    })
-    expect(started.status).toBe(200)
+    const visit = await startVisit(practice, vet, dog)
     const id = uuidv7()
     let prescription = await answered<Prescription>(
       await practice.request(vet, `/prescriptions/${id}`, {
@@ -243,7 +209,7 @@ describe.skipIf(!databaseTestsEnabled())('dispensing from a lot (#45, seam 2)', 
           quantity: 4,
           unit: 'tablet',
           batch: { number: batch.number, expiryOn: batch.expiryOn },
-          fixed: true,
+          actId: expect.any(String),
           unitPriceMinor: 50,
           totalMinor: 200,
         },
@@ -276,7 +242,7 @@ describe.skipIf(!databaseTestsEnabled())('dispensing from a lot (#45, seam 2)', 
         body: { visitId, ...of, line: { id: serviceLine, serviceId, quantity: 1 } },
       }),
     )
-    expect(invoice.lines[0]).toMatchObject({ kind: 'service', unit: null, batch: null, fixed: false })
+    expect(invoice.lines[0]).toMatchObject({ kind: 'service', unit: null, batch: null, actId: null })
     await answered(await dispense(line, batch.id, 2))
     // The version the invoice had before the dispense is stale.
     const quantity = { method: 'PUT', body: { quantity: 3 } } as const
@@ -449,7 +415,7 @@ describe.skipIf(!databaseTestsEnabled())('dispensing from a lot (#45, seam 2)', 
     const ours = new Set([later.id, sooner.id, today.id, empty.id, aside.id])
     const seen = async () => (await offered()).filter((lot) => ours.has(lot.id))
     expect(await seen()).toEqual([row(today, 100, null), row(sooner, 100, null), row(later, 7.5, null)])
-    expect((await offered()).every((lot) => lot.expiryOn >= dateIn(0))).toBe(true)
+    expect((await offered()).every((lot) => lot.expiryOn >= dateInBaku(0))).toBe(true)
 
     const added = await migrator.query<{ id: string }>(
       `insert into ${schema()}.stock_location (location_id, name, kind) values ($1, 'Fridge', 'fridge') returning id`,

@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray } from 'drizzle-orm'
+import { and, asc, eq, inArray, ne } from 'drizzle-orm'
 import { z } from 'zod'
 import { type CommandSession, withCommandSession } from '../../platform/db/command-session.js'
 import { CURRENCY_CODES, MEDICINE_ROUTES, STOCK_UNITS, SUBSTANCE_UNITS } from '../../platform/db/domains.js'
@@ -240,6 +240,16 @@ export async function drugForLine(id: string) {
   if (!row) return undefined
   const { concentrationUnit: _, ...drug } = row
   return { ...drug, concentration: concentrationOf(row) }
+}
+
+/** A product about to be given in the room, a drug or a consumable: undefined when there is none, it is no longer active, or it is for retail. */
+export async function productToGive(id: string) {
+  const { db } = practiceContext()
+  const [row] = await db
+    .select({ kind: product.kind })
+    .from(product)
+    .where(and(eq(product.id, id), eq(product.active, true), ne(product.kind, 'retail')))
+  return row
 }
 
 /**

@@ -66,14 +66,21 @@ export async function batchesById(ids: readonly string[]) {
   return new Map(rows.map(({ id, ...batch }) => [id, batch]))
 }
 
-/** Take what a dispense handed over out of its lot (RX-3); the database lowers the lot's balance with it. */
-export async function moveDispensed(dispense: { id: string; lotId: string; quantity: number }): Promise<void> {
+/** What takes a medicine out of stock and charges for it: a prescription's dispense, or something given in the room. */
+export type MedicineAct = { kind: 'dispense' | 'administration'; id: string }
+
+/** The one reference a row that an act causes has to it, on its stock movement and on its invoice line alike. */
+export const referenceTo = ({ kind, id }: MedicineAct) =>
+  kind === 'dispense' ? { dispenseEventId: id } : { administrationId: id }
+
+/** Take what an act used out of its lot (RX-3); the database lowers the lot's balance with it. */
+export async function moveOut(act: MedicineAct, taken: { lotId: string; quantity: number }): Promise<void> {
   const { db, location } = practiceContext()
   await db.insert(stockMovement).values({
     locationId: location.id,
-    lotId: dispense.lotId,
-    quantityDelta: -dispense.quantity,
-    kind: 'dispense',
-    dispenseEventId: dispense.id,
+    lotId: taken.lotId,
+    quantityDelta: -taken.quantity,
+    kind: act.kind,
+    ...referenceTo(act),
   })
 }
