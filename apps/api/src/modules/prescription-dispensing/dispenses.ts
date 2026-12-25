@@ -1,6 +1,7 @@
 import { and, eq, inArray, isNull, sql } from 'drizzle-orm'
 import { practiceContext } from '../../platform/request-context.js'
 import { lockVisitDraft } from '../billing/index.js'
+import { productsById } from '../inventory/index.js'
 import { takeAndCharge } from './medicine-acts.js'
 import { dispenseEvent, prescription, prescriptionLine } from './schema.js'
 
@@ -18,6 +19,8 @@ export type DispenseOutcome =
   | { status: 'dispensed' | 'existing' }
   /** No such line on this prescription, or one removed. */
   | { status: 'missing' }
+  /** The medicine is controlled, which the actor may not hand over (RX-4). */
+  | { status: 'controlled' }
   /** The dispense id is another dispense's: of another line, another lot or another quantity. */
   | { status: 'taken' }
   /** The visit's invoice is issued: a charge after it waits for feature 8. */
@@ -49,11 +52,15 @@ export async function dispense(input: {
   lotId: string
   quantity: number
   visit: { id: string; patientId: string; clientId: string }
+  /** Whether the actor may hand over a controlled medicine (the matrix's `dispenseControlled`). */
+  mayDispenseControlled: boolean
 }): Promise<DispenseOutcome> {
   const { db, location, actor } = practiceContext()
   const { id, lineId, lotId, quantity } = input
   const line = await lockLine(input.prescriptionId, lineId)
   if (!line) return { status: 'missing' }
+  const controlled = (await productsById([line.productId])).get(line.productId)?.isControlled ?? true
+  if (controlled && !input.mayDispenseControlled) return { status: 'controlled' }
   const [stored] = await db.select().from(dispenseEvent).where(eq(dispenseEvent.id, id))
   if (stored) {
     const same = stored.prescriptionLineId === lineId && stored.lotId === lotId && stored.quantity === quantity

@@ -326,6 +326,7 @@ describe.skipIf(!databaseTestsEnabled())(
         'client',
         'client_contact',
         'clinical_observation',
+        'controlled_drug_entry',
         'dispense_event',
         'dose_calculation',
         'encounter',

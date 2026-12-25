@@ -36,7 +36,7 @@ describe.skipIf(!databaseTestsEnabled())('dispensing from a lot (#45, seam 2)', 
   let desk: Login
   let dog: string
   let serviceId: string
-  const products = { amoxicillin: '', meloxicam: '' }
+  const products = { amoxicillin: '', meloxicam: '', ketamine: '' }
   const schema = () => ident(practice.schema)
 
   const load = (priceMinor: number, practiceCode = practice.slug) =>
@@ -65,6 +65,16 @@ describe.skipIf(!databaseTestsEnabled())('dispensing from a lot (#45, seam 2)', 
           currency: 'AZN',
           doses: [],
         },
+        {
+          names: { en: 'Ketamine' },
+          kind: 'drug',
+          stockUnit: 'tablet',
+          isControlled: true,
+          requiresPrescription: true,
+          priceMinor: 300,
+          currency: 'AZN',
+          doses: [],
+        },
       ],
     })
 
@@ -80,7 +90,7 @@ describe.skipIf(!databaseTestsEnabled())('dispensing from a lot (#45, seam 2)', 
     }
     vet = logins.veterinarian
     desk = logins.receptionist
-    expect(await load(50)).toMatchObject({ status: 'loaded', added: 2 })
+    expect(await load(50)).toMatchObject({ status: 'loaded', added: 3 })
     await loadServices({
       migratorUrl: urls.migrator,
       practiceCode: practice.slug,
@@ -88,7 +98,7 @@ describe.skipIf(!databaseTestsEnabled())('dispensing from a lot (#45, seam 2)', 
     })
     const read = async <T>(path: string) => (await (await practice.request(vet, path)).json()) as T
     const listed = (await read<Products>('/products')).products
-    for (const key of ['amoxicillin', 'meloxicam'] as const) {
+    for (const key of ['amoxicillin', 'meloxicam', 'ketamine'] as const) {
       products[key] = listed.find((item) => item.names.en?.toLowerCase() === key)?.id as string
     }
     serviceId = (await read<{ services: { id: string }[] }>('/services')).services[0]?.id as string
@@ -122,7 +132,7 @@ describe.skipIf(!databaseTestsEnabled())('dispensing from a lot (#45, seam 2)', 
   const ifMatch = (version: number) => ({ 'if-match': `"${version}"` })
 
   /** A visit of a new client and dog with an issued prescription of 14 Amoxicillin, supplied by the clinic unless told otherwise. */
-  async function prescribed({ suppliedByClinic = true, issue = true } = {}) {
+  async function prescribed({ suppliedByClinic = true, issue = true, productId = products.amoxicillin } = {}) {
     const visit = await startVisit(practice, vet, dog)
     const id = uuidv7()
     let prescription = await answered<Prescription>(
@@ -132,7 +142,7 @@ describe.skipIf(!databaseTestsEnabled())('dispensing from a lot (#45, seam 2)', 
           visitId: visit.id,
           line: {
             id: uuidv7(),
-            productId: products.amoxicillin,
+            productId,
             dose: 1,
             route: 'oral',
             frequency: 'twice_a_day',
@@ -456,6 +466,24 @@ describe.skipIf(!databaseTestsEnabled())('dispensing from a lot (#45, seam 2)', 
     const lots = `/products/${products.amoxicillin}/lots`
     expect((await practice.request(practice.manager, lots)).status).toBe(200)
     expect((await practice.request(logins.groomer, lots)).status).toBe(403)
+  })
+
+  it('RX-4: a controlled medicine is handed over by an assistant or a vet, who sign the register; a receptionist is refused and nothing is written (#55)', async () => {
+    const line = await prescribed({ productId: products.ketamine })
+    expect(line.prescription.lines[0]).toMatchObject({ isControlled: true })
+    const batch = await received({ product: 'Ketamine' })
+    expect((await dispense(line, batch.id, 1)).status).toBe(403)
+    expect(await written(line.lineId)).toEqual({ events: 0, movements: 0, lines: 0 })
+    await answered(await dispense(line, batch.id, 1, { login: logins.assistant }))
+    const { rows } = await migrator.query(
+      `select entry_no::int as no, balance_after::float8 as balance, encounter_id as visit, signed_by as signed
+       from ${schema()}.controlled_drug_entry where product_id = $1 order by entry_no`,
+      [products.ketamine],
+    )
+    expect(rows).toEqual([
+      { no: 1, balance: 100, visit: null, signed: practice.manager.userId },
+      { no: 2, balance: 99, visit: line.visit.id, signed: logins.assistant.userId },
+    ])
   })
 
   it('another practice’s lot and prescription are not there; nor is a line of another prescription', async () => {

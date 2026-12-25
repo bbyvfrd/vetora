@@ -16,6 +16,7 @@ const allowedBySpec: Record<StaffRole, Action[]> = {
     'readRecords',
     'prescribe',
     'dispense',
+    'dispenseControlled',
     'give',
     'readMedicines',
   ],
@@ -26,6 +27,7 @@ const allowedBySpec: Record<StaffRole, Action[]> = {
     'invoiceAndTakePayment',
     'readRecords',
     'dispense',
+    'dispenseControlled',
     'give',
     'readMedicines',
   ],
@@ -49,6 +51,7 @@ const actions: Action[] = [
   'readRecords',
   'prescribe',
   'dispense',
+  'dispenseControlled',
   'give',
   'readMedicines',
 ]

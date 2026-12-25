@@ -148,6 +148,10 @@
     "by": "Tətbiq edən",
     "record": "Qeydə al"
   },
+  "controlled": {
+    "drug": "Nəzarət olunan dərman",
+    "note": "Nəzarət olunan dərman: jurnalda sizin adınızla qeyd olunur."
+  },
   "route": {
     "oral": "Ağızdan",
     "subcutaneous": "Dərialtı",

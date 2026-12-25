@@ -16,13 +16,14 @@ import { loadInput, loadProducts, productsFile } from './modules/inventory/index
  * `kind` is drug, consumable or retail; `stockUnit` ml, tablet, piece, gram or ampoule, which the price (minor units,
  * IN-4) and the concentration are per one of; a substance unit mcg, mg, g or iu; `route` oral, subcutaneous,
  * intramuscular, intravenous, topical, eye or ear, left out for a dose that holds for any. `packSize`, `strength`,
- * `concentration`, `maxPerKg` and `doses` may be left out. Each entry is matched to a product by its name in any
+ * `concentration`, `maxPerKg` and `doses` may be left out. A controlled product requires a prescription, and every
+ * movement of its stock enters the controlled drug register (feature 7). Each entry is matched to a product by its name in any
  * language, so a rerun changes prices and doses without doubling any (the inventory module's loadProducts()). Writes
  * as the migrator, audited as `migration:load-products`.
  *
  * Exit codes: 0 every entry is on the list, 1 an argument or the file is invalid, the practice is unknown, an entry is
- * ambiguous, controlled, changes the stock unit of a product in use or names an unknown species, or the run did not
- * complete (and nothing was written).
+ * ambiguous, changes the stock unit of a product in use or whether it is controlled, or names an unknown species, or
+ * the run did not complete (and nothing was written).
  */
 process.exitCode = await fileCommand({
   command: 'load-products',
@@ -47,16 +48,10 @@ process.exitCode = await fileCommand({
           'this entry means the same product as an earlier one, or two products on the list; nothing was written',
         )
         return 1
-      case 'controlled':
+      case 'in-use':
         log.fatal(
           { entry: outcome.entry },
-          'this entry is a controlled product, which waits for the controlled drug register; nothing was written',
-        )
-        return 1
-      case 'unit-in-use':
-        log.fatal(
-          { entry: outcome.entry },
-          'this entry changes the stock unit of a product that has stock or prescriptions; nothing was written',
+          'this entry changes the stock unit of a product that has stock or prescriptions, or whether it is controlled; nothing was written',
         )
         return 1
       case 'unknown-species':

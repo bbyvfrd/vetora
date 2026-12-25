@@ -29,6 +29,8 @@ export const Products = z.object({
       packSize: z.number().positive().nullable(),
       /** As the label says it, "250 mg": text for people. */
       strength: z.string().nullable(),
+      /** Every movement of it enters the controlled drug register (RX-4). */
+      isControlled: z.boolean(),
     }),
   ),
 })

@@ -50,4 +50,6 @@ _Avoid_: email, login (the pair, not the part)
 
 2026-12-25 (ticket #46, given in the room): no new model terms. `Administration` has its screen words in the design system glossary (artifact version 38): Given in the room (Qəbulda tətbiq edilib, Применено на приёме) as the card's title and Given by (Tətbiq edən, Сотрудник) over who gave it, with Quantity from stock (Anbardan götürülən miqdar, Количество со склада) for what leaves the batch beside the dose, and in Actions Add a medication or consumable and Record (Qeydə al, Записать). The Azerbaijani and Russian are Claude's drafts, for jeff to look over.
 
+2026-12-25 (ticket #55, a controlled drug enters the register as it moves): no new model terms. The design system glossary (artifact version 39) gained Controlled drug (Nəzarət olunan dərman, Контролируемый препарат), under a prescribed medication's name; Claude's draft, for jeff to look over, and the law's own term may replace it with OPEN-5's answer.
+
 Last fold: 2026-10-22, from the `/grill-with-docs` session; see domain.md's change log, `docs/adr/0001-administration-belongs-to-dispensing.md`, and `docs/research/2026-10-22-grilling-domain-terms.md` for the spec and scope edits it implies.

@@ -1,4 +1,4 @@
-import { act, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent, { type UserEvent } from '@testing-library/user-event'
 import type { Me, Prescription, Services, UsableLots } from '@vetora/contracts'
 import { type Language, languages } from '@vetora/i18n'
@@ -452,6 +452,28 @@ describe('dispensing on the visit page (#45, seam 3)', () => {
     await shows(region, w.progress(4))
     expect(asked).toHaveLength(1)
   })
+
+  it.each([
+    ['az', 'Nəzarət olunan dərman', 'jurnalda sizin adınızla qeyd olunur'],
+    ['ru', 'Контролируемый препарат', 'запись в журнале будет на ваше имя'],
+    ['en', 'Controlled drug', 'it is entered in the register under your name'],
+  ] as const)(
+    '%s: a controlled medicine says so on its line and in the dialog, and the desk has no Dispense for it (RX-4, #55)',
+    async (language, label, note) => {
+      const [line] = issuedOf().lines
+      const controlled = issuedOf({ lines: [{ ...line, isControlled: true } as Prescription['lines'][number]] })
+      const atDesk = await opened({ language, prescriptions: [controlled] })
+      await shows(atDesk.region, label)
+      expect(within(atDesk.region).queryByRole('button')).toBeNull()
+      cleanup()
+
+      const assistant = meOf({ language, practice: { ...me.practice, roles: ['assistant'] } })
+      const { w, region, user } = await opened({ language, who: assistant, prescriptions: [controlled] })
+      const dialog = await open(user, region, w)
+      await shows(dialog, note)
+      expect(violationsOf(await axe(document.body, axeOptions))).toEqual([])
+    },
+  )
 
   it('a manager alone reads the progress, with nothing to press', async () => {
     const { region, w } = await opened({ who: desk('en', 'manager') })

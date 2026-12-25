@@ -148,6 +148,10 @@
     "by": "Given by",
     "record": "Record"
   },
+  "controlled": {
+    "drug": "Controlled drug",
+    "note": "Controlled drug: it is entered in the register under your name."
+  },
   "route": {
     "oral": "By mouth",
     "subcutaneous": "Subcutaneous",

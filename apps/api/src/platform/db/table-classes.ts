@@ -7,6 +7,7 @@ import {
   client,
   clientContact,
   clinicalObservation,
+  controlledDrugEntry,
   dispenseEvent,
   doseCalculation,
   encounter,
@@ -64,7 +65,7 @@ export type TableEntry =
   | { class: 'mutable'; noWrite?: readonly string[] }
   /** As mutable until the status column reaches its final value; the freeze_record() trigger then refuses every change but the columns it names (and lock_parent() its child rows). */
   | { class: 'frozen_by_status'; noWrite?: readonly string[] }
-  /** SELECT only: the rows come from an owner run function (`audit_row()`, later `record_controlled_entry()`). */
+  /** SELECT only: the rows come from an owner run function (`audit_row()`, `register_controlled_movement()`). */
   | { class: 'function_written' }
 
 export type TableClass = TableEntry['class']
@@ -75,8 +76,8 @@ export type TableClassRegistry = {
   /** The views the practice role reads (SELECT): `client_balance` arrives with slice 1. */
   views: ReadonlySet<string>
   /**
-   * The functions the practice role calls (EXECUTE on every overload of the name): `next_invoice_number` with slice 1,
-   * `record_controlled_entry` with slice 2. Trigger functions are not here: a trigger runs its function without EXECUTE.
+   * The functions the practice role calls (EXECUTE on every overload of the name): `next_invoice_number` with slice 1.
+   * Trigger functions are not here: a trigger runs its function without EXECUTE.
    */
   functions: ReadonlySet<string>
 }
@@ -117,6 +118,8 @@ export const tableClassRegistry: TableClassRegistry = {
     [getTableName(goodsReceipt), { class: 'mutable' }],
     [getTableName(goodsReceiptLine), { class: 'append_only' }],
     [getTableName(stockMovement), { class: 'append_only' }],
+    // The controlled drug register, written by the movement's trigger alone (RX-4; #55, ADR 0011).
+    [getTableName(controlledDrugEntry), { class: 'function_written' }],
     // The Billing module (#25): the counter only next_invoice_number() advances; an invoice freezes at issue and its
     // lines with it, a draft line's quantity changing and its removal set once; the ledger is never changed (BL-6).
     [getTableName(invoiceNumberSeq), { class: 'function_written' }],

@@ -74,7 +74,7 @@ describe.skipIf(!databaseTestsEnabled())('load-products (spec #41, Commands; #42
     (
       await migrator.query(
         `select name_en, kind, stock_unit, pack_size::text, strength, concentration::text, concentration_unit,
-                requires_prescription, current_price_minor, version
+                is_controlled, requires_prescription, current_price_minor, version
          from ${schema}.product order by name_en`,
       )
     ).rows
@@ -102,6 +102,7 @@ describe.skipIf(!databaseTestsEnabled())('load-products (spec #41, Commands; #42
       strength: '0.5 mg/ml',
       concentration: '0.5',
       concentration_unit: 'mg',
+      is_controlled: false,
       requires_prescription: true,
       current_price_minor: '120',
       version: 1,
@@ -114,6 +115,7 @@ describe.skipIf(!databaseTestsEnabled())('load-products (spec #41, Commands; #42
       strength: null,
       concentration: null,
       concentration_unit: null,
+      is_controlled: false,
       requires_prescription: false,
       current_price_minor: '30',
       version: 1,
@@ -146,7 +148,7 @@ describe.skipIf(!databaseTestsEnabled())('load-products (spec #41, Commands; #42
     expect(sources.rows).toEqual([{ source: 'migration:load-products' }])
   }, 30_000)
 
-  it('a controlled product, an entry with no name, an entry matching two products, one named twice and an unknown species are each refused by entry, and nothing of the file is written', async () => {
+  it('an entry with no name, an entry matching two products, one named twice and an unknown species are each refused by entry, and nothing of the file is written', async () => {
     const loaded = await load([meloxicam, syringe])
     expect(loaded.code).toBe(0)
     const before = [await products(), await doses()]
@@ -160,9 +162,6 @@ describe.skipIf(!databaseTestsEnabled())('load-products (spec #41, Commands; #42
       return run.lines.at(-1)
     }
 
-    expect(
-      await refused({ ...meloxicam, names: { en: 'Ketamine' }, isControlled: true, requiresPrescription: true }),
-    ).toMatchObject({ entry: 1, msg: expect.stringContaining('controlled') })
     expect(await refused({ ...syringe, names: {} })).toMatchObject({ invalid: [{ path: '1.names' }] })
     expect(await refused({ ...syringe, names: { ru: 'Мелоксикам 0,5 мг/мл', en: 'Syringe 2 ml' } })).toMatchObject({
       entry: 1,
@@ -186,7 +185,7 @@ describe.skipIf(!databaseTestsEnabled())('load-products (spec #41, Commands; #42
     expect(await products()).toEqual(before)
   }, 30_000)
 
-  it('a product with stock keeps its stock unit: a file counting it in another is refused by entry, and nothing of it is written', async () => {
+  it('a product with stock keeps its stock unit and whether it is controlled: a file counting it in another is refused by entry, and nothing of it is written', async () => {
     await load([meloxicam])
     await migrator.query("select set_config('app.migration', 'load-products.test', false)")
     await migrator.query(
@@ -203,6 +202,17 @@ describe.skipIf(!databaseTestsEnabled())('load-products (spec #41, Commands; #42
     expect(run.code).toBe(1)
     expect(run.lines.at(-1)).toMatchObject({ entry: 1, msg: expect.stringContaining('stock unit') })
     expect(await products()).toEqual(before)
+
+    const controlled = await load([{ ...meloxicam, isControlled: true, requiresPrescription: true }])
+    expect(controlled.code).toBe(1)
+    expect(controlled.lines.at(-1)).toMatchObject({ entry: 0, msg: expect.stringContaining('controlled') })
+    expect(await products()).toEqual(before)
+  }, 30_000)
+
+  it('RX-4: a controlled product is loaded like any other (#55), and needs a prescription', async () => {
+    const ketamine = { ...meloxicam, names: { en: 'Ketamine' }, isControlled: true, requiresPrescription: true }
+    expect((await load([ketamine])).code).toBe(0)
+    expect((await products()).find((item) => item.name_en === 'Ketamine')).toMatchObject({ is_controlled: true })
   }, 30_000)
 
   it('refuses a file that is not a list of products, a misspelt field, an unknown practice and missing arguments, exit 1, writing nothing', async () => {
@@ -213,6 +223,7 @@ describe.skipIf(!databaseTestsEnabled())('load-products (spec #41, Commands; #42
       [{ ...syringe, priceMinor: 25.5 }],
       [{ ...syringe, currency: 'USD' }],
       [{ ...syringe, stockUnit: 'box' }],
+      [{ ...meloxicam, isControlled: true, requiresPrescription: false }],
       [{ ...meloxicam, concentration: { amount: 0.5 } }],
       [{ ...meloxicam, doses: [{ species: 'dog', defaultPerKg: 0.2, maxPerKg: 0.1, unit: 'mg' }] }],
       [{ ...meloxicam, doses: [meloxicam.doses[0], meloxicam.doses[0]] }],

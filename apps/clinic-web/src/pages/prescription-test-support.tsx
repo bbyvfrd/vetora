@@ -61,7 +61,7 @@ const visit: Visit = {
   note: { reasonForVisit: '', anamnesis: '', examination: '', diagnosis: '', treatment: '', recommendations: '' },
 }
 
-/** A tablet, an eye drop sold in bottles of 5 ml, gauze, which nobody prescribes, an ampoule, and food, only sold. */
+/** A tablet, an eye drop sold in bottles of 5 ml, gauze, which nobody prescribes, an ampoule, food, only sold, and a controlled drug. */
 export const products: Products['products'] = [
   {
     id: '019a3f00-0000-7000-8000-0000000007a1',
@@ -70,6 +70,7 @@ export const products: Products['products'] = [
     stockUnit: 'tablet',
     packSize: null,
     strength: '250 mg',
+    isControlled: false,
   },
   {
     id: '019a3f00-0000-7000-8000-0000000007a2',
@@ -78,6 +79,7 @@ export const products: Products['products'] = [
     stockUnit: 'ml',
     packSize: 5,
     strength: null,
+    isControlled: false,
   },
   {
     id: '019a3f00-0000-7000-8000-0000000007a3',
@@ -86,6 +88,7 @@ export const products: Products['products'] = [
     stockUnit: 'piece',
     packSize: null,
     strength: null,
+    isControlled: false,
   },
   {
     id: '019a3f00-0000-7000-8000-0000000007a4',
@@ -94,6 +97,7 @@ export const products: Products['products'] = [
     stockUnit: 'ampoule',
     packSize: null,
     strength: '10 mg/ml',
+    isControlled: false,
   },
   {
     id: '019a3f00-0000-7000-8000-0000000007a5',
@@ -102,6 +106,16 @@ export const products: Products['products'] = [
     stockUnit: 'piece',
     packSize: null,
     strength: null,
+    isControlled: false,
+  },
+  {
+    id: '019a3f00-0000-7000-8000-0000000007a6',
+    names: { az: 'Ketamin', ru: 'Кетамин', en: 'Ketamine' },
+    kind: 'drug',
+    stockUnit: 'ampoule',
+    packSize: null,
+    strength: '50 mg/ml',
+    isControlled: true,
   },
 ]
 
@@ -138,6 +152,7 @@ const lineOf = (id: string, { productId, calculation, ...directions }: NewPrescr
     productId,
     names: product.names,
     strength: product.strength,
+    isControlled: product.isControlled,
     unit: product.stockUnit,
     dispensed: 0,
     ...directions,
@@ -169,7 +184,8 @@ export const prescriptionOf = (overrides: Partial<Prescription> = {}): Prescript
   lines: [amoxicillin],
   ...overrides,
 })
-export const issuedOf = () => prescriptionOf({ status: 'issued', version: 2, issuedAt: '2026-10-27T05:30:00.000Z' })
+export const issuedOf = (overrides: Partial<Prescription> = {}) =>
+  prescriptionOf({ status: 'issued', version: 2, issuedAt: '2026-10-27T05:30:00.000Z', ...overrides })
 
 /** The visit's draft invoice before its first line. */
 export const emptyInvoice: Invoice = {

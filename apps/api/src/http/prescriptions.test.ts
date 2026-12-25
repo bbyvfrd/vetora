@@ -62,6 +62,7 @@ describe.skipIf(!databaseTestsEnabled())("a visit's prescriptions (#43, seam 2)"
     const list = (await (await practice.request(logins.receptionist, '/products')).json()) as Products
     expect(list.products[0]).toEqual({
       id: expect.any(String),
+      isControlled: false,
       names: { az: 'Amoksisillin', ru: 'Амоксициллин', en: 'Amoxicillin' },
       kind: 'drug',
       stockUnit: 'tablet',

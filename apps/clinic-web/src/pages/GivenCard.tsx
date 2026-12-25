@@ -284,6 +284,11 @@ function GiveForm({ me, visitId, product, invoiced, onClose }: GiveFormProps) {
       <h3 id={headingId} className="body-strong" style={{ margin: 0 }}>
         {nameOf(product, i18n.language)}
       </h3>
+      {product.isControlled ? (
+        <p className="caption" style={{ margin: 0 }}>
+          {t('controlled.note')}
+        </p>
+      ) : null}
       <div ref={bodyRef} tabIndex={-1} style={{ display: 'grid', gap: 'var(--space-4)' }}>
         {body}
       </div>

@@ -94,13 +94,13 @@ describe.skipIf(!databaseTestsEnabled())('taking medicines from a lot (#45, #46,
     return row.rows[0]?.id as string
   }
 
-  const newProduct = (client: pg.Client, name: string) =>
+  const newProduct = (client: pg.Client, name: string, controlled = false) =>
     insertedId(
       client,
       `insert into ${schema}.product
          (kind, name_en, stock_unit, is_controlled, requires_prescription, current_price_minor)
-       values ('drug', $1, 'tablet', false, true, 50)`,
-      [name],
+       values ('drug', $1, 'tablet', $2, true, 50)`,
+      [name, controlled],
     )
 
   /** One request as the vet. */
@@ -826,6 +826,180 @@ describe.skipIf(!databaseTestsEnabled())('taking medicines from a lot (#45, #46,
       const at = (when: string) => refusalOf(give(visit, lotId, 1, { when }))
       expect(await at("now() + interval '1 hour'")).toMatchObject({ code: CHECK_VIOLATION })
       expect(ruleOf(await at("now() - interval '2 days'"))).toBe('vetora.backdated_too_far')
+    })
+  })
+
+  describe('the controlled drug register (#55, ADR 0011)', () => {
+    let ketamine: string
+    beforeAll(async () => {
+      ketamine = await as((client) => newProduct(client, 'Ketamine', true))
+    })
+
+    type Entry = { no: number; kind: string; delta: number; balance: number; visit: string | null; signed: string }
+    const register = async (product: string, locationId = here.locationId): Promise<Entry[]> =>
+      (
+        await migrator.query<Entry>(
+          `select entry_no::int as no, kind, quantity_delta::float8 as delta, balance_after::float8 as balance,
+                  encounter_id as visit, signed_by as signed
+           from ${schema}.controlled_drug_entry where product_id = $1 and location_id = $2 order by entry_no`,
+          [product, locationId],
+        )
+      ).rows
+
+    /** A dispense of a line as the handler writes it; `quantity` tablets of `product`. */
+    async function handOver(client: pg.Client, line: Prescribed, lotId: string, quantity: number, product = ketamine) {
+      const eventId = await insertDispense(client, line, lotId, quantity)
+      await insertMovement(client, eventId, lotId, -quantity)
+      await insertCharge(client, line, eventId, lotId, quantity, product)
+    }
+    /** Half of `quantity` given at the visit, the whole of it taken. */
+    async function giveAt(client: pg.Client, visit: Prescribed, lotId: string, quantity: number, product: string) {
+      const id = await insertedId(
+        client,
+        `insert into ${schema}.administration
+           (location_id, encounter_id, product_id, lot_id, quantity, dose_amount, route, status, performed_by)
+         values ($1, $2, $3, $4, $5, $5::numeric / 2, 'intravenous', 'given', $6)`,
+        [here.locationId, visit.visitId, product, lotId, quantity, vet],
+      )
+      await client.query(
+        `insert into ${schema}.stock_movement (location_id, lot_id, quantity_delta, kind, administration_id)
+         values ($1, $2, $3, 'administration', $4)`,
+        [here.locationId, lotId, -quantity, id],
+      )
+      await client.query(
+        `insert into ${schema}.invoice_line
+           (invoice_id, kind, product_id, lot_id, administration_id, description_en, quantity, unit_price_minor, total_minor, sort)
+         values ($1, 'administration', $2, $3, $4, 'Ketamine', $5::numeric, 50, $5::numeric * 50, 2)`,
+        [visit.invoiceId, product, lotId, id, quantity],
+      )
+    }
+
+    /** A new lot of `product` with `quantity` taken in by a goods receipt. */
+    async function received(client: pg.Client, product: string, quantity: number): Promise<string> {
+      const receiptId = await insertedId(
+        client,
+        `insert into ${schema}.goods_receipt (location_id, received_at, received_by) values ($1, now(), $2)`,
+        [here.locationId, vet],
+      )
+      const lotId = await insertedId(
+        client,
+        `insert into ${schema}.lot (product_id, lot_number, expiry_on, received_at, stock_location_id)
+         values ($1, 'KET-1', $2, now(), $3)`,
+        [product, dateIn(30), here.storeId],
+      )
+      await client.query(
+        `with line as (
+           insert into ${schema}.goods_receipt_line (goods_receipt_id, product_id, lot_id, quantity)
+           values ($1, $2, $3, $5) returning id, lot_id, quantity
+         )
+         insert into ${schema}.stock_movement (location_id, lot_id, quantity_delta, kind, goods_receipt_line_id)
+         select $4, lot_id, quantity, 'receipt', id from line`,
+        [receiptId, product, lotId, here.locationId, quantity],
+      )
+      return lotId
+    }
+
+    it('RX-4, RX-2: each movement of a controlled product is an entry with the next number and the balance of all its lots, a dispense and an administration with their visit, signed by who acted; another product has none', async () => {
+      const [one, two] = [await lotOf({ product: ketamine, onHand: 10 }), await lotOf({ product: ketamine, onHand: 5 })]
+      const line = await prescribed({ product: ketamine, quantity: 4 })
+      await as((client) => handOver(client, line, one, 4))
+      await as((client) => giveAt(client, line, two, 1, ketamine))
+      expect(await register(ketamine)).toEqual([
+        { no: 1, kind: 'adjustment', delta: 10, balance: 10, visit: null, signed: vet },
+        { no: 2, kind: 'adjustment', delta: 5, balance: 15, visit: null, signed: vet },
+        { no: 3, kind: 'dispense', delta: -4, balance: 11, visit: line.visitId, signed: vet },
+        { no: 4, kind: 'administration', delta: -1, balance: 10, visit: line.visitId, signed: vet },
+      ])
+      const plain = await prescribed()
+      await dispense(plain, await lotOf(), 1)
+      expect(await register(productId)).toEqual([])
+    })
+
+    it('RX-4: another location of the clinic has a register of its own', async () => {
+      const drug = await as((client) => newProduct(client, 'Butorphanol', true))
+      await lotOf({ product: drug, onHand: 3 })
+      await lotOf({
+        product: drug,
+        onHand: 7,
+        stockLocationId: elsewhere.storeId,
+        locationId: elsewhere.locationId,
+      })
+      expect(await register(drug)).toMatchObject([{ no: 1, balance: 3 }])
+      expect(await register(drug, elsewhere.locationId)).toMatchObject([{ no: 1, balance: 7 }])
+    })
+
+    it('RX-4: no request writes an entry, and nobody at all changes or deletes one', async () => {
+      await lotOf({ product: ketamine, onHand: 1 })
+      const entries = await register(ketamine)
+      for (const statement of [
+        `insert into ${schema}.controlled_drug_entry select * from ${schema}.controlled_drug_entry limit 1`,
+        `update ${schema}.controlled_drug_entry set balance_after = 0`,
+        `delete from ${schema}.controlled_drug_entry`,
+      ]) {
+        expect(await refusalOf(run(statement))).toMatchObject(PERMISSION_DENIED)
+      }
+      for (const statement of [
+        `update ${schema}.controlled_drug_entry set balance_after = 0`,
+        `delete from ${schema}.controlled_drug_entry`,
+      ]) {
+        expect(ruleOf(await refusalOf(migrator.query(statement)))).toBe('vetora.frozen_record')
+      }
+      expect(await register(ketamine)).toEqual(entries)
+    })
+
+    it('RX-4: of two movements at once from two lots the second is numbered after the first; a refused one leaves no gap', async () => {
+      const drug = await as((client) => newProduct(client, 'Midazolam', true))
+      const [one, two] = [await lotOf({ product: drug, onHand: 5 }), await lotOf({ product: drug, onHand: 5 })]
+      const [first, second] = [await prescribed({ product: drug }), await prescribed({ product: drug })]
+      // The second goes through once the first commits: it waited for the register, not for the lot.
+      const refused = await beside(
+        (client) => handOver(client, first, one, 2, drug),
+        () => as((client) => handOver(client, second, two, 1, drug)),
+      )
+      expect(refused).toBeUndefined()
+      expect(ruleOf(await refusalOf(as((client) => handOver(client, first, one, 9, drug))))).toBe(
+        'vetora.stock_below_zero',
+      )
+      await as((client) => handOver(client, second, two, 1, drug))
+      expect((await register(drug)).map(({ no, delta, balance }) => [no, delta, balance])).toEqual([
+        [1, 5, 5],
+        [2, 5, 10],
+        [3, -2, 8],
+        [4, -1, 7],
+        [5, -1, 6],
+      ])
+    })
+
+    it('RX-4: whether a product is controlled is fixed once a lot or a prescription names it, and its lots are fixed from their receipt', async () => {
+      const [plain, unused] = await as(async (client) => [
+        await newProduct(client, 'Plain'),
+        await newProduct(client, 'Not used yet'),
+      ])
+      await lotOf({ product: plain as string, onHand: 0 })
+      const control = (id: string, controlled: boolean) =>
+        run(`update ${schema}.product set is_controlled = $2 where id = $1`, [id, controlled])
+      expect(ruleOf(await refusalOf(control(plain as string, true)))).toBe('vetora.frozen_record')
+      expect(ruleOf(await refusalOf(control(ketamine, false)))).toBe('vetora.frozen_record')
+      await control(unused as string, true)
+
+      const lotId = await as((client) => received(client, unused as string, 6))
+      expect(await register(unused as string)).toMatchObject([{ no: 1, kind: 'receipt', delta: 6, visit: null }])
+      expect(ruleOf(await refusalOf(run(`update ${schema}.lot set lot_number = 'KET-2' where id = $1`, [lotId])))).toBe(
+        'vetora.frozen_record',
+      )
+    })
+
+    it('RX-4: a batch that holds something cannot become a controlled product, though it was only received', async () => {
+      const [plain, drug] = await as(async (client) => [
+        await newProduct(client, 'Mistaken'),
+        await newProduct(client, 'Diazepam', true),
+      ])
+      const name = (lotId: string, product: string | undefined) =>
+        run(`update ${schema}.lot set product_id = $2 where id = $1`, [lotId, product])
+      const held = await as((client) => received(client, plain as string, 6))
+      expect(ruleOf(await refusalOf(name(held, drug)))).toBe('vetora.frozen_record')
+      await name(held, productId)
+      await name(await lotOf({ product: plain as string, onHand: 0 }), drug)
     })
   })
 })
