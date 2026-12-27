@@ -15,8 +15,8 @@ import { invoice, invoiceLine, payment, paymentAllocation } from './schema.js'
 /**
  * Hold the client an invoice is for, before the invoice's own row, as everything that moves a client's money does: two
  * payments, a payment and an issue of one client run one after the other, each counting the one before. An invoice's
- * client is fixed when it is made, so it is read before the lock. Null when there is no such invoice, or it has no
- * client: a counter sale's (feature 10), which nothing makes yet.
+ * client is read before the lock: a visit's never changes, and naming a sale's (#76) moves the version on, which every
+ * change is held to. Null when there is no such invoice, or it has no client: a sale to nobody named.
  */
 export async function holdClientOf(invoiceId: string): Promise<string | null> {
   const { db } = practiceContext()
@@ -137,27 +137,27 @@ export async function standingAllocations(
 
 /**
  * Release `amountMinor` of the allocations, each in full before the next, which their payments then have back (#63).
- * The caller holds the client.
+ * The caller holds the client. What each payment has back, by its id.
  */
-export async function release(standing: readonly StandingAllocation[], amountMinor: bigint): Promise<void> {
-  const { allocations } = allocatePayment(
-    Number(amountMinor),
-    standing.map(({ id, standingMinor }) => ({ invoiceId: id, remainderMinor: Number(standingMinor) })),
-  )
-  if (allocations.length === 0) return
+export async function release(
+  standing: readonly StandingAllocation[],
+  amountMinor: bigint,
+): Promise<Map<string, bigint>> {
+  let left = amountMinor
+  const taken = standing.flatMap(({ id, paymentId, invoiceId, standingMinor }) => {
+    // Amounts are bigint, which Math.min does not take.
+    // biome-ignore lint/complexity/useMathMinMax: bigint
+    const part = left < standingMinor ? left : standingMinor
+    if (part <= 0n) return []
+    left -= part
+    return [{ paymentId, invoiceId, amountMinor: -part, reversesAllocationId: id }]
+  })
+  const back = new Map<string, bigint>()
+  if (taken.length === 0) return back
   const { db } = practiceContext()
-  await db.insert(paymentAllocation).values(
-    allocations.flatMap((taken) =>
-      standing
-        .filter(({ id }) => id === taken.invoiceId)
-        .map(({ id, paymentId, invoiceId }) => ({
-          paymentId,
-          invoiceId,
-          amountMinor: -BigInt(taken.amountMinor),
-          reversesAllocationId: id,
-        })),
-    ),
-  )
+  await db.insert(paymentAllocation).values(taken)
+  for (const { paymentId, amountMinor: part } of taken) back.set(paymentId, (back.get(paymentId) ?? 0n) - part)
+  return back
 }
 
 /** What of the allocations stands in all. */

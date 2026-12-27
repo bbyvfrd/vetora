@@ -405,11 +405,12 @@ export const stockCountLine = pgTable(
  * A change to a lot's balance (docs/domain.md §7.3: StockMovement), append only and location scoped (IN-5): a
  * correction is another movement. `apply_stock_movement()` adds the signed delta to the lot under a row lock as the
  * row is written (RX-3), refusing a location that is not the lot's and a balance below zero. A receipt names its
- * receipt line, a dispense its event (#45), an administration itself (#46), a transfer its row (#71) and a count its line
- * (#72), and nothing else does; `invoice_line_id` arrives as a nullable forward column, extending the check. A write off
- * and a count say why (ADR 0013). A transfer has two movements, one in and one out.
- * `dispense_event_id` and `administration_id` are the Prescription & Dispensing module's tables: plain uuids here,
- * their keys in the migration.
+ * receipt line, a dispense its event (#45), an administration itself (#46), a transfer its row (#71), a count its line
+ * (#72), and a sale and what comes back of it the invoice line that sold it (#76; ADR 0014), and nothing else does. A write
+ * off and a count say why (ADR 0013). A transfer has two movements, one in and one out; a sale one for each lot it took
+ * from, and as many returns.
+ * `dispense_event_id` and `administration_id` are the Prescription & Dispensing module's tables and `invoice_line_id`
+ * the Billing module's: plain uuids here, their keys in the migration.
  */
 export const stockMovement = pgTable(
   'stock_movement',
@@ -430,6 +431,7 @@ export const stockMovement = pgTable(
     administrationId: uuid('administration_id'),
     stockTransferId: uuid('stock_transfer_id').references(() => stockTransfer.id),
     stockCountLineId: uuid('stock_count_line_id').references(() => stockCountLine.id),
+    invoiceLineId: uuid('invoice_line_id'),
     occurredAt: timestamp('occurred_at', { withTimezone: true }).notNull().defaultNow(),
     ...standardColumns(),
   },
@@ -438,7 +440,11 @@ export const stockMovement = pgTable(
     check('stock_movement_kind_check', sql`${table.kind} in (${sqlList(STOCK_MOVEMENT_KINDS)})`),
     check(
       'stock_movement_reference_check',
-      sql`(${table.kind} = 'receipt') = (${table.goodsReceiptLineId} is not null) and (${table.kind} = 'dispense') = (${table.dispenseEventId} is not null) and (${table.kind} = 'administration') = (${table.administrationId} is not null) and (${table.kind} = 'transfer') = (${table.stockTransferId} is not null) and (${table.kind} = 'count') = (${table.stockCountLineId} is not null)`,
+      sql`(${table.kind} = 'receipt') = (${table.goodsReceiptLineId} is not null) and (${table.kind} = 'dispense') = (${table.dispenseEventId} is not null) and (${table.kind} = 'administration') = (${table.administrationId} is not null) and (${table.kind} = 'transfer') = (${table.stockTransferId} is not null) and (${table.kind} = 'count') = (${table.stockCountLineId} is not null) and (${table.kind} in ('sale', 'return')) = (${table.invoiceLineId} is not null)`,
+    ),
+    check(
+      'stock_movement_sale_check',
+      sql`(${table.kind} <> 'sale' or ${table.quantityDelta} < 0) and (${table.kind} <> 'return' or ${table.quantityDelta} > 0)`,
     ),
     check(
       'stock_movement_reason_check',
@@ -450,6 +456,7 @@ export const stockMovement = pgTable(
     uniqueIndex('stock_movement_administration_idx').on(table.administrationId),
     uniqueIndex('stock_movement_transfer_idx').on(table.stockTransferId, sql`(${table.quantityDelta} > 0)`),
     uniqueIndex('stock_movement_count_line_idx').on(table.stockCountLineId),
+    index('stock_movement_invoice_line_idx').on(table.invoiceLineId),
     index('stock_movement_lot_idx').on(table.lotId),
     index('stock_movement_location_idx').on(table.locationId),
   ],

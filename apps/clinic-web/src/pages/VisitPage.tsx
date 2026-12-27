@@ -47,7 +47,7 @@ import { practiceToday, wallClock } from '../time'
 import { NBSP } from '../units'
 import { balanceText } from './balance'
 import { GivenCard } from './GivenCard'
-import { InvoiceCard } from './InvoiceCard'
+import { VisitInvoiceCard } from './InvoiceCard'
 import { PrescriptionCards } from './PrescriptionCard'
 import { TakePaymentDialog } from './TakePaymentDialog'
 
@@ -810,7 +810,7 @@ function VisitWork({ me, visit, observations, kept, back }: VisitWorkProps) {
         </div>
         <GivenCard me={me} visit={visit} />
         <PrescriptionCards me={me} visit={visit} />
-        <InvoiceCard me={me} visit={visit} />
+        <VisitInvoiceCard me={me} visit={visit} />
       </PageBody>
       {/* Open while the invoice is there, so a payment someone else took first is refused in the dialog, with why. */}
       {paying && invoice ? (

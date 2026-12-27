@@ -29,7 +29,7 @@ type RefundInput = { id: string; paymentId: string; amountMinor: bigint; method:
 export async function refundPayment(input: RefundInput): Promise<RefundOutcome> {
   const { db } = practiceContext()
   const [paid] = await db.select().from(payment).where(eq(payment.id, input.paymentId))
-  // A counter sale's payment has no client (feature 10); nothing makes one yet.
+  // A sale's to nobody named goes back while the sale is corrected (sales.ts).
   if (!paid?.clientId || paid.amountMinor < 0n) return { status: 'missing' }
   const { clientId, currency } = paid
   await holdClient(clientId)

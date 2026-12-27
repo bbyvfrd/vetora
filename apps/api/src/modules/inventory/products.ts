@@ -266,25 +266,23 @@ export async function productToGive(id: string) {
   return row && { kind: row.kind, stockUnit: row.stockUnit, concentration: concentrationOf(row) }
 }
 
-/**
- * A product about to be charged for, retired or not, with its price per stock unit now (spec 0002, "Value sourcing": Add
- * an invoice line). Its names carry its strength, so an invoice tells two strengths of one medicine apart.
- */
+/** A medicine about to be charged for, retired or not, with its price per stock unit now (spec 0002, "Value sourcing": Add an invoice line). */
 export async function productForCharge(id: string) {
   const { db } = practiceContext()
-  const [row] = await db
-    .select({
-      id: product.id,
-      names: listed.names,
-      strength: product.strength,
-      priceMinor: product.currentPriceMinor,
-    })
-    .from(product)
-    .where(eq(product.id, id))
+  const [row] = await db.select().from(product).where(eq(product.id, id))
   if (!row) return undefined
-  const { names, strength, ...priced } = row
+  return { id: row.id, names: chargedNames(row), priceMinor: row.currentPriceMinor }
+}
+
+/** A product's names on an invoice, each with its strength, so an invoice tells two strengths of one medicine apart. */
+export function chargedNames({
+  nameAz,
+  nameRu,
+  nameEn,
+  strength,
+}: Pick<typeof product.$inferSelect, 'nameAz' | 'nameRu' | 'nameEn' | 'strength'>) {
   const named = (name: string | null) => (name && strength ? `${name} ${strength}` : name)
-  return { ...priced, names: { az: named(names.az), ru: named(names.ru), en: named(names.en) } }
+  return { az: named(nameAz), ru: named(nameRu), en: named(nameEn) }
 }
 
 /** The products by id, retired ones with them: what a prescription's lines name. */

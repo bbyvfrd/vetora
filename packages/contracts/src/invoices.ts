@@ -8,7 +8,8 @@ import { Batch, StockUnit } from './products.js'
  * Money travels as integer minor units beside its currency (IN-4), never as a decimal: 2500 is 25,00 ₼, and only the
  * design system's money wrapper turns it into an amount on screen. The draft invoice is created with its first line
  * by a `PUT` on an id the client generates, so a retry changes nothing; every later change carries the invoice's
- * version in `If-Match` and is refused with 412 when another change came first (spec 0001, "API conventions").
+ * version in `If-Match` and is refused with 412 when another change came first (spec 0001, "API conventions"). A sale
+ * at the counter (spec #75) is the same invoice with no visit, and with a client or nobody.
  */
 
 /** An amount in whole minor units (qəpik for AZN), signed where the field says so. */
@@ -53,25 +54,52 @@ export const InvoiceChangeHeaders = PracticeHeaders.extend({
 })
 export type InvoiceChangeHeaders = z.infer<typeof InvoiceChangeHeaders>
 
-/** How many of a service a line charges: above zero and at most 9999. */
-export const Quantity = z.number().positive().max(9999)
+/** How many a line charges: above zero and at most 9999, to a thousandth. */
+export const Quantity = z.number().positive().max(9999).multipleOf(0.001)
 export type Quantity = z.infer<typeof Quantity>
 
-/** PUT …/invoices/{invoiceId}/lines/{lineId} request: the service to add from the price list, and how many. */
-export const NewLine = z.object({ serviceId: z.uuid(), quantity: Quantity })
+const NewServiceLine = z.object({ serviceId: z.uuid(), quantity: Quantity })
+const NewProductLine = z.object({
+  /** One that is sold without a prescription (#76). */
+  productId: z.uuid(),
+  /** In the product's stock unit. */
+  quantity: Quantity,
+})
+
+/** PUT …/invoices/{invoiceId}/lines/{lineId} request: a service of the price list or a product to sell, and how many. */
+export const NewLine = z.union([NewServiceLine, NewProductLine])
 export type NewLine = z.infer<typeof NewLine>
 
+/** The id of a draft's first line, made with it: a UUID v7 the client generates. */
+const firstLine = { id: z.uuidv7() }
+
 /**
- * PUT /api/p/{practiceId}/invoices/{invoiceId} request: the draft invoice of a visit with its first line. Billing
- * stores the visit, patient and client it is given (BL-2); the API checks they are the visit's.
+ * PUT /api/p/{practiceId}/invoices/{invoiceId} request: the draft invoice of a visit, or of a sale at the counter, with
+ * its first line. Billing stores the visit, patient and client it is given (BL-2); the API checks they are the visit's.
  */
-export const NewInvoice = z.object({
-  visitId: z.uuid(),
-  patientId: z.uuid(),
-  clientId: z.uuid(),
-  line: NewLine.extend({ id: z.uuidv7() }),
-})
+export const NewInvoice = z.union([
+  z.object({
+    visitId: z.uuid(),
+    patientId: z.uuid(),
+    clientId: z.uuid(),
+    line: z.union([NewServiceLine.extend(firstLine), NewProductLine.extend(firstLine)]),
+  }),
+  z.object({
+    /** No visit: a sale (BL-1). */
+    visitId: z.null(),
+    /** Null for somebody who is not registered, or not asked. */
+    clientId: z.uuid().nullable(),
+    line: NewProductLine.extend(firstLine),
+  }),
+])
 export type NewInvoice = z.infer<typeof NewInvoice>
+
+/** PUT …/invoices/{invoiceId}/client request: who a sale is to, while it is a draft (#76). */
+export const InvoiceClient = z.object({
+  /** Null for nobody named, who then pays in full. */
+  clientId: z.uuid().nullable(),
+})
+export type InvoiceClient = z.infer<typeof InvoiceClient>
 
 /** PUT …/invoices/{invoiceId}/lines/{lineId}/quantity request. */
 export const LineQuantity = z.object({ quantity: Quantity })
@@ -120,12 +148,15 @@ export const GivenDiscount = z.object({
 })
 export type GivenDiscount = z.infer<typeof GivenDiscount>
 
-/** draft while lines are added; issued once it has its number and its charge (frozen from then on); void once corrected (#63). */
-export const InvoiceStatus = z.enum(['draft', 'issued', 'void'])
+/**
+ * draft while lines are added; issued once it has its number and its charge (frozen from then on); void once corrected
+ * (#63); discarded for a draft cancelled, a sale's (#77) or with its visit.
+ */
+export const InvoiceStatus = z.enum(['draft', 'issued', 'void', 'discarded'])
 export type InvoiceStatus = z.infer<typeof InvoiceStatus>
 
-/** What a line charges for: a service from the price list, a medicine dispensed (#45), or one given in the room (#46). */
-export const InvoiceLineKind = z.enum(['service', 'dispense', 'administration'])
+/** What a line charges for: a service from the price list, a medicine dispensed (#45), one given in the room (#46), or a product sold (#76). */
+export const InvoiceLineKind = z.enum(['service', 'dispense', 'administration', 'sale'])
 export type InvoiceLineKind = z.infer<typeof InvoiceLineKind>
 
 /**
@@ -150,16 +181,23 @@ export const Invoice = z.object({
       id: z.uuid(),
       kind: InvoiceLineKind,
       serviceId: z.uuid().nullable(),
-      /** The service's or the medicine's names when the line was added. */
+      /** The medicine, or the product sold; null for a service. */
+      productId: z.uuid().nullable(),
+      /** The service's or the product's names when the line was added. */
       description: Descriptions,
       quantity: z.number().positive(),
-      /** What a medicine is counted in; null for a service. */
+      /** What a product is counted in; null for a service. */
       unit: StockUnit.nullable(),
-      /** The batch a medicine came from; null for a service. */
-      batch: Batch.nullable(),
+      /** The batches it came from: a medicine's one, and those a sale took once it is issued. Empty for a service. */
+      batches: z.array(Batch),
+      /**
+       * On a draft, what can be sold now of the product a sale line sells, in its unit: for a correction, with what its
+       * client had already, whatever its expiry. Null for any other line.
+       */
+      available: z.number().nonnegative().nullable(),
       /**
        * The dispense or the administration this line charges, by its id: such a line can be neither changed nor removed,
-       * on a draft either. Null for a service.
+       * on a draft either. Null for a service or a sale.
        */
       actId: z.uuid().nullable(),
       /** The price per unit when the line was added: the price list's, or the medicine's per stock unit. */

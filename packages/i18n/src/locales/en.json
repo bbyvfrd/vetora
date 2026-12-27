@@ -230,9 +230,9 @@
       "unpaid": "Unpaid",
       "partlyPaid": "Partly paid",
       "paid": "Paid",
-      "void": "Void"
+      "void": "Void",
+      "discarded": "Cancelled"
     },
-    "addService": "Add a service",
     "issue": "Issue invoice",
     "column": {
       "item": "Service or product",
@@ -244,7 +244,8 @@
     "total": "Total",
     "paid": "Paid",
     "balanceDue": "Balance due",
-    "subtotal": "Subtotal"
+    "subtotal": "Subtotal",
+    "addLine": "Add a service or product"
   },
   "payment": {
     "take": "Take payment",
@@ -279,6 +280,13 @@
       "body": "The prescription stays in the record, marked as cancelled with the reason.",
       "button": "Cancel prescription",
       "back": "Keep prescription"
+    },
+    "saleCancel": {
+      "title": "Cancel the sale?",
+      "body": "The sale is removed from the list. Nothing leaves the stock.",
+      "refund": "{{amount}} was paid for this sale. Refund it first, then cancel the sale.",
+      "prepayment": "The sale is removed from the list. The {{amount}} paid stays as the client's prepayment.",
+      "back": "Keep sale"
     }
   },
   "empty": {
@@ -352,6 +360,12 @@
       "differs": {
         "title": "There are no differences"
       }
+    },
+    "saleLines": {
+      "title": "No products added yet"
+    },
+    "sales": {
+      "title": "No sales for this day"
     }
   },
   "error": {
@@ -455,6 +469,14 @@
     "countClosed": {
       "title": "A colleague has already finished the stock take",
       "body": "What you entered after that was not saved. If something is missing, start another stock take."
+    },
+    "notEnough": {
+      "title": "There is not enough in stock",
+      "body": "The invoice was not issued. Lower the quantity or remove the product."
+    },
+    "saleChanged": {
+      "title": "The sale was not cancelled",
+      "body": "A colleague changed this sale. Check how it stands now."
     }
   },
   "notice": {
@@ -614,6 +636,9 @@
       "writtenOff": "Stock written off",
       "counted": "Stock take finished",
       "place": "Stock location saved"
+    },
+    "sale": {
+      "cancelled": "Sale cancelled"
     }
   },
   "warning": {
@@ -632,6 +657,13 @@
     "notDispensed": {
       "title": "Not yet dispensed: {{count}}",
       "body": "Dispense first: nothing can be added to an issued invoice."
+    },
+    "notEnough": {
+      "title": "Not enough in stock"
+    },
+    "refundFirst": {
+      "title": "To refund: {{amount}}",
+      "body": "The sale now comes to less than was paid. Refund the difference, then issue the invoice."
     }
   },
   "form": {
@@ -708,7 +740,8 @@
     "paid": "The {{amount}} paid goes to the new invoice when you issue it.",
     "medicines": "Medicines dispensed or given stay on it: they have left the stock.",
     "reason": "Reason for the correction",
-    "replaces": "In place of invoice No. {{number}}: {{reason}}"
+    "replaces": "In place of invoice No. {{number}}: {{reason}}",
+    "products": "Products sold go back to stock, and leave it again when the invoice is issued."
   },
   "till": {
     "title": "Till",
@@ -800,5 +833,21 @@
     "differing": "Batches with a difference: {{number}}",
     "notCounted": "Batches not counted: {{number}}. What is on record for them stays.",
     "after": "The differences correct the stock. A finished stock take is not opened again."
+  },
+  "sales": {
+    "title": "Pharmacy"
+  },
+  "sale": {
+    "title": "Sale",
+    "new": "New sale",
+    "cancel": "Cancel sale",
+    "payments": "Payments",
+    "number": "Invoice No.",
+    "soldBy": "Sold by",
+    "nobody": "Not registered",
+    "needsPrescription": "Needs a prescription",
+    "clientHint": "Leave empty for a buyer who is not registered. They pay in full at once.",
+    "typeClient": "Type a name or a phone",
+    "searching": "Searching…"
   }
 }

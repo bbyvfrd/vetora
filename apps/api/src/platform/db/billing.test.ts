@@ -461,7 +461,8 @@ describe.skipIf(!databaseTestsEnabled())('the price list, the invoice and the le
       ]),
     )
     const anonymousId = anonymous.rows[0]?.id as string
-    await addLine(anonymousId, consultation)
+    // Free, since nobody could be asked for the rest (ADR 0014).
+    await addLine(anonymousId, await priced(0))
     await issue(anonymousId)
 
     const balance = await asManager((client) =>
@@ -478,8 +479,7 @@ describe.skipIf(!databaseTestsEnabled())('the price list, the invoice and the le
     expect(withoutClient.rows).toEqual([{ count: 0 }])
   })
 
-  it('one live invoice per visit: a second draft for it is refused until the first is discarded', async () => {
-    const owner = await ownedPatient()
+  const visitOf = async (owner: { clientId: string; patientId: string }) => {
     const visit = await asManager((client) =>
       client.query<{ id: string }>(
         `insert into ${schema}.encounter (location_id, patient_id, client_id, veterinarian_id, reported_by_client_id)
@@ -487,7 +487,12 @@ describe.skipIf(!databaseTestsEnabled())('the price list, the invoice and the le
         [locationId, owner.patientId, owner.clientId, practice.managerId],
       ),
     )
-    const visitId = visit.rows[0]?.id as string
+    return visit.rows[0]?.id as string
+  }
+
+  it('one live invoice per visit: a second draft for it is refused until the first is discarded', async () => {
+    const owner = await ownedPatient()
+    const visitId = await visitOf(owner)
     const first = await draftInvoice(owner, visitId)
 
     expect(await refusalOf(draftInvoice(owner, visitId))).toMatchObject({
@@ -509,9 +514,9 @@ describe.skipIf(!databaseTestsEnabled())('the price list, the invoice and the le
 
   describe('payments (#26)', () => {
     /** An issued invoice of a new client: one consultation at 25,00 ₼ and one vaccination at 18,00 ₼, 43,00 ₼ in all. */
-    async function issuedInvoice() {
+    async function issuedInvoice({ atVisit = false } = {}) {
       const owner = await ownedPatient()
-      const invoiceId = await draftInvoice(owner)
+      const invoiceId = await draftInvoice(owner, atVisit ? await visitOf(owner) : null)
       await addLine(invoiceId, await priced(2500))
       await addLine(invoiceId, await priced(1800, { az: 'Peyvənd', ru: 'Вакцинация', en: 'Vaccination' }))
       await issue(invoiceId)
@@ -814,8 +819,8 @@ describe.skipIf(!databaseTestsEnabled())('the price list, the invoice and the le
         }
         if (replacement !== 'none') {
           await client.query(
-            `insert into ${schema}.invoice (id, location_id, client_id, patient_id)
-             select $2, location_id, client_id, case when $3 then patient_id end from ${schema}.invoice where id = $1`,
+            `insert into ${schema}.invoice (id, location_id, client_id, encounter_id, patient_id)
+             select $2, location_id, client_id, encounter_id, case when $3 then patient_id end from ${schema}.invoice where id = $1`,
             [invoiceId, newId, replacement === 'draft'],
           )
         }
@@ -823,7 +828,7 @@ describe.skipIf(!databaseTestsEnabled())('the price list, the invoice and the le
       })
 
     it('BL-6, ADR 0012: an issued invoice turns void only with its charge reversed, its allocations released and a draft of the same client and patient in its place (vetora.incomplete_void), and stays as it was issued', async () => {
-      const { clientId, invoiceId } = await issuedInvoice()
+      const { clientId, invoiceId } = await issuedInvoice({ atVisit: true })
       await pay(invoiceId, 1000)
       const cases: [Correction, string][] = [
         [{ reversal: false }, 'ledger_entry'],
@@ -852,7 +857,7 @@ describe.skipIf(!databaseTestsEnabled())('the price list, the invoice and the le
       expect(ruleOf(await refusalOf(reversed))).toBe('vetora.incomplete_void')
 
       await correct(invoiceId)
-      // The draft in its place is not discarded: a void invoice always has one that stands.
+      // The draft in its place is not discarded: a visit's void invoice always has one that stands.
       const discarded = `update ${schema}.invoice set status = 'discarded'
         where id = (select replaced_by_invoice_id from ${schema}.invoice where id = $1)`
       expect(ruleOf(await refusalOf(asManager((client) => client.query(discarded, [invoiceId]))))).toBe(

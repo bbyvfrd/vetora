@@ -115,10 +115,12 @@ function Day({ me, till, onDay }: { me: Me; till: Till; onDay: (day: string) => 
       key: 'client',
       header: t('visitsToday.client'),
       render: ({ client }) =>
-        client && (
+        client ? (
           <Link className="vt-link" to="/clients/$clientId" params={{ clientId: client.id }}>
             {fullName(client)}
           </Link>
+        ) : (
+          t('sale.title')
         ),
     },
     { key: 'method', header: t('payment.method'), render: ({ method }) => t(`payment.${method}`) },

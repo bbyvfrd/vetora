@@ -1,36 +1,17 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useQueryClient } from '@tanstack/react-query'
-import {
-  type AccountEntry,
-  allocatePayment,
-  type ClientAccount,
-  type Me,
-  NewRefund,
-  PAYMENT_METHODS,
-  splitRefund,
-} from '@vetora/contracts'
-import {
-  Banner,
-  Button,
-  Dialog,
-  formatMinorUnits,
-  formatMinorUnitsPlain,
-  parseMinorUnits,
-  RadioGroup,
-  TextField,
-  toast,
-} from '@vetora/ui'
+import { type AccountEntry, allocatePayment, type ClientAccount, type Me, splitRefund } from '@vetora/contracts'
+import { Banner, Button, Dialog, formatMinorUnits, formatMinorUnitsPlain, parseMinorUnits, toast } from '@vetora/ui'
 import { useId, useState } from 'react'
-import { Controller, useForm, useWatch } from 'react-hook-form'
+import { useForm, useWatch } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
-import { z } from 'zod'
 import { clientAccountQuery } from '../api/accounts'
 import { api } from '../api/client'
 import { practiceParams } from '../api/practice'
 import { uuidv7 } from '../ids'
 import { balanceText } from './balance'
+import { RefundFields, type RefundInput, type RefundValues, refundFields } from './refund-fields'
 import { stacked } from './stacked'
-import { typedAmount } from './typed-amount'
 
 /**
  * Refund a payment (#63; spec #59, story 12; ADR 0012): how much of it, all that is left unless told otherwise, how it
@@ -64,13 +45,8 @@ export function RefundDialog({ me, account, payment, onClose }: RefundDialogProp
   const { queryKey } = clientAccountQuery(me, account.client.id)
   const leftMinor = refundable(payment)
   const money = (minor: number) => formatMinorUnits(minor, currency)
-  const fields = z.object({
-    amount: typedAmount(currency).refine((minor) => minor <= leftMinor, 'above'),
-    method: NewRefund.shape.method,
-    reason: NewRefund.shape.reason,
-  })
-  const { control, handleSubmit, formState } = useForm<z.input<typeof fields>, unknown, z.output<typeof fields>>({
-    resolver: zodResolver(fields),
+  const { control, handleSubmit, formState } = useForm<RefundInput, unknown, RefundValues>({
+    resolver: zodResolver(refundFields(currency, leftMinor)),
     mode: 'onTouched',
     defaultValues: {
       amount: formatMinorUnitsPlain(leftMinor, currency, i18n.language),
@@ -147,82 +123,34 @@ export function RefundDialog({ me, account, payment, onClose }: RefundDialogProp
             {problem === 'above' ? t('error.refundAbove.body') : t('error.save.body')}
           </Banner>
         ) : null}
-        <Controller
+        <RefundFields
           control={control}
-          name="amount"
-          render={({ field, fieldState }) => (
-            <TextField
-              label={t('payment.amount')}
-              required
-              inputMode="decimal"
-              name={field.name}
-              value={field.value}
-              onChange={field.onChange}
-              onBlur={field.onBlur}
-              hint={t('refund.left', { amount: money(leftMinor) })}
-              error={
-                !fieldState.error
-                  ? undefined
-                  : fieldState.error.type === 'too_small'
-                    ? t('field.amountPositive')
-                    : fieldState.error.message === 'above' || fieldState.error.type === 'too_big'
-                      ? t('field.amountMax', { amount: money(leftMinor) })
-                      : t('field.amount')
-              }
-            />
-          )}
-        />
-        <div role="status">
-          {typed > 0 && aboveMinor === 0 ? (
-            <>
-              {fromPrepaymentMinor > 0 ? (
-                <p>{t('refund.fromPrepayment', { amount: money(fromPrepaymentMinor) })}</p>
-              ) : null}
-              {fromHeldMinor > 0 ? <p>{t('refund.fromHeld', { amount: money(fromHeldMinor) })}</p> : null}
-              {owedAgain.map(({ invoiceId, remainderMinor }) => (
-                <p key={invoiceId}>
-                  {t('refund.fromInvoice', { number: numberOf(invoiceId) ?? '', amount: money(remainderMinor) })}
+          currency={currency}
+          leftMinor={leftMinor}
+          hint={t('refund.left', { amount: money(leftMinor) })}
+        >
+          <div role="status">
+            {typed > 0 && aboveMinor === 0 ? (
+              <>
+                {fromPrepaymentMinor > 0 ? (
+                  <p>{t('refund.fromPrepayment', { amount: money(fromPrepaymentMinor) })}</p>
+                ) : null}
+                {fromHeldMinor > 0 ? <p>{t('refund.fromHeld', { amount: money(fromHeldMinor) })}</p> : null}
+                {owedAgain.map(({ invoiceId, remainderMinor }) => (
+                  <p key={invoiceId}>
+                    {t('refund.fromInvoice', { number: numberOf(invoiceId) ?? '', amount: money(remainderMinor) })}
+                  </p>
+                ))}
+                <p>
+                  {`${t('refund.after')}: ${
+                    balanceText(t, { amountMinor: account.balanceMinor + typed + stillHeldMinor, currency }) ??
+                    t('clientAccount.nothingOwed')
+                  }`}
                 </p>
-              ))}
-              <p>
-                {`${t('refund.after')}: ${
-                  balanceText(t, { amountMinor: account.balanceMinor + typed + stillHeldMinor, currency }) ??
-                  t('clientAccount.nothingOwed')
-                }`}
-              </p>
-            </>
-          ) : null}
-        </div>
-        <Controller
-          control={control}
-          name="method"
-          render={({ field }) => (
-            <RadioGroup
-              label={t('refund.method')}
-              orientation="horizontal"
-              name={field.name}
-              value={field.value}
-              onChange={field.onChange}
-              options={PAYMENT_METHODS.map((method) => ({ value: method, label: t(`payment.${method}`) }))}
-            />
-          )}
-        />
-        <Controller
-          control={control}
-          name="reason"
-          render={({ field, fieldState }) => (
-            <TextField
-              label={t('refund.reason')}
-              required
-              maxLength={NewRefund.shape.reason.maxLength ?? undefined}
-              name={field.name}
-              value={field.value}
-              onChange={field.onChange}
-              onBlur={field.onBlur}
-              error={fieldState.error ? t('field.reason') : undefined}
-            />
-          )}
-        />
+              </>
+            ) : null}
+          </div>
+        </RefundFields>
       </form>
     </Dialog>
   )

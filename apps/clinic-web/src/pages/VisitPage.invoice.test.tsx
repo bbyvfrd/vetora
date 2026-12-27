@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import type { DiscountChange, Invoice, InvoiceCorrection, Services, Visit } from '@vetora/contracts'
+import type { DiscountChange, Invoice, InvoiceCorrection, SaleProducts, Services, Visit } from '@vetora/contracts'
 import { type Language, languages } from '@vetora/i18n'
 import { dismissToast } from '@vetora/ui'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -68,6 +68,20 @@ const services: Services['services'] = [
   },
 ]
 
+/** What the clinic has: one product to sell, and one that is only dispensed (#77). */
+const [brush, antibiotic] = [
+  { id: '019a3f00-0000-7000-8000-0000000005f1', en: 'Brush', needsPrescription: false },
+  { id: '019a3f00-0000-7000-8000-0000000005f2', en: 'Antibiotic', needsPrescription: true },
+].map(({ en, ...item }) => ({
+  ...item,
+  names: { az: null, ru: null, en },
+  strength: null,
+  unit: 'piece' as const,
+  priceMinor: 900,
+  currency: 'AZN' as const,
+  onHand: 4,
+})) as [SaleProducts['products'][number], SaleProducts['products'][number]]
+
 /** The card's words in each language (the design system glossary and messages, through packages/i18n). */
 const words = {
   az: {
@@ -75,7 +89,7 @@ const words = {
     numbered: 'Hesab-faktura № 41',
     draft: 'Qaralama',
     unpaid: 'Ödənilməyib',
-    addService: 'Xidmət əlavə et',
+    addService: 'Xidmət və ya məhsul əlavə et',
     issue: 'Hesab-fakturanı rəsmiləşdir',
     issued: 'Hesab-faktura rəsmiləşdirildi',
     empty: 'Hələ xidmət əlavə edilməyib',
@@ -98,7 +112,7 @@ const words = {
     numbered: 'Счёт № 41',
     draft: 'Черновик',
     unpaid: 'Не оплачен',
-    addService: 'Добавить услугу',
+    addService: 'Добавить услугу или товар',
     issue: 'Выставить счёт',
     issued: 'Счёт выставлен',
     empty: 'Услуги ещё не добавлены',
@@ -121,7 +135,7 @@ const words = {
     numbered: 'Invoice No. 41',
     draft: 'Draft',
     unpaid: 'Unpaid',
-    addService: 'Add a service',
+    addService: 'Add a service or product',
     issue: 'Issue invoice',
     issued: 'Invoice issued',
     empty: 'No services added yet',
@@ -152,7 +166,9 @@ const lineOf = (id: string, serviceId: string, quantity: number) => {
     description: service.names,
     quantity,
     unit: null,
-    batch: null,
+    batches: [],
+    available: null,
+    productId: null,
     actId: null,
     unitPriceMinor: service.priceMinor,
     grossMinor: Math.round(quantity * service.priceMinor),
@@ -191,6 +207,7 @@ function stubInvoiceApi(initial: Invoice | null = null, who = me) {
     [`GET ${visitPath}/administrations`]: () => Response.json({ administrations: [] }),
     [`GET ${practicePath}/products`]: () => Response.json({ products: [] }),
     [`GET ${visitPath}/invoice`]: () => Response.json({ invoice: server.invoice }),
+    [`GET ${practicePath}/sales/products`]: () => Response.json({ products: [brush, antibiotic] }),
     [`GET ${practicePath}/services`]: () => Response.json({ services }),
     [`POST ${visitPath}/cancel`]: () => server.cancel(),
   })
@@ -259,6 +276,11 @@ function stubInvoiceApi(initial: Invoice | null = null, who = me) {
       if (line) Object.assign(line, lineOf(line.id, line.serviceId as string, body?.quantity as number))
     } else if (verb === 'remove') {
       invoice.lines = invoice.lines.filter((item) => item.id !== lineId)
+    } else if (body?.productId) {
+      const { id, names, unit, priceMinor } = brush
+      const line = lineOf(lineId as string, services[0]?.id as string, 1)
+      const price = { unitPriceMinor: priceMinor, grossMinor: priceMinor, totalMinor: priceMinor }
+      invoice.lines.push({ ...line, ...price, kind: 'sale', serviceId: null, productId: id, description: names, unit })
     } else {
       invoice.lines.push(lineOf(lineId as string, body?.serviceId as string, body?.quantity as number))
     }
@@ -407,7 +429,7 @@ describe('the invoice card on the visit page (#25, seam 3)', () => {
     const user = userEvent.setup()
     renderApp(`/visits/${visitId}`)
     const region = await card('Hesab-faktura')
-    const search = within(region).getByRole('combobox', { name: 'Xidmət əlavə et' })
+    const search = within(region).getByRole('combobox', { name: 'Xidmət və ya məhsul əlavə et' })
 
     for (let n = 0; n < 2; n++) {
       await user.type(search, 'müa')
@@ -425,12 +447,30 @@ describe('the invoice card on the visit page (#25, seam 3)', () => {
     await waitFor(() => expect(linesOf(region)).toEqual([['Müayinə', '2', '25,00', '50,00']]))
   })
 
+  it("#77: the search offers the products sold without a prescription beside the services, and one joins the visit's invoice", async () => {
+    setLanguage('en')
+    const { asked } = stubInvoiceApi(null, meOf({ language: 'en' }))
+    const user = userEvent.setup()
+    renderApp(`/visits/${visitId}`)
+    const region = await card('Invoice')
+    const search = within(region).getByRole('combobox', { name: 'Add a service or product' })
+    await user.click(search)
+    await user.click(await screen.findByRole('option', { name: /Consultation/ }))
+    await waitFor(() => expect(linesOf(region)).toHaveLength(1))
+    await user.click(search)
+    expect(screen.queryByRole('option', { name: /Antibiotic/ })).toBeNull()
+    await user.click(screen.getByRole('option', { name: /Brush/ }))
+    await waitFor(() => expect(linesOf(region)).toHaveLength(2))
+    expect(asked.at(-1)?.body).toEqual({ productId: brush.id, quantity: 1 })
+    expect(linesOf(region)[1]).toEqual(['Brush', '1', '9.00', '9.00'])
+  })
+
   it('the search finds a service by any of its three names, shown by the name in the person’s language', async () => {
     stubInvoiceApi()
     const user = userEvent.setup()
     renderApp(`/visits/${visitId}`)
     const region = await card('Hesab-faktura')
-    const search = within(region).getByRole('combobox', { name: 'Xidmət əlavə et' })
+    const search = within(region).getByRole('combobox', { name: 'Xidmət və ya məhsul əlavə et' })
 
     for (const typed of ['вакц', 'vacc', 'peyv']) {
       await user.clear(search)
@@ -586,7 +626,9 @@ describe('the invoice card on the visit page (#25, seam 3)', () => {
           description: services[0]?.names as Invoice['lines'][number]['description'],
           quantity: 1,
           unit: null,
-          batch: null,
+          batches: [],
+          available: null,
+          productId: null,
           actId: null,
           unitPriceMinor: 2500,
           grossMinor: 2500,
@@ -717,7 +759,9 @@ describe('the invoice card on the visit page (#25, seam 3)', () => {
           description: services[0]?.names as Invoice['lines'][number]['description'],
           quantity: 1,
           unit: null,
-          batch: null,
+          batches: [],
+          available: null,
+          productId: null,
           actId: null,
           unitPriceMinor: 2500,
           grossMinor: 2500,

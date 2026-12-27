@@ -2754,7 +2754,8 @@
                           "enum": [
                             "draft",
                             "issued",
-                            "void"
+                            "void",
+                            "discarded"
                           ]
                         },
                         "version": {
@@ -2815,10 +2816,18 @@
                                 "enum": [
                                   "service",
                                   "dispense",
-                                  "administration"
+                                  "administration",
+                                  "sale"
                                 ]
                               },
                               "serviceId": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "format": "uuid"
+                              },
+                              "productId": {
                                 "type": [
                                   "string",
                                   "null"
@@ -2871,24 +2880,31 @@
                                   null
                                 ]
                               },
-                              "batch": {
+                              "batches": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "number": {
+                                      "type": "string"
+                                    },
+                                    "expiryOn": {
+                                      "type": "string",
+                                      "format": "date"
+                                    }
+                                  },
+                                  "required": [
+                                    "number",
+                                    "expiryOn"
+                                  ]
+                                }
+                              },
+                              "available": {
                                 "type": [
-                                  "object",
+                                  "number",
                                   "null"
                                 ],
-                                "properties": {
-                                  "number": {
-                                    "type": "string"
-                                  },
-                                  "expiryOn": {
-                                    "type": "string",
-                                    "format": "date"
-                                  }
-                                },
-                                "required": [
-                                  "number",
-                                  "expiryOn"
-                                ]
+                                "minimum": 0
                               },
                               "actId": {
                                 "type": [
@@ -2941,10 +2957,12 @@
                               "id",
                               "kind",
                               "serviceId",
+                              "productId",
                               "description",
                               "quantity",
                               "unit",
-                              "batch",
+                              "batches",
+                              "available",
                               "actId",
                               "unitPriceMinor",
                               "grossMinor",
@@ -3063,8 +3081,8 @@
     },
     "/api/p/{practiceId}/invoices/{invoiceId}": {
       "put": {
-        "summary": "Create a visit's draft invoice",
-        "description": "Creates the visit's draft invoice with its first line, at the request's location: the service's names and price snapshotted, the visit, patient and client stored as given once the API has checked they are the visit's. The invoice id is a UUID v7 the client generates: the same request again changes nothing.",
+        "summary": "Create a visit's or a sale's draft invoice",
+        "description": "Creates the draft invoice of a sale over the counter, with no visit and for a client or nobody, with its first product, or the visit's draft invoice with its first line, at the request's location: the names and price of what it charges for snapshotted, the visit, patient and client stored as given once the API has checked they are the visit's. The invoice id is a UUID v7 the client generates: the same request again changes nothing.",
         "parameters": [
           {
             "schema": {
@@ -3099,49 +3117,123 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "properties": {
-                  "visitId": {
-                    "type": "string",
-                    "format": "uuid"
-                  },
-                  "patientId": {
-                    "type": "string",
-                    "format": "uuid"
-                  },
-                  "clientId": {
-                    "type": "string",
-                    "format": "uuid"
-                  },
-                  "line": {
+                "anyOf": [
+                  {
                     "type": "object",
                     "properties": {
-                      "serviceId": {
+                      "visitId": {
                         "type": "string",
                         "format": "uuid"
                       },
-                      "quantity": {
-                        "type": "number",
-                        "exclusiveMinimum": 0,
-                        "maximum": 9999
-                      },
-                      "id": {
+                      "patientId": {
                         "type": "string",
                         "format": "uuid"
+                      },
+                      "clientId": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "line": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "serviceId": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "quantity": {
+                                "type": "number",
+                                "exclusiveMinimum": 0,
+                                "maximum": 9999
+                              },
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              }
+                            },
+                            "required": [
+                              "serviceId",
+                              "quantity",
+                              "id"
+                            ]
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "productId": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "quantity": {
+                                "type": "number",
+                                "exclusiveMinimum": 0,
+                                "maximum": 9999
+                              },
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              }
+                            },
+                            "required": [
+                              "productId",
+                              "quantity",
+                              "id"
+                            ]
+                          }
+                        ]
                       }
                     },
                     "required": [
-                      "serviceId",
-                      "quantity",
-                      "id"
+                      "visitId",
+                      "patientId",
+                      "clientId",
+                      "line"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "visitId": {
+                        "type": "null"
+                      },
+                      "clientId": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "format": "uuid"
+                      },
+                      "line": {
+                        "type": "object",
+                        "properties": {
+                          "productId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "quantity": {
+                            "type": "number",
+                            "exclusiveMinimum": 0,
+                            "maximum": 9999
+                          },
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          }
+                        },
+                        "required": [
+                          "productId",
+                          "quantity",
+                          "id"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "visitId",
+                      "clientId",
+                      "line"
                     ]
                   }
-                },
-                "required": [
-                  "visitId",
-                  "patientId",
-                  "clientId",
-                  "line"
                 ]
               }
             }
@@ -3164,7 +3256,8 @@
                       "enum": [
                         "draft",
                         "issued",
-                        "void"
+                        "void",
+                        "discarded"
                       ]
                     },
                     "version": {
@@ -3225,10 +3318,18 @@
                             "enum": [
                               "service",
                               "dispense",
-                              "administration"
+                              "administration",
+                              "sale"
                             ]
                           },
                           "serviceId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "uuid"
+                          },
+                          "productId": {
                             "type": [
                               "string",
                               "null"
@@ -3281,24 +3382,31 @@
                               null
                             ]
                           },
-                          "batch": {
+                          "batches": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "number": {
+                                  "type": "string"
+                                },
+                                "expiryOn": {
+                                  "type": "string",
+                                  "format": "date"
+                                }
+                              },
+                              "required": [
+                                "number",
+                                "expiryOn"
+                              ]
+                            }
+                          },
+                          "available": {
                             "type": [
-                              "object",
+                              "number",
                               "null"
                             ],
-                            "properties": {
-                              "number": {
-                                "type": "string"
-                              },
-                              "expiryOn": {
-                                "type": "string",
-                                "format": "date"
-                              }
-                            },
-                            "required": [
-                              "number",
-                              "expiryOn"
-                            ]
+                            "minimum": 0
                           },
                           "actId": {
                             "type": [
@@ -3351,10 +3459,12 @@
                           "id",
                           "kind",
                           "serviceId",
+                          "productId",
                           "description",
                           "quantity",
                           "unit",
-                          "batch",
+                          "batches",
+                          "available",
                           "actId",
                           "unitPriceMinor",
                           "grossMinor",
@@ -3461,10 +3571,10 @@
             "description": "Not a member, a practice not active, or an action the roles may not perform (problem details)"
           },
           "404": {
-            "description": "No such visit, or a cancelled one; or no such active service (problem details)"
+            "description": "No such visit, or a cancelled one; no such client; or no such active service or product (problem details)"
           },
           "409": {
-            "description": "The patient or client is not the visit's, the visit already has an invoice, or an id is another invoice's or line's (problem details)"
+            "description": "The patient or client is not the visit's, the visit already has an invoice, an id is another invoice's or line's, or the product is dispensed under a prescription (problem details)"
           },
           "503": {
             "description": "The practice is being updated (problem details)"
@@ -3473,7 +3583,7 @@
       },
       "get": {
         "summary": "An invoice",
-        "description": "An invoice by its id, a void one as it was issued, with its lines, its totals and what it replaced.",
+        "description": "An invoice by its id, a void one as it was issued and a cancelled draft as it was left, with its lines, its totals and what it replaced.",
         "parameters": [
           {
             "schema": {
@@ -3520,7 +3630,8 @@
                       "enum": [
                         "draft",
                         "issued",
-                        "void"
+                        "void",
+                        "discarded"
                       ]
                     },
                     "version": {
@@ -3581,10 +3692,18 @@
                             "enum": [
                               "service",
                               "dispense",
-                              "administration"
+                              "administration",
+                              "sale"
                             ]
                           },
                           "serviceId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "uuid"
+                          },
+                          "productId": {
                             "type": [
                               "string",
                               "null"
@@ -3637,24 +3756,31 @@
                               null
                             ]
                           },
-                          "batch": {
+                          "batches": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "number": {
+                                  "type": "string"
+                                },
+                                "expiryOn": {
+                                  "type": "string",
+                                  "format": "date"
+                                }
+                              },
+                              "required": [
+                                "number",
+                                "expiryOn"
+                              ]
+                            }
+                          },
+                          "available": {
                             "type": [
-                              "object",
+                              "number",
                               "null"
                             ],
-                            "properties": {
-                              "number": {
-                                "type": "string"
-                              },
-                              "expiryOn": {
-                                "type": "string",
-                                "format": "date"
-                              }
-                            },
-                            "required": [
-                              "number",
-                              "expiryOn"
-                            ]
+                            "minimum": 0
                           },
                           "actId": {
                             "type": [
@@ -3707,10 +3833,12 @@
                           "id",
                           "kind",
                           "serviceId",
+                          "productId",
                           "description",
                           "quantity",
                           "unit",
-                          "batch",
+                          "batches",
+                          "available",
                           "actId",
                           "unitPriceMinor",
                           "grossMinor",
@@ -3817,7 +3945,7 @@
             "description": "Not a member, a practice not active, or an action the roles may not perform (problem details)"
           },
           "404": {
-            "description": "No such invoice, or a discarded one (problem details)"
+            "description": "No such invoice (problem details)"
           },
           "503": {
             "description": "The practice is being updated (problem details)"
@@ -3827,8 +3955,8 @@
     },
     "/api/p/{practiceId}/invoices/{invoiceId}/lines/{lineId}": {
       "put": {
-        "summary": "Add a service to a draft invoice",
-        "description": "Adds a line for a service of the price list against the invoice's version in If-Match, its names and price snapshotted. The line id is a UUID v7 the client generates: the same line again changes nothing.",
+        "summary": "Add a service or a product to a draft invoice",
+        "description": "Adds a line for a service of the price list, or for a product sold without a prescription, whose stock leaves when the invoice is issued, against the invoice's version in If-Match, its names and price snapshotted. The line id is a UUID v7 the client generates: the same line again changes nothing.",
         "parameters": [
           {
             "schema": {
@@ -3881,21 +4009,43 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "properties": {
-                  "serviceId": {
-                    "type": "string",
-                    "format": "uuid"
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "serviceId": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "quantity": {
+                        "type": "number",
+                        "exclusiveMinimum": 0,
+                        "maximum": 9999
+                      }
+                    },
+                    "required": [
+                      "serviceId",
+                      "quantity"
+                    ]
                   },
-                  "quantity": {
-                    "type": "number",
-                    "exclusiveMinimum": 0,
-                    "maximum": 9999
+                  {
+                    "type": "object",
+                    "properties": {
+                      "productId": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "quantity": {
+                        "type": "number",
+                        "exclusiveMinimum": 0,
+                        "maximum": 9999
+                      }
+                    },
+                    "required": [
+                      "productId",
+                      "quantity"
+                    ]
                   }
-                },
-                "required": [
-                  "serviceId",
-                  "quantity"
                 ]
               }
             }
@@ -3918,7 +4068,8 @@
                       "enum": [
                         "draft",
                         "issued",
-                        "void"
+                        "void",
+                        "discarded"
                       ]
                     },
                     "version": {
@@ -3979,10 +4130,18 @@
                             "enum": [
                               "service",
                               "dispense",
-                              "administration"
+                              "administration",
+                              "sale"
                             ]
                           },
                           "serviceId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "uuid"
+                          },
+                          "productId": {
                             "type": [
                               "string",
                               "null"
@@ -4035,24 +4194,31 @@
                               null
                             ]
                           },
-                          "batch": {
+                          "batches": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "number": {
+                                  "type": "string"
+                                },
+                                "expiryOn": {
+                                  "type": "string",
+                                  "format": "date"
+                                }
+                              },
+                              "required": [
+                                "number",
+                                "expiryOn"
+                              ]
+                            }
+                          },
+                          "available": {
                             "type": [
-                              "object",
+                              "number",
                               "null"
                             ],
-                            "properties": {
-                              "number": {
-                                "type": "string"
-                              },
-                              "expiryOn": {
-                                "type": "string",
-                                "format": "date"
-                              }
-                            },
-                            "required": [
-                              "number",
-                              "expiryOn"
-                            ]
+                            "minimum": 0
                           },
                           "actId": {
                             "type": [
@@ -4105,10 +4271,12 @@
                           "id",
                           "kind",
                           "serviceId",
+                          "productId",
                           "description",
                           "quantity",
                           "unit",
-                          "batch",
+                          "batches",
+                          "available",
                           "actId",
                           "unitPriceMinor",
                           "grossMinor",
@@ -4215,10 +4383,10 @@
             "description": "Not a member, a practice not active, or an action the roles may not perform (problem details)"
           },
           "404": {
-            "description": "No such invoice, a discarded one, or no such line on it (problem details)"
+            "description": "No such invoice, a discarded one, or no such active service or product (problem details)"
           },
           "409": {
-            "description": "Refused by a rule of the record: issued, or issued without a line (problem details naming the rule)"
+            "description": "The invoice is issued, the line id is another invoice's, or the product is dispensed under a prescription (problem details)"
           },
           "412": {
             "description": "Another change came first: the version is stale (problem details)"
@@ -4317,7 +4485,8 @@
                       "enum": [
                         "draft",
                         "issued",
-                        "void"
+                        "void",
+                        "discarded"
                       ]
                     },
                     "version": {
@@ -4378,10 +4547,18 @@
                             "enum": [
                               "service",
                               "dispense",
-                              "administration"
+                              "administration",
+                              "sale"
                             ]
                           },
                           "serviceId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "uuid"
+                          },
+                          "productId": {
                             "type": [
                               "string",
                               "null"
@@ -4434,24 +4611,31 @@
                               null
                             ]
                           },
-                          "batch": {
+                          "batches": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "number": {
+                                  "type": "string"
+                                },
+                                "expiryOn": {
+                                  "type": "string",
+                                  "format": "date"
+                                }
+                              },
+                              "required": [
+                                "number",
+                                "expiryOn"
+                              ]
+                            }
+                          },
+                          "available": {
                             "type": [
-                              "object",
+                              "number",
                               "null"
                             ],
-                            "properties": {
-                              "number": {
-                                "type": "string"
-                              },
-                              "expiryOn": {
-                                "type": "string",
-                                "format": "date"
-                              }
-                            },
-                            "required": [
-                              "number",
-                              "expiryOn"
-                            ]
+                            "minimum": 0
                           },
                           "actId": {
                             "type": [
@@ -4504,10 +4688,12 @@
                           "id",
                           "kind",
                           "serviceId",
+                          "productId",
                           "description",
                           "quantity",
                           "unit",
-                          "batch",
+                          "batches",
+                          "available",
                           "actId",
                           "unitPriceMinor",
                           "grossMinor",
@@ -4769,7 +4955,8 @@
                       "enum": [
                         "draft",
                         "issued",
-                        "void"
+                        "void",
+                        "discarded"
                       ]
                     },
                     "version": {
@@ -4830,10 +5017,18 @@
                             "enum": [
                               "service",
                               "dispense",
-                              "administration"
+                              "administration",
+                              "sale"
                             ]
                           },
                           "serviceId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "uuid"
+                          },
+                          "productId": {
                             "type": [
                               "string",
                               "null"
@@ -4886,24 +5081,31 @@
                               null
                             ]
                           },
-                          "batch": {
+                          "batches": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "number": {
+                                  "type": "string"
+                                },
+                                "expiryOn": {
+                                  "type": "string",
+                                  "format": "date"
+                                }
+                              },
+                              "required": [
+                                "number",
+                                "expiryOn"
+                              ]
+                            }
+                          },
+                          "available": {
                             "type": [
-                              "object",
+                              "number",
                               "null"
                             ],
-                            "properties": {
-                              "number": {
-                                "type": "string"
-                              },
-                              "expiryOn": {
-                                "type": "string",
-                                "format": "date"
-                              }
-                            },
-                            "required": [
-                              "number",
-                              "expiryOn"
-                            ]
+                            "minimum": 0
                           },
                           "actId": {
                             "type": [
@@ -4956,10 +5158,12 @@
                           "id",
                           "kind",
                           "serviceId",
+                          "productId",
                           "description",
                           "quantity",
                           "unit",
-                          "batch",
+                          "batches",
+                          "available",
                           "actId",
                           "unitPriceMinor",
                           "grossMinor",
@@ -5212,7 +5416,8 @@
                       "enum": [
                         "draft",
                         "issued",
-                        "void"
+                        "void",
+                        "discarded"
                       ]
                     },
                     "version": {
@@ -5273,10 +5478,18 @@
                             "enum": [
                               "service",
                               "dispense",
-                              "administration"
+                              "administration",
+                              "sale"
                             ]
                           },
                           "serviceId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "uuid"
+                          },
+                          "productId": {
                             "type": [
                               "string",
                               "null"
@@ -5329,24 +5542,31 @@
                               null
                             ]
                           },
-                          "batch": {
+                          "batches": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "number": {
+                                  "type": "string"
+                                },
+                                "expiryOn": {
+                                  "type": "string",
+                                  "format": "date"
+                                }
+                              },
+                              "required": [
+                                "number",
+                                "expiryOn"
+                              ]
+                            }
+                          },
+                          "available": {
                             "type": [
-                              "object",
+                              "number",
                               "null"
                             ],
-                            "properties": {
-                              "number": {
-                                "type": "string"
-                              },
-                              "expiryOn": {
-                                "type": "string",
-                                "format": "date"
-                              }
-                            },
-                            "required": [
-                              "number",
-                              "expiryOn"
-                            ]
+                            "minimum": 0
                           },
                           "actId": {
                             "type": [
@@ -5399,10 +5619,12 @@
                           "id",
                           "kind",
                           "serviceId",
+                          "productId",
                           "description",
                           "quantity",
                           "unit",
-                          "batch",
+                          "batches",
+                          "available",
                           "actId",
                           "unitPriceMinor",
                           "grossMinor",
@@ -5591,7 +5813,8 @@
                       "enum": [
                         "draft",
                         "issued",
-                        "void"
+                        "void",
+                        "discarded"
                       ]
                     },
                     "version": {
@@ -5652,10 +5875,18 @@
                             "enum": [
                               "service",
                               "dispense",
-                              "administration"
+                              "administration",
+                              "sale"
                             ]
                           },
                           "serviceId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "uuid"
+                          },
+                          "productId": {
                             "type": [
                               "string",
                               "null"
@@ -5708,24 +5939,31 @@
                               null
                             ]
                           },
-                          "batch": {
+                          "batches": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "number": {
+                                  "type": "string"
+                                },
+                                "expiryOn": {
+                                  "type": "string",
+                                  "format": "date"
+                                }
+                              },
+                              "required": [
+                                "number",
+                                "expiryOn"
+                              ]
+                            }
+                          },
+                          "available": {
                             "type": [
-                              "object",
+                              "number",
                               "null"
                             ],
-                            "properties": {
-                              "number": {
-                                "type": "string"
-                              },
-                              "expiryOn": {
-                                "type": "string",
-                                "format": "date"
-                              }
-                            },
-                            "required": [
-                              "number",
-                              "expiryOn"
-                            ]
+                            "minimum": 0
                           },
                           "actId": {
                             "type": [
@@ -5778,10 +6016,12 @@
                           "id",
                           "kind",
                           "serviceId",
+                          "productId",
                           "description",
                           "quantity",
                           "unit",
-                          "batch",
+                          "batches",
+                          "available",
                           "actId",
                           "unitPriceMinor",
                           "grossMinor",
@@ -5905,7 +6145,7 @@
     "/api/p/{practiceId}/invoices/{invoiceId}/issue": {
       "post": {
         "summary": "Issue an invoice",
-        "description": "Issues the invoice against its version in If-Match, in one transaction: the next number, gapless per practice, and the client's charge equal to its lines' total, which becomes their Balance due. An invoice with no line is refused.",
+        "description": "Issues the invoice against its version in If-Match, in one transaction: the next number, gapless per practice, and the client's charge equal to its lines' total, which becomes their Balance due; and the stock of what it sells, the first to expire first. An invoice with no line is refused, and one with no client while anything is left to pay.",
         "parameters": [
           {
             "schema": {
@@ -5961,7 +6201,8 @@
                       "enum": [
                         "draft",
                         "issued",
-                        "void"
+                        "void",
+                        "discarded"
                       ]
                     },
                     "version": {
@@ -6022,10 +6263,18 @@
                             "enum": [
                               "service",
                               "dispense",
-                              "administration"
+                              "administration",
+                              "sale"
                             ]
                           },
                           "serviceId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "uuid"
+                          },
+                          "productId": {
                             "type": [
                               "string",
                               "null"
@@ -6078,24 +6327,31 @@
                               null
                             ]
                           },
-                          "batch": {
+                          "batches": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "number": {
+                                  "type": "string"
+                                },
+                                "expiryOn": {
+                                  "type": "string",
+                                  "format": "date"
+                                }
+                              },
+                              "required": [
+                                "number",
+                                "expiryOn"
+                              ]
+                            }
+                          },
+                          "available": {
                             "type": [
-                              "object",
+                              "number",
                               "null"
                             ],
-                            "properties": {
-                              "number": {
-                                "type": "string"
-                              },
-                              "expiryOn": {
-                                "type": "string",
-                                "format": "date"
-                              }
-                            },
-                            "required": [
-                              "number",
-                              "expiryOn"
-                            ]
+                            "minimum": 0
                           },
                           "actId": {
                             "type": [
@@ -6148,10 +6404,12 @@
                           "id",
                           "kind",
                           "serviceId",
+                          "productId",
                           "description",
                           "quantity",
                           "unit",
-                          "batch",
+                          "batches",
+                          "available",
                           "actId",
                           "unitPriceMinor",
                           "grossMinor",
@@ -6261,7 +6519,1390 @@
             "description": "No such invoice, a discarded one, or no such line on it (problem details)"
           },
           "409": {
-            "description": "Refused by a rule of the record: issued, or issued without a line (problem details naming the rule)"
+            "description": "There is not enough of what it sells (problem details naming its lines in `errors`), nobody is named to owe or be owed the rest, or a rule of the record refused it (problem details naming the rule)"
+          },
+          "412": {
+            "description": "Another change came first: the version is stale (problem details)"
+          },
+          "503": {
+            "description": "The practice is being updated (problem details)"
+          }
+        }
+      }
+    },
+    "/api/p/{practiceId}/invoices/{invoiceId}/client": {
+      "put": {
+        "summary": "Name who a sale is to",
+        "description": "Names the client a sale's draft is for, or nobody, against the invoice's version in If-Match. A visit's invoice is its owner's, and one that corrects another keeps its client.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "practiceId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "invoiceId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "vetora-location",
+            "in": "header"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^\"[1-9]\\d*\"$"
+            },
+            "required": true,
+            "name": "if-match",
+            "in": "header"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "clientId": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "format": "uuid"
+                  }
+                },
+                "required": [
+                  "clientId"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Changed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "draft",
+                        "issued",
+                        "void",
+                        "discarded"
+                      ]
+                    },
+                    "version": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    },
+                    "number": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "issuedAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date-time"
+                    },
+                    "visitId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "uuid"
+                    },
+                    "patientId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "uuid"
+                    },
+                    "clientId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "uuid"
+                    },
+                    "currency": {
+                      "type": "string",
+                      "enum": [
+                        "AZN"
+                      ]
+                    },
+                    "lines": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "service",
+                              "dispense",
+                              "administration",
+                              "sale"
+                            ]
+                          },
+                          "serviceId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "uuid"
+                          },
+                          "productId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "uuid"
+                          },
+                          "description": {
+                            "type": "object",
+                            "properties": {
+                              "az": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "ru": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "en": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "az",
+                              "ru",
+                              "en"
+                            ]
+                          },
+                          "quantity": {
+                            "type": "number",
+                            "exclusiveMinimum": 0
+                          },
+                          "unit": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "enum": [
+                              "ml",
+                              "tablet",
+                              "piece",
+                              "gram",
+                              "ampoule",
+                              null
+                            ]
+                          },
+                          "batches": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "number": {
+                                  "type": "string"
+                                },
+                                "expiryOn": {
+                                  "type": "string",
+                                  "format": "date"
+                                }
+                              },
+                              "required": [
+                                "number",
+                                "expiryOn"
+                              ]
+                            }
+                          },
+                          "available": {
+                            "type": [
+                              "number",
+                              "null"
+                            ],
+                            "minimum": 0
+                          },
+                          "actId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "uuid"
+                          },
+                          "unitPriceMinor": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "grossMinor": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "discount": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "percent": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ],
+                                "exclusiveMinimum": 0
+                              },
+                              "amountMinor": {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              "reason": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "percent",
+                              "amountMinor",
+                              "reason"
+                            ]
+                          },
+                          "totalMinor": {
+                            "type": "integer",
+                            "minimum": 0
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "kind",
+                          "serviceId",
+                          "productId",
+                          "description",
+                          "quantity",
+                          "unit",
+                          "batches",
+                          "available",
+                          "actId",
+                          "unitPriceMinor",
+                          "grossMinor",
+                          "discount",
+                          "totalMinor"
+                        ]
+                      }
+                    },
+                    "subtotalMinor": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "discount": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "percent": {
+                          "type": [
+                            "number",
+                            "null"
+                          ],
+                          "exclusiveMinimum": 0
+                        },
+                        "amountMinor": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "reason": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "percent",
+                        "amountMinor",
+                        "reason"
+                      ]
+                    },
+                    "totalMinor": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "paidMinor": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "remainderMinor": {
+                      "type": "integer"
+                    },
+                    "replaces": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "number": {
+                          "type": "string"
+                        },
+                        "reason": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "number",
+                        "reason"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "status",
+                    "version",
+                    "number",
+                    "issuedAt",
+                    "visitId",
+                    "patientId",
+                    "clientId",
+                    "currency",
+                    "lines",
+                    "subtotalMinor",
+                    "discount",
+                    "totalMinor",
+                    "paidMinor",
+                    "remainderMinor",
+                    "replaces"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed, or no location header or one not of this practice (problem details)"
+          },
+          "401": {
+            "description": "No session (problem details)"
+          },
+          "403": {
+            "description": "Not a member, a practice not active, or an action the roles may not perform (problem details)"
+          },
+          "404": {
+            "description": "No such invoice, a discarded one, or no such client (problem details)"
+          },
+          "409": {
+            "description": "The invoice is issued, it is a visit's, or it corrects another client's or nobody's (problem details)"
+          },
+          "412": {
+            "description": "Another change came first: the version is stale (problem details)"
+          },
+          "503": {
+            "description": "The practice is being updated (problem details)"
+          }
+        }
+      }
+    },
+    "/api/p/{practiceId}/sales/products": {
+      "get": {
+        "summary": "The products to sell",
+        "description": "The products in use, each with its price and what can be sold of it at this location; those that need a prescription are marked, since they are dispensed and never sold.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "practiceId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "vetora-location",
+            "in": "header"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The products",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "products": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "names": {
+                            "type": "object",
+                            "properties": {
+                              "az": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "ru": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "en": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "az",
+                              "ru",
+                              "en"
+                            ]
+                          },
+                          "strength": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "unit": {
+                            "type": "string",
+                            "enum": [
+                              "ml",
+                              "tablet",
+                              "piece",
+                              "gram",
+                              "ampoule"
+                            ]
+                          },
+                          "priceMinor": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "currency": {
+                            "type": "string",
+                            "enum": [
+                              "AZN"
+                            ]
+                          },
+                          "onHand": {
+                            "type": "number",
+                            "minimum": 0
+                          },
+                          "needsPrescription": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "names",
+                          "strength",
+                          "unit",
+                          "priceMinor",
+                          "currency",
+                          "onHand",
+                          "needsPrescription"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "products"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed, or no location header or one not of this practice (problem details)"
+          },
+          "401": {
+            "description": "No session (problem details)"
+          },
+          "403": {
+            "description": "Not a member, a practice not active, or an action the roles may not perform (problem details)"
+          },
+          "503": {
+            "description": "The practice is being updated (problem details)"
+          }
+        }
+      }
+    },
+    "/api/p/{practiceId}/sales": {
+      "get": {
+        "summary": "A day's sales",
+        "description": "The sales over the counter issued at this location on a day, today when none is named, the newest first, and before them those not finished, of any day.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "practiceId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "required": false,
+            "name": "day",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "vetora-location",
+            "in": "header"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The sales",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "day": {
+                      "type": "string",
+                      "format": "date"
+                    },
+                    "sales": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "draft",
+                              "issued",
+                              "void",
+                              "discarded"
+                            ]
+                          },
+                          "number": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "at": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "by": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "displayName": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "displayName"
+                            ]
+                          },
+                          "client": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "firstName": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "lastName": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "patronymic": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "firstName",
+                              "lastName",
+                              "patronymic"
+                            ]
+                          },
+                          "items": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "az": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "ru": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "en": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "az",
+                                "ru",
+                                "en"
+                              ]
+                            }
+                          },
+                          "currency": {
+                            "type": "string",
+                            "enum": [
+                              "AZN"
+                            ]
+                          },
+                          "totalMinor": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "remainderMinor": {
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "status",
+                          "number",
+                          "at",
+                          "by",
+                          "client",
+                          "items",
+                          "currency",
+                          "totalMinor",
+                          "remainderMinor"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "day",
+                    "sales"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed, or no location header or one not of this practice (problem details)"
+          },
+          "401": {
+            "description": "No session (problem details)"
+          },
+          "403": {
+            "description": "Not a member, a practice not active, or an action the roles may not perform (problem details)"
+          },
+          "503": {
+            "description": "The practice is being updated (problem details)"
+          }
+        }
+      }
+    },
+    "/api/p/{practiceId}/invoices/{invoiceId}/payments": {
+      "get": {
+        "summary": "An invoice's payments",
+        "description": "The payments that settle an invoice, or that are held for it while it corrects one, the newest first, each with its fiscal receipt. An invoice nobody paid has none.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "practiceId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "invoiceId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "vetora-location",
+            "in": "header"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The payments",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "payments": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "occurredAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "method": {
+                            "type": "string",
+                            "enum": [
+                              "cash",
+                              "card",
+                              "transfer"
+                            ]
+                          },
+                          "amountMinor": {
+                            "type": "integer",
+                            "exclusiveMinimum": 0
+                          },
+                          "receivedBy": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "displayName": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "displayName"
+                            ]
+                          },
+                          "fiscalReceipt": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "number": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 40
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "number"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "occurredAt",
+                          "method",
+                          "amountMinor",
+                          "receivedBy",
+                          "fiscalReceipt"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "payments"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed, or no location header or one not of this practice (problem details)"
+          },
+          "401": {
+            "description": "No session (problem details)"
+          },
+          "403": {
+            "description": "Not a member, a practice not active, or an action the roles may not perform (problem details)"
+          },
+          "503": {
+            "description": "The practice is being updated (problem details)"
+          }
+        }
+      }
+    },
+    "/api/p/{practiceId}/invoices/{invoiceId}/refunds/{refundId}": {
+      "put": {
+        "summary": "Refund a sale being corrected",
+        "description": "Gives back money held for the draft that corrects a sale to nobody named, with why, from its payments, the newest first. The refund id is a UUID v7 the client generates: the same request again changes nothing.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "practiceId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "invoiceId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "refundId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "vetora-location",
+            "in": "header"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "amountMinor": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 100000000
+                  },
+                  "method": {
+                    "type": "string",
+                    "enum": [
+                      "cash",
+                      "card",
+                      "transfer"
+                    ]
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  }
+                },
+                "required": [
+                  "amountMinor",
+                  "method",
+                  "reason"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Refunded: the sale as it now stands",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "draft",
+                        "issued",
+                        "void",
+                        "discarded"
+                      ]
+                    },
+                    "version": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    },
+                    "number": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "issuedAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date-time"
+                    },
+                    "visitId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "uuid"
+                    },
+                    "patientId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "uuid"
+                    },
+                    "clientId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "uuid"
+                    },
+                    "currency": {
+                      "type": "string",
+                      "enum": [
+                        "AZN"
+                      ]
+                    },
+                    "lines": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "service",
+                              "dispense",
+                              "administration",
+                              "sale"
+                            ]
+                          },
+                          "serviceId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "uuid"
+                          },
+                          "productId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "uuid"
+                          },
+                          "description": {
+                            "type": "object",
+                            "properties": {
+                              "az": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "ru": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "en": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "az",
+                              "ru",
+                              "en"
+                            ]
+                          },
+                          "quantity": {
+                            "type": "number",
+                            "exclusiveMinimum": 0
+                          },
+                          "unit": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "enum": [
+                              "ml",
+                              "tablet",
+                              "piece",
+                              "gram",
+                              "ampoule",
+                              null
+                            ]
+                          },
+                          "batches": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "number": {
+                                  "type": "string"
+                                },
+                                "expiryOn": {
+                                  "type": "string",
+                                  "format": "date"
+                                }
+                              },
+                              "required": [
+                                "number",
+                                "expiryOn"
+                              ]
+                            }
+                          },
+                          "available": {
+                            "type": [
+                              "number",
+                              "null"
+                            ],
+                            "minimum": 0
+                          },
+                          "actId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "uuid"
+                          },
+                          "unitPriceMinor": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "grossMinor": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "discount": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "percent": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ],
+                                "exclusiveMinimum": 0
+                              },
+                              "amountMinor": {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              "reason": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "percent",
+                              "amountMinor",
+                              "reason"
+                            ]
+                          },
+                          "totalMinor": {
+                            "type": "integer",
+                            "minimum": 0
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "kind",
+                          "serviceId",
+                          "productId",
+                          "description",
+                          "quantity",
+                          "unit",
+                          "batches",
+                          "available",
+                          "actId",
+                          "unitPriceMinor",
+                          "grossMinor",
+                          "discount",
+                          "totalMinor"
+                        ]
+                      }
+                    },
+                    "subtotalMinor": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "discount": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "percent": {
+                          "type": [
+                            "number",
+                            "null"
+                          ],
+                          "exclusiveMinimum": 0
+                        },
+                        "amountMinor": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "reason": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "percent",
+                        "amountMinor",
+                        "reason"
+                      ]
+                    },
+                    "totalMinor": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "paidMinor": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "remainderMinor": {
+                      "type": "integer"
+                    },
+                    "replaces": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "number": {
+                          "type": "string"
+                        },
+                        "reason": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "number",
+                        "reason"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "status",
+                    "version",
+                    "number",
+                    "issuedAt",
+                    "visitId",
+                    "patientId",
+                    "clientId",
+                    "currency",
+                    "lines",
+                    "subtotalMinor",
+                    "discount",
+                    "totalMinor",
+                    "paidMinor",
+                    "remainderMinor",
+                    "replaces"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed, or no location header or one not of this practice (problem details)"
+          },
+          "401": {
+            "description": "No session (problem details)"
+          },
+          "403": {
+            "description": "Not a member, a practice not active, or an action the roles may not perform (problem details)"
+          },
+          "404": {
+            "description": "No such invoice, or a discarded one (problem details)"
+          },
+          "409": {
+            "description": "More than what is held for it (problem details naming `amountMinor` in `errors`), it is not such a draft, or the refund id is another payment"
+          },
+          "503": {
+            "description": "The practice is being updated (problem details)"
+          }
+        }
+      }
+    },
+    "/api/p/{practiceId}/invoices/{invoiceId}/discard": {
+      "post": {
+        "summary": "Cancel a sale",
+        "description": "Cancels a sale that is a draft against its version in If-Match. What was paid of the sale it corrects is its client's again, a Prepayment; with nobody named it is refunded first. A sale cancelled already stays so.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "practiceId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "invoiceId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "vetora-location",
+            "in": "header"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^\"[1-9]\\d*\"$"
+            },
+            "required": true,
+            "name": "if-match",
+            "in": "header"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Cancelled"
+          },
+          "400": {
+            "description": "Validation failed, or no location header or one not of this practice (problem details)"
+          },
+          "401": {
+            "description": "No session (problem details)"
+          },
+          "403": {
+            "description": "Not a member, a practice not active, or an action the roles may not perform (problem details)"
+          },
+          "404": {
+            "description": "No such invoice (problem details)"
+          },
+          "409": {
+            "description": "It is issued, or a visit's, or what was paid of it is to be refunded first (problem details naming `paid` in `errors`)"
           },
           "412": {
             "description": "Another change came first: the version is stale (problem details)"
@@ -6356,7 +7997,8 @@
                       "enum": [
                         "draft",
                         "issued",
-                        "void"
+                        "void",
+                        "discarded"
                       ]
                     },
                     "version": {
@@ -6417,10 +8059,18 @@
                             "enum": [
                               "service",
                               "dispense",
-                              "administration"
+                              "administration",
+                              "sale"
                             ]
                           },
                           "serviceId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "uuid"
+                          },
+                          "productId": {
                             "type": [
                               "string",
                               "null"
@@ -6473,24 +8123,31 @@
                               null
                             ]
                           },
-                          "batch": {
+                          "batches": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "number": {
+                                  "type": "string"
+                                },
+                                "expiryOn": {
+                                  "type": "string",
+                                  "format": "date"
+                                }
+                              },
+                              "required": [
+                                "number",
+                                "expiryOn"
+                              ]
+                            }
+                          },
+                          "available": {
                             "type": [
-                              "object",
+                              "number",
                               "null"
                             ],
-                            "properties": {
-                              "number": {
-                                "type": "string"
-                              },
-                              "expiryOn": {
-                                "type": "string",
-                                "format": "date"
-                              }
-                            },
-                            "required": [
-                              "number",
-                              "expiryOn"
-                            ]
+                            "minimum": 0
                           },
                           "actId": {
                             "type": [
@@ -6543,10 +8200,12 @@
                           "id",
                           "kind",
                           "serviceId",
+                          "productId",
                           "description",
                           "quantity",
                           "unit",
-                          "batch",
+                          "batches",
+                          "available",
                           "actId",
                           "unitPriceMinor",
                           "grossMinor",
@@ -6804,7 +8463,7 @@
     "/api/p/{practiceId}/invoices/{invoiceId}/payments/{paymentId}": {
       "put": {
         "summary": "Take payment",
-        "description": "Takes a payment for the invoice against its version in If-Match, in one transaction: the invoice issued first when it is a draft, then the payment (now, at the request's location, received by the actor), the client's ledger entry, and what it settles: this invoice, then the client's other issued ones, oldest first. What is above all that stays as a Prepayment, which their next invoice takes when it is issued. The payment id is a UUID v7 the client generates: the same request again changes nothing.",
+        "description": "Takes a payment for the invoice against its version in If-Match, in one transaction: the invoice issued first when it is a draft, then the payment (now, at the request's location, received by the actor), the client's ledger entry, and what it settles: this invoice, then the client's other issued ones, oldest first. What is above all that stays as a Prepayment, which their next invoice takes when it is issued. An invoice with no client takes exactly what is left of it. The payment id is a UUID v7 the client generates: the same request again changes nothing.",
         "parameters": [
           {
             "schema": {
@@ -6920,7 +8579,8 @@
                       "enum": [
                         "draft",
                         "issued",
-                        "void"
+                        "void",
+                        "discarded"
                       ]
                     },
                     "version": {
@@ -6981,10 +8641,18 @@
                             "enum": [
                               "service",
                               "dispense",
-                              "administration"
+                              "administration",
+                              "sale"
                             ]
                           },
                           "serviceId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "uuid"
+                          },
+                          "productId": {
                             "type": [
                               "string",
                               "null"
@@ -7037,24 +8705,31 @@
                               null
                             ]
                           },
-                          "batch": {
+                          "batches": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "number": {
+                                  "type": "string"
+                                },
+                                "expiryOn": {
+                                  "type": "string",
+                                  "format": "date"
+                                }
+                              },
+                              "required": [
+                                "number",
+                                "expiryOn"
+                              ]
+                            }
+                          },
+                          "available": {
                             "type": [
-                              "object",
+                              "number",
                               "null"
                             ],
-                            "properties": {
-                              "number": {
-                                "type": "string"
-                              },
-                              "expiryOn": {
-                                "type": "string",
-                                "format": "date"
-                              }
-                            },
-                            "required": [
-                              "number",
-                              "expiryOn"
-                            ]
+                            "minimum": 0
                           },
                           "actId": {
                             "type": [
@@ -7107,10 +8782,12 @@
                           "id",
                           "kind",
                           "serviceId",
+                          "productId",
                           "description",
                           "quantity",
                           "unit",
-                          "batch",
+                          "batches",
+                          "available",
                           "actId",
                           "unitPriceMinor",
                           "grossMinor",
@@ -7220,7 +8897,7 @@
             "description": "No such invoice, or a discarded one (problem details)"
           },
           "409": {
-            "description": "The client no longer owes what the person read (problem details naming `owedMinor` in `errors`), the payment id is another payment, or a rule of the record refused it (problem details naming the rule)"
+            "description": "The client no longer owes what the person read (problem details naming `owedMinor` in `errors`), there is not enough of what the draft sells (naming its lines), the payment id is another payment, or a rule of the record refused it (problem details naming the rule)"
           },
           "412": {
             "description": "Another change came first: the version is stale (problem details)"

@@ -58,4 +58,6 @@ _Avoid_: email, login (the pair, not the part)
 
 2026-12-27 (tickets #69 to #72, stock): Stock take (İnventarizasiya, Инвентаризация) and Transfer (Yerdəyişmə, Перемещение) are in `docs/domain.md` §7.3 as `StockCount` and `StockTransfer`. The design system glossary (artifact version 45) gained the words of the Stock page, of deliveries, of stock locations and their types, and of a stock take: On record (Uçot üzrə, По учёту) beside Counted (Sayılıb, Фактически). Claude's drafts, for jeff to look over.
 
+2026-12-27 (tickets #76 and #77, counter sales): no new model terms; a sale is an `Invoice` with no visit (ADR 0014), and Pharmacy (Aptek, Аптека) was already the page's word. The design system glossary (artifact versions 46 and 47) gained Sale (Satış, Продажа), Sold by, Not registered (Qeydiyyatsız alıcı, Без регистрации) for a buyer who is no client, Needs a prescription, New sale and Cancel sale; the search over an invoice's lines is now Add a service or product. Claude's drafts, for jeff to look over.
+
 Last fold: 2026-10-22, from the `/grill-with-docs` session; see domain.md's change log, `docs/adr/0001-administration-belongs-to-dispensing.md`, and `docs/research/2026-10-22-grilling-domain-terms.md` for the spec and scope edits it implies.

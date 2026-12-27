@@ -74,7 +74,7 @@ describe('the shell around the signed in pages (spec #9 seam 1, spec #18 seam 3:
     expect(title.compareDocumentPosition(empty) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0)
   })
 
-  it('lists the routed places, Visits today first and marked as the page, then the clients (#62), the stock (#69), the controlled drugs (#56) and the status page; the account entry names the person, their role and clinic, and leads to their profile (story 11)', async () => {
+  it('lists the routed places, Visits today first and marked as the page, then the clients (#62), the sales (#76), the stock (#69), the controlled drugs (#56) and the status page; the account entry names the person, their role and clinic, and leads to their profile (story 11)', async () => {
     stubSignedIn()
     renderApp('/')
     await screen.findByRole('heading', { level: 1, name: 'Bugünkü qəbullar' })
@@ -83,6 +83,7 @@ describe('the shell around the signed in pages (spec #9 seam 1, spec #18 seam 3:
     expect(links.map((link) => link.getAttribute('href'))).toEqual([
       '/',
       '/clients',
+      '/sales',
       '/stock',
       '/controlled-drugs',
       '/status',
@@ -91,17 +92,18 @@ describe('the shell around the signed in pages (spec #9 seam 1, spec #18 seam 3:
     expect(links[0]).toHaveAccessibleName('Bugünkü qəbullar')
     expect(links[0]).toHaveAttribute('aria-current', 'page')
     expect(links[1]).toHaveAccessibleName('Müştərilər')
-    expect(links[2]).toHaveAccessibleName('Anbar')
-    expect(links[3]).toHaveAccessibleName('Nəzarət olunan dərmanlar')
-    expect(links[4]).toHaveAccessibleName('API vəziyyəti')
-    expect(links[4]).not.toHaveAttribute('aria-current')
-    expect(links[5]).toHaveAccessibleName(words.az.account)
+    expect(links[2]).toHaveAccessibleName('Aptek')
+    expect(links[3]).toHaveAccessibleName('Anbar')
+    expect(links[4]).toHaveAccessibleName('Nəzarət olunan dərmanlar')
+    expect(links[5]).toHaveAccessibleName('API vəziyyəti')
+    expect(links[5]).not.toHaveAttribute('aria-current')
+    expect(links[6]).toHaveAccessibleName(words.az.account)
     // The temporary language switch is gone from the rail: the language lives in the profile (spec #18).
     expect(screen.queryByRole('combobox')).toBeNull()
 
-    await userEvent.setup().click(links[4] as HTMLElement)
+    await userEvent.setup().click(links[5] as HTMLElement)
     expect(await screen.findByRole('heading', { level: 1, name: 'API vəziyyəti' })).toBeInTheDocument()
-    expect(links[4]).toHaveAttribute('aria-current', 'page')
+    expect(links[5]).toHaveAttribute('aria-current', 'page')
   })
 
   it('offers the controlled drugs only to those who may read their register, and sends anyone else home from its address (RX-4, #56)', async () => {
@@ -113,8 +115,13 @@ describe('the shell around the signed in pages (spec #9 seam 1, spec #18 seam 3:
     expect(screen.queryByRole('link', { name: 'Nəzarət olunan dərmanlar' })).toBeNull()
   })
 
-  it.each(['/clients', '/clients/019a3f00-0000-7000-8000-00000000c1e1'])(
-    'offers the clients only to those who take payments, and sends a groomer home from %s (#62)',
+  it.each([
+    '/clients',
+    '/clients/019a3f00-0000-7000-8000-00000000c1e1',
+    '/sales',
+    '/sales/019a3f00-0000-7000-8000-00000000c1e1',
+  ])(
+    'offers the clients and the sales only to those who take payments, and sends a groomer home from %s (#62, #76)',
     async (path) => {
       const me = meOf()
       stubSignedIn(meOf({ practice: { ...me.practice, roles: ['groomer'] } }))
@@ -122,6 +129,7 @@ describe('the shell around the signed in pages (spec #9 seam 1, spec #18 seam 3:
       await screen.findByRole('heading', { level: 1, name: 'Bugünkü qəbullar' })
       expect(router.state.location.pathname).toBe('/')
       expect(screen.queryByRole('link', { name: 'Müştərilər' })).toBeNull()
+      expect(screen.queryByRole('link', { name: 'Aptek' })).toBeNull()
     },
   )
 
@@ -138,6 +146,8 @@ describe('the shell around the signed in pages (spec #9 seam 1, spec #18 seam 3:
     await user.tab()
     expect(screen.getByRole('link', { name: 'Müştərilər' })).toHaveFocus()
     await user.tab()
+    expect(screen.getByRole('link', { name: 'Aptek' })).toHaveFocus()
+    await user.tab()
     expect(screen.getByRole('link', { name: 'Anbar' })).toHaveFocus()
     await user.tab()
     expect(screen.getByRole('link', { name: 'Nəzarət olunan dərmanlar' })).toHaveFocus()
@@ -146,7 +156,7 @@ describe('the shell around the signed in pages (spec #9 seam 1, spec #18 seam 3:
     await user.tab()
     expect(screen.getByRole('link', { name: words.az.account })).toHaveFocus()
 
-    for (let back = 0; back < 6; back += 1) await user.tab({ shift: true })
+    for (let back = 0; back < 7; back += 1) await user.tab({ shift: true })
     await user.keyboard('{Enter}')
     expect(screen.getByRole('main')).toHaveFocus()
   })

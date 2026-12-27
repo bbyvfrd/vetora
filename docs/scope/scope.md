@@ -21,7 +21,7 @@ _These are recommendations to keep your build orderly, not requirements. You dec
 | 7 | Controlled drug register | Slice 2 | done |
 | 8 | Payments and client debt | Slice 3 | done |
 | 9 | Stock receiving and counts | Slice 4 | done |
-| 10 | Counter sales | Slice 4 | planned |
+| 10 | Counter sales | Slice 4 | done |
 | 11 | Bookings and waiting room | Slice 5 | planned |
 | 12 | Patient chart | Slice 6 | planned |
 | 13 | Vaccinations and due list | Slice 6 | planned |
@@ -109,9 +109,10 @@ Receive deliveries into lots with cost and expiry, move stock between stock loca
 _Feature 6 builds `goods_receipt` and `goods_receipt_line` with the `receive-stock` command (ADR 0010); this feature puts the receiving screen on them and adds the counts, the transfers and the lists._
 _Spec #68, tickets #69 to #72, grilled on 2026-12-27 (`docs/research/2026-12-27-grilling-feature-9.md`, ADR 0013)._
 
-### 10. Counter sales
+### 10. Counter sales · done
 Sell food, preventatives, and accessories over the counter to a known client or to nobody at all, from the same lot tracked stock.
 **Done when:** a sale needs no patient or visit (BL-1) and never sells a product that needs a prescription; it lowers stock by lot; it uses the same payment, debt, and receipt flow as a visit invoice.
+_Spec #75, tickets #76 and #77, grilled on 2026-12-27 (`docs/research/2026-12-27-grilling-feature-10.md`, ADR 0014): a sale is an invoice with no visit, its stock leaves when it is issued, the first to expire first, and a visit's invoice takes products by the same line._
 
 ## Slice 5: Bookings
 

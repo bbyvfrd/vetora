@@ -3,7 +3,7 @@ import { type CurrencyCode, owedInAll, type PAYMENT_METHODS } from '../../platfo
 import { practiceContext } from '../../platform/request-context.js'
 import { holdClient } from '../client/index.js'
 import { recordFirstReceipt } from './fiscal-receipts.js'
-import { type InvoiceView, issueLocked, written } from './invoices.js'
+import { type InvoiceView, type IssueRefusal, issueLocked, written } from './invoices.js'
 import { invoice, ledgerEntry, payment, paymentAllocation } from './schema.js'
 import { clientDebt, holdClientOf, settle } from './settlement.js'
 import { openBusinessDate } from './till.js'
@@ -15,7 +15,8 @@ import { openBusinessDate } from './till.js'
  * and what it settles: that invoice, then the client's other issued ones, oldest first, the rest left as a Prepayment
  * (#61, settlement.ts). The database holds the rules whatever this code does: the entry at commit
  * (vetora.incomplete_payment), the allocations within the invoice's total and the payment's amount
- * (vetora.incomplete_allocation), a payment and its allocation never changed (AC-9).
+ * (vetora.incomplete_allocation), a payment and its allocation never changed (AC-9). A sale to nobody named is paid in
+ * full or not at all (#76, ADR 0014).
  */
 
 /** How a payment was made. */
@@ -40,6 +41,7 @@ export type PaymentOutcome =
   /** Another change came first: the version is stale. */
   | { status: 'stale' }
   | PaymentRefusal
+  | IssueRefusal
 
 /** Why a payment was not taken, of an invoice or of a client alike. */
 type PaymentRefusal =
@@ -57,7 +59,7 @@ type PaymentRefusal =
  */
 async function paymentTaken(
   input: PaymentInput,
-  clientId: string,
+  clientId: string | null,
   invoiceId?: string,
 ): Promise<'this' | 'other' | undefined> {
   const { db } = practiceContext()
@@ -80,8 +82,10 @@ async function paymentTaken(
 
 /** A payment, or below zero a refund, with what it says beside its amount. */
 type PaymentRow = Pick<typeof payment.$inferInsert, 'method' | 'amountMinor' | 'currency'> & {
-  id: string
-  clientId: string
+  /** Left out when no request names it. */
+  id?: string
+  /** Null for a sale to nobody named. */
+  clientId: string | null
   receivedMinor?: bigint | null
   refundOfPaymentId?: string
   note?: string
@@ -96,7 +100,7 @@ export async function writePayment(row: PaymentRow): Promise<boolean> {
   const { db, location, actor } = practiceContext()
   const occurredAt = sql`now()`
   const businessDate = await openBusinessDate()
-  const inserted = await db
+  const [inserted] = await db
     .insert(payment)
     .values({
       ...row,
@@ -107,19 +111,19 @@ export async function writePayment(row: PaymentRow): Promise<boolean> {
     })
     .onConflictDoNothing({ target: payment.id })
     .returning({ id: payment.id })
-  if (inserted.length === 0) return false
+  if (!inserted) return false
   await db.insert(ledgerEntry).values({
     clientId: row.clientId,
     kind: row.amountMinor < 0n ? 'refund' : 'payment',
     amountMinor: -row.amountMinor,
     currency: row.currency,
-    paymentId: row.id,
+    paymentId: inserted.id,
   })
   return true
 }
 
 /** Record a payment as it was taken, with the number of its fiscal receipt when it was given; false as writePayment(). */
-async function recordPayment(input: PaymentInput, clientId: string, currency: CurrencyCode): Promise<boolean> {
+async function recordPayment(input: PaymentInput, clientId: string | null, currency: CurrencyCode): Promise<boolean> {
   const { id, method, amountMinor, receivedMinor } = input
   if (!(await writePayment({ id, clientId, method, amountMinor, receivedMinor, currency }))) return false
   if (input.fiscalReceiptNumber !== null) await recordFirstReceipt(input.id, input.fiscalReceiptNumber)
@@ -162,7 +166,6 @@ export async function takePayment(input: {
 }): Promise<PaymentOutcome> {
   const { db } = practiceContext()
   const clientId = await holdClientOf(input.invoiceId)
-  if (!clientId) return { status: 'missing' }
   const [row] = await db
     .select({ status: invoice.status, version: invoice.version, currency: invoice.currency })
     .from(invoice)
@@ -176,11 +179,25 @@ export async function takePayment(input: {
   if (taken === 'other') return { status: 'taken' }
   if (row.version !== input.version) return { status: 'stale' }
 
-  if (row.status === 'draft') await issueLocked(input.invoiceId)
+  if (row.status === 'draft') {
+    const refused = await issueLocked(input.invoiceId)
+    if (refused) return refused
+  }
+  if (!clientId) return takeInFull(input.invoiceId, input.payment, row.currency)
   // Counted once the draft is issued: it is owed from then on, less what a Prepayment has just settled of it.
   // A refusal rolls that issue back with the request.
   if (!(await owesAsRead(clientId, input.payment.owedMinor))) return { status: 'debt-changed' }
   if (!(await recordPayment(input.payment, clientId, row.currency))) return { status: 'taken' }
   await settle(clientId, input.invoiceId)
   return { status: 'paid', invoice: await written(input.invoiceId) }
+}
+
+/** Take the whole of what is left of an issued sale to nobody named, who has no account to owe or be owed on. */
+async function takeInFull(invoiceId: string, input: PaymentInput, currency: CurrencyCode): Promise<PaymentOutcome> {
+  const { db } = practiceContext()
+  const { remainderMinor } = await written(invoiceId)
+  if (input.amountMinor !== remainderMinor || input.owedMinor !== remainderMinor) return { status: 'debt-changed' }
+  if (!(await recordPayment(input, null, currency))) return { status: 'taken' }
+  await db.insert(paymentAllocation).values({ paymentId: input.id, invoiceId, amountMinor: input.amountMinor })
+  return { status: 'paid', invoice: await written(invoiceId) }
 }

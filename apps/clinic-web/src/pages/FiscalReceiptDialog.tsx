@@ -1,11 +1,9 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useQueryClient } from '@tanstack/react-query'
 import { type FiscalReceipt, type Me, NewFiscalReceipt } from '@vetora/contracts'
 import { Banner, Button, Dialog, TextField, toast } from '@vetora/ui'
 import { useId, useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
-import { clientAccountQuery } from '../api/accounts'
 import { api } from '../api/client'
 import { practiceParams } from '../api/practice'
 import { uuidv7 } from '../ids'
@@ -19,16 +17,16 @@ const fields = NewFiscalReceipt.pick({ number: true })
 
 type FiscalReceiptDialogProps = {
   me: Me
-  clientId: string
   paymentId: string
   /** The number recorded now, if any. */
   standing: FiscalReceipt | null
+  /** Read again what shows the payment: its number was recorded, or is not what it was. */
+  onChanged: () => void
   onClose: () => void
 }
 
-export function FiscalReceiptDialog({ me, clientId, paymentId, standing, onClose }: FiscalReceiptDialogProps) {
+export function FiscalReceiptDialog({ me, paymentId, standing, onChanged, onClose }: FiscalReceiptDialogProps) {
   const { t } = useTranslation()
-  const queryClient = useQueryClient()
   const formId = useId()
   // One id for each number typed: a retry of the same number changes nothing, another number is another receipt.
   const [sent, setSent] = useState<{ number: string; id: string }>()
@@ -39,7 +37,6 @@ export function FiscalReceiptDialog({ me, clientId, paymentId, standing, onClose
     defaultValues: { number: standing?.number ?? '' },
   })
   const title = standing ? t('receipt.correct') : t('receipt.add')
-  const refresh = () => queryClient.invalidateQueries({ queryKey: clientAccountQuery(me, clientId).queryKey })
 
   const record = handleSubmit(async ({ number }) => {
     setProblem(undefined)
@@ -55,12 +52,12 @@ export function FiscalReceiptDialog({ me, clientId, paymentId, standing, onClose
         body: { number, replacesId: standing?.id ?? null },
       })
       if (response.status === 409) {
-        void refresh()
+        onChanged()
         return setProblem('changed')
       }
       if (!data) return setProblem('save')
       toast({ title: t('toast.receipt.recorded'), status: 'success' })
-      void refresh()
+      onChanged()
       onClose()
     } catch {
       setProblem('save')

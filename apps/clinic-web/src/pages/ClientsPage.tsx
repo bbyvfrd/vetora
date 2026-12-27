@@ -13,13 +13,14 @@ import {
   Table,
   TextField,
 } from '@vetora/ui'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { clientsQuery } from '../api/accounts'
 import { fullName } from '../names'
 import { meQuery } from '../session'
 import { balanceText } from './balance'
 import { LoadProblem } from './load-problem'
+import { useSettled } from './settled'
 
 /**
  * Clients (#62; spec #59, stories 8 and 18): before anything is typed, the clients who owe, the most first; then those
@@ -29,19 +30,12 @@ import { LoadProblem } from './load-problem'
 
 type Row = ClientsFound['clients'][number]
 
-/** How long typing pauses before the search runs. */
-const searchAfter = 300
-
 export function ClientsPage() {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const { data: me } = useSuspenseQuery(meQuery)
   const [typed, setTyped] = useState('')
-  const [text, setText] = useState('')
-  useEffect(() => {
-    const timer = setTimeout(() => setText(typed.trim()), searchAfter)
-    return () => clearTimeout(timer)
-  }, [typed])
+  const text = useSettled(typed.trim())
   const clients = useQuery(clientsQuery(me, text))
   // The API answers who owes in the order of the debt, and whom a text finds in the database's order of names.
   const found = clients.data?.clients ?? []

@@ -32,11 +32,12 @@ import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
 import { clientAccountQuery } from '../api/accounts'
 import { api } from '../api/client'
-import { visitInvoiceQuery } from '../api/invoices'
+import { shownInvoiceQuery } from '../api/invoices'
 import { clientDebtQuery } from '../api/payments'
 import { practiceParams } from '../api/practice'
-import { visitQuery, visitsTodayQuery } from '../api/visits'
+import { refusalsOf } from '../api/refusals'
 import { uuidv7 } from '../ids'
+import { refreshAround } from './invoice-changes'
 import { LoadProblem } from './load-problem'
 import { stacked } from './stacked'
 import { typedAmount } from './typed-amount'
@@ -51,7 +52,9 @@ import { typedAmount } from './typed-amount'
  * retry changes nothing; it is taken against the invoice's version and the debt as it was read, and a draft invoice is
  * issued by it. The answer, the invoice as it now stands, takes the card's place; the owner's Balance due and Visits
  * today are asked again. From the client's page (#62) there is no invoice: the amount starts at all they owe, which
- * settles their oldest invoices, and the answer is their account. The fiscal receipt's number can be typed with it.
+ * settles their oldest invoices, and the answer is their account. A sale to nobody named (#76) takes exactly what is left
+ * of it, since nobody could be asked for the rest or keep what is above it. The fiscal receipt's number can be typed
+ * with it.
  */
 
 /** The form's fields; what was received is optional, and only cash's. */
@@ -71,21 +74,24 @@ type PaymentValues = z.output<ReturnType<typeof paymentFields>>
 
 /**
  * How a try ended: recorded; a debt that changed since it was read; an earlier try that was saved though its answer
- * was lost; or a colleague's change to the invoice.
+ * was lost; a colleague's change to the invoice; or less in stock than the draft it would issue sells.
  */
-type Outcome = 'recorded' | 'debt-changed' | 'taken' | 'conflict'
+type Outcome = 'recorded' | 'debt-changed' | 'taken' | 'conflict' | 'short'
 
 type TakePaymentDialogProps = {
   me: Me
-  clientId: string
-  /** The visit's invoice, draft or issued, which the payment settles first; none from the client's page. */
+  /** Null for nobody named, whose sale is the invoice. */
+  clientId: string | null
+  /** The visit's or the sale's invoice, draft or issued, which the payment settles first; none from the client's page. */
   invoice?: Invoice
   onClose: () => void
 }
 
 export function TakePaymentDialog(props: TakePaymentDialogProps) {
   const { t } = useTranslation()
-  const debt = useQuery(clientDebtQuery(props.me, props.clientId))
+  const { clientId, invoice } = props
+  const debt = useQuery({ ...clientDebtQuery(props.me, clientId ?? ''), enabled: clientId !== null })
+  if (clientId === null && invoice) return <PaymentForm {...props} debt={debtOfNobody(invoice)} />
   if (debt.data) return <PaymentForm {...props} debt={debt.data} />
   return (
     <Dialog open size="sm" title={t('payment.take')} onClose={props.onClose} closeLabel={t('action.close')}>
@@ -93,6 +99,14 @@ export function TakePaymentDialog(props: TakePaymentDialogProps) {
     </Dialog>
   )
 }
+
+/** What nobody named owes: this invoice alone, less what is held for it while it corrects another. */
+const debtOfNobody = ({ id, currency, paidMinor }: Invoice): ClientDebt => ({
+  unpaid: [],
+  prepaymentMinor: 0,
+  held: paidMinor > 0 ? [{ invoiceId: id, amountMinor: paidMinor }] : [],
+  currency,
+})
 
 /** What was paid of the invoice this draft corrects. */
 const heldFor = (invoice: Invoice, debt: ClientDebt) =>
@@ -129,17 +143,13 @@ function PaymentForm({ me, clientId, invoice, debt, onClose }: TakePaymentDialog
   const formId = useId()
   // Made once, when the dialog opens: every try sends the same id (spec 0001, "API conventions": safe retries).
   const [paymentId] = useState(uuidv7)
-  const [problem, setProblem] = useState<'save' | 'conflict' | 'debt-changed' | 'taken'>()
+  const [problem, setProblem] = useState<'save' | Exclude<Outcome, 'recorded'>>()
   const { currency } = debt
   const { owed, hereMinor, allMinor } = owedNow(invoice, debt)
   const hereHeldMinor = invoice ? heldFor(invoice, debt) : 0
   const aheadMinor = debt.prepaymentMinor + hereHeldMinor
   const money = (minor: number) => formatMinorUnits(minor, currency)
   const typed = (minor: number) => (minor > 0 ? formatMinorUnitsPlain(minor, currency, i18n.language) : '')
-  const visitId = invoice?.visitId ?? ''
-  const invoiceQuery = visitInvoiceQuery(me, visitId)
-  const accountQuery = clientAccountQuery(me, clientId)
-  const debtQuery = clientDebtQuery(me, clientId)
   const { control, handleSubmit, setValue, formState } = useForm<PaymentInput, unknown, PaymentValues>({
     resolver: zodResolver(paymentFields(currency)),
     mode: 'onTouched',
@@ -157,23 +167,21 @@ function PaymentForm({ me, clientId, invoice, debt, onClose }: TakePaymentDialog
 
   /** What is owed now, and the invoice, as they stand after someone else's change; an amount typed in stays. */
   const readAgain = async () => {
-    const stored = invoice && (await queryClient.fetchQuery({ ...invoiceQuery, staleTime: 0 }))
-    const now = await queryClient.fetchQuery(debtQuery)
-    if (!dirtyFields.amount) setValue('amount', typed(owedNow(stored ?? undefined, now).hereMinor))
+    const stored = invoice && (await queryClient.fetchQuery({ ...shownInvoiceQuery(me, invoice), staleTime: 0 }))
+    const now = clientId ? await queryClient.fetchQuery(clientDebtQuery(me, clientId)) : stored && debtOfNobody(stored)
+    if (now && !dirtyFields.amount) setValue('amount', typed(owedNow(stored ?? undefined, now).hereMinor))
   }
 
-  /** The owner's balance, their account and Visits today are asked again. */
+  /** Their account, and what else shows the invoice, are asked again. */
   const refreshRest = () => {
-    void queryClient.invalidateQueries({ queryKey: accountQuery.queryKey })
-    if (!invoice) return
-    void queryClient.invalidateQueries({ queryKey: visitQuery(me, visitId).queryKey })
-    void queryClient.invalidateQueries({ queryKey: visitsTodayQuery(me).queryKey })
+    if (invoice) refreshAround(queryClient, me, invoice)
+    else if (clientId) void queryClient.invalidateQueries({ queryKey: clientAccountQuery(me, clientId).queryKey })
   }
 
   /** Closed after a try with no answer, which may have been saved: the page shows what the API holds. */
   const close = () => {
     if (problem !== undefined) {
-      if (invoice) void queryClient.invalidateQueries({ queryKey: invoiceQuery.queryKey })
+      if (invoice) void queryClient.invalidateQueries({ queryKey: shownInvoiceQuery(me, invoice).queryKey })
       refreshRest()
     }
     onClose()
@@ -183,11 +191,12 @@ function PaymentForm({ me, clientId, invoice, debt, onClose }: TakePaymentDialog
   const send = async (body: NewPayment) => {
     const { header } = practiceParams(me)
     if (!invoice) {
+      if (!clientId) throw new Error('a payment of nobody, for nothing')
       const answer = await api.PUT('/api/p/{practiceId}/clients/{clientId}/payments/{paymentId}', {
         params: { header, path: { practiceId: me.practice.id, clientId, paymentId } },
         body,
       })
-      if (answer.data) queryClient.setQueryData(accountQuery.queryKey, answer.data)
+      if (answer.data) queryClient.setQueryData(clientAccountQuery(me, clientId).queryKey, answer.data)
       return answer
     }
     const answer = await api.PUT('/api/p/{practiceId}/invoices/{invoiceId}/payments/{paymentId}', {
@@ -197,7 +206,7 @@ function PaymentForm({ me, clientId, invoice, debt, onClose }: TakePaymentDialog
       },
       body,
     })
-    if (answer.data) queryClient.setQueryData(invoiceQuery.queryKey, answer.data)
+    if (answer.data) queryClient.setQueryData(shownInvoiceQuery(me, invoice).queryKey, answer.data)
     return answer
   }
 
@@ -212,13 +221,19 @@ function PaymentForm({ me, clientId, invoice, debt, onClose }: TakePaymentDialog
       })
       if (response.ok) return 'recorded'
       if (response.status === 412) return 'conflict'
-      const refusal = error as { errors?: { path?: unknown[] }[] } | undefined
-      if (response.status === 409 && refusal?.errors?.[0]?.path?.[0] === 'owedMinor') return 'debt-changed'
-      if (response.status === 409 && refusal?.errors?.[0]?.path?.[0] === 'paymentId') return 'taken'
+      const [refusal] = refusalsOf(error)
+      if (refusal?.path[0] === 'owedMinor') return 'debt-changed'
+      if (refusal?.path[0] === 'paymentId') return 'taken'
+      if (refusal?.code === 'more_than_on_hand') return 'short'
       throw new Error(`take payment answered ${response.status}`)
     },
     onSuccess: async (outcome) => {
       if (outcome === 'conflict' || outcome === 'taken') return setProblem(outcome)
+      if (outcome === 'short') {
+        await readAgain()
+        refreshRest()
+        return setProblem(outcome)
+      }
       if (outcome === 'debt-changed') {
         await readAgain()
         return setProblem('debt-changed')
@@ -273,6 +288,10 @@ function PaymentForm({ me, clientId, invoice, debt, onClose }: TakePaymentDialog
           <Banner status="danger" title={t('error.debtChanged.title')}>
             {t('error.debtChanged.body')}
           </Banner>
+        ) : problem === 'short' ? (
+          <Banner status="danger" title={t('error.notEnough.title')}>
+            {t('error.notEnough.body')}
+          </Banner>
         ) : problem === 'taken' ? (
           <Banner
             status="warning"
@@ -286,31 +305,36 @@ function PaymentForm({ me, clientId, invoice, debt, onClose }: TakePaymentDialog
             {t('error.save.body')}
           </Banner>
         ) : null}
-        <Controller
-          control={control}
-          name="amount"
-          render={({ field, fieldState }) => (
-            <TextField
-              label={t('payment.amount')}
-              required
-              inputMode="decimal"
-              name={field.name}
-              value={field.value}
-              onChange={field.onChange}
-              onBlur={field.onBlur}
-              hint={t('balance.due', { amount: money(hereMinor) })}
-              error={
-                !fieldState.error
-                  ? undefined
-                  : fieldState.error.type === 'too_small'
-                    ? t('field.amountPositive')
-                    : fieldState.error.type === 'too_big'
-                      ? t('field.amountMax', { amount: money(PAYMENT_MAX_MINOR) })
-                      : t('field.amount')
-              }
-            />
-          )}
-        />
+        {clientId === null ? (
+          // All of it or nothing: there is no amount to type.
+          <p className="h3">{t('balance.due', { amount: money(hereMinor) })}</p>
+        ) : (
+          <Controller
+            control={control}
+            name="amount"
+            render={({ field, fieldState }) => (
+              <TextField
+                label={t('payment.amount')}
+                required
+                inputMode="decimal"
+                name={field.name}
+                value={field.value}
+                onChange={field.onChange}
+                onBlur={field.onBlur}
+                hint={t('balance.due', { amount: money(hereMinor) })}
+                error={
+                  !fieldState.error
+                    ? undefined
+                    : fieldState.error.type === 'too_small'
+                      ? t('field.amountPositive')
+                      : fieldState.error.type === 'too_big'
+                        ? t('field.amountMax', { amount: money(PAYMENT_MAX_MINOR) })
+                        : t('field.amount')
+                }
+              />
+            )}
+          />
+        )}
         {allMinor > hereMinor ? (
           <div>
             <p>{t('payment.earlier', { amount: money(allMinor - hereMinor) })}</p>

@@ -1,12 +1,13 @@
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { can, type VisitsToday } from '@vetora/contracts'
-import { Badge, Button, EmptyState, formatTime, PageBody, PageHeader, Skeleton, type Status, Table } from '@vetora/ui'
+import { Badge, Button, EmptyState, formatTime, PageBody, PageHeader, Skeleton, Table } from '@vetora/ui'
 import { useTranslation } from 'react-i18next'
 import { visitsTodayQuery } from '../api/visits'
 import { fullName } from '../names'
 import { meQuery } from '../session'
 import { wallClock } from '../time'
+import { InvoiceBadge } from './invoice-state'
 import { LoadProblem } from './load-problem'
 
 /**
@@ -19,14 +20,6 @@ import { LoadProblem } from './load-problem'
  */
 
 type Row = VisitsToday['visits'][number]
-
-/** Each invoice state's badge: money still owed is a warning, a paid invoice a success, a draft plain. */
-const INVOICE_BADGES = {
-  draft: { status: 'neutral', word: 'invoice.status.draft' },
-  unpaid: { status: 'warning', word: 'invoice.status.unpaid' },
-  partly_paid: { status: 'warning', word: 'invoice.status.partlyPaid' },
-  paid: { status: 'success', word: 'invoice.status.paid' },
-} as const satisfies Record<Exclude<Row['invoice'], 'none'>, { status: Status; word: string }>
 
 export function VisitsTodayPage() {
   const { t } = useTranslation()
@@ -66,11 +59,7 @@ export function VisitsTodayPage() {
       key: 'invoice',
       header: t('visitsToday.invoice'),
       // An empty cell until the visit has an invoice: nothing to say yet, and no word for it in the glossary.
-      render: (row: Row) => {
-        if (row.invoice === 'none') return null
-        const badge = INVOICE_BADGES[row.invoice]
-        return <Badge status={badge.status}>{t(badge.word)}</Badge>
-      },
+      render: (row: Row) => (row.invoice === 'none' ? null : <InvoiceBadge state={row.invoice} />),
     },
   ]
 
