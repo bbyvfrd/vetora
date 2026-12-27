@@ -59,6 +59,10 @@ export const ruleErrors = {
   'vetora.wrong_move': 'VT025',
   /** CR-1, ADR 0016: an amendment of a visit that is still a draft, or was cancelled (check_amendment()). */
   'vetora.not_finalised': 'VT026',
+  /** ADR 0021: a list brought in, or taken back, after the clinic went live (refuse_closed_import(), revert_import()). */
+  'vetora.import_closed': 'VT027',
+  /** ADR 0021: an import taken back whose clients or animals something else names by now (revert_import()). */
+  'vetora.import_in_use': 'VT028',
 } as const satisfies Record<`vetora.${string}`, `VT${string}`>
 
 /**

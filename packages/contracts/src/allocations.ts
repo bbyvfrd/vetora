@@ -3,15 +3,18 @@
  * the take payment dialog shows by. Amounts are whole minor units.
  */
 
-/** Something still owed: an issued invoice, or the draft a payment will issue; for a refund, what a payment settled of one. */
-export type Owed = { invoiceId: string; remainderMinor: number }
+/**
+ * Something still owed: an issued invoice, the draft a payment will issue, or with no id the client's opening debt, the
+ * one they came to the clinic's books with (ADR 0021); for a refund, what a payment settled of one.
+ */
+export type Owed = { invoiceId: string | null; remainderMinor: number }
 
 /**
  * Settle `owed` with `amountMinor` in the order given, each invoice in full before the next takes any (BL-5): what goes
  * to each; what is still owed then; and what is left of the amount, which stays with the client as a Prepayment.
  */
 export function allocatePayment(amountMinor: number, owed: readonly Owed[]) {
-  const allocations: { invoiceId: string; amountMinor: number }[] = []
+  const allocations: { invoiceId: string | null; amountMinor: number }[] = []
   let leftMinor = amountMinor
   const rest = owed.map(({ invoiceId, remainderMinor }): Owed => {
     const taken = Math.max(0, Math.min(leftMinor, remainderMinor))

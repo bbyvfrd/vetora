@@ -523,4 +523,30 @@ describe('Clients and a client’s page (#62, seam 3)', () => {
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Refund' })).toBeNull())
     await waitFor(() => expect(document.activeElement?.tagName).toBe('TD'))
   })
+
+  it('an old debt brought in is owed beside the invoices, and a refund of what paid it makes it owed again (#111)', async () => {
+    const account = accountOf()
+    const owed = {
+      invoiceId: null,
+      visitId: null,
+      number: null,
+      issuedAt: '2026-09-30T20:00:00.000Z',
+      remainderMinor: 900,
+    }
+    const settled = [{ invoiceId: null, number: null, remainderMinor: 2000 }]
+    const entries = account.entries.map((entry) =>
+      entry.payment ? { ...entry, payment: { ...entry.payment, settled } } : entry,
+    )
+    stubClientsApi('en', { account: { ...account, debt: { ...account.debt, unpaid: [owed] }, entries } })
+    setLanguage('en')
+    const user = userEvent.setup()
+    renderApp(`/clients/${clientId}`)
+    const unpaid = await screen.findByRole('table', { name: 'Unpaid invoices' })
+    expect(rowsOf(unpaid)).toEqual([['Opening debt', '1 Oct 2026', '9.00']])
+    expect(within(unpaid).queryByRole('link')).toBeNull()
+    await user.click(await screen.findByRole('button', { name: 'Refund' }))
+    const dialog = within(await screen.findByRole('dialog'))
+    expect(dialog.getByText('Owed again, opening debt: AZN 20.00')).toBeInTheDocument()
+    expect(dialog.queryByText(/invoice being corrected/)).toBeNull()
+  })
 })

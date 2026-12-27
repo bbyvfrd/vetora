@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
 /** The tabs of Settings, each a page of its own at `/settings/<tab>`, in the order they are shown. */
-const tabs = ['clinic', 'staff', 'prices', 'products'] as const
+const tabs = ['clinic', 'staff', 'prices', 'products', 'import'] as const
 type SettingsTab = (typeof tabs)[number]
 
 /** What every page of Settings stands in (spec #100): the title, the tab's own actions, and the tabs. */

@@ -31,6 +31,7 @@ const MANAGER_ONLY: Record<string, (practice: ApiPractice) => [method: 'GET' | '
   keepStaff: () => ['GET', '/staff'],
   keepClinicDetails: () => ['GET', '/settings'],
   keepPriceList: () => ['GET', '/price-list/services'],
+  importRecords: () => ['GET', '/imports'],
 }
 
 describe.skipIf(!databaseTestsEnabled())("a person's own login (#101; ADR 0019, seam 2)", () => {

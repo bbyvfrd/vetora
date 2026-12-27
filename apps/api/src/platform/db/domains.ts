@@ -11,6 +11,7 @@ import {
   FILE_KINDS as CONTRACT_FILE_KINDS,
   FILE_TYPES as CONTRACT_FILE_TYPES,
   FREQUENCIES as CONTRACT_FREQUENCIES,
+  IMPORT_KINDS as CONTRACT_IMPORT_KINDS,
   MEDICINE_ROUTES as CONTRACT_MEDICINE_ROUTES,
   OPEN_DUE_STATUSES as CONTRACT_OPEN_DUE_STATUSES,
   PAYMENT_METHODS as CONTRACT_PAYMENT_METHODS,
@@ -173,6 +174,9 @@ export const FILE_TYPES = CONTRACT_FILE_TYPES
 
 /** What the clinic prints for a client (packages/contracts), for the platform's issued documents. */
 export const DOCUMENT_KINDS = CONTRACT_DOCUMENT_KINDS
+
+/** What an import brings in (packages/contracts), for the platform's import_batch. */
+export const IMPORT_KINDS = CONTRACT_IMPORT_KINDS
 
 /**
  * What a protocol is for, and how a due item stands (packages/contracts), for the Preventive Care tables.

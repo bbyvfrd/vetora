@@ -4,7 +4,7 @@
  * platform tables come first, then every module's schema.ts, empty until its slice arrives. A slice adds a table to its
  * module's schema.ts, registers its class in table-classes.ts, and runs db:generate:practice (src/modules/README.md
  * says how); `import_batch` and `issued_document` (spec 0002, "Platform and settings", "Documents and files")
- * join `file` in platform-tables.ts with their slices, since files and PDFs are platform concerns (spec 0001, "Repository
+ * are beside `file` in platform-tables.ts, since files and PDFs are platform concerns (spec 0001, "Repository
  * layout"). This file sits outside src/modules/, so it may import every schema.ts; a module may not import another's
  * (biome.jsonc, noPrivateImports), and schema.test.ts checks that every module is gathered here.
  */

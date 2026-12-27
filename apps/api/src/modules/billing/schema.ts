@@ -16,7 +16,7 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core'
 import { currencyCode, minorUnits, PAYMENT_METHODS, sqlList } from '../../platform/db/domains.js'
-import { location, staffMember, standardColumns } from '../../platform/db/platform-tables.js'
+import { importBatchId, location, staffMember, standardColumns } from '../../platform/db/platform-tables.js'
 
 /**
  * The Billing & Payments tables (spec 0002, "Data model sketch": Billing and Payments): `invoice_number_seq`,
@@ -246,7 +246,8 @@ export const LEDGER_ENTRY_KINDS = [
  * (`client_balance`), never a stored balance, and a correction is a new row. Signed: a charge is positive, a payment
  * negative. A charge, its reversal and a write off name their invoice, and a payment or a refund its payment and
  * nothing else does (checks); one entry at most names a payment (a unique index), and the deferred `assert_payment()`
- * refuses a commit that leaves a payment without it (#26). `import_batch_id` arrives with slice 7. `client_id` is the
+ * refuses a commit that leaves a payment without it (#26). An opening balance is an old debt an import brought in, one
+ * for a client and above zero, which payments settle as they do an invoice (#111, ADR 0021). `client_id` is the
  * Client module's table, a plain uuid here with its key in the migration; an entry without a client (a counter sale)
  * is in no balance.
  */
@@ -261,10 +262,10 @@ export const ledgerEntry = pgTable(
     invoiceId: uuid('invoice_id').references(() => invoice.id),
     paymentId: uuid('payment_id').references(() => payment.id),
     note: text('note'),
+    importBatchId: importBatchId(),
     /**
      * When the debt moved: the database clock for a charge at issue. Never in the future (the CHECK); no back dating
-     * window (assert_backdate_limit()), which is for events a staff member enters, and an imported opening balance
-     * (slice 7) will be older than any window.
+     * window (assert_backdate_limit()), which is for events a staff member enters.
      */
     occurredAt: timestamp('occurred_at', { withTimezone: true }).notNull().defaultNow(),
     ...standardColumns(),
@@ -279,10 +280,16 @@ export const ledgerEntry = pgTable(
       'ledger_entry_payment_check',
       sql`(${table.kind} in ('payment', 'refund')) = (${table.paymentId} is not null)`,
     ),
+    check(
+      'ledger_entry_opening_balance_check',
+      sql`(${table.kind} = 'opening_balance') = (${table.importBatchId} is not null) and (${table.kind} <> 'opening_balance' or (${table.clientId} is not null and ${table.invoiceId} is null and ${table.amountMinor} > 0))`,
+    ),
     check('ledger_entry_occurred_at_check', sql`${table.occurredAt} <= now()`),
     index('ledger_entry_client_idx').on(table.clientId),
     index('ledger_entry_invoice_idx').on(table.invoiceId),
+    index('ledger_entry_import_batch_idx').on(table.importBatchId),
     uniqueIndex('ledger_entry_payment_idx').on(table.paymentId),
+    uniqueIndex('ledger_entry_opening_balance_idx').on(table.clientId).where(sql`${table.kind} = 'opening_balance'`),
     /** An invoice is voided once. */
     uniqueIndex('ledger_entry_charge_reversal_idx').on(table.invoiceId).where(sql`${table.kind} = 'charge_reversal'`),
   ],
@@ -358,15 +365,18 @@ export const paymentAllocation = pgTable(
     paymentId: uuid('payment_id')
       .notNull()
       .references(() => payment.id),
-    invoiceId: uuid('invoice_id')
-      .notNull()
-      .references(() => invoice.id),
+    /** What it settles: an invoice, or the client's opening debt (ADR 0021), one of the two. */
+    invoiceId: uuid('invoice_id').references(() => invoice.id),
+    openingEntryId: uuid('opening_entry_id').references(() => ledgerEntry.id),
     amountMinor: minorUnits('amount_minor').notNull(),
     /** The allocation a negative one releases. */
     reversesAllocationId: uuid('reverses_allocation_id'),
+    /** The import whose opening debt an earlier payment settled as it came in. */
+    importBatchId: importBatchId(),
     ...standardColumns(),
   },
   (table) => [
+    check('payment_allocation_of_check', sql`num_nonnulls(${table.invoiceId}, ${table.openingEntryId}) = 1`),
     check('payment_allocation_amount_check', sql`${table.amountMinor} <> 0`),
     check(
       'payment_allocation_reverses_check',
@@ -378,9 +388,18 @@ export const paymentAllocation = pgTable(
       columns: [table.reversesAllocationId, table.paymentId, table.invoiceId],
       foreignColumns: [table.id, table.paymentId, table.invoiceId],
     }),
+    /** The key above holds no row without an invoice. */
+    unique('payment_allocation_payment_opening_key').on(table.id, table.paymentId, table.openingEntryId),
+    foreignKey({
+      name: 'payment_allocation_reverses_opening_fkey',
+      columns: [table.reversesAllocationId, table.paymentId, table.openingEntryId],
+      foreignColumns: [table.id, table.paymentId, table.openingEntryId],
+    }),
     index('payment_allocation_reverses_idx').on(table.reversesAllocationId),
     index('payment_allocation_payment_idx').on(table.paymentId),
+    index('payment_allocation_import_batch_idx').on(table.importBatchId),
     index('payment_allocation_invoice_idx').on(table.invoiceId),
+    index('payment_allocation_opening_entry_idx').on(table.openingEntryId),
   ],
 )
 

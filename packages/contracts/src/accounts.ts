@@ -65,10 +65,15 @@ export const AccountEntry = z.object({
       unusedMinor: MinorUnits.nonnegative(),
       /**
        * What it settled and still does, the newest invoice first, as a refund releases them (`splitRefund()`); before
-       * them, with no number yet, a draft that corrects an invoice, which what was paid of it is held for.
+       * them, with no number yet, a draft that corrects an invoice, which what was paid of it is held for; after them,
+       * with no id, the opening debt.
        */
       settled: z.array(
-        z.object({ invoiceId: z.uuid(), number: z.string().nullable(), remainderMinor: MinorUnits.positive() }),
+        z.object({
+          invoiceId: z.uuid().nullable(),
+          number: z.string().nullable(),
+          remainderMinor: MinorUnits.positive(),
+        }),
       ),
     })
     .nullable(),

@@ -158,7 +158,14 @@ function Entries({ me, clientId, account }: { me: Me; clientId: string; account:
     {
       key: 'number',
       header: t('clientAccount.invoice'),
-      render: ({ number, ...ids }) => <InvoiceLink {...ids}>{t('invoice.numbered', { number })}</InvoiceLink>,
+      render: ({ number, invoiceId, visitId }) =>
+        invoiceId === null ? (
+          t('clientAccount.kind.opening_balance')
+        ) : (
+          <InvoiceLink invoiceId={invoiceId} visitId={visitId}>
+            {t('invoice.numbered', { number })}
+          </InvoiceLink>
+        ),
     },
     { key: 'issuedAt', header: t('clientAccount.date'), render: ({ issuedAt }) => formatDate(clock(issuedAt)) },
     {
@@ -213,7 +220,7 @@ function Entries({ me, clientId, account }: { me: Me; clientId: string; account:
           caption={t('clientAccount.unpaid')}
           columns={unpaid}
           rows={account.debt.unpaid}
-          rowKey={({ invoiceId }) => invoiceId}
+          rowKey={({ invoiceId }) => invoiceId ?? 'opening'}
           emptyText={t('empty.unpaid.title')}
         />
       </Card>

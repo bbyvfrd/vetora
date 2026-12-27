@@ -22,6 +22,7 @@ import {
   fiscalReceipt,
   goodsReceipt,
   goodsReceiptLine,
+  importBatch,
   invoice,
   invoiceLine,
   invoiceNumberSeq,
@@ -95,7 +96,8 @@ export type TableClassRegistry = {
   /** The views the practice role reads (SELECT): `client_balance` arrives with slice 1. */
   views: ReadonlySet<string>
   /**
-   * The functions the practice role calls (EXECUTE on every overload of the name): `next_invoice_number` with slice 1.
+   * The functions the practice role calls (EXECUTE on every overload of the name): `next_invoice_number` with slice 1,
+   * `revert_import` with feature 16, the one way a row is deleted (ADR 0021).
    * Trigger functions are not here: a trigger runs its function without EXECUTE.
    */
   functions: ReadonlySet<string>
@@ -136,6 +138,8 @@ export const tableClassRegistry: TableClassRegistry = {
     [getTableName(file), { class: 'set_once', setOnce: ['removed_at', 'removed_by'] }],
     // What was printed for a client stays as it was (#96, ADR 0018).
     [getTableName(issuedDocument), { class: 'append_only' }],
+    // An import is written once; only revert_import() says it was taken back (#109, ADR 0021).
+    [getTableName(importBatch), { class: 'append_only' }],
     // The Preventive Care module (#91, ADR 0017): a record is taken off once and never changed.
     [getTableName(preventiveProtocol), { class: 'mutable' }],
     [getTableName(preventiveRecord), { class: 'set_once', setOnce: ['removed_at', 'removed_by'] }],
@@ -222,7 +226,7 @@ export const tableClassRegistry: TableClassRegistry = {
   /** A client's balance, the sum of their ledger rows (BL-6; #25). */
   views: new Set(['client_balance']),
   /** The gapless invoice number, taken by the issue handler (#25). */
-  functions: new Set(['next_invoice_number']),
+  functions: new Set(['next_invoice_number', 'revert_import']),
 }
 
 /** The table privileges a class can grant; DELETE, TRUNCATE, REFERENCES, and TRIGGER are in none (IN-6). */

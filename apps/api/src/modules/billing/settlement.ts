@@ -3,7 +3,7 @@ import { alias } from 'drizzle-orm/pg-core'
 import { allocatePayment, type CurrencyCode } from '../../platform/db/domains.js'
 import { practiceContext } from '../../platform/request-context.js'
 import { holdClient } from '../client/index.js'
-import { invoice, invoiceLine, payment, paymentAllocation } from './schema.js'
+import { invoice, invoiceLine, ledgerEntry, payment, paymentAllocation } from './schema.js'
 
 /**
  * How a client's payments settle their invoices (#61; spec #59, "Allocation", "Locking", "Issue"; BL-5, IN-4): what they owe
@@ -27,12 +27,18 @@ export async function holdClientOf(invoiceId: string): Promise<string | null> {
 }
 
 /**
- * What a client owes on issued invoices, the oldest first, and what they paid that no invoice has taken yet: a
- * Prepayment, which settles whatever comes next, and what was paid of a corrected invoice, held for the draft in its
- * place until that is issued (#63).
+ * What a client owes: the opening debt an import brought in (ADR 0021), with no id and no number, then their issued
+ * invoices, the oldest first; and what they paid that nothing has taken yet: a Prepayment, which settles whatever
+ * comes next, and what was paid of a corrected invoice, held for the draft in its place until that is issued (#63).
  */
 export type ClientDebt = {
-  unpaid: { invoiceId: string; visitId: string | null; number: string; issuedAt: Date; remainderMinor: bigint }[]
+  unpaid: {
+    invoiceId: string | null
+    visitId: string | null
+    number: string | null
+    issuedAt: Date
+    remainderMinor: bigint
+  }[]
   prepaymentMinor: bigint
   held: Held[]
   currency: CurrencyCode
@@ -80,6 +86,31 @@ async function unpaidInvoices(clientId: string) {
   })
 }
 
+/** The debt a client came with, and what is left of it; undefined when there is none. */
+async function openingDebt(clientId: string) {
+  const { db } = practiceContext()
+  const [row] = await db
+    .select({
+      entryId: ledgerEntry.id,
+      issuedAt: ledgerEntry.occurredAt,
+      remainder: sql<string>`(${ledgerEntry.amountMinor}
+        - (select coalesce(sum(${paymentAllocation.amountMinor}), 0) from ${paymentAllocation}
+          where ${paymentAllocation.openingEntryId} = ${ledgerEntry.id}))`,
+    })
+    .from(ledgerEntry)
+    .where(and(eq(ledgerEntry.clientId, clientId), eq(ledgerEntry.kind, 'opening_balance')))
+  return row && { entryId: row.entryId, issuedAt: row.issuedAt, remainderMinor: BigInt(row.remainder) }
+}
+
+/** What of a client's opening debt and issued invoices is not paid, in the order a payment settles them. */
+async function owedBy(clientId: string): Promise<{ openingEntryId: string | null; unpaid: ClientDebt['unpaid'] }> {
+  const opening = await openingDebt(clientId)
+  const invoices = await unpaidInvoices(clientId)
+  if (!opening || opening.remainderMinor <= 0n) return { openingEntryId: null, unpaid: invoices }
+  const { entryId, ...debt } = opening
+  return { openingEntryId: entryId, unpaid: [{ invoiceId: null, visitId: null, number: null, ...debt }, ...invoices] }
+}
+
 /** The client's payments something is left of, the oldest first. */
 export async function unusedPayments(clientId: string): Promise<{ id: string; unusedMinor: bigint }[]> {
   const { db } = practiceContext()
@@ -95,8 +126,10 @@ export async function unusedPayments(clientId: string): Promise<{ id: string; un
 export type StandingAllocation = {
   id: string
   paymentId: string
-  invoiceId: string
-  /** Null for a correction's draft, which what was paid of the void invoice is held for (#63). */
+  /** Null for the opening debt, whose entry is then named. */
+  invoiceId: string | null
+  openingEntryId: string | null
+  /** Null for a correction's draft, which what was paid of the void invoice is held for (#63), and the opening debt. */
   number: string | null
   standingMinor: bigint
 }
@@ -107,8 +140,8 @@ const standing = sql<string>`(${paymentAllocation.amountMinor}
     where ${released.reversesAllocationId} = ${paymentAllocation.id}))`
 
 /**
- * The allocations of `which` that still stand, a correction's draft's first, then the newest invoice's: the order a
- * refund releases them in (#63).
+ * The allocations of `which` that still stand, a correction's draft's first, then the newest invoice's, the opening
+ * debt's last: the order a refund releases them in (#63).
  */
 export async function standingAllocations(
   which: { clientId: string } | { paymentId: string } | { invoiceId: string },
@@ -116,7 +149,7 @@ export async function standingAllocations(
   const { db } = practiceContext()
   const of: SQL =
     'clientId' in which
-      ? eq(invoice.clientId, which.clientId)
+      ? eq(payment.clientId, which.clientId)
       : 'paymentId' in which
         ? eq(paymentAllocation.paymentId, which.paymentId)
         : eq(paymentAllocation.invoiceId, which.invoiceId)
@@ -125,13 +158,20 @@ export async function standingAllocations(
       id: paymentAllocation.id,
       paymentId: paymentAllocation.paymentId,
       invoiceId: paymentAllocation.invoiceId,
+      openingEntryId: paymentAllocation.openingEntryId,
       number: invoice.number,
       standing,
     })
     .from(paymentAllocation)
-    .innerJoin(invoice, eq(invoice.id, paymentAllocation.invoiceId))
+    .innerJoin(payment, eq(payment.id, paymentAllocation.paymentId))
+    .leftJoin(invoice, eq(invoice.id, paymentAllocation.invoiceId))
     .where(and(of, isNull(paymentAllocation.reversesAllocationId), gt(standing, sql`0`)))
-    .orderBy(sql`${invoice.issuedAt} desc nulls first`, desc(invoice.id), desc(paymentAllocation.id))
+    .orderBy(
+      asc(isNotNull(paymentAllocation.openingEntryId)),
+      sql`${invoice.issuedAt} desc nulls first`,
+      desc(invoice.id),
+      desc(paymentAllocation.id),
+    )
   return rows.map(({ standing: left, ...row }) => ({ ...row, standingMinor: BigInt(left) }))
 }
 
@@ -144,13 +184,13 @@ export async function release(
   amountMinor: bigint,
 ): Promise<Map<string, bigint>> {
   let left = amountMinor
-  const taken = standing.flatMap(({ id, paymentId, invoiceId, standingMinor }) => {
+  const taken = standing.flatMap(({ id, paymentId, invoiceId, openingEntryId, standingMinor }) => {
     // Amounts are bigint, which Math.min does not take.
     // biome-ignore lint/complexity/useMathMinMax: bigint
     const part = left < standingMinor ? left : standingMinor
     if (part <= 0n) return []
     left -= part
-    return [{ paymentId, invoiceId, amountMinor: -part, reversesAllocationId: id }]
+    return [{ paymentId, invoiceId, openingEntryId, amountMinor: -part, reversesAllocationId: id }]
   })
   const back = new Map<string, bigint>()
   if (taken.length === 0) return back
@@ -185,7 +225,7 @@ async function heldForDrafts(clientId: string): Promise<Held[]> {
 export async function clientDebt(clientId: string): Promise<ClientDebt> {
   const paid = await unusedPayments(clientId)
   return {
-    unpaid: await unpaidInvoices(clientId),
+    unpaid: (await owedBy(clientId)).unpaid,
     prepaymentMinor: paid.reduce((sum, { unusedMinor }) => sum + unusedMinor, 0n),
     held: await heldForDrafts(clientId),
     currency: 'AZN',
@@ -193,24 +233,33 @@ export async function clientDebt(clientId: string): Promise<ClientDebt> {
 }
 
 /**
- * Settle the client's issued invoices with what is left of their payments, the oldest payment first: `firstInvoiceId`,
- * the one being paid or issued, when there is one, then the others from the oldest. The caller holds the client.
+ * Settle what the client owes with what is left of their payments, the oldest payment first: `firstInvoiceId`, the
+ * invoice being paid or issued, when there is one, then their opening debt and the other invoices from the oldest. The
+ * caller holds the client. What an import settles names its batch, which takes it back with the debt (ADR 0021).
  */
-export async function settle(clientId: string, firstInvoiceId?: string): Promise<void> {
+export async function settle(
+  clientId: string,
+  { firstInvoiceId, importBatchId }: { firstInvoiceId?: string; importBatchId?: string } = {},
+): Promise<void> {
   const { db } = practiceContext()
-  const unpaid = await unpaidInvoices(clientId)
+  const { unpaid, openingEntryId } = await owedBy(clientId)
+  const isFirst = (invoiceId: string | null) => invoiceId !== null && invoiceId === firstInvoiceId
   let owed = [
-    ...unpaid.filter(({ invoiceId }) => invoiceId === firstInvoiceId),
-    ...unpaid.filter(({ invoiceId }) => invoiceId !== firstInvoiceId),
+    ...unpaid.filter(({ invoiceId }) => isFirst(invoiceId)),
+    ...unpaid.filter(({ invoiceId }) => !isFirst(invoiceId)),
   ].map(({ invoiceId, remainderMinor }) => ({ invoiceId, remainderMinor: Number(remainderMinor) }))
   for (const { id: paymentId, unusedMinor } of await unusedPayments(clientId)) {
     const { allocations, owed: rest } = allocatePayment(Number(unusedMinor), owed)
     if (allocations.length === 0) return
-    await db
-      .insert(paymentAllocation)
-      .values(
-        allocations.map(({ invoiceId, amountMinor }) => ({ paymentId, invoiceId, amountMinor: BigInt(amountMinor) })),
-      )
+    await db.insert(paymentAllocation).values(
+      allocations.map(({ invoiceId, amountMinor }) => ({
+        paymentId,
+        invoiceId,
+        openingEntryId: invoiceId === null ? openingEntryId : null,
+        amountMinor: BigInt(amountMinor),
+        importBatchId,
+      })),
+    )
     owed = rest
   }
 }

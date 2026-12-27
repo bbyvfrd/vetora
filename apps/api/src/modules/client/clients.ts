@@ -1,5 +1,6 @@
 import { and, asc, eq, inArray, type SQL, type SQLWrapper, sql } from 'drizzle-orm'
 import type { LangCode } from '../../platform/db/domains.js'
+import { inParts } from '../../platform/db/parts.js'
 import { holdsWord, wordsOf } from '../../platform/db/text.js'
 import { practiceContext } from '../../platform/request-context.js'
 import { client, clientContact } from './schema.js'
@@ -11,7 +12,7 @@ import { client, clientContact } from './schema.js'
  */
 
 /** The contact kinds that hold a phone number, stored in E.164. */
-const PHONE_KINDS = ['phone', 'whatsapp', 'telegram'] as const
+export const PHONE_KINDS = ['phone', 'whatsapp', 'telegram'] as const
 
 export type ClientMatch = {
   id: string
@@ -53,6 +54,19 @@ export async function holdClient(id: string): Promise<boolean> {
   const { db } = practiceContext()
   const held = await db.select({ id: client.id }).from(client).where(eq(client.id, id)).for('no key update')
   return held.length > 0
+}
+
+/** Hold several clients at once, in the order of their ids, so two such changes never wait for each other. */
+export async function holdClients(ids: readonly string[]): Promise<void> {
+  const { db } = practiceContext()
+  for (const part of inParts([...ids].sort())) {
+    await db
+      .select({ id: client.id })
+      .from(client)
+      .where(inArray(client.id, part))
+      .orderBy(asc(client.id))
+      .for('no key update')
+  }
 }
 
 export type ClientInput = {

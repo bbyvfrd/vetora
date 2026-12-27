@@ -1,14 +1,14 @@
 import { sql } from 'drizzle-orm'
 import { boolean, check, date, index, integer, pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core'
 import { ALERT_KINDS, PROBLEM_STATUSES, sqlList } from '../../platform/db/domains.js'
-import { staffMember, standardColumns } from '../../platform/db/platform-tables.js'
+import { importBatchId, staffMember, standardColumns } from '../../platform/db/platform-tables.js'
 
 /**
  * The Patient tables (spec 0002, "Data model sketch": Patient): `species`, `breed`, `patient`, `ownership` (the shared
  * kernel with Client, docs/domain.md §6.5; slice 1, #21), `patient_problem`, `patient_alert` (feature 12, #84, ADR 0008).
  * The catalog names take the ICU collation of their language, and `ownership`'s one current owner per patient is an
  * exclusion constraint (AC-5), both written by hand in the migration, which drizzle-kit does not model.
- * `photo_file_id` arrives with `file` (slice 6), `import_batch_id` with `import_batch` (slice 7).
+ * A breed, a patient and an owner row an import brought in name it (ADR 0021).
  */
 
 /**
@@ -38,11 +38,13 @@ export const breed = pgTable(
     nameRu: text('name_ru'),
     nameEn: text('name_en'),
     active: boolean('active').notNull().default(true),
+    importBatchId: importBatchId(),
     ...standardColumns(),
   },
   (table) => [
     check('breed_name_check', sql`coalesce(${table.nameAz}, ${table.nameRu}, ${table.nameEn}) is not null`),
     index('breed_species_idx').on(table.speciesId),
+    index('breed_import_batch_idx').on(table.importBatchId),
     uniqueIndex('breed_species_name_ru_idx').on(table.speciesId, table.nameRu).where(sql`${table.nameRu} is not null`),
   ],
 )
@@ -74,6 +76,7 @@ export const patient = pgTable(
     deceasedOn: date('deceased_on'),
     status: text('status', { enum: PATIENT_STATUSES }).notNull().default('active'),
     notes: text('notes'),
+    importBatchId: importBatchId(),
     ...standardColumns(),
   },
   (table) => [
@@ -85,6 +88,7 @@ export const patient = pgTable(
     check('patient_life_check', sql`${table.birthDate} <= ${table.deceasedOn}`),
     index('patient_species_idx').on(table.speciesId),
     index('patient_breed_idx').on(table.breedId),
+    index('patient_import_batch_idx').on(table.importBatchId),
     uniqueIndex('patient_microchip_number_idx')
       .on(table.microchipNumber)
       .where(sql`${table.microchipNumber} is not null`),
@@ -113,6 +117,7 @@ export const ownership = pgTable(
     /** Set once: the first day the period no longer holds (the range is half open); its own first day for a mistake (ADR 0016). */
     validTo: date('valid_to'),
     note: text('note'),
+    importBatchId: importBatchId(),
     ...standardColumns(),
   },
   (table) => [
@@ -120,6 +125,7 @@ export const ownership = pgTable(
     check('ownership_period_check', sql`${table.validTo} is null or ${table.validTo} >= ${table.validFrom}`),
     index('ownership_patient_idx').on(table.patientId),
     index('ownership_client_idx').on(table.clientId),
+    index('ownership_import_batch_idx').on(table.importBatchId),
   ],
 )
 
