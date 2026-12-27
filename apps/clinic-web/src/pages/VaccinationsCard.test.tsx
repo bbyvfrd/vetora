@@ -1,17 +1,28 @@
-import { screen, waitFor, within } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
-import type { PatientPreventive, PatientRecord } from '@vetora/contracts'
+import { cleanup, screen, waitFor, within } from '@testing-library/react'
+import userEvent, { type UserEvent } from '@testing-library/user-event'
+import type { PatientPreventive, PatientRecord, StaffRole } from '@vetora/contracts'
 import { type Language, languages } from '@vetora/i18n'
+import { dismissToast } from '@vetora/ui'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
-import { setLanguage } from '../i18n'
-import { type Answer, axeOptions, meOf, quietSchedule, renderApp, stubApi, violationsOf } from '../test-support'
+import { i18next, setLanguage } from '../i18n'
+import {
+  type Answer,
+  axeOptions,
+  meOf,
+  problemAnswer,
+  quietSchedule,
+  type Routes,
+  renderApp,
+  stubApi,
+  violationsOf,
+} from '../test-support'
 import { daysAfter, practiceToday } from '../time'
 import { recordOf } from './patient-test-support'
 
 /**
  * A patient's vaccinations (#91; spec #90, story 3), seam 3: what is due and how soon, then what was given here and
- * elsewhere, in each language; nothing due for the dead (PT-4).
+ * elsewhere, in each language; nothing due for the dead (PT-4); one given elsewhere added, one made by mistake taken off.
  */
 
 const fetchMock = vi.hoisted(() => {
@@ -66,7 +77,10 @@ const preventive: PatientPreventive = {
     { id: idOf('f02'), protocol: rabies, dueOn: daysAfter(today, 5) },
     { id: idOf('f03'), protocol: rabies, dueOn: daysAfter(today, 200) },
   ],
-  protocols: [],
+  protocols: [
+    { ...rabies, interval: { days: 365, young: null }, productIds: [] },
+    { ...deworming, interval: { days: 90, young: { untilWeeks: 26, days: 30 } }, productIds: [] },
+  ],
 }
 
 const words = {
@@ -99,26 +113,30 @@ const words = {
 /** Text as a person reads it: no-break spaces as plain ones. */
 const read = (element: HTMLElement) => element.textContent?.replaceAll('\u00a0', ' ')
 
+type Opened = { record?: PatientRecord; answer?: () => Answer; role?: StaffRole; routes?: Routes }
+
 async function opened(
   language: Language,
-  { record = reks, answer = () => Response.json(preventive) }: { record?: PatientRecord; answer?: () => Answer } = {},
+  { record = reks, answer = () => Response.json(preventive), role = 'veterinarian', routes = {} }: Opened = {},
 ) {
-  stubApi(fetchMock, {
-    'GET /api/me': () => Response.json(meOf({ language })),
+  const asked = stubApi(fetchMock, {
+    'GET /api/me': () => Response.json(meOf({ language, practice: { ...me.practice, roles: [role] } })),
     ...quietSchedule(me),
     [`GET ${practicePath}/visits`]: () => Response.json({ day: '2026-10-27', visits: [] }),
     [`GET ${practicePath}/patients/${reks.id}`]: () => Response.json(record),
     [`GET ${practicePath}/patients/${reks.id}/preventive`]: answer,
+    ...routes,
   })
   renderApp(`/patients/${reks.id}`)
   const user = userEvent.setup()
   await user.click(await screen.findByRole('tab', { name: words[language].tab }))
-  return { user, region: await screen.findByRole('region', { name: words[language].tab }) }
+  return { asked, user, region: await screen.findByRole('region', { name: words[language].tab }) }
 }
 
-describe('a patient’s vaccinations (#91, seam 3)', () => {
+describe('a patient’s vaccinations (#91, #92, seam 3)', () => {
   beforeEach(() => {
     fetchMock.mockReset()
+    dismissToast()
     setLanguage('az')
   })
 
@@ -148,5 +166,92 @@ describe('a patient’s vaccinations (#91, seam 3)', () => {
     answer = Response.json({ records: [], due: [], protocols: [] })
     await user.click(await within(region).findByRole('button', { name: 'Try again' }))
     expect(await screen.findByText(words.en.none)).toBeTruthy()
+  })
+
+  const t = (key: string) => i18next.t(key as 'action.save')
+  const patientPath = `${practicePath}/patients/${reks.id}/preventive`
+  const openDialog = async (user: UserEvent, region: HTMLElement) => {
+    await user.click(await within(region).findByRole('button', { name: t('preventive.add') }))
+    return within(await screen.findByRole('dialog', { name: t('preventive.add') }))
+  }
+
+  it.each(languages)(
+    '%s: one given elsewhere is copied from the passport, its next date proposed',
+    async (language) => {
+      let refusals = 1
+      const added: PatientPreventive = { ...preventive, due: [] }
+      const { asked, user, region } = await opened(language, {
+        role: 'receptionist',
+        routes: {
+          [`PUT ${patientPath}/*`]: () =>
+            refusals-- > 0 ? problemAnswer(409, 'The id is another record') : Response.json(added),
+        },
+      })
+      const dialog = await openDialog(user, region)
+      expect(violationsOf(await axe(document.body, axeOptions))).toEqual([])
+      const field = (key: string) => dialog.getByRole('textbox', { name: new RegExp(`^${t(key)}`) })
+      const save = () => user.click(dialog.getByRole('button', { name: t('action.save') }))
+      await save()
+      expect(await dialog.findByText(t('field.protocol'))).toBeInTheDocument()
+      expect(dialog.getByText(t('field.required'))).toBeInTheDocument()
+
+      await user.selectOptions(dialog.getByRole('combobox'), rabies.name[language])
+      const separator = language === 'en' ? '/' : '.'
+      await user.type(field('preventive.givenOn'), ['02', '03', '2026'].join(separator))
+      await user.type(field('preventive.product'), 'Rabisin')
+      expect(field('preventive.nextDue')).toHaveValue(['02', '03', '2027'].join(separator))
+      await save()
+      await user.click(await dialog.findByRole('button', { name: t('error.conflict.button') }))
+      await save()
+      expect(await screen.findByText(t('toast.vaccination.added'))).toBeInTheDocument()
+      expect(screen.queryByRole('dialog')).toBeNull()
+      const sent = asked.filter(({ method }) => method === 'PUT')
+      expect(sent.map(({ body }) => body)).toEqual(
+        Array(2).fill({
+          protocolId: rabies.id,
+          givenOn: '2026-03-02',
+          nextDueOn: '2027-03-02',
+          product: 'Rabisin',
+          batchNumber: '',
+        }),
+      )
+      // Refused for its id, it is sent under another one.
+      expect(sent[0]?.path).not.toBe(sent[1]?.path)
+      expect(within(region).getAllByRole('listitem')).toHaveLength(2)
+    },
+  )
+
+  it('PT-3: another day given proposes another next one, sooner while the animal was young', async () => {
+    setLanguage('en')
+    const { user, region } = await opened('en', { record: recordOf({ birthDate: '2026-01-10' }) })
+    const dialog = await openDialog(user, region)
+    const field = (name: RegExp) => dialog.getByRole('textbox', { name })
+    await user.selectOptions(dialog.getByRole('combobox'), 'Deworming')
+    await user.type(field(/^Date given/), '01/03/2026{Tab}')
+    expect(field(/^Next due/)).toHaveValue('31/03/2026')
+    await user.clear(field(/^Date given/))
+    await user.type(field(/^Date given/), '01/10/2026{Tab}')
+    expect(field(/^Next due/)).toHaveValue('30/12/2026')
+    await user.clear(field(/^Date given/))
+    await user.type(field(/^Date given/), '01/01/2026{Tab}')
+    expect(await dialog.findByText('Choose a day between the date of birth and today')).toBeInTheDocument()
+  })
+
+  it('a record made by mistake is taken off; what was given at a visit, by whoever gives', async () => {
+    setLanguage('en')
+    const without = { ...preventive, records: preventive.records.slice(1) }
+    const { user, region } = await opened('en', {
+      routes: { [`POST ${patientPath}/${idOf('e01')}/remove`]: () => Response.json(without) },
+    })
+    await user.click(await within(region).findByRole('button', { name: `Remove record: Rabies, 2\u00a0Mar\u00a02026` }))
+    const dialog = within(await screen.findByRole('dialog', { name: 'Remove the record?' }))
+    expect(violationsOf(await axe(document.body, axeOptions))).toEqual([])
+    await user.click(dialog.getByRole('button', { name: 'Remove record' }))
+    expect(await screen.findByText('Record removed')).toBeInTheDocument()
+    expect(within(region).getAllByRole('listitem')).toHaveLength(4)
+
+    cleanup()
+    const desk = await opened('en', { role: 'receptionist' })
+    await waitFor(() => expect(within(desk.region).getAllByRole('button', { name: /^Remove record/ })).toHaveLength(1))
   })
 })

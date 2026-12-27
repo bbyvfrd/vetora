@@ -7,6 +7,7 @@
 export {
   type AdministrationView,
   dosesGiven,
+  drugGiven,
   type GivenInput,
   type GivenMedicine,
   type GiveOutcome,

@@ -146,9 +146,7 @@
     "product": "Product",
     "quantity": "Quantity from stock",
     "by": "Given by",
-    "record": "Record",
-    "protocol": "Vaccination or prevention",
-    "noProtocol": "None"
+    "record": "Record"
   },
   "controlled": {
     "drug": "Controlled drug",
@@ -322,6 +320,12 @@
       "body": "“{{file}}” will no longer show in any list. For a file attached by mistake.",
       "button": "Remove file",
       "back": "Keep file"
+    },
+    "vaccinationRemove": {
+      "title": "Remove the record?",
+      "body": "“{{name}}”, {{date}}. For a record made by mistake. A medication given stays on the visit and its invoice.",
+      "button": "Remove record",
+      "back": "Keep record"
     }
   },
   "empty": {
@@ -664,7 +668,13 @@
       "unchanged": "The text is the same as in the note: change it",
       "reason": "Enter the reason for the amendment"
     },
-    "nextDue": "Choose a day after today"
+    "nextDue": "Choose a day after the date given",
+    "protocol": "Choose the vaccination or prevention",
+    "givenOn": "Choose today or an earlier date",
+    "givenBetween": "Choose a day between the date of birth and today",
+    "protocolName": "Enter the name",
+    "interval": "Enter a number of days from 1 to 3650",
+    "youngUntil": "Enter a number of weeks from 1 to 260"
   },
   "unit": {
     "kg": "kg",
@@ -841,6 +851,14 @@
     "file": {
       "attached": "File attached",
       "removed": "File removed"
+    },
+    "vaccination": {
+      "added": "Vaccination added",
+      "removed": "Record removed",
+      "scheduled": "Next date saved"
+    },
+    "protocol": {
+      "saved": "Protocol saved"
     }
   },
   "warning": {
@@ -1212,6 +1230,31 @@
     "elsewhere": "Given elsewhere",
     "dueToday": "Due today",
     "dueIn": "Due in {{days}}",
-    "overdue": "Overdue by {{days}}"
+    "overdue": "Overdue by {{days}}",
+    "protocol": "Vaccination or prevention",
+    "none": "None",
+    "schedule": "Set next date",
+    "add": "Add one given elsewhere",
+    "givenOn": "Date given",
+    "product": "Vaccine or medication",
+    "passportHint": "As written in the passport"
+  },
+  "protocol": {
+    "title": "Vaccination protocols",
+    "add": "Add protocol",
+    "edit": "Edit protocol",
+    "name": "Name",
+    "kindTitle": "Purpose",
+    "kind": {
+      "vaccine": "Vaccination",
+      "deworming": "Deworming",
+      "parasite": "Parasite treatment"
+    },
+    "interval": "Until the next, days",
+    "youngUntil": "Young until, weeks",
+    "youngInterval": "Until the next while young, days",
+    "youngHint": "Leave both blank if age does not matter",
+    "offered": "In use",
+    "offeredHint": "Switched off, earlier records and dates stay"
   }
 }

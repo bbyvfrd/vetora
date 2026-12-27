@@ -62,6 +62,10 @@ export const permissions = {
   dispenseControlled: ['assistant', 'veterinarian'],
   /** Give a medicine or use a consumable at a visit (spec #41, "Given in the room"). */
   give: ['assistant', 'veterinarian'],
+  /** Work the due list, and write down what was given elsewhere (spec #90). */
+  keepDueList: ['receptionist', 'assistant', 'veterinarian', 'manager'],
+  /** Say how long until the next vaccination or treatment (spec #90). */
+  keepProtocols: ['veterinarian', 'manager'],
   /** Read prescriptions, what was given, products and lots (spec #41). */
   readMedicines: ['manager', 'veterinarian', 'assistant', 'receptionist'],
   /** Receive, move, write off and count stock, controlled drugs too (spec #68). */

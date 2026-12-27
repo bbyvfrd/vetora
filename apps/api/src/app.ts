@@ -18,6 +18,8 @@ import {
   getVisitAdministrations,
   giveRoute,
   putAdministration,
+  putSchedule,
+  scheduleGivenRoute,
   visitAdministrationsRoute,
 } from './http/administrations.js'
 import {
@@ -151,7 +153,20 @@ import {
   removePrescriptionLineRoute,
   visitPrescriptionsRoute,
 } from './http/prescriptions.js'
-import { getPatientPreventive, patientPreventiveRoute } from './http/preventive.js'
+import {
+  addProtocolRoute,
+  changeProtocolRoute,
+  getPatientPreventive,
+  getProtocols,
+  patientPreventiveRoute,
+  postTakeOff,
+  protocolsRoute,
+  putElsewhere,
+  putProtocol,
+  putProtocolEntry,
+  recordElsewhereRoute,
+  takeOffRoute,
+} from './http/preventive.js'
 import {
   breedRoute,
   getSpecies,
@@ -334,6 +349,11 @@ app.openapi(patientRoute, getPatient)
 app.openapi(patientDetailsRoute, putPatientDetails)
 app.openapi(patientLifeRoute, putPatientLife)
 app.openapi(patientPreventiveRoute, getPatientPreventive)
+app.openapi(recordElsewhereRoute, putElsewhere)
+app.openapi(takeOffRoute, postTakeOff)
+app.openapi(protocolsRoute, getProtocols)
+app.openapi(addProtocolRoute, putProtocol)
+app.openapi(changeProtocolRoute, putProtocolEntry)
 app.openapi(newOwnerRoute, putOwner)
 app.openapi(addProblemRoute, putProblem)
 app.openapi(changeProblemRoute, putProblemEntry)
@@ -369,6 +389,7 @@ app.openapi(usableLotsRoute, getUsableLots)
 app.openapi(dispenseRoute, putDispense)
 app.openapi(visitAdministrationsRoute, getVisitAdministrations)
 app.openapi(giveRoute, putAdministration)
+app.openapi(scheduleGivenRoute, putSchedule)
 app.openapi(controlledDrugsRoute, getControlledDrugs)
 app.openapi(drugRegisterRoute, getDrugRegister)
 

@@ -146,9 +146,7 @@
     "product": "Məhsul",
     "quantity": "Anbardan götürülən miqdar",
     "by": "Tətbiq edən",
-    "record": "Qeydə al",
-    "protocol": "Peyvənd və ya profilaktika",
-    "noProtocol": "Yoxdur"
+    "record": "Qeydə al"
   },
   "controlled": {
     "drug": "Nəzarət olunan dərman",
@@ -317,6 +315,12 @@
       "title": "Fayl çıxarılsın?",
       "body": "“{{file}}” daha heç bir siyahıda görünməyəcək. Səhvən əlavə edilibsə, bunu edin.",
       "button": "Faylı çıxar",
+      "back": "Saxla"
+    },
+    "vaccinationRemove": {
+      "title": "Qeyd çıxarılsın?",
+      "body": "“{{name}}”, {{date}}. Səhvən əlavə edilibsə, bunu edin. Tətbiq edilən dərman qəbulda və hesabda qalır.",
+      "button": "Qeydi çıxar",
       "back": "Saxla"
     }
   },
@@ -660,7 +664,13 @@
       "unchanged": "Mətn qeyddəki kimidir: dəyişiklik edin",
       "reason": "Düzəlişin səbəbini yazın"
     },
-    "nextDue": "Bu gündən sonrakı günü seçin"
+    "nextDue": "Edildiyi tarixdən sonrakı günü seçin",
+    "protocol": "Peyvənd və ya profilaktikanı seçin",
+    "givenOn": "Bu günü və ya əvvəlki tarixi seçin",
+    "givenBetween": "Doğum tarixi ilə bu gün arasında bir gün seçin",
+    "protocolName": "Adı daxil edin",
+    "interval": "1–3650 arasında gün sayı daxil edin",
+    "youngUntil": "1–260 arasında həftə sayı daxil edin"
   },
   "unit": {
     "kg": "kq",
@@ -837,6 +847,14 @@
     "file": {
       "attached": "Fayl əlavə edildi",
       "removed": "Fayl çıxarıldı"
+    },
+    "vaccination": {
+      "added": "Peyvənd əlavə edildi",
+      "removed": "Qeyd çıxarıldı",
+      "scheduled": "Növbəti tarix yadda saxlanıldı"
+    },
+    "protocol": {
+      "saved": "Protokol yadda saxlanıldı"
     }
   },
   "warning": {
@@ -1208,6 +1226,31 @@
     "elsewhere": "Başqa yerdə edilib",
     "dueToday": "Bu gün",
     "dueIn": "{{days}} qalıb",
-    "overdue": "{{days}} gecikib"
+    "overdue": "{{days}} gecikib",
+    "protocol": "Peyvənd və ya profilaktika",
+    "none": "Yoxdur",
+    "schedule": "Növbəti tarixi təyin et",
+    "add": "Başqa yerdə ediləni əlavə et",
+    "givenOn": "Edildiyi tarix",
+    "product": "Vaksin və ya dərman",
+    "passportHint": "Pasportda yazıldığı kimi"
+  },
+  "protocol": {
+    "title": "Peyvənd protokolları",
+    "add": "Protokol əlavə et",
+    "edit": "Protokolu redaktə et",
+    "name": "Ad",
+    "kindTitle": "Nə üçün",
+    "kind": {
+      "vaccine": "Peyvənd",
+      "deworming": "Dehelmintizasiya",
+      "parasite": "Parazitlərə qarşı işlənmə"
+    },
+    "interval": "Növbətiyədək, gün",
+    "youngUntil": "Bala yaşı, həftəyədək",
+    "youngInterval": "Bala ikən növbətiyədək, gün",
+    "youngHint": "Yaşın əhəmiyyəti yoxdursa, hər ikisini boş saxlayın",
+    "offered": "İstifadə olunur",
+    "offeredHint": "Söndürüləndə əvvəlki qeydlər və tarixlər qalır"
   }
 }

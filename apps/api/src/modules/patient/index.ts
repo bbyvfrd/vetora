@@ -13,6 +13,7 @@ export {
   type BreedOutcome,
   holdPatient,
   isAlive,
+  isSpecies,
   listSpecies,
   mayBring,
   type OwnedPatient,

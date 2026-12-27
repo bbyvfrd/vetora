@@ -5,7 +5,7 @@ import { type Language, languages } from '@vetora/i18n'
 import { dismissToast } from '@vetora/ui'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
-import { setLanguage } from '../i18n'
+import { i18next, setLanguage } from '../i18n'
 import { axeOptions, meOf, problemAnswer, renderApp, violationsOf } from '../test-support'
 import {
   card,
@@ -283,8 +283,11 @@ describe('given in the room on the visit page (#46, seam 3)', () => {
           body: { productId: productId('Gauze'), lotId: first.id, given: null, quantity: 2 },
         },
       ])
-      // Recorded, nothing can be changed or taken back.
-      expect(within(within(region).getByRole('table')).queryByRole('button')).toBeNull()
+      // Recorded, nothing can be changed or taken back: only a date for the next one can follow (#92).
+      const buttons = within(within(region).getByRole('table')).getAllByRole('button')
+      expect(buttons.map((button) => button.getAttribute('aria-label'))).toEqual([
+        expect.stringContaining(i18next.t('preventive.schedule')),
+      ])
       expect(violationsOf(await axe(document.body, axeOptions))).toEqual([])
     }, 20_000)
 

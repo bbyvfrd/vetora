@@ -2,7 +2,6 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   type Administration,
-  CalendarDay,
   can,
   MEDICINE_ROUTES,
   type Me,
@@ -10,7 +9,6 @@ import {
   NewAdministration,
   type PatientPreventive,
   type Products,
-  proposedNextDate,
   takenForDose,
   type Visit,
 } from '@vetora/contracts'
@@ -29,7 +27,7 @@ import {
   toast,
 } from '@vetora/ui'
 import { type ReactNode, useCallback, useEffect, useId, useRef, useState } from 'react'
-import { Controller, useForm } from 'react-hook-form'
+import { Controller, FormProvider, useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
 import { api } from '../api/client'
@@ -39,13 +37,14 @@ import { practiceParams } from '../api/practice'
 import { administrationsQuery, doseBasisKey, productsQuery } from '../api/prescriptions'
 import { nameIn } from '../names'
 import { nameOf, productOptions } from '../products'
-import { dayAfter, practiceToday, wallClock } from '../time'
+import { practiceToday, wallClock } from '../time'
 import { amountIn, exactNumber, unitAfter } from '../units'
 import { ChangeProblem } from './changes'
 import { Calculated, DoseNotices, DosePerKgField, perKgField, useDoseCalculator, useFilledDose } from './DoseCalculator'
-import { DateField } from './date-field'
 import { LoadProblem } from './load-problem'
 import { BatchSelect, type FieldRefusal, type Lot, quantityError, useMedicineAct } from './medicine-act'
+import { ScheduleGivenDialog } from './ScheduleGivenDialog'
+import { proposedFor, ScheduleFields, ScheduleValues, scheduleOf } from './schedule-fields'
 import { typedNumber } from './typed-number'
 
 /**
@@ -54,7 +53,7 @@ import { typedNumber } from './typed-number'
  * gives finds a drug or a consumable by any of its three names, and its form takes the search's place: a drug's dose,
  * from the calculator of a prescription's line (#47), and route, the batch as at dispensing, and what leaves stock, which follows the dose until it is typed (a whole
  * ampoule for part of one). What is given on a schedule is recorded with when the next one is due (#91; PT-3), under
- * the protocol the product went under last. There is no edit and no undo, so the button records it at once. Once the invoice is issued
+ * the protocol the product went under last, or after it was given (#92). There is no edit and no undo, so the button records it at once. Once the invoice is issued
  * nothing more can be charged, and the card says so in the search's place. Everyone else reads the table.
  */
 
@@ -68,6 +67,7 @@ export function GivenCard({ me, visit }: { me: Me; visit: Visit }) {
   const gives = can(me.practice.roles, 'give')
   const products = useQuery({ ...productsQuery(me), enabled: gives })
   const [chosen, setChosen] = useState<Product>()
+  const [scheduling, setScheduling] = useState<Administration>()
   const searchRef = useRef<HTMLDivElement>(null)
   // The focus follows the work: back to the search when the form closes.
   const wasOpen = useRef(false)
@@ -98,6 +98,18 @@ export function GivenCard({ me, visit }: { me: Me; visit: Visit }) {
       render: ({ schedule, ...item }) => (
         <>
           {nameOf(item, language)}
+          {gives && item.given && !schedule ? (
+            <Button
+              variant="ghost"
+              size="sm"
+              icon="vaccines"
+              iconOnly
+              aria-label={`${t('preventive.schedule')}: ${nameOf(item, language)}`}
+              onClick={() => setScheduling({ schedule, ...item })}
+            >
+              {t('preventive.schedule')}
+            </Button>
+          ) : null}
           {schedule ? (
             <div className="caption">
               {[
@@ -194,6 +206,9 @@ export function GivenCard({ me, visit }: { me: Me; visit: Visit }) {
         rowKey={(item) => item.id}
         emptyText={t('empty.given.title')}
       />
+      {scheduling ? (
+        <ScheduleGivenDialog me={me} visit={visit} item={scheduling} onClose={() => setScheduling(undefined)} />
+      ) : null}
     </Card>
   )
 }
@@ -209,9 +224,7 @@ const giveFields = (drug: boolean, lots: Lot[]) =>
       route: drug ? MedicineRoute : z.undefined(),
       lotId: z.string().refine((id) => lots.some((lot) => lot.id === id)),
       quantity: typedNumber.pipe(shape.quantity),
-      /** Blank for none; with one, when the next is due, blank for never. */
-      protocolId: z.string(),
-      nextDueOn: z.literal('').or(CalendarDay),
+      ...ScheduleValues.shape,
     })
     .refine(({ lotId, quantity }) => quantity <= (lots.find((lot) => lot.id === lotId)?.onHand ?? quantity), {
       path: ['quantity'],
@@ -362,22 +375,13 @@ type GiveFieldsProps = {
 }
 
 function GiveFields({ me, visitId, id, labelledBy, product, lots, protocols, birthDate, onGive }: GiveFieldsProps) {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const formRef = useRef<HTMLFormElement>(null)
   const today = practiceToday(me.practice.timeZone)
-  /** When a protocol proposes the next one, for this patient given it today (PT-3). */
-  const proposed = (protocolId: string) => {
-    const protocol = protocols.find((item) => item.id === protocolId)
-    return protocol ? proposedNextDate(protocol.interval, birthDate, today) : ''
-  }
   const usual = protocols.find((item) => item.productIds.includes(product.id))?.id ?? ''
   const drug = product.kind === 'drug'
   const unit = product.stockUnit
-  const { control, handleSubmit, getValues, setError, setValue, trigger, watch } = useForm<
-    GiveInput,
-    unknown,
-    GiveValues
-  >({
+  const form = useForm<GiveInput, unknown, GiveValues>({
     resolver: zodResolver(giveFields(drug, lots)),
     mode: 'onTouched',
     defaultValues: {
@@ -387,9 +391,10 @@ function GiveFields({ me, visitId, id, labelledBy, product, lots, protocols, bir
       lotId: lots[0]?.id ?? '',
       quantity: '',
       protocolId: usual,
-      nextDueOn: proposed(usual),
+      nextDueOn: proposedFor(protocols, usual, birthDate, today),
     },
   })
+  const { control, handleSubmit, getValues, setError, setValue, trigger, watch } = form
   const chosen = lots.find((lot) => lot.id === watch('lotId'))
 
   /** The quantity last filled in from the dose: while the field still holds it, the next one takes its place. */
@@ -427,10 +432,9 @@ function GiveFields({ me, visitId, id, labelledBy, product, lots, protocols, bir
       noValidate
       aria-labelledby={labelledBy}
       style={{ display: 'grid', gap: 'var(--space-4)' }}
-      onSubmit={handleSubmit(async ({ dose, route, lotId, quantity, protocolId, nextDueOn }) => {
+      onSubmit={handleSubmit(async ({ dose, route, lotId, quantity, ...values }) => {
         const given = dose !== null && route !== undefined ? { dose, route, calculation: calculator.calculation } : null
-        const schedule = protocolId ? { protocolId, nextDueOn: nextDueOn || null } : undefined
-        const refusal = await onGive({ productId: product.id, lotId, given, quantity, schedule })
+        const refusal = await onGive({ productId: product.id, lotId, given, quantity, schedule: scheduleOf(values) })
         if (!refusal) return
         if (refusal === 'batchGone') setValue('lotId', '')
         else setError('quantity', { type: 'custom', message: refusal })
@@ -546,38 +550,9 @@ function GiveFields({ me, visitId, id, labelledBy, product, lots, protocols, bir
           )}
         />
         {drug && protocols.length > 0 ? (
-          <Controller
-            control={control}
-            name="protocolId"
-            render={({ field }) => (
-              <Select
-                label={t('given.protocol')}
-                placeholder={t('given.noProtocol')}
-                options={protocols.map(({ id, name }) => ({ value: id, label: nameIn(name, i18n.language) }))}
-                {...field}
-                onChange={(event) => {
-                  field.onChange(event)
-                  setValue('nextDueOn', proposed(event.target.value), { shouldValidate: true })
-                }}
-              />
-            )}
-          />
-        ) : null}
-        {watch('protocolId') ? (
-          <Controller
-            control={control}
-            name="nextDueOn"
-            render={({ field, fieldState }) => (
-              <DateField
-                label={t('preventive.nextDue')}
-                hint={t('preventive.nextDueHint')}
-                field={field}
-                min={dayAfter(today)}
-                rangeMessage={t('field.nextDue')}
-                error={fieldState.error && t('field.nextDue')}
-              />
-            )}
-          />
+          <FormProvider {...form}>
+            <ScheduleFields protocols={protocols} birthDate={birthDate} givenOn={today} />
+          </FormProvider>
         ) : null}
       </div>
     </form>

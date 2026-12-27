@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { Descriptions } from './descriptions.js'
-import { CalendarDay } from './practice.js'
+import { PatientPath } from './patients.js'
+import { CalendarDay, PracticePath } from './practice.js'
 import { Batch } from './products.js'
 
 /**
@@ -110,3 +111,69 @@ export const PatientPreventive = z.object({
   ),
 })
 export type PatientPreventive = z.infer<typeof PatientPreventive>
+
+/** The longest a protocol's name, and what the passport says of a product and its batch, may be. */
+export const PROTOCOL_NAME_MAX = 120
+export const PASSPORT_PRODUCT_MAX = 200
+export const PASSPORT_BATCH_MAX = 60
+
+/** The path of a preventive record: its id is a UUID v7 the client generates. */
+export const PreventiveRecordPath = PatientPath.extend({ recordId: z.uuidv7() })
+export type PreventiveRecordPath = z.infer<typeof PreventiveRecordPath>
+
+/** PUT /api/p/{practiceId}/patients/{patientId}/preventive/{recordId} request: something given elsewhere. */
+export const NewPreventiveRecord = z
+  .object({
+    /** One of the active protocols of the patient's species. */
+    protocolId: z.uuid(),
+    /** Not after today, nor before the patient was born. */
+    givenOn: CalendarDay,
+    /** When the next one is due, after the day it was given; null for never. */
+    nextDueOn: CalendarDay.nullable(),
+    /** What the passport says was given, and its batch; blank for not known. */
+    product: z.string().trim().max(PASSPORT_PRODUCT_MAX),
+    batchNumber: z.string().trim().max(PASSPORT_BATCH_MAX),
+  })
+  .refine(({ givenOn, nextDueOn }) => nextDueOn === null || nextDueOn > givenOn, {
+    path: ['nextDueOn'],
+    message: 'After the day it was given',
+  })
+export type NewPreventiveRecord = z.infer<typeof NewPreventiveRecord>
+
+const ProtocolNameText = z.string().trim().min(1).max(PROTOCOL_NAME_MAX).nullable()
+/** A protocol's name in the languages it was given in, one at least. */
+const ProtocolNames = z
+  .object({ az: ProtocolNameText, ru: ProtocolNameText, en: ProtocolNameText })
+  .refine((names) => Object.values(names).some(Boolean), { message: 'A name in one language at least' })
+
+/** The path of a protocol: its id is a UUID v7 the client generates. */
+export const ProtocolPath = PracticePath.extend({ protocolId: z.uuidv7() })
+export type ProtocolPath = z.infer<typeof ProtocolPath>
+
+/** GET /api/p/{practiceId}/preventive/protocols response, and what every change to one answers. */
+export const Protocols = z.object({
+  /** Every species', the ones no longer used too. */
+  protocols: z.array(
+    Protocol.extend({
+      speciesId: z.uuid(),
+      /** Whether something can still be given under it. */
+      active: z.boolean(),
+      /** What the next change sends back in `If-Match`. */
+      version: z.number().int().positive(),
+    }),
+  ),
+})
+export type Protocols = z.infer<typeof Protocols>
+
+/** PUT /api/p/{practiceId}/preventive/protocols/{protocolId} request. */
+export const NewProtocol = z.object({
+  speciesId: z.uuid(),
+  kind: PreventiveKind,
+  name: ProtocolNames,
+  interval: ProtocolInterval,
+})
+export type NewProtocol = z.infer<typeof NewProtocol>
+
+/** PUT /api/p/{practiceId}/preventive/protocols/{protocolId}/entry request: the protocol as it should stand. */
+export const ProtocolChange = NewProtocol.pick({ name: true, interval: true }).extend({ active: z.boolean() })
+export type ProtocolChange = z.infer<typeof ProtocolChange>

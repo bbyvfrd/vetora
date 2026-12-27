@@ -1,7 +1,9 @@
 import type {
   NewAdministration,
+  NewPreventiveRecord,
   PatientPreventive,
   Products,
+  Protocols,
   StaffRole,
   VisitAdministrations,
   VisitInvoice,
@@ -29,11 +31,12 @@ import {
 } from '../test-support.js'
 
 /**
- * What is given on a schedule through the API (#91; spec #90; ADR 0017), seam 2: a vaccine given at a visit with its
- * record and what is due next, retries and races, what is refused, and the matrix. What the database refuses whatever
+ * What is given on a schedule through the API (#91, #92; spec #90; ADR 0017), seam 2: a vaccine given at a visit with its
+ * record and what is due next, what was given elsewhere, a record taken off, the clinic's
+ * protocols, retries and races, what is refused, and the matrix. What the database refuses whatever
  * the API does is src/platform/db/preventive-care.test.ts.
  */
-describe.skipIf(!databaseTestsEnabled())('preventive care (#91, seam 2)', () => {
+describe.skipIf(!databaseTestsEnabled())('preventive care (#91, #92, seam 2)', () => {
   let urls: TestDatabaseUrls
   let migrator: TestClient
   let practice: ApiPractice
@@ -260,6 +263,168 @@ describe.skipIf(!databaseTestsEnabled())('preventive care (#91, seam 2)', () => 
     expect(await written(dog.patientId)).toEqual({ records: 0, due: 0, given: 0 })
     const { invoice } = await read<VisitInvoice>(`/visits/${dog.id}/invoice`)
     expect(invoice).toBeNull()
+  })
+
+  /** Given elsewhere, `ago` days before today; the next one so many days after today. */
+  const elsewhere = (
+    protocolId: string,
+    ago: number,
+    next: number | null,
+    over: Partial<NewPreventiveRecord> = {},
+  ) => ({
+    protocolId,
+    givenOn: dateInBaku(-ago),
+    nextDueOn: next === null ? null : dateInBaku(next),
+    product: 'Rabisin',
+    batchNumber: 'P-7',
+    ...over,
+  })
+  const write = (patientId: string, body: NewPreventiveRecord, { id = uuidv7(), login = logins.receptionist } = {}) =>
+    practice.request(login, `/patients/${patientId}/preventive/${id}`, { method: 'PUT', body })
+  const takeOff = (patientId: string, id: string, login = vet) =>
+    practice.request(login, `/patients/${patientId}/preventive/${id}/remove`, { method: 'POST' })
+  const dueOn = async (patientId: string) => (await preventive(patientId)).due.map((item) => item.dueOn)
+
+  it('what was given elsewhere is written down; one older than the latest changes nothing that is due', async () => {
+    const visit = await visited()
+    const { patientId } = visit
+    const rabies = await protocolOf(patientId)
+    const id = uuidv7()
+    const body = elsewhere(rabies, 400, -35)
+    for (const _ of [1, 2]) expect((await write(patientId, body, { id })).status).toBe(200)
+    expect(await preventive(patientId)).toMatchObject({
+      records: [
+        {
+          id,
+          givenOn: body.givenOn,
+          nextDueOn: body.nextDueOn,
+          source: { at: 'elsewhere', product: 'Rabisin', batchNumber: 'P-7' },
+          recordedBy: { id: logins.receptionist.userId },
+        },
+      ],
+      due: [{ dueOn: body.nextDueOn }],
+    })
+    await give(visit.id, nextIn(rabies, 365))
+    await write(patientId, elsewhere(rabies, 30, 335))
+    expect(await dueOn(patientId)).toEqual([dateInBaku(365)])
+    // The page lists them by day, whatever order they were written in.
+    expect((await preventive(patientId)).records.map(({ givenOn }) => givenOn)).toEqual([0, -30, -400].map(dateInBaku))
+    const blank = elsewhere(await protocolOf(patientId, 'Deworming'), 0, null, { product: ' ', batchNumber: '' })
+    await write(patientId, blank)
+    expect((await preventive(patientId)).records[0]?.source).toEqual({
+      at: 'elsewhere',
+      product: null,
+      batchNumber: null,
+    })
+  })
+
+  it('what was given elsewhere cannot be of another day than it can have been, of another species, or another record', async () => {
+    const [{ patientId }, other, cat] = [await visited(), await visited(), await visited('cat')]
+    const rabies = await protocolOf(patientId)
+    const id = uuidv7()
+    await write(other.patientId, elsewhere(rabies, 10, 355), { id })
+    for (const [status, body, options] of [
+      [400, elsewhere(rabies, -1, 365), {}],
+      [400, elsewhere(rabies, 10, -10), {}],
+      [404, elsewhere(await protocolOf(cat.patientId), 10, 355), {}],
+      [409, elsewhere(rabies, 10, 355), { id }],
+      [403, elsewhere(rabies, 10, 355), { login: logins.groomer }],
+    ] as [number, NewPreventiveRecord, { id?: string; login?: Login }][]) {
+      expect((await write(patientId, body, options)).status, JSON.stringify(body)).toBe(status)
+    }
+    expect((await write(other.patientId, elsewhere(rabies, 11, 355), { id })).status).toBe(409)
+    expect((await write(uuidv7(), elsewhere(rabies, 10, 355))).status).toBe(404)
+    await migrator.query(`update ${ident(practice.schema)}.patient set birth_date = $2 where id = $1`, [
+      patientId,
+      dateInBaku(-5),
+    ])
+    expect((await write(patientId, elsewhere(rabies, 10, 355))).status).toBe(400)
+    expect(await written(patientId)).toEqual({ records: 0, due: 0, given: 0 })
+  })
+
+  it('a record taken off takes what it made due with it, and the one before it counts again', async () => {
+    const visit = await visited()
+    const { patientId } = visit
+    const rabies = await protocolOf(patientId)
+    const first = uuidv7()
+    await write(patientId, elsewhere(rabies, 300, 65), { id: first })
+    const act = uuidv7()
+    await give(visit.id, nextIn(rabies, 365), { id: act })
+    const latest = (await preventive(patientId)).records[0]?.id as string
+
+    // Given at a visit, it is for whoever gives to take off.
+    expect((await takeOff(patientId, latest, logins.receptionist)).status).toBe(403)
+    for (const _ of [1, 2]) expect((await takeOff(patientId, latest)).status).toBe(200)
+    expect(await dueOn(patientId)).toEqual([dateInBaku(65)])
+    expect((await preventive(patientId)).records.map(({ id }) => id)).toEqual([first])
+    expect((await takeOff(patientId, first, logins.receptionist)).status).toBe(200)
+    expect(await preventive(patientId)).toMatchObject({ records: [], due: [] })
+    expect((await write(patientId, elsewhere(rabies, 300, 65), { id: first })).status).toBe(409)
+    expect((await takeOff((await visited()).patientId, first)).status).toBe(404)
+    // What was given stays given and charged, and can be recorded rightly.
+    expect((await read<VisitInvoice>(`/visits/${visit.id}/invoice`)).invoice?.totalMinor).toBe(1500)
+    const again = (nextDueOn: string | null, id = act) =>
+      practice.request(vet, `/visits/${visit.id}/administrations/${id}/schedule`, {
+        method: 'PUT',
+        body: { protocolId: rabies, nextDueOn },
+      })
+    for (const _ of [1, 2]) expect((await again(dateInBaku(364))).status).toBe(200)
+    expect((await again(dateInBaku(363))).status).toBe(409)
+    expect((await again(null, uuidv7())).status).toBe(404)
+    expect(await dueOn(patientId)).toEqual([dateInBaku(364)])
+  })
+
+  it('two taken off and one given at once leave what the latest that stands says', async () => {
+    const visit = await visited()
+    const { patientId } = visit
+    const rabies = await protocolOf(patientId)
+    const ids = [uuidv7(), uuidv7(), uuidv7()]
+    for (const [at, id] of ids.entries()) await write(patientId, elsewhere(rabies, 30 - at, 300 + at), { id })
+    const done = await Promise.all([
+      takeOff(patientId, ids[2] as string),
+      takeOff(patientId, ids[1] as string),
+      write(patientId, elsewhere(rabies, 60, 100)),
+    ])
+    expect(done.map(({ status }) => status)).toEqual([200, 200, 200])
+    expect(await dueOn(patientId)).toEqual([dateInBaku(300)])
+  })
+
+  it('PT-3: a vet or a manager adds a protocol and changes it for what is given from then on', async () => {
+    const visit = await visited()
+    const protocols = async () => (await read<Protocols>('/preventive/protocols')).protocols
+    const id = uuidv7()
+    const added = {
+      speciesId: species.dog,
+      kind: 'vaccine' as const,
+      name: { az: null, ru: null, en: 'Kennel cough' },
+      interval: { days: 365, young: null },
+    }
+    const put = (path: string, body: unknown, login = vet, version?: number) =>
+      practice.request(login, `/preventive/protocols/${path}`, {
+        method: 'PUT',
+        body,
+        headers: version ? { 'if-match': `"${version}"` } : {},
+      })
+    for (const _ of [1, 2]) expect((await put(id, added)).status).toBe(200)
+    expect((await put(id, { ...added, kind: 'parasite' })).status).toBe(409)
+    expect((await put(uuidv7(), { ...added, speciesId: uuidv7() })).status).toBe(404)
+    expect((await put(uuidv7(), { ...added, name: { az: null, ru: null, en: null } })).status).toBe(400)
+    for (const role of ['assistant', 'receptionist'] as const) {
+      expect((await put(uuidv7(), added, logins[role])).status).toBe(403)
+    }
+    expect((await protocols()).find((item) => item.id === id)).toEqual({ id, ...added, active: true, version: 1 })
+
+    await give(visit.id, nextIn(id, 365))
+    const change = { name: added.name, interval: { days: 180, young: { untilWeeks: 20, days: 28 } }, active: false }
+    expect((await put(`${id}/entry`, change, vet, 2)).status).toBe(412)
+    expect((await put(`${id}/entry`, change, vet, 1)).status).toBe(200)
+    expect((await put(`${uuidv7()}/entry`, change, vet, 1)).status).toBe(404)
+    expect((await protocols()).find((item) => item.id === id)).toMatchObject({ ...change, version: 2 })
+    // No longer offered, it still names what was given under it, which stays due as the vet said.
+    const after = await preventive(visit.patientId)
+    expect(after.protocols.some((item) => item.id === id)).toBe(false)
+    expect(after).toMatchObject({ records: [{ protocol: { id } }], due: [{ dueOn: dateInBaku(365) }] })
+    expect((await give(visit.id, nextIn(id, 180))).status).toBe(404)
   })
 
   it('everyone but a groomer reads it; a patient who is not there answers 404', async () => {

@@ -1,6 +1,6 @@
-import { act, waitFor, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent, { type UserEvent } from '@testing-library/user-event'
-import type { Me, NewAdministration, UsableLots } from '@vetora/contracts'
+import type { Administration, Me, NewAdministration, UsableLots } from '@vetora/contracts'
 import { type Language, languages } from '@vetora/i18n'
 import { dismissToast, formatDate } from '@vetora/ui'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -47,7 +47,7 @@ const words = {
     none: 'Yoxdur',
     rabies: 'Quduzluq',
     next: 'Növbəti tarix',
-    later: 'Bu gündən sonrakı günü seçin',
+    later: 'Edildiyi tarixdən sonrakı günü seçin',
     record: 'Qeydə al',
   },
   ru: {
@@ -60,7 +60,7 @@ const words = {
     none: 'Нет',
     rabies: 'Бешенство',
     next: 'Следующая дата',
-    later: 'Выберите день после сегодняшнего',
+    later: 'Выберите день после даты проведения',
     record: 'Записать',
   },
   en: {
@@ -73,7 +73,7 @@ const words = {
     none: 'None',
     rabies: 'Rabies',
     next: 'Next due',
-    later: 'Choose a day after today',
+    later: 'Choose a day after the date given',
     record: 'Record',
   },
 } as const satisfies Record<Language, unknown>
@@ -163,5 +163,50 @@ describe('a vaccine given on the visit page (#91, seam 3)', () => {
     await press(user, region, w.record)
     await waitFor(() => expect(asked).toHaveLength(2))
     expect(sent(asked)).toBeUndefined()
+  })
+
+  it('one given with nobody saying so is recorded after it, as of the day it was given (#92)', async () => {
+    const { server } = stub(fetchMock)
+    server.administrations = [
+      {
+        id: '019a3f00-0000-7000-8000-000000000c01',
+        productId: maropitant,
+        names: { az: null, ru: null, en: 'Maropitant' },
+        strength: null,
+        unit: 'ampoule',
+        given: { dose: 1, route: 'subcutaneous', calculation: null },
+        quantity: 1,
+        batch: { number: 'L-1', expiryOn: '2027-05-31' },
+        schedule: null,
+        givenBy: { id: me.id, displayName: 'Leyla Həsənova' },
+        // After midnight in Baku.
+        givenAt: '2026-10-26T21:20:00.000Z',
+      },
+    ]
+    const asked: unknown[] = []
+    const routed = fetchMock.getMockImplementation() as typeof fetch
+    fetchMock.mockImplementation(async (input, init) => {
+      const request = input as Request
+      if (!request.url.endsWith('/schedule')) return routed(input, init)
+      const schedule = await request.json()
+      asked.push(schedule)
+      const [given] = server.administrations as [Administration]
+      const { id, kind, name } = rabies
+      return Response.json({
+        administrations: [{ ...given, schedule: { protocol: { id, kind, name }, nextDueOn: schedule.nextDueOn } }],
+      })
+    })
+    renderApp(`/visits/${visitId}`)
+    const region = await card(words.az.card)
+    const user = userEvent.setup()
+    await user.click(await within(region).findByRole('button', { name: 'Növbəti tarixi təyin et: Maropitant' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Növbəti tarixi təyin et' })
+    await user.selectOptions(await within(dialog).findByRole('combobox'), 'Quduzluq')
+    expect(text(dialog, 'Növbəti tarix').value).toBe('27.10.2027')
+    expect(violationsOf(await axe(document.body, axeOptions))).toEqual([])
+    await user.click(within(dialog).getByRole('button', { name: 'Yadda saxla' }))
+    await waitFor(() => expect(region.querySelector('tbody')?.textContent).toContain('Quduzluq · Növbəti tarix:'))
+    expect(asked).toEqual([{ protocolId: rabies.id, nextDueOn: '2027-10-27' }])
+    expect(within(region).queryByRole('button', { name: /təyin et/ })).toBeNull()
   })
 })

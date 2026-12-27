@@ -1,6 +1,6 @@
-import { asc, eq, inArray } from 'drizzle-orm'
+import { and, asc, eq, inArray, isNotNull, sql } from 'drizzle-orm'
 import type { MEDICINE_ROUTES, STOCK_UNITS } from '../../platform/db/domains.js'
-import { staffMember } from '../../platform/db/platform-tables.js'
+import { practiceDayOf, staffMember } from '../../platform/db/platform-tables.js'
 import { practiceContext } from '../../platform/request-context.js'
 import { lockVisitDraft } from '../billing/index.js'
 import { batchesById, productsById, productToGive } from '../inventory/index.js'
@@ -154,6 +154,23 @@ export async function visitAdministrations(visitId: string): Promise<Administrat
       givenAt: row.occurredAt,
     }
   })
+}
+
+/** A drug given at the visit, by id, with the practice's day it was; undefined for a consumable, or anything else. */
+export async function drugGiven(visitId: string, id: string) {
+  const { db } = practiceContext()
+  const [row] = await db
+    .select({ productId: administration.productId, givenOn: practiceDayOf(sql`${administration.occurredAt}`) })
+    .from(administration)
+    .where(
+      and(
+        eq(administration.id, id),
+        eq(administration.encounterId, visitId),
+        eq(administration.status, 'given'),
+        isNotNull(administration.doseAmount),
+      ),
+    )
+  return row
 }
 
 export type GivenMedicine = Pick<AdministrationView, 'names' | 'strength' | 'batch'>

@@ -202,10 +202,12 @@ export async function mayBring(clientId: string, patientId: string): Promise<'ye
 }
 
 /** A patient held until the request ends, for what follows from all that was given to them (#91); undefined when there is none. */
-export async function holdPatient(id: string): Promise<{ id: string; speciesId: string } | undefined> {
+export async function holdPatient(
+  id: string,
+): Promise<{ id: string; speciesId: string; birthDate: string | null } | undefined> {
   const { db } = practiceContext()
   const [row] = await db
-    .select({ id: patient.id, speciesId: patient.speciesId })
+    .select({ id: patient.id, speciesId: patient.speciesId, birthDate: patient.birthDate })
     .from(patient)
     .where(eq(patient.id, id))
     .for('no key update')
@@ -236,6 +238,13 @@ export type OwnedPatient = {
   breedId: string | null
   sex: (typeof SEXES)[number]
   lifeStatus: (typeof LIFE_STATUSES)[number]
+}
+
+/** Whether there is such a species. */
+export async function isSpecies(id: string): Promise<boolean> {
+  const { db } = practiceContext()
+  const [row] = await db.select({ id: species.id }).from(species).where(eq(species.id, id))
+  return row !== undefined
 }
 
 /** A patient's species, which the dose calculator's usual dose is for (#44); undefined when there is no such patient. */
