@@ -3,6 +3,7 @@ import { Descriptions } from './descriptions.js'
 import { DoseCalculation, NewDoseCalculation } from './dose.js'
 import { MedicineRoute } from './medicine-routes.js'
 import { stockAmount } from './prescriptions.js'
+import { ProtocolName, ScheduledGiving } from './preventive.js'
 import { Batch, StockUnit } from './products.js'
 import { VisitPath } from './visit-parts.js'
 
@@ -40,6 +41,8 @@ export const NewAdministration = z.object({
   given: z.object({ dose: stockAmount, route: MedicineRoute, calculation: NewDoseCalculation.optional() }).nullable(),
   /** What left the lot, in the product's stock unit: a whole ampoule when part of one was given. */
   quantity: stockAmount,
+  /** Given on a schedule (#91): recorded with when the next one is due. A drug's alone. */
+  schedule: ScheduledGiving.optional(),
 })
 export type NewAdministration = z.infer<typeof NewAdministration>
 
@@ -63,6 +66,8 @@ export const Administration = z.object({
   /** What left the batch. */
   quantity: z.number().positive(),
   batch: Batch,
+  /** What it was given under, and when the next one is due; null when it was not on a schedule (#91). */
+  schedule: z.object({ protocol: ProtocolName, nextDueOn: z.iso.date().nullable() }).nullable(),
   /** Who recorded it. */
   givenBy: z.object({ id: z.uuid(), displayName: z.string() }),
   /** A UTC instant, shown in the practice's time zone. */

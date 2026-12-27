@@ -11,6 +11,7 @@ export {
   addBreed,
   type BreedInput,
   type BreedOutcome,
+  holdPatient,
   isAlive,
   listSpecies,
   mayBring,

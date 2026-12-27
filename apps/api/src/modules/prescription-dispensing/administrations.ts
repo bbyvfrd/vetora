@@ -156,6 +156,27 @@ export async function visitAdministrations(visitId: string): Promise<Administrat
   })
 }
 
+export type GivenMedicine = Pick<AdministrationView, 'names' | 'strength' | 'batch'>
+
+/** What was given and from which batch, by id, for whoever keeps a record of it (#91). */
+export async function whatWasGiven(ids: readonly string[]): Promise<Map<string, GivenMedicine>> {
+  if (ids.length === 0) return new Map()
+  const { db } = practiceContext()
+  const rows = await db
+    .select({ id: administration.id, productId: administration.productId, lotId: administration.lotId })
+    .from(administration)
+    .where(inArray(administration.id, [...ids]))
+  const products = await productsById(rows.map(({ productId }) => productId))
+  const batches = await batchesById(rows.flatMap(({ lotId }) => lotId ?? []))
+  return new Map(
+    rows.flatMap(({ id, productId, lotId }) => {
+      const product = products.get(productId)
+      const batch = batches.get(lotId ?? '')
+      return product && batch ? [[id, { names: product.names, strength: product.strength, batch }] as const] : []
+    }),
+  )
+}
+
 /** What the patient received of each thing given, by id; a consumable, which has no dose, is not there (#56). */
 export async function dosesGiven(ids: readonly string[]): Promise<Map<string, number>> {
   if (ids.length === 0) return new Map()

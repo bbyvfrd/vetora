@@ -14145,6 +14145,450 @@
         }
       }
     },
+    "/api/p/{practiceId}/patients/{patientId}/preventive": {
+      "get": {
+        "summary": "A patient's vaccinations and what is due",
+        "description": "The vaccines, dewormings and parasite treatments the patient was given, the last first, each with the product, its batch, the day and when the next one is due; what is due and not finished yet; and the active protocols of its species, each with how long until the next one and the products last given under it.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "practiceId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "patientId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "vetora-location",
+            "in": "header"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "What was given and what is due",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "records": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "protocol": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "vaccine",
+                                  "deworming",
+                                  "parasite"
+                                ]
+                              },
+                              "name": {
+                                "type": "object",
+                                "properties": {
+                                  "az": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "ru": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "en": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "az",
+                                  "ru",
+                                  "en"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "kind",
+                              "name"
+                            ]
+                          },
+                          "givenOn": {
+                            "type": "string",
+                            "format": "date"
+                          },
+                          "nextDueOn": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "date"
+                          },
+                          "source": {
+                            "oneOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "at": {
+                                    "type": "string",
+                                    "enum": [
+                                      "visit"
+                                    ]
+                                  },
+                                  "visitId": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "administrationId": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "names": {
+                                    "type": "object",
+                                    "properties": {
+                                      "az": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "ru": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "en": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "az",
+                                      "ru",
+                                      "en"
+                                    ]
+                                  },
+                                  "strength": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "batch": {
+                                    "type": "object",
+                                    "properties": {
+                                      "number": {
+                                        "type": "string"
+                                      },
+                                      "expiryOn": {
+                                        "type": "string",
+                                        "format": "date"
+                                      }
+                                    },
+                                    "required": [
+                                      "number",
+                                      "expiryOn"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "at",
+                                  "visitId",
+                                  "administrationId",
+                                  "names",
+                                  "strength",
+                                  "batch"
+                                ]
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "at": {
+                                    "type": "string",
+                                    "enum": [
+                                      "elsewhere"
+                                    ]
+                                  },
+                                  "product": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "batchNumber": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "at",
+                                  "product",
+                                  "batchNumber"
+                                ]
+                              }
+                            ]
+                          },
+                          "recordedBy": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "displayName": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "displayName"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "protocol",
+                          "givenOn",
+                          "nextDueOn",
+                          "source",
+                          "recordedBy"
+                        ]
+                      }
+                    },
+                    "due": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "protocol": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "vaccine",
+                                  "deworming",
+                                  "parasite"
+                                ]
+                              },
+                              "name": {
+                                "type": "object",
+                                "properties": {
+                                  "az": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "ru": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "en": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "az",
+                                  "ru",
+                                  "en"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "kind",
+                              "name"
+                            ]
+                          },
+                          "dueOn": {
+                            "type": "string",
+                            "format": "date"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "protocol",
+                          "dueOn"
+                        ]
+                      }
+                    },
+                    "protocols": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "vaccine",
+                              "deworming",
+                              "parasite"
+                            ]
+                          },
+                          "name": {
+                            "type": "object",
+                            "properties": {
+                              "az": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "ru": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "en": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "az",
+                              "ru",
+                              "en"
+                            ]
+                          },
+                          "interval": {
+                            "type": "object",
+                            "properties": {
+                              "days": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 3650
+                              },
+                              "young": {
+                                "type": [
+                                  "object",
+                                  "null"
+                                ],
+                                "properties": {
+                                  "untilWeeks": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 260
+                                  },
+                                  "days": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 3650
+                                  }
+                                },
+                                "required": [
+                                  "untilWeeks",
+                                  "days"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "days",
+                              "young"
+                            ]
+                          },
+                          "productIds": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "format": "uuid"
+                            }
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "kind",
+                          "name",
+                          "interval",
+                          "productIds"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "records",
+                    "due",
+                    "protocols"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed, or no location header or one not of this practice (problem details)"
+          },
+          "401": {
+            "description": "No session (problem details)"
+          },
+          "403": {
+            "description": "Not a member, a practice not active, or an action the roles may not perform (problem details)"
+          },
+          "404": {
+            "description": "No such patient (problem details)"
+          },
+          "503": {
+            "description": "The practice is being updated (problem details)"
+          }
+        }
+      }
+    },
     "/api/p/{practiceId}/patients/{patientId}/owners/{ownershipId}": {
       "put": {
         "summary": "Give a patient a new owner",
@@ -22243,6 +22687,75 @@
                               "expiryOn"
                             ]
                           },
+                          "schedule": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "protocol": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "vaccine",
+                                      "deworming",
+                                      "parasite"
+                                    ]
+                                  },
+                                  "name": {
+                                    "type": "object",
+                                    "properties": {
+                                      "az": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "ru": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "en": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "az",
+                                      "ru",
+                                      "en"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "kind",
+                                  "name"
+                                ]
+                              },
+                              "nextDueOn": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "format": "date"
+                              }
+                            },
+                            "required": [
+                              "protocol",
+                              "nextDueOn"
+                            ]
+                          },
                           "givenBy": {
                             "type": "object",
                             "properties": {
@@ -22273,6 +22786,7 @@
                           "given",
                           "quantity",
                           "batch",
+                          "schedule",
                           "givenBy",
                           "givenAt"
                         ]
@@ -22304,7 +22818,7 @@
     "/api/p/{practiceId}/visits/{visitId}/administrations/{administrationId}": {
       "put": {
         "summary": "Give a medicine at a visit, from a lot",
-        "description": "Records a drug given to the visit's patient, or a consumable used, in one transaction: what was given, the stock it takes out of the lot, and its line on the visit's draft invoice, which is created when there is none. The dose is what the patient received and the quantity what left the lot. With a dose per kg, the dose is worked out from the patient's weight and the product's concentration, and kept beside it (RX-5). The id is a UUID v7 the client generates: the same request again changes nothing. A completed visit takes one too.",
+        "description": "Records a drug given to the visit's patient, or a consumable used, in one transaction: what was given, the stock it takes out of the lot, and its line on the visit's draft invoice, which is created when there is none. The dose is what the patient received and the quantity what left the lot. With a dose per kg, the dose is worked out from the patient's weight and the product's concentration, and kept beside it (RX-5). With `schedule`, what was given is recorded under a protocol of the patient's species with when the next one is due (PT-3). The id is a UUID v7 the client generates: the same request again changes nothing. A completed visit takes one too.",
         "parameters": [
           {
             "schema": {
@@ -22419,6 +22933,26 @@
                     "type": "number",
                     "exclusiveMinimum": 0,
                     "maximum": 9999
+                  },
+                  "schedule": {
+                    "type": "object",
+                    "properties": {
+                      "protocolId": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "nextDueOn": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "format": "date"
+                      }
+                    },
+                    "required": [
+                      "protocolId",
+                      "nextDueOn"
+                    ]
                   }
                 },
                 "required": [
@@ -22603,6 +23137,75 @@
                               "expiryOn"
                             ]
                           },
+                          "schedule": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "protocol": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "vaccine",
+                                      "deworming",
+                                      "parasite"
+                                    ]
+                                  },
+                                  "name": {
+                                    "type": "object",
+                                    "properties": {
+                                      "az": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "ru": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "en": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "az",
+                                      "ru",
+                                      "en"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "kind",
+                                  "name"
+                                ]
+                              },
+                              "nextDueOn": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "format": "date"
+                              }
+                            },
+                            "required": [
+                              "protocol",
+                              "nextDueOn"
+                            ]
+                          },
                           "givenBy": {
                             "type": "object",
                             "properties": {
@@ -22633,6 +23236,7 @@
                           "given",
                           "quantity",
                           "batch",
+                          "schedule",
                           "givenBy",
                           "givenAt"
                         ]
@@ -22656,7 +23260,7 @@
             "description": "Not a member, a practice not active, or an action the roles may not perform (problem details)"
           },
           "404": {
-            "description": "No such visit, or a cancelled one; or no such active drug or consumable (problem details)"
+            "description": "No such visit, or a cancelled one; or no such active drug or consumable, or protocol of the species (problem details)"
           },
           "409": {
             "description": "Refused by a rule of the record: a lot that is expired, put aside, elsewhere or of another product, more than the lot holds, or the visit's invoice issued (problem details naming the rule); or the id is of something else given, or the dose cannot be worked out or comes out otherwise than it was shown (problem details)"

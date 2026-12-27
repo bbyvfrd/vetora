@@ -1,5 +1,12 @@
 import { type QueryClient, queryOptions } from '@tanstack/react-query'
-import { type ClientRecord, type Me, type PatientRecord, type PatientsFound, versionTag } from '@vetora/contracts'
+import {
+  type ClientRecord,
+  type Me,
+  type PatientPreventive,
+  type PatientRecord,
+  type PatientsFound,
+  versionTag,
+} from '@vetora/contracts'
 import { api } from './client'
 import { practiceParams } from './practice'
 import { scheduleKey } from './schedule'
@@ -33,6 +40,20 @@ export const patientQuery = (me: Me, patientId: string) =>
         params: patientParams(me, patientId),
       })
       if (!data) throw new Error(`patient answered ${response.status}`)
+      return data
+    },
+    staleTime: 0,
+  })
+
+/** What a patient was given on a schedule, what is due, and the protocols of its species (#91). */
+export const preventiveQuery = (me: Me, patientId: string) =>
+  queryOptions({
+    queryKey: [...patientsKey(me), 'preventive', patientId] as const,
+    queryFn: async (): Promise<PatientPreventive> => {
+      const { data, response } = await api.GET('/api/p/{practiceId}/patients/{patientId}/preventive', {
+        params: patientParams(me, patientId),
+      })
+      if (!data) throw new Error(`preventive care answered ${response.status}`)
       return data
     },
     staleTime: 0,

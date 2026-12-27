@@ -1,0 +1,2454 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "7f2ae33e-c4e8-4e1c-9e66-694f30796c1c",
+  "prevIds": [
+    "c0d6276c-920b-4b69-a6bf-f8ee017ebd4d"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "due_item"
+      ],
+      "writes": [
+        "s|tbl|public.due_item",
+        "n|tbl|public.due_item",
+        "e|tbl|public.due_item",
+        "n|rel|public.due_item",
+        "n|type|public.due_item",
+        "n|rel|public.due_item_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "preventive_protocol"
+      ],
+      "writes": [
+        "s|tbl|public.preventive_protocol",
+        "n|tbl|public.preventive_protocol",
+        "e|tbl|public.preventive_protocol",
+        "n|rel|public.preventive_protocol",
+        "n|type|public.preventive_protocol",
+        "n|rel|public.preventive_protocol_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "preventive_record"
+      ],
+      "writes": [
+        "s|tbl|public.preventive_record",
+        "n|tbl|public.preventive_record",
+        "e|tbl|public.preventive_record",
+        "n|rel|public.preventive_record",
+        "n|type|public.preventive_record",
+        "n|rel|public.preventive_record_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "administration",
+        "administration_id_encounter_product_idx"
+      ],
+      "writes": [
+        "s|idx|public.administration_id_encounter_product_idx",
+        "n|idx|public.administration_id_encounter_product_idx",
+        "e|idx|public.administration_id_encounter_product_idx",
+        "n|rel|public.administration_id_encounter_product_idx"
+      ],
+      "reads": [
+        "n|tbl|public.administration",
+        "n|sch|public",
+        "n|col|public.administration.id",
+        "n|col|public.administration.encounter_id",
+        "n|col|public.administration.product_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "due_item",
+        "due_item_open_protocol_idx"
+      ],
+      "writes": [
+        "s|idx|public.due_item_open_protocol_idx",
+        "n|idx|public.due_item_open_protocol_idx",
+        "e|idx|public.due_item_open_protocol_idx",
+        "n|rel|public.due_item_open_protocol_idx"
+      ],
+      "reads": [
+        "n|tbl|public.due_item",
+        "n|sch|public",
+        "n|col|public.due_item.patient_id",
+        "n|col|public.due_item.protocol_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "due_item",
+        "due_item_open_recheck_idx"
+      ],
+      "writes": [
+        "s|idx|public.due_item_open_recheck_idx",
+        "n|idx|public.due_item_open_recheck_idx",
+        "e|idx|public.due_item_open_recheck_idx",
+        "n|rel|public.due_item_open_recheck_idx"
+      ],
+      "reads": [
+        "n|tbl|public.due_item",
+        "n|sch|public",
+        "n|col|public.due_item.source_encounter_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "due_item",
+        "due_item_open_due_on_idx"
+      ],
+      "writes": [
+        "s|idx|public.due_item_open_due_on_idx",
+        "n|idx|public.due_item_open_due_on_idx",
+        "e|idx|public.due_item_open_due_on_idx",
+        "n|rel|public.due_item_open_due_on_idx"
+      ],
+      "reads": [
+        "n|tbl|public.due_item",
+        "n|sch|public",
+        "n|col|public.due_item.due_on"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "due_item",
+        "due_item_patient_idx"
+      ],
+      "writes": [
+        "s|idx|public.due_item_patient_idx",
+        "n|idx|public.due_item_patient_idx",
+        "e|idx|public.due_item_patient_idx",
+        "n|rel|public.due_item_patient_idx"
+      ],
+      "reads": [
+        "n|tbl|public.due_item",
+        "n|sch|public",
+        "n|col|public.due_item.patient_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "due_item",
+        "due_item_protocol_idx"
+      ],
+      "writes": [
+        "s|idx|public.due_item_protocol_idx",
+        "n|idx|public.due_item_protocol_idx",
+        "e|idx|public.due_item_protocol_idx",
+        "n|rel|public.due_item_protocol_idx"
+      ],
+      "reads": [
+        "n|tbl|public.due_item",
+        "n|sch|public",
+        "n|col|public.due_item.protocol_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "due_item",
+        "due_item_record_idx"
+      ],
+      "writes": [
+        "s|idx|public.due_item_record_idx",
+        "n|idx|public.due_item_record_idx",
+        "e|idx|public.due_item_record_idx",
+        "n|rel|public.due_item_record_idx"
+      ],
+      "reads": [
+        "n|tbl|public.due_item",
+        "n|sch|public",
+        "n|col|public.due_item.record_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "due_item",
+        "due_item_source_encounter_idx"
+      ],
+      "writes": [
+        "s|idx|public.due_item_source_encounter_idx",
+        "n|idx|public.due_item_source_encounter_idx",
+        "e|idx|public.due_item_source_encounter_idx",
+        "n|rel|public.due_item_source_encounter_idx"
+      ],
+      "reads": [
+        "n|tbl|public.due_item",
+        "n|sch|public",
+        "n|col|public.due_item.source_encounter_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "due_item",
+        "due_item_appointment_idx"
+      ],
+      "writes": [
+        "s|idx|public.due_item_appointment_idx",
+        "n|idx|public.due_item_appointment_idx",
+        "e|idx|public.due_item_appointment_idx",
+        "n|rel|public.due_item_appointment_idx"
+      ],
+      "reads": [
+        "n|tbl|public.due_item",
+        "n|sch|public",
+        "n|col|public.due_item.appointment_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "due_item",
+        "due_item_handled_by_idx"
+      ],
+      "writes": [
+        "s|idx|public.due_item_handled_by_idx",
+        "n|idx|public.due_item_handled_by_idx",
+        "e|idx|public.due_item_handled_by_idx",
+        "n|rel|public.due_item_handled_by_idx"
+      ],
+      "reads": [
+        "n|tbl|public.due_item",
+        "n|sch|public",
+        "n|col|public.due_item.handled_by"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "preventive_protocol",
+        "preventive_protocol_species_idx"
+      ],
+      "writes": [
+        "s|idx|public.preventive_protocol_species_idx",
+        "n|idx|public.preventive_protocol_species_idx",
+        "e|idx|public.preventive_protocol_species_idx",
+        "n|rel|public.preventive_protocol_species_idx"
+      ],
+      "reads": [
+        "n|tbl|public.preventive_protocol",
+        "n|sch|public",
+        "n|col|public.preventive_protocol.species_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "preventive_record",
+        "preventive_record_patient_idx"
+      ],
+      "writes": [
+        "s|idx|public.preventive_record_patient_idx",
+        "n|idx|public.preventive_record_patient_idx",
+        "e|idx|public.preventive_record_patient_idx",
+        "n|rel|public.preventive_record_patient_idx"
+      ],
+      "reads": [
+        "n|tbl|public.preventive_record",
+        "n|sch|public",
+        "n|col|public.preventive_record.patient_id",
+        "n|col|public.preventive_record.protocol_id",
+        "n|col|public.preventive_record.given_on"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "preventive_record",
+        "preventive_record_protocol_idx"
+      ],
+      "writes": [
+        "s|idx|public.preventive_record_protocol_idx",
+        "n|idx|public.preventive_record_protocol_idx",
+        "e|idx|public.preventive_record_protocol_idx",
+        "n|rel|public.preventive_record_protocol_idx"
+      ],
+      "reads": [
+        "n|tbl|public.preventive_record",
+        "n|sch|public",
+        "n|col|public.preventive_record.protocol_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "preventive_record",
+        "preventive_record_encounter_idx"
+      ],
+      "writes": [
+        "s|idx|public.preventive_record_encounter_idx",
+        "n|idx|public.preventive_record_encounter_idx",
+        "e|idx|public.preventive_record_encounter_idx",
+        "n|rel|public.preventive_record_encounter_idx"
+      ],
+      "reads": [
+        "n|tbl|public.preventive_record",
+        "n|sch|public",
+        "n|col|public.preventive_record.encounter_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "preventive_record",
+        "preventive_record_administration_idx"
+      ],
+      "writes": [
+        "s|idx|public.preventive_record_administration_idx",
+        "n|idx|public.preventive_record_administration_idx",
+        "e|idx|public.preventive_record_administration_idx",
+        "n|rel|public.preventive_record_administration_idx"
+      ],
+      "reads": [
+        "n|tbl|public.preventive_record",
+        "n|sch|public",
+        "n|col|public.preventive_record.administration_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "preventive_record",
+        "preventive_record_product_idx"
+      ],
+      "writes": [
+        "s|idx|public.preventive_record_product_idx",
+        "n|idx|public.preventive_record_product_idx",
+        "e|idx|public.preventive_record_product_idx",
+        "n|rel|public.preventive_record_product_idx"
+      ],
+      "reads": [
+        "n|tbl|public.preventive_record",
+        "n|sch|public",
+        "n|col|public.preventive_record.product_id",
+        "n|col|public.preventive_record.created_at"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "preventive_record",
+        "preventive_record_recorded_by_idx"
+      ],
+      "writes": [
+        "s|idx|public.preventive_record_recorded_by_idx",
+        "n|idx|public.preventive_record_recorded_by_idx",
+        "e|idx|public.preventive_record_recorded_by_idx",
+        "n|rel|public.preventive_record_recorded_by_idx"
+      ],
+      "reads": [
+        "n|tbl|public.preventive_record",
+        "n|sch|public",
+        "n|col|public.preventive_record.recorded_by"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "preventive_record",
+        "preventive_record_removed_by_idx"
+      ],
+      "writes": [
+        "s|idx|public.preventive_record_removed_by_idx",
+        "n|idx|public.preventive_record_removed_by_idx",
+        "e|idx|public.preventive_record_removed_by_idx",
+        "n|rel|public.preventive_record_removed_by_idx"
+      ],
+      "reads": [
+        "n|tbl|public.preventive_record",
+        "n|sch|public",
+        "n|col|public.preventive_record.removed_by"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "preventive_record",
+        "preventive_record_id_patient_protocol_idx"
+      ],
+      "writes": [
+        "s|idx|public.preventive_record_id_patient_protocol_idx",
+        "n|idx|public.preventive_record_id_patient_protocol_idx",
+        "e|idx|public.preventive_record_id_patient_protocol_idx",
+        "n|rel|public.preventive_record_id_patient_protocol_idx"
+      ],
+      "reads": [
+        "n|tbl|public.preventive_record",
+        "n|sch|public",
+        "n|col|public.preventive_record.id",
+        "n|col|public.preventive_record.patient_id",
+        "n|col|public.preventive_record.protocol_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "due_item"
+      ],
+      "writes": [
+        "s|fk|public.due_item.due_item_protocol_id_preventive_protocol_id_fkey",
+        "n|fk|public.due_item.due_item_protocol_id_preventive_protocol_id_fkey",
+        "e|fk|public.due_item.due_item_protocol_id_preventive_protocol_id_fkey",
+        "n|con|public.due_item.due_item_protocol_id_preventive_protocol_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.due_item",
+        "n|sch|public",
+        "n|tbl|public.preventive_protocol",
+        "n|sch|public",
+        "n|col|public.due_item.protocol_id",
+        "n|col|public.preventive_protocol.id",
+        "e|uniqueness|public.preventive_protocol.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "due_item"
+      ],
+      "writes": [
+        "s|fk|public.due_item.due_item_handled_by_staff_member_id_fkey",
+        "n|fk|public.due_item.due_item_handled_by_staff_member_id_fkey",
+        "e|fk|public.due_item.due_item_handled_by_staff_member_id_fkey",
+        "n|con|public.due_item.due_item_handled_by_staff_member_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.due_item",
+        "n|sch|public",
+        "n|tbl|public.staff_member",
+        "n|sch|public",
+        "n|col|public.due_item.handled_by",
+        "n|col|public.staff_member.id",
+        "e|uniqueness|public.staff_member.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "due_item"
+      ],
+      "writes": [
+        "s|fk|public.due_item.due_item_created_by_staff_member_id_fkey",
+        "n|fk|public.due_item.due_item_created_by_staff_member_id_fkey",
+        "e|fk|public.due_item.due_item_created_by_staff_member_id_fkey",
+        "n|con|public.due_item.due_item_created_by_staff_member_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.due_item",
+        "n|sch|public",
+        "n|tbl|public.staff_member",
+        "n|sch|public",
+        "n|col|public.due_item.created_by",
+        "n|col|public.staff_member.id",
+        "e|uniqueness|public.staff_member.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "due_item"
+      ],
+      "writes": [
+        "s|fk|public.due_item.due_item_updated_by_staff_member_id_fkey",
+        "n|fk|public.due_item.due_item_updated_by_staff_member_id_fkey",
+        "e|fk|public.due_item.due_item_updated_by_staff_member_id_fkey",
+        "n|con|public.due_item.due_item_updated_by_staff_member_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.due_item",
+        "n|sch|public",
+        "n|tbl|public.staff_member",
+        "n|sch|public",
+        "n|col|public.due_item.updated_by",
+        "n|col|public.staff_member.id",
+        "e|uniqueness|public.staff_member.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "due_item"
+      ],
+      "writes": [
+        "s|fk|public.due_item.due_item_record_patient_protocol_fkey",
+        "n|fk|public.due_item.due_item_record_patient_protocol_fkey",
+        "e|fk|public.due_item.due_item_record_patient_protocol_fkey",
+        "n|con|public.due_item.due_item_record_patient_protocol_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.due_item",
+        "n|sch|public",
+        "n|tbl|public.preventive_record",
+        "n|sch|public",
+        "n|col|public.due_item.record_id",
+        "n|col|public.due_item.patient_id",
+        "n|col|public.due_item.protocol_id",
+        "n|col|public.preventive_record.id",
+        "n|col|public.preventive_record.patient_id",
+        "n|col|public.preventive_record.protocol_id",
+        "e|uniqueness|public.preventive_record.id.patient_id.protocol_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "preventive_protocol"
+      ],
+      "writes": [
+        "s|fk|public.preventive_protocol.preventive_protocol_created_by_staff_member_id_fkey",
+        "n|fk|public.preventive_protocol.preventive_protocol_created_by_staff_member_id_fkey",
+        "e|fk|public.preventive_protocol.preventive_protocol_created_by_staff_member_id_fkey",
+        "n|con|public.preventive_protocol.preventive_protocol_created_by_staff_member_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.preventive_protocol",
+        "n|sch|public",
+        "n|tbl|public.staff_member",
+        "n|sch|public",
+        "n|col|public.preventive_protocol.created_by",
+        "n|col|public.staff_member.id",
+        "e|uniqueness|public.staff_member.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "preventive_protocol"
+      ],
+      "writes": [
+        "s|fk|public.preventive_protocol.preventive_protocol_updated_by_staff_member_id_fkey",
+        "n|fk|public.preventive_protocol.preventive_protocol_updated_by_staff_member_id_fkey",
+        "e|fk|public.preventive_protocol.preventive_protocol_updated_by_staff_member_id_fkey",
+        "n|con|public.preventive_protocol.preventive_protocol_updated_by_staff_member_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.preventive_protocol",
+        "n|sch|public",
+        "n|tbl|public.staff_member",
+        "n|sch|public",
+        "n|col|public.preventive_protocol.updated_by",
+        "n|col|public.staff_member.id",
+        "e|uniqueness|public.staff_member.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "preventive_record"
+      ],
+      "writes": [
+        "s|fk|public.preventive_record.preventive_record_protocol_id_preventive_protocol_id_fkey",
+        "n|fk|public.preventive_record.preventive_record_protocol_id_preventive_protocol_id_fkey",
+        "e|fk|public.preventive_record.preventive_record_protocol_id_preventive_protocol_id_fkey",
+        "n|con|public.preventive_record.preventive_record_protocol_id_preventive_protocol_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.preventive_record",
+        "n|sch|public",
+        "n|tbl|public.preventive_protocol",
+        "n|sch|public",
+        "n|col|public.preventive_record.protocol_id",
+        "n|col|public.preventive_protocol.id",
+        "e|uniqueness|public.preventive_protocol.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "preventive_record"
+      ],
+      "writes": [
+        "s|fk|public.preventive_record.preventive_record_recorded_by_staff_member_id_fkey",
+        "n|fk|public.preventive_record.preventive_record_recorded_by_staff_member_id_fkey",
+        "e|fk|public.preventive_record.preventive_record_recorded_by_staff_member_id_fkey",
+        "n|con|public.preventive_record.preventive_record_recorded_by_staff_member_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.preventive_record",
+        "n|sch|public",
+        "n|tbl|public.staff_member",
+        "n|sch|public",
+        "n|col|public.preventive_record.recorded_by",
+        "n|col|public.staff_member.id",
+        "e|uniqueness|public.staff_member.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "preventive_record"
+      ],
+      "writes": [
+        "s|fk|public.preventive_record.preventive_record_removed_by_staff_member_id_fkey",
+        "n|fk|public.preventive_record.preventive_record_removed_by_staff_member_id_fkey",
+        "e|fk|public.preventive_record.preventive_record_removed_by_staff_member_id_fkey",
+        "n|con|public.preventive_record.preventive_record_removed_by_staff_member_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.preventive_record",
+        "n|sch|public",
+        "n|tbl|public.staff_member",
+        "n|sch|public",
+        "n|col|public.preventive_record.removed_by",
+        "n|col|public.staff_member.id",
+        "e|uniqueness|public.staff_member.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "preventive_record"
+      ],
+      "writes": [
+        "s|fk|public.preventive_record.preventive_record_created_by_staff_member_id_fkey",
+        "n|fk|public.preventive_record.preventive_record_created_by_staff_member_id_fkey",
+        "e|fk|public.preventive_record.preventive_record_created_by_staff_member_id_fkey",
+        "n|con|public.preventive_record.preventive_record_created_by_staff_member_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.preventive_record",
+        "n|sch|public",
+        "n|tbl|public.staff_member",
+        "n|sch|public",
+        "n|col|public.preventive_record.created_by",
+        "n|col|public.staff_member.id",
+        "e|uniqueness|public.staff_member.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "preventive_record"
+      ],
+      "writes": [
+        "s|fk|public.preventive_record.preventive_record_updated_by_staff_member_id_fkey",
+        "n|fk|public.preventive_record.preventive_record_updated_by_staff_member_id_fkey",
+        "e|fk|public.preventive_record.preventive_record_updated_by_staff_member_id_fkey",
+        "n|con|public.preventive_record.preventive_record_updated_by_staff_member_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.preventive_record",
+        "n|sch|public",
+        "n|tbl|public.staff_member",
+        "n|sch|public",
+        "n|col|public.preventive_record.updated_by",
+        "n|col|public.staff_member.id",
+        "e|uniqueness|public.staff_member.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "due_item",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "preventive_protocol",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "preventive_record",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "due_item",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "due_item",
+        "name": "patient_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "due_item",
+        "name": "protocol_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "due_item",
+        "name": "record_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "due_item",
+        "name": "source_encounter_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "due_item",
+        "name": "due_on",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "due_item",
+        "name": "status",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'due'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "due_item",
+        "name": "appointment_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "due_item",
+        "name": "handled_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "due_item",
+        "name": "handled_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "due_item",
+        "name": "note",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "due_item",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "due_item",
+        "name": "created_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "due_item",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "due_item",
+        "name": "updated_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "due_item",
+        "name": "version",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "1",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "preventive_protocol",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "preventive_protocol",
+        "name": "species_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "preventive_protocol",
+        "name": "kind",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "preventive_protocol",
+        "name": "name_az",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "preventive_protocol",
+        "name": "name_ru",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "preventive_protocol",
+        "name": "name_en",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "preventive_protocol",
+        "name": "interval_days",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "preventive_protocol",
+        "name": "young_until_weeks",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "preventive_protocol",
+        "name": "young_interval_days",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "preventive_protocol",
+        "name": "active",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "true",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "preventive_protocol",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "preventive_protocol",
+        "name": "created_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "preventive_protocol",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "preventive_protocol",
+        "name": "updated_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "preventive_protocol",
+        "name": "version",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "1",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "preventive_record",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "preventive_record",
+        "name": "patient_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "preventive_record",
+        "name": "protocol_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "preventive_record",
+        "name": "encounter_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "preventive_record",
+        "name": "administration_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "preventive_record",
+        "name": "product_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "preventive_record",
+        "name": "product_name",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "preventive_record",
+        "name": "batch_number",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "preventive_record",
+        "name": "given_on",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "preventive_record",
+        "name": "next_due_on",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "preventive_record",
+        "name": "recorded_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "preventive_record",
+        "name": "removed_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "preventive_record",
+        "name": "removed_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "preventive_record",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "preventive_record",
+        "name": "created_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "preventive_record",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "preventive_record",
+        "name": "updated_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "preventive_record",
+        "name": "version",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "1",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "administration",
+        "name": "administration_id_encounter_product_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "encounter_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "product_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "due_item",
+        "name": "due_item_open_protocol_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "patient_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "protocol_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "\"status\" in ('due', 'contacted', 'booked')",
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "due_item",
+        "name": "due_item_open_recheck_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "source_encounter_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "\"status\" in ('due', 'contacted', 'booked')",
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "due_item",
+        "name": "due_item_open_due_on_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "due_on",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": "\"status\" in ('due', 'contacted', 'booked')",
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "due_item",
+        "name": "due_item_patient_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "patient_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "due_item",
+        "name": "due_item_protocol_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "protocol_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "due_item",
+        "name": "due_item_record_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "record_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "due_item",
+        "name": "due_item_source_encounter_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "source_encounter_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "due_item",
+        "name": "due_item_appointment_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "appointment_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "due_item",
+        "name": "due_item_handled_by_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "handled_by",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "preventive_protocol",
+        "name": "preventive_protocol_species_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "species_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "preventive_record",
+        "name": "preventive_record_patient_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "patient_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "protocol_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "given_on",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "preventive_record",
+        "name": "preventive_record_protocol_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "protocol_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "preventive_record",
+        "name": "preventive_record_encounter_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "encounter_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "preventive_record",
+        "name": "preventive_record_administration_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "administration_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "\"removed_at\" is null",
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "preventive_record",
+        "name": "preventive_record_product_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "product_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "created_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "preventive_record",
+        "name": "preventive_record_recorded_by_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "recorded_by",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "preventive_record",
+        "name": "preventive_record_removed_by_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "removed_by",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "preventive_record",
+        "name": "preventive_record_id_patient_protocol_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "patient_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "protocol_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "due_item",
+        "name": "due_item_protocol_id_preventive_protocol_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "protocol_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "preventive_protocol",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "due_item",
+        "name": "due_item_handled_by_staff_member_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "handled_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "staff_member",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "due_item",
+        "name": "due_item_created_by_staff_member_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "created_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "staff_member",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "due_item",
+        "name": "due_item_updated_by_staff_member_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "updated_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "staff_member",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "due_item",
+        "name": "due_item_record_patient_protocol_fkey",
+        "nameExplicit": true,
+        "columns": [
+          "record_id",
+          "patient_id",
+          "protocol_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "preventive_record",
+        "columnsTo": [
+          "id",
+          "patient_id",
+          "protocol_id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "preventive_protocol",
+        "name": "preventive_protocol_created_by_staff_member_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "created_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "staff_member",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "preventive_protocol",
+        "name": "preventive_protocol_updated_by_staff_member_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "updated_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "staff_member",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "preventive_record",
+        "name": "preventive_record_protocol_id_preventive_protocol_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "protocol_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "preventive_protocol",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "preventive_record",
+        "name": "preventive_record_recorded_by_staff_member_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "recorded_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "staff_member",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "preventive_record",
+        "name": "preventive_record_removed_by_staff_member_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "removed_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "staff_member",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "preventive_record",
+        "name": "preventive_record_created_by_staff_member_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "created_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "staff_member",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "preventive_record",
+        "name": "preventive_record_updated_by_staff_member_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "updated_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "staff_member",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "due_item",
+        "name": "due_item_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "preventive_protocol",
+        "name": "preventive_protocol_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "preventive_record",
+        "name": "preventive_record_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "due_item",
+        "name": "due_item_status_check",
+        "value": "\"status\" in ('due', 'contacted', 'booked', 'declined', 'done', 'cancelled')",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "due_item",
+        "name": "due_item_source_check",
+        "value": "(\"protocol_id\" is null) = (\"record_id\" is null) and (\"protocol_id\" is null) = (\"source_encounter_id\" is not null)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "due_item",
+        "name": "due_item_booked_check",
+        "value": "\"status\" <> 'booked' or \"appointment_id\" is not null",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "due_item",
+        "name": "due_item_handled_check",
+        "value": "(\"handled_by\" is null) = (\"handled_at\" is null)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "preventive_protocol",
+        "name": "preventive_protocol_kind_check",
+        "value": "\"kind\" in ('vaccine', 'deworming', 'parasite')",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "preventive_protocol",
+        "name": "preventive_protocol_name_check",
+        "value": "coalesce(\"name_az\", \"name_ru\", \"name_en\") is not null",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "preventive_protocol",
+        "name": "preventive_protocol_interval_check",
+        "value": "\"interval_days\" > 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "preventive_protocol",
+        "name": "preventive_protocol_young_check",
+        "value": "(\"young_until_weeks\" is null) = (\"young_interval_days\" is null) and \"young_until_weeks\" > 0 and \"young_interval_days\" > 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "preventive_record",
+        "name": "preventive_record_given_check",
+        "value": "num_nonnulls(\"encounter_id\", \"administration_id\", \"product_id\") in (0, 3) and (\"administration_id\" is null or num_nonnulls(\"product_name\", \"batch_number\") = 0)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "preventive_record",
+        "name": "preventive_record_next_check",
+        "value": "\"next_due_on\" > \"given_on\"",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "preventive_record",
+        "name": "preventive_record_removed_check",
+        "value": "(\"removed_at\" is null) = (\"removed_by\" is null)",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

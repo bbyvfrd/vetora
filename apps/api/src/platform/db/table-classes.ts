@@ -14,6 +14,7 @@ import {
   controlledDrugEntry,
   dispenseEvent,
   doseCalculation,
+  dueItem,
   encounter,
   encounterAmendment,
   encounterDiagnosis,
@@ -36,6 +37,8 @@ import {
   practiceSettings,
   prescription,
   prescriptionLine,
+  preventiveProtocol,
+  preventiveRecord,
   product,
   productSpeciesDose,
   resource,
@@ -130,6 +133,10 @@ export const tableClassRegistry: TableClassRegistry = {
     [getTableName(encounterAmendment), { class: 'append_only' }],
     // A file is taken off once, and otherwise never changed (#87, ADR 0016).
     [getTableName(file), { class: 'set_once', setOnce: ['removed_at', 'removed_by'] }],
+    // The Preventive Care module (#91, ADR 0017): a record is taken off once and never changed.
+    [getTableName(preventiveProtocol), { class: 'mutable' }],
+    [getTableName(preventiveRecord), { class: 'set_once', setOnce: ['removed_at', 'removed_by'] }],
+    [getTableName(dueItem), { class: 'mutable' }],
     // The Inventory module (#25): the price list, edited and retired by `active`.
     [getTableName(service), { class: 'mutable' }],
     // Products and stock (#42): a delivery's lines and every movement are never changed, a correction being another

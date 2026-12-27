@@ -146,7 +146,9 @@
     "product": "Product",
     "quantity": "Quantity from stock",
     "by": "Given by",
-    "record": "Record"
+    "record": "Record",
+    "protocol": "Vaccination or prevention",
+    "noProtocol": "None"
   },
   "controlled": {
     "drug": "Controlled drug",
@@ -435,6 +437,9 @@
     },
     "files": {
       "title": "No files"
+    },
+    "vaccinations": {
+      "title": "No vaccinations recorded"
     }
   },
   "error": {
@@ -658,7 +663,8 @@
       "blank": "Enter the text",
       "unchanged": "The text is the same as in the note: change it",
       "reason": "Enter the reason for the amendment"
-    }
+    },
+    "nextDue": "Choose a day after today"
   },
   "unit": {
     "kg": "kg",
@@ -730,7 +736,8 @@
     "open": "Open patient record",
     "about": "about {{date}}",
     "period": "{{from}}–{{to}}",
-    "files": "Files"
+    "files": "Files",
+    "vaccinations": "Vaccinations"
   },
   "sex": {
     "female": "Female",
@@ -1197,5 +1204,14 @@
     "open": "Open file",
     "unnamed": "Unnamed",
     "sized": "{{name}}, {{size}}"
+  },
+  "preventive": {
+    "nextDue": "Next due",
+    "nextDueHint": "Leave blank if nothing follows",
+    "nextDueOn": "Next due: {{date}}",
+    "elsewhere": "Given elsewhere",
+    "dueToday": "Due today",
+    "dueIn": "Due in {{days}}",
+    "overdue": "Overdue by {{days}}"
   }
 }

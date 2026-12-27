@@ -63,6 +63,7 @@ const given = (overrides: Partial<Administration> = {}): Administration => ({
   given: null,
   quantity: 2,
   batch: { number: 'L-1', expiryOn: '2027-05-31' },
+  schedule: null,
   givenBy: { id: me.id, displayName: 'Leyla Həsənova' },
   givenAt: '2026-10-27T05:20:00.000Z',
   ...overrides,

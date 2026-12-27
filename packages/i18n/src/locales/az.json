@@ -146,7 +146,9 @@
     "product": "Məhsul",
     "quantity": "Anbardan götürülən miqdar",
     "by": "Tətbiq edən",
-    "record": "Qeydə al"
+    "record": "Qeydə al",
+    "protocol": "Peyvənd və ya profilaktika",
+    "noProtocol": "Yoxdur"
   },
   "controlled": {
     "drug": "Nəzarət olunan dərman",
@@ -431,6 +433,9 @@
     },
     "files": {
       "title": "Fayl yoxdur"
+    },
+    "vaccinations": {
+      "title": "Peyvənd qeyd edilməyib"
     }
   },
   "error": {
@@ -654,7 +659,8 @@
       "blank": "Mətni yazın",
       "unchanged": "Mətn qeyddəki kimidir: dəyişiklik edin",
       "reason": "Düzəlişin səbəbini yazın"
-    }
+    },
+    "nextDue": "Bu gündən sonrakı günü seçin"
   },
   "unit": {
     "kg": "kq",
@@ -726,7 +732,8 @@
     "open": "Pasiyentin kartını aç",
     "about": "təxminən {{date}}",
     "period": "{{from}}–{{to}}",
-    "files": "Fayllar"
+    "files": "Fayllar",
+    "vaccinations": "Peyvəndlər"
   },
   "sex": {
     "female": "Dişi",
@@ -1193,5 +1200,14 @@
     "open": "Faylı aç",
     "unnamed": "Adsız",
     "sized": "{{name}}, {{size}}"
+  },
+  "preventive": {
+    "nextDue": "Növbəti tarix",
+    "nextDueHint": "Davamı yoxdursa, boş saxlayın",
+    "nextDueOn": "Növbəti tarix: {{date}}",
+    "elsewhere": "Başqa yerdə edilib",
+    "dueToday": "Bu gün",
+    "dueIn": "{{days}} qalıb",
+    "overdue": "{{days}} gecikib"
   }
 }

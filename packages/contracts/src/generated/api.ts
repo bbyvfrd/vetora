@@ -7676,6 +7676,170 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/p/{practiceId}/patients/{patientId}/preventive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A patient's vaccinations and what is due
+         * @description The vaccines, dewormings and parasite treatments the patient was given, the last first, each with the product, its batch, the day and when the next one is due; what is due and not finished yet; and the active protocols of its species, each with how long until the next one and the products last given under it.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header: {
+                    "vetora-location": string;
+                };
+                path: {
+                    practiceId: string;
+                    patientId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description What was given and what is due */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            records: {
+                                /** Format: uuid */
+                                id: string;
+                                protocol: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** @enum {string} */
+                                    kind: "vaccine" | "deworming" | "parasite";
+                                    name: {
+                                        az: string | null;
+                                        ru: string | null;
+                                        en: string | null;
+                                    };
+                                };
+                                /** Format: date */
+                                givenOn: string;
+                                /** Format: date */
+                                nextDueOn: string | null;
+                                source: {
+                                    /** @enum {string} */
+                                    at: "visit";
+                                    /** Format: uuid */
+                                    visitId: string;
+                                    /** Format: uuid */
+                                    administrationId: string;
+                                    names: {
+                                        az: string | null;
+                                        ru: string | null;
+                                        en: string | null;
+                                    };
+                                    strength: string | null;
+                                    batch: {
+                                        number: string;
+                                        /** Format: date */
+                                        expiryOn: string;
+                                    };
+                                } | {
+                                    /** @enum {string} */
+                                    at: "elsewhere";
+                                    product: string | null;
+                                    batchNumber: string | null;
+                                };
+                                recordedBy: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    displayName: string;
+                                };
+                            }[];
+                            due: {
+                                /** Format: uuid */
+                                id: string;
+                                protocol: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** @enum {string} */
+                                    kind: "vaccine" | "deworming" | "parasite";
+                                    name: {
+                                        az: string | null;
+                                        ru: string | null;
+                                        en: string | null;
+                                    };
+                                };
+                                /** Format: date */
+                                dueOn: string;
+                            }[];
+                            protocols: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                kind: "vaccine" | "deworming" | "parasite";
+                                name: {
+                                    az: string | null;
+                                    ru: string | null;
+                                    en: string | null;
+                                };
+                                interval: {
+                                    days: number;
+                                    young: {
+                                        untilWeeks: number;
+                                        days: number;
+                                    } | null;
+                                };
+                                productIds: string[];
+                            }[];
+                        };
+                    };
+                };
+                /** @description Validation failed, or no location header or one not of this practice (problem details) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No session (problem details) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No such patient (problem details) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The practice is being updated (problem details) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/p/{practiceId}/patients/{patientId}/owners/{ownershipId}": {
         parameters: {
             query?: never;
@@ -11748,6 +11912,21 @@ export interface paths {
                                     /** Format: date */
                                     expiryOn: string;
                                 };
+                                schedule: {
+                                    protocol: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        /** @enum {string} */
+                                        kind: "vaccine" | "deworming" | "parasite";
+                                        name: {
+                                            az: string | null;
+                                            ru: string | null;
+                                            en: string | null;
+                                        };
+                                    };
+                                    /** Format: date */
+                                    nextDueOn: string | null;
+                                } | null;
                                 givenBy: {
                                     /** Format: uuid */
                                     id: string;
@@ -11807,7 +11986,7 @@ export interface paths {
         get?: never;
         /**
          * Give a medicine at a visit, from a lot
-         * @description Records a drug given to the visit's patient, or a consumable used, in one transaction: what was given, the stock it takes out of the lot, and its line on the visit's draft invoice, which is created when there is none. The dose is what the patient received and the quantity what left the lot. With a dose per kg, the dose is worked out from the patient's weight and the product's concentration, and kept beside it (RX-5). The id is a UUID v7 the client generates: the same request again changes nothing. A completed visit takes one too.
+         * @description Records a drug given to the visit's patient, or a consumable used, in one transaction: what was given, the stock it takes out of the lot, and its line on the visit's draft invoice, which is created when there is none. The dose is what the patient received and the quantity what left the lot. With a dose per kg, the dose is worked out from the patient's weight and the product's concentration, and kept beside it (RX-5). With `schedule`, what was given is recorded under a protocol of the patient's species with when the next one is due (PT-3). The id is a UUID v7 the client generates: the same request again changes nothing. A completed visit takes one too.
          */
         put: {
             parameters: {
@@ -11841,6 +12020,12 @@ export interface paths {
                             };
                         } | null;
                         quantity: number;
+                        schedule?: {
+                            /** Format: uuid */
+                            protocolId: string;
+                            /** Format: date */
+                            nextDueOn: string | null;
+                        };
                     };
                 };
             };
@@ -11888,6 +12073,21 @@ export interface paths {
                                     /** Format: date */
                                     expiryOn: string;
                                 };
+                                schedule: {
+                                    protocol: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        /** @enum {string} */
+                                        kind: "vaccine" | "deworming" | "parasite";
+                                        name: {
+                                            az: string | null;
+                                            ru: string | null;
+                                            en: string | null;
+                                        };
+                                    };
+                                    /** Format: date */
+                                    nextDueOn: string | null;
+                                } | null;
                                 givenBy: {
                                     /** Format: uuid */
                                     id: string;
@@ -11920,7 +12120,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description No such visit, or a cancelled one; or no such active drug or consumable (problem details) */
+                /** @description No such visit, or a cancelled one; or no such active drug or consumable, or protocol of the species (problem details) */
                 404: {
                     headers: {
                         [name: string]: unknown;

@@ -10,6 +10,7 @@ import {
   type NewDispense,
   type NewDoseCalculation,
   type NewPrescriptionLine,
+  type PatientPreventive,
   type Prescription,
   type Products,
   type Services,
@@ -122,6 +123,24 @@ export const products: Products['products'] = [
   },
 ]
 
+/** What a cat is given on a schedule: rabies yearly, worms every three months. */
+export const catProtocols: PatientPreventive['protocols'] = [
+  {
+    id: '019a3f00-0000-7000-8000-000000000d01',
+    kind: 'vaccine',
+    name: { az: 'Quduzluq', ru: 'Бешенство', en: 'Rabies' },
+    interval: { days: 365, young: null },
+    productIds: [],
+  },
+  {
+    id: '019a3f00-0000-7000-8000-000000000d02',
+    kind: 'deworming',
+    name: { az: 'Dehelmintizasiya', ru: 'Дегельминтизация', en: 'Deworming' },
+    interval: { days: 90, young: { untilWeeks: 26, days: 30 } },
+    productIds: [],
+  },
+]
+
 type Line = Prescription['lines'][number]
 
 /** What the calculator starts from unless a test says otherwise: a drug with no concentration, so a dose is typed. */
@@ -231,6 +250,7 @@ export function stubPrescriptionApi(fetchMock: Mock<typeof fetch>, prescriptions
     visitGone: false,
     basis: noBasis,
     lots: [] as UsableLots['lots'],
+    preventive: { records: [], due: [], protocols: catProtocols } as PatientPreventive,
     invoice: null as Invoice | null,
     services: [] as Services['services'],
     cancelVisit: (): Answer => Response.json({ ...visit, status: 'discarded' }),
@@ -241,6 +261,7 @@ export function stubPrescriptionApi(fetchMock: Mock<typeof fetch>, prescriptions
     [`GET ${visitPath}`]: () => (server.visitGone ? problemAnswer(404, 'No such visit') : Response.json(visit)),
     [`GET ${visitPath}/observations`]: () => Response.json({ observations: [] }),
     [`GET ${practicePath}/patients/${visit.patient.id}/files`]: () => Response.json({ files: [] }),
+    [`GET ${practicePath}/patients/${visit.patient.id}/preventive`]: () => Response.json(server.preventive),
     [`GET ${practicePath}/patients/${visit.patient.id}/last-weight`]: () => Response.json({ lastWeight: null }),
     [`GET ${visitPath}/invoice`]: () => (server.loseInvoice ? 'offline' : Response.json({ invoice: server.invoice })),
     [`GET ${practicePath}/services`]: () => Response.json({ services: server.services }),
@@ -341,6 +362,17 @@ export function stubPrescriptionApi(fetchMock: Mock<typeof fetch>, prescriptions
     server.prescriptions = server.prescriptions.map((item) => (item === on ? after : item))
     return stored(after)
   }
+  /** What a product was given under, which proposes it the next time. */
+  const scheduled = (productId: string, asked: NewAdministration['schedule']): Administration['schedule'] => {
+    if (!asked) return null
+    const protocols = server.preventive.protocols.map((item) => ({
+      ...item,
+      productIds: item.id === asked.protocolId ? [productId] : [],
+    }))
+    server.preventive = { ...server.preventive, protocols }
+    const { id, kind, name } = protocols.find((item) => item.id === asked.protocolId) as (typeof protocols)[number]
+    return { protocol: { id, kind, name }, nextDueOn: asked.nextDueOn }
+  }
   const administered = new Map<string, NewAdministration>()
   /** Something given, as the API records it: the visit's list, the lot's stock, and the invoice's line. */
   const given = (id: string, asked: NewAdministration) => {
@@ -369,6 +401,7 @@ export function stubPrescriptionApi(fetchMock: Mock<typeof fetch>, prescriptions
         },
         quantity: asked.quantity,
         batch,
+        schedule: scheduled(product.id, asked.schedule),
         givenBy: { id: who.id, displayName: 'Leyla Həsənova' },
         givenAt: '2026-10-27T05:20:00.000Z',
       }

@@ -151,6 +151,7 @@ import {
   removePrescriptionLineRoute,
   visitPrescriptionsRoute,
 } from './http/prescriptions.js'
+import { getPatientPreventive, patientPreventiveRoute } from './http/preventive.js'
 import {
   breedRoute,
   getSpecies,
@@ -332,6 +333,7 @@ app.openapi(patientSearchRoute, searchPatients)
 app.openapi(patientRoute, getPatient)
 app.openapi(patientDetailsRoute, putPatientDetails)
 app.openapi(patientLifeRoute, putPatientLife)
+app.openapi(patientPreventiveRoute, getPatientPreventive)
 app.openapi(newOwnerRoute, putOwner)
 app.openapi(addProblemRoute, putProblem)
 app.openapi(changeProblemRoute, putProblemEntry)
