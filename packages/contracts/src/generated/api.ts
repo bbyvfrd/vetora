@@ -4388,6 +4388,264 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/p/{practiceId}/till": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A day of the till
+         * @description What the request's location took on a day, today unless one is named, by method and less what it refunded, with the payments, how the day was closed when it is, and the earlier days that took money and are still open.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    day?: string;
+                };
+                header: {
+                    "vetora-location": string;
+                };
+                path: {
+                    practiceId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The day */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: date */
+                            day: string;
+                            closable: boolean;
+                            /** @enum {string} */
+                            currency: "AZN";
+                            totals: {
+                                cashMinor: number;
+                                cardMinor: number;
+                                transferMinor: number;
+                            };
+                            payments: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: date-time */
+                                occurredAt: string;
+                                amountMinor: number;
+                                /** @enum {string} */
+                                method: "cash" | "card" | "transfer";
+                                client: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    firstName: string | null;
+                                    lastName: string | null;
+                                    patronymic: string | null;
+                                } | null;
+                                receivedBy: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    displayName: string;
+                                };
+                                fiscalReceiptNumber: string | null;
+                            }[];
+                            close: {
+                                /** Format: uuid */
+                                id: string;
+                                countedCashMinor: number;
+                                differenceMinor: number;
+                                note: string | null;
+                                closedBy: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    displayName: string;
+                                };
+                                /** Format: date-time */
+                                closedAt: string;
+                            } | null;
+                            openDays: string[];
+                        };
+                    };
+                };
+                /** @description Validation failed, or no location header or one not of this practice (problem details) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No session (problem details) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The practice is being updated (problem details) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/p/{practiceId}/till/closes/{closeId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Close a day of the till
+         * @description Closes a day at the request's location with the cash counted, once: a payment taken after it counts in the next day. It names the day's cash as the person read it, so a payment taken since is not missed. The close id is a UUID v7 the client generates: the same request again changes nothing.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header: {
+                    "vetora-location": string;
+                };
+                path: {
+                    practiceId: string;
+                    closeId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: date */
+                        day: string;
+                        expectedCashMinor: number;
+                        countedCashMinor: number;
+                        note: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Closed: the day as it now stands */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: date */
+                            day: string;
+                            closable: boolean;
+                            /** @enum {string} */
+                            currency: "AZN";
+                            totals: {
+                                cashMinor: number;
+                                cardMinor: number;
+                                transferMinor: number;
+                            };
+                            payments: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: date-time */
+                                occurredAt: string;
+                                amountMinor: number;
+                                /** @enum {string} */
+                                method: "cash" | "card" | "transfer";
+                                client: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    firstName: string | null;
+                                    lastName: string | null;
+                                    patronymic: string | null;
+                                } | null;
+                                receivedBy: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    displayName: string;
+                                };
+                                fiscalReceiptNumber: string | null;
+                            }[];
+                            close: {
+                                /** Format: uuid */
+                                id: string;
+                                countedCashMinor: number;
+                                differenceMinor: number;
+                                note: string | null;
+                                closedBy: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    displayName: string;
+                                };
+                                /** Format: date-time */
+                                closedAt: string;
+                            } | null;
+                            openDays: string[];
+                        };
+                    };
+                };
+                /** @description Validation failed, or no location header or one not of this practice (problem details) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No session (problem details) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The day's cash changed since it was read, or the day is closed already or has not come (problem details naming the field in `errors`), or the close id is another close */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The practice is being updated (problem details) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/p/{practiceId}/products": {
         parameters: {
             query?: never;

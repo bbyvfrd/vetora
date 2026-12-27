@@ -1,0 +1,624 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "1ed8aa38-ef05-4072-9e66-4cbedefa78a5",
+  "prevIds": [
+    "c05e30b5-8217-4942-85f3-168412413f65"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "cash_day_close"
+      ],
+      "writes": [
+        "s|tbl|public.cash_day_close",
+        "n|tbl|public.cash_day_close",
+        "e|tbl|public.cash_day_close",
+        "n|rel|public.cash_day_close",
+        "n|type|public.cash_day_close",
+        "n|rel|public.cash_day_close_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "cash_day_close",
+        "cash_day_close_day_idx"
+      ],
+      "writes": [
+        "s|idx|public.cash_day_close_day_idx",
+        "n|idx|public.cash_day_close_day_idx",
+        "e|idx|public.cash_day_close_day_idx",
+        "n|rel|public.cash_day_close_day_idx"
+      ],
+      "reads": [
+        "n|tbl|public.cash_day_close",
+        "n|sch|public",
+        "n|col|public.cash_day_close.location_id",
+        "n|col|public.cash_day_close.business_date"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "cash_day_close",
+        "cash_day_close_closed_by_idx"
+      ],
+      "writes": [
+        "s|idx|public.cash_day_close_closed_by_idx",
+        "n|idx|public.cash_day_close_closed_by_idx",
+        "e|idx|public.cash_day_close_closed_by_idx",
+        "n|rel|public.cash_day_close_closed_by_idx"
+      ],
+      "reads": [
+        "n|tbl|public.cash_day_close",
+        "n|sch|public",
+        "n|col|public.cash_day_close.closed_by"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "cash_day_close"
+      ],
+      "writes": [
+        "s|fk|public.cash_day_close.cash_day_close_location_id_location_id_fkey",
+        "n|fk|public.cash_day_close.cash_day_close_location_id_location_id_fkey",
+        "e|fk|public.cash_day_close.cash_day_close_location_id_location_id_fkey",
+        "n|con|public.cash_day_close.cash_day_close_location_id_location_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.cash_day_close",
+        "n|sch|public",
+        "n|tbl|public.location",
+        "n|sch|public",
+        "n|col|public.cash_day_close.location_id",
+        "n|col|public.location.id",
+        "e|uniqueness|public.location.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "cash_day_close"
+      ],
+      "writes": [
+        "s|fk|public.cash_day_close.cash_day_close_closed_by_staff_member_id_fkey",
+        "n|fk|public.cash_day_close.cash_day_close_closed_by_staff_member_id_fkey",
+        "e|fk|public.cash_day_close.cash_day_close_closed_by_staff_member_id_fkey",
+        "n|con|public.cash_day_close.cash_day_close_closed_by_staff_member_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.cash_day_close",
+        "n|sch|public",
+        "n|tbl|public.staff_member",
+        "n|sch|public",
+        "n|col|public.cash_day_close.closed_by",
+        "n|col|public.staff_member.id",
+        "e|uniqueness|public.staff_member.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "cash_day_close"
+      ],
+      "writes": [
+        "s|fk|public.cash_day_close.cash_day_close_created_by_staff_member_id_fkey",
+        "n|fk|public.cash_day_close.cash_day_close_created_by_staff_member_id_fkey",
+        "e|fk|public.cash_day_close.cash_day_close_created_by_staff_member_id_fkey",
+        "n|con|public.cash_day_close.cash_day_close_created_by_staff_member_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.cash_day_close",
+        "n|sch|public",
+        "n|tbl|public.staff_member",
+        "n|sch|public",
+        "n|col|public.cash_day_close.created_by",
+        "n|col|public.staff_member.id",
+        "e|uniqueness|public.staff_member.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "cash_day_close"
+      ],
+      "writes": [
+        "s|fk|public.cash_day_close.cash_day_close_updated_by_staff_member_id_fkey",
+        "n|fk|public.cash_day_close.cash_day_close_updated_by_staff_member_id_fkey",
+        "e|fk|public.cash_day_close.cash_day_close_updated_by_staff_member_id_fkey",
+        "n|con|public.cash_day_close.cash_day_close_updated_by_staff_member_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.cash_day_close",
+        "n|sch|public",
+        "n|tbl|public.staff_member",
+        "n|sch|public",
+        "n|col|public.cash_day_close.updated_by",
+        "n|col|public.staff_member.id",
+        "e|uniqueness|public.staff_member.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "cash_day_close",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cash_day_close",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cash_day_close",
+        "name": "location_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cash_day_close",
+        "name": "business_date",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cash_day_close",
+        "name": "currency",
+        "type": "currency_code",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'AZN'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cash_day_close",
+        "name": "expected_cash_minor",
+        "type": "minor_units",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cash_day_close",
+        "name": "counted_cash_minor",
+        "type": "minor_units",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cash_day_close",
+        "name": "card_total_minor",
+        "type": "minor_units",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cash_day_close",
+        "name": "transfer_total_minor",
+        "type": "minor_units",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cash_day_close",
+        "name": "difference_minor",
+        "type": "minor_units",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cash_day_close",
+        "name": "closed_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cash_day_close",
+        "name": "closed_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cash_day_close",
+        "name": "note",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cash_day_close",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cash_day_close",
+        "name": "created_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cash_day_close",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cash_day_close",
+        "name": "updated_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cash_day_close",
+        "name": "version",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "1",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cash_day_close",
+        "name": "cash_day_close_day_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "location_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "business_date",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cash_day_close",
+        "name": "cash_day_close_closed_by_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "closed_by",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cash_day_close",
+        "name": "cash_day_close_location_id_location_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "location_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "location",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cash_day_close",
+        "name": "cash_day_close_closed_by_staff_member_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "closed_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "staff_member",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cash_day_close",
+        "name": "cash_day_close_created_by_staff_member_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "created_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "staff_member",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cash_day_close",
+        "name": "cash_day_close_updated_by_staff_member_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "updated_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "staff_member",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cash_day_close",
+        "name": "cash_day_close_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cash_day_close",
+        "name": "cash_day_close_counted_check",
+        "value": "\"counted_cash_minor\" >= 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cash_day_close",
+        "name": "cash_day_close_difference_check",
+        "value": "\"difference_minor\" = \"counted_cash_minor\" - \"expected_cash_minor\"",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cash_day_close",
+        "name": "cash_day_close_note_check",
+        "value": "\"note\" ~ '\\S'",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

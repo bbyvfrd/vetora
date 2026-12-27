@@ -45,6 +45,12 @@ export const ruleErrors = {
   'vetora.prescription_dispensed': 'VT018',
   /** HS-3: a visit discarded after something was given at it (refuse_discard_with_medicines()). */
   'vetora.visit_has_administrations': 'VT019',
+  /** ADR 0012: a payment dated to a day its location has closed (refuse_closed_day()). */
+  'vetora.day_closed': 'VT020',
+  /** Spec #59: a day closed with totals that are not its payments' (check_day_close()). */
+  'vetora.wrong_day_totals': 'VT021',
+  /** Spec #59: a day closed before it comes (check_day_close()). */
+  'vetora.day_to_come': 'VT022',
 } as const satisfies Record<`vetora.${string}`, `VT${string}`>
 
 /**

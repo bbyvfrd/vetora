@@ -318,6 +318,9 @@
     },
     "clientAccount": {
       "title": "No entries yet"
+    },
+    "till": {
+      "title": "No payments for this day"
     }
   },
   "error": {
@@ -392,6 +395,14 @@
     "refundAbove": {
       "title": "What is left of this payment has changed",
       "body": "A colleague has refunded part of it. Check the amount and try again."
+    },
+    "cashChanged": {
+      "title": "The day's cash has changed",
+      "body": "A payment or a refund was recorded while you counted. The new amount is shown below."
+    },
+    "dayClosed": {
+      "title": "The day is already closed",
+      "body": "A colleague closed it."
     }
   },
   "notice": {
@@ -526,6 +537,9 @@
     },
     "receipt": {
       "recorded": "Receipt number recorded"
+    },
+    "day": {
+      "closed": "Day closed"
     }
   },
   "warning": {
@@ -621,5 +635,28 @@
     "medicines": "Medicines dispensed or given stay on it: they have left the stock.",
     "reason": "Reason for the correction",
     "replaces": "In place of invoice No. {{number}}: {{reason}}"
+  },
+  "till": {
+    "title": "Till",
+    "day": "Day",
+    "totals": "Day totals",
+    "payments": "Payments of the day",
+    "time": "Time",
+    "receivedBy": "Taken by",
+    "close": "Close day",
+    "expected": "Cash for the day: {{amount}}",
+    "counted": "Cash counted, AZN",
+    "countedHint": "Leave out the change that stays in the till",
+    "countedCash": "Cash counted",
+    "difference": "Difference",
+    "short": "Short by {{amount}}",
+    "over": "Over by {{amount}}",
+    "match": "No difference",
+    "note": "Note",
+    "closed": "Day closed",
+    "closedBy": "Closed by",
+    "closedAt": "Closed at",
+    "after": "Payments taken after this count in the next day. A closed day is not opened again.",
+    "openDays": "Days not closed"
   }
 }

@@ -95,6 +95,7 @@ import {
   registrationRoute,
   speciesRoute,
 } from './http/registration.js'
+import { closeDayRoute, getTill, putDayClose, tillRoute } from './http/till.js'
 import {
   cancelRoute,
   completeRoute,
@@ -189,6 +190,8 @@ app.openapi(clientAccountRoute, getClientAccount)
 app.openapi(clientPaymentRoute, putClientPayment)
 app.openapi(fiscalReceiptRoute, putFiscalReceipt)
 app.openapi(refundRoute, putRefund)
+app.openapi(tillRoute, getTill)
+app.openapi(closeDayRoute, putDayClose)
 app.openapi(productsRoute, getProducts)
 app.openapi(doseBasisRoute, getDoseBasis)
 app.openapi(visitPrescriptionsRoute, getVisitPrescriptions)

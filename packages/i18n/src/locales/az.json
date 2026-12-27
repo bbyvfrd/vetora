@@ -314,6 +314,9 @@
     },
     "clientAccount": {
       "title": "Hələ əməliyyat yoxdur"
+    },
+    "till": {
+      "title": "Bu tarixdə ödəniş yoxdur"
     }
   },
   "error": {
@@ -388,6 +391,14 @@
     "refundAbove": {
       "title": "Bu ödənişdən qalan məbləğ dəyişib",
       "body": "Başqa əməkdaş onun bir hissəsini qaytarıb. Məbləği yoxlayın və yenidən cəhd edin."
+    },
+    "cashChanged": {
+      "title": "Günün nağd pulu dəyişib",
+      "body": "Siz sayarkən ödəniş və ya geri qaytarma qeydə alınıb. Yeni məbləğ aşağıda göstərilir."
+    },
+    "dayClosed": {
+      "title": "Gün artıq bağlanıb",
+      "body": "Onu başqa əməkdaş bağlayıb."
     }
   },
   "notice": {
@@ -522,6 +533,9 @@
     },
     "receipt": {
       "recorded": "Çek nömrəsi qeydə alındı"
+    },
+    "day": {
+      "closed": "Gün bağlandı"
     }
   },
   "warning": {
@@ -587,7 +601,7 @@
     "kind": {
       "charge_reversal": "Ləğv: hesab-faktura № {{number}}",
       "payment": "Ödəniş",
-      "refund": "Qaytarma",
+      "refund": "Geri qaytarma",
       "adjustment": "Düzəliş",
       "opening_balance": "Əvvəlki borc",
       "write_off": "Borcun silinməsi"
@@ -603,11 +617,11 @@
     "open": "Qaytar",
     "title": "Ödənişi qaytar",
     "left": "Bu ödənişdən qaytarıla bilər: {{amount}}",
-    "method": "Qaytarma üsulu",
-    "reason": "Qaytarma səbəbi",
+    "method": "Geri qaytarma üsulu",
+    "reason": "Geri qaytarma səbəbi",
     "fromPrepayment": "Avansdan qaytarılır: {{amount}}",
     "fromInvoice": "Yenidən borc olur, hesab-faktura № {{number}}: {{amount}}",
-    "after": "Qaytarmadan sonra",
+    "after": "Geri qaytarmadan sonra",
     "fromHeld": "Düzəldilən hesab-faktura üçün saxlanılandan qaytarılır: {{amount}}"
   },
   "correction": {
@@ -617,5 +631,28 @@
     "medicines": "Buraxılmış və verilmiş dərmanlar siyahıda qalır: onlar artıq anbardan çıxıb.",
     "reason": "Düzəlişin səbəbi",
     "replaces": "Hesab-faktura № {{number}} əvəzinə: {{reason}}"
+  },
+  "till": {
+    "title": "Kassa",
+    "day": "Gün",
+    "totals": "Günün yekunu",
+    "payments": "Günün ödənişləri",
+    "time": "Vaxt",
+    "receivedBy": "Qəbul edən",
+    "close": "Günü bağla",
+    "expected": "Günün nağd pulu: {{amount}}",
+    "counted": "Sayılmış nağd pul, ₼",
+    "countedHint": "Kassada saxlanılan xırda pulu hesaba almayın",
+    "countedCash": "Sayılmış nağd pul",
+    "difference": "Fərq",
+    "short": "Çatışmır: {{amount}}",
+    "over": "Artıqdır: {{amount}}",
+    "match": "Fərq yoxdur",
+    "note": "Qeyd",
+    "closed": "Gün bağlanıb",
+    "closedBy": "Bağlayan",
+    "closedAt": "Bağlanma vaxtı",
+    "after": "Bundan sonra qəbul edilən ödənişlər növbəti günə yazılacaq. Bağlanmış gün yenidən açılmır.",
+    "openDays": "Bağlanmamış günlər"
   }
 }

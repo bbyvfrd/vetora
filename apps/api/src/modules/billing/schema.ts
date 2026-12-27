@@ -286,8 +286,8 @@ export const ledgerEntry = pgTable(
  * Money taken from a client (docs/domain.md §7.3: Payment; BL-5), append only and location scoped (IN-5): never
  * changed, a refund being a negative payment of its own that names the one it gives back (#63, ADR 0012). `occurred_at` is the database clock when it was
  * taken, never in the future (the CHECK) and within the back dating window (assert_backdate_limit()); `business_date`
- * is that instant's day in the practice's time zone, written by the handler (spec 0002, "Value sourcing": Record a
- * payment), the day the cash day close (slice 3, with its lock trigger) will count it in. Its ledger entry moves the
+ * is that instant's day in the practice's time zone, or the next when that one is closed (ADR 0012), written by the
+ * handler: the day `cash_day_close` counts it in, refused once it is closed (vetora.day_closed). Its ledger entry moves the
  * client's balance: the deferred `assert_payment()` refuses a commit without exactly one, of the payment's client and
  * currency and its amount negated. `client_id` is the Client module's table, a plain uuid here with its key in the
  * migration; a counter sale's payment has none. What is
@@ -415,5 +415,46 @@ export const fiscalReceipt = pgTable(
       columns: [table.replacesFiscalReceiptId, table.paymentId],
       foreignColumns: [table.id, table.paymentId],
     }),
+  ],
+)
+
+/**
+ * A day of the till counted and closed at a location (#64; spec #59; ADR 0012), append only: once per location and day.
+ * `check_day_close()` holds the location's row while it adds up the day's payments and refuses totals that are not
+ * theirs (vetora.wrong_day_totals) or a day that has not come (vetora.day_to_come); a payment written after it is in
+ * another day (vetora.day_closed).
+ */
+export const cashDayClose = pgTable(
+  'cash_day_close',
+  {
+    id: uuid('id').primaryKey().default(sql`uuidv7()`),
+    locationId: uuid('location_id')
+      .notNull()
+      .references(() => location.id),
+    businessDate: date('business_date').notNull(),
+    currency: currencyCode('currency').notNull().default(sql`'AZN'`),
+    /** The day's cash payments less its cash refunds. */
+    expectedCashMinor: minorUnits('expected_cash_minor').notNull(),
+    countedCashMinor: minorUnits('counted_cash_minor').notNull(),
+    cardTotalMinor: minorUnits('card_total_minor').notNull(),
+    transferTotalMinor: minorUnits('transfer_total_minor').notNull(),
+    /** Counted less expected: below zero when cash is missing. */
+    differenceMinor: minorUnits('difference_minor').notNull(),
+    closedBy: uuid('closed_by')
+      .notNull()
+      .references(() => staffMember.id),
+    closedAt: timestamp('closed_at', { withTimezone: true }).notNull().defaultNow(),
+    note: text('note'),
+    ...standardColumns(),
+  },
+  (table) => [
+    check('cash_day_close_counted_check', sql`${table.countedCashMinor} >= 0`),
+    check(
+      'cash_day_close_difference_check',
+      sql`${table.differenceMinor} = ${table.countedCashMinor} - ${table.expectedCashMinor}`,
+    ),
+    check('cash_day_close_note_check', sql`${table.note} ~ '\\S'`),
+    uniqueIndex('cash_day_close_day_idx').on(table.locationId, table.businessDate),
+    index('cash_day_close_closed_by_idx').on(table.closedBy),
   ],
 )

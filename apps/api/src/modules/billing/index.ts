@@ -5,7 +5,7 @@
  * a draft and records the payment with its ledger entry and allocation, and a client's balance (#26); what the client owes in
  * all, which a payment settles, and what they paid ahead, which the next invoice takes (#61). The line of a
  * medicine dispensed (#45) or given (#46), on the visit's draft. A discount on a line or the whole invoice (#60). A payment given
- * back, and an issued invoice corrected (#63). Every function runs in the request's transaction.
+ * back, and an issued invoice corrected (#63). A day of the till, and its close (#64). Every function runs in the request's transaction.
  */
 export {
   type Account,
@@ -49,3 +49,4 @@ export {
 } from './payments.js'
 export { type RefundOutcome, refundPayment } from './refunds.js'
 export { type ClientDebt, clientDebt } from './settlement.js'
+export { closeDay, type DayCloseOutcome, type TillDay, tillDay } from './till.js'

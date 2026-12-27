@@ -1,12 +1,12 @@
 import { and, eq, sql } from 'drizzle-orm'
 import { type CurrencyCode, owedInAll, type PAYMENT_METHODS } from '../../platform/db/domains.js'
-import { practiceDayOf } from '../../platform/db/platform-tables.js'
 import { practiceContext } from '../../platform/request-context.js'
 import { holdClient } from '../client/index.js'
 import { recordFirstReceipt } from './fiscal-receipts.js'
 import { type InvoiceView, issueLocked, written } from './invoices.js'
 import { invoice, ledgerEntry, payment, paymentAllocation } from './schema.js'
 import { clientDebt, holdClientOf, settle } from './settlement.js'
+import { openBusinessDate } from './till.js'
 
 /**
  * Take payment (spec #18, "Visit and money behaviour": Take payment; stories 62 to 67; #26), in the request's
@@ -89,19 +89,20 @@ type PaymentRow = Pick<typeof payment.$inferInsert, 'method' | 'amountMinor' | '
 
 /**
  * Write a payment, or a refund (#63), with its ledger entry; false when its id came in beside this request, for another
- * client, whose lock this one does not hold. The moment it was taken is now, and the practice's day of that moment is
- * the one the day close counts it in (spec 0002, "Value sourcing": Record a payment).
+ * client, whose lock this one does not hold. The moment it was taken is now, and it counts in
+ * the practice's day of that moment, or in the next once that one is closed (#64, ADR 0012).
  */
 export async function writePayment(row: PaymentRow): Promise<boolean> {
   const { db, location, actor } = practiceContext()
   const occurredAt = sql`now()`
+  const businessDate = await openBusinessDate()
   const inserted = await db
     .insert(payment)
     .values({
       ...row,
       locationId: location.id,
       occurredAt,
-      businessDate: practiceDayOf(occurredAt),
+      businessDate,
       receivedBy: actor.id,
     })
     .onConflictDoNothing({ target: payment.id })

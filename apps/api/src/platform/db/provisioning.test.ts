@@ -187,6 +187,7 @@ describe.skipIf(!databaseTestsEnabled())(
         'audit_event',
         'breed',
         'care_relationship',
+        'cash_day_close',
         'client',
         'client_balance',
         'client_contact',
