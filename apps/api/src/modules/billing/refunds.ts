@@ -9,7 +9,7 @@ import { release, settle, standingAllocations, unusedPayments } from './settleme
 /**
  * A payment given back, whole or in part (#63; spec #59, story 12; ADR 0012): a negative payment of its own that names
  * the one it gives back, with why, now and at the request's location. It takes what no invoice took of that payment
- * first, then releases what it settled, the newest invoice first, which the client owes again; what they paid ahead
+ * first, then what is held for a correction's draft, then releases what it settled, the newest invoice first, which the client owes again; what they paid ahead
  * otherwise then settles that. The database holds at commit that no more is given back than was paid
  * (vetora.incomplete_refund).
  */
@@ -46,18 +46,13 @@ export async function refundPayment(input: RefundInput): Promise<RefundOutcome> 
 
   const unusedMinor = (await unusedPayments(clientId)).find(({ id }) => id === input.paymentId)?.unusedMinor ?? 0n
   const settled = await standingAllocations({ paymentId: input.paymentId })
-  const { released, aboveMinor } = splitRefund(
+  const { fromUnusedMinor, aboveMinor } = splitRefund(
     Number(input.amountMinor),
     Number(unusedMinor),
     settled.map(({ invoiceId, standingMinor }) => ({ invoiceId, remainderMinor: Number(standingMinor) })),
   )
   if (aboveMinor > 0) return { status: 'above' }
-  // It takes them in their order, each in full before the next, so the first ones of `settled` are the released ones.
-  await release(
-    settled
-      .slice(0, released.length)
-      .map((of, index) => ({ of, amountMinor: BigInt(released[index]?.amountMinor ?? 0) })),
-  )
+  await release(settled, input.amountMinor - BigInt(fromUnusedMinor))
   const written = await writePayment({
     id: input.id,
     clientId,

@@ -1,14 +1,14 @@
 import { and, asc, eq, isNull } from 'drizzle-orm'
 import { practiceContext } from '../../platform/request-context.js'
 import { type InvoiceView, written } from './invoices.js'
-import { invoice, invoiceLine, ledgerEntry } from './schema.js'
-import { holdClientOf, release, standingAllocations } from './settlement.js'
+import { invoice, invoiceLine, ledgerEntry, paymentAllocation } from './schema.js'
+import { holdClientOf, release, standingAllocations, standingInAll } from './settlement.js'
 
 /**
  * Correct an issued invoice (#63; spec #59, stories 13 and 14; ADR 0012; BL-6, RX-3), in the request's transaction: the
  * invoice turns void with why, its charge is reversed, what was paid of it goes back to the client, and a draft takes
  * its place at the visit with the same lines and discounts, the medicines' included, since they have left the stock.
- * What was paid is held for that draft, whatever else the client owes, and issuing it settles it (settlement.ts). Nothing of the old invoice is changed or deleted, and the
+ * What was paid of it is allocated to that draft at once, so nothing else the client owes takes it (settlement.ts). Nothing of the old invoice is changed or deleted, and the
  * database refuses at commit a void that lacks any of this (vetora.incomplete_void).
  */
 
@@ -45,7 +45,7 @@ export async function correctInvoice(input: {
     .where(eq(invoice.id, row.id))
   await reverseCharge(row.id)
   const paid = await standingAllocations({ invoiceId: row.id })
-  await release(paid.map((of) => ({ of, amountMinor: of.standingMinor })))
+  await release(paid, standingInAll(paid))
 
   const opened = await db
     .insert(invoice)
@@ -64,6 +64,12 @@ export async function correctInvoice(input: {
     .returning({ id: invoice.id })
   if (opened.length === 0) return { status: 'taken' }
   await carryLines(row.id, input.id)
+  if (paid.length > 0)
+    await db
+      .insert(paymentAllocation)
+      .values(
+        paid.map(({ paymentId, standingMinor }) => ({ paymentId, invoiceId: input.id, amountMinor: standingMinor })),
+      )
   return { status: 'corrected', invoice: await written(input.id) }
 }
 

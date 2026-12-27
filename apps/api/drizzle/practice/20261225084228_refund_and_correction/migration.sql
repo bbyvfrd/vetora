@@ -156,7 +156,9 @@ CREATE CONSTRAINT TRIGGER "assert_refund" AFTER INSERT ON "payment" DEFERRABLE I
 CREATE CONSTRAINT TRIGGER "assert_refund" AFTER INSERT ON "payment_allocation" DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN (NEW."amount_minor" > 0) EXECUTE FUNCTION "assert_refund"('payment_id');
 --> statement-breakpoint
 -- As the payments migration has it, and: what is released of an allocation never exceeds what it settled, only an
--- allocation is released (vetora.incomplete_allocation: payment_allocation), and nothing stays paid on a void invoice.
+-- allocation is released (vetora.incomplete_allocation: payment_allocation), nothing stays paid on a void invoice, and
+-- of the drafts only one in a void invoice's place is allocated to: what was paid of that one, held until the issue,
+-- when assert_invoice() holds it to the total.
 CREATE OR REPLACE FUNCTION "assert_allocation"() RETURNS trigger
   LANGUAGE plpgsql SECURITY DEFINER
   SET search_path = pg_catalog
@@ -176,6 +178,7 @@ DECLARE
   payment_allocated numeric;
   settled numeric;
   released numeric;
+  corrects boolean;
 BEGIN
   EXECUTE format(
     'select payment_id, invoice_id, coalesce(reverses_allocation_id, id) from %I.payment_allocation where id = $1',
@@ -195,7 +198,9 @@ BEGIN
   IF pay_amount IS NULL THEN
     RAISE EXCEPTION USING MESSAGE = 'vetora.incomplete_allocation: payment', ERRCODE = 'VT005';
   END IF;
-  IF inv_status IS NULL OR inv_status NOT IN ('issued', 'void') OR inv_client IS DISTINCT FROM pay_client
+  EXECUTE format('select exists (select 1 from %I.invoice where replaced_by_invoice_id = $1)', TG_TABLE_SCHEMA)
+    INTO corrects USING alloc_invoice;
+  IF inv_status IS NULL OR NOT (inv_status IN ('issued', 'void') OR inv_status = 'draft' AND corrects) OR inv_client IS DISTINCT FROM pay_client
     OR inv_currency IS DISTINCT FROM pay_currency THEN
     RAISE EXCEPTION USING MESSAGE = 'vetora.incomplete_allocation: invoice', ERRCODE = 'VT005';
   END IF;
@@ -213,13 +218,70 @@ BEGIN
   ) INTO invoice_total USING alloc_invoice;
   EXECUTE format('select coalesce(sum(amount_minor), 0) from %I.payment_allocation where invoice_id = $1', TG_TABLE_SCHEMA)
     INTO invoice_allocated USING alloc_invoice;
-  IF invoice_allocated < 0 OR (inv_status = 'void' AND invoice_allocated > 0) OR invoice_allocated > invoice_total THEN
+  IF invoice_allocated < 0 OR (inv_status = 'void' AND invoice_allocated > 0) OR (inv_status <> 'draft' AND invoice_allocated > invoice_total) THEN
     RAISE EXCEPTION USING MESSAGE = 'vetora.incomplete_allocation: invoice', ERRCODE = 'VT005';
   END IF;
   EXECUTE format('select coalesce(sum(amount_minor), 0) from %I.payment_allocation where payment_id = $1', TG_TABLE_SCHEMA)
     INTO payment_allocated USING alloc_payment;
   IF payment_allocated < 0 OR payment_allocated > greatest(pay_amount, 0) THEN
     RAISE EXCEPTION USING MESSAGE = 'vetora.incomplete_allocation: payment', ERRCODE = 'VT005';
+  END IF;
+  RETURN NULL;
+END
+$$;
+--> statement-breakpoint
+-- BL-6, AC-4, as the billing migration has it, and BL-5: what a correction's draft was paid ahead of its issue is no more
+-- than it comes to (vetora.incomplete_invoice: payment_allocation).
+CREATE OR REPLACE FUNCTION "assert_invoice"() RETURNS trigger
+  LANGUAGE plpgsql SECURITY DEFINER
+  SET search_path = pg_catalog
+AS $$
+DECLARE
+  target uuid := (to_jsonb(NEW) ->> TG_ARGV[0])::uuid;
+  inv_status text;
+  inv_client uuid;
+  inv_currency text;
+  live_lines bigint;
+  live_total numeric;
+  charges bigint;
+  charged numeric;
+  charge_matches boolean;
+  allocated numeric;
+BEGIN
+  IF target IS NULL THEN
+    RETURN NULL;
+  END IF;
+  EXECUTE format('select status, client_id, currency from %I.invoice where id = $1', TG_TABLE_SCHEMA)
+    INTO inv_status, inv_client, inv_currency USING target;
+  IF inv_status IS NULL THEN
+    RETURN NULL;
+  END IF;
+  EXECUTE format(
+    'select count(*), coalesce(sum(amount_minor), 0),
+            coalesce(bool_and(client_id is not distinct from $2 and currency = $3), true)
+     from %I.ledger_entry where invoice_id = $1 and kind = ''charge''',
+    TG_TABLE_SCHEMA
+  ) INTO charges, charged, charge_matches USING target, inv_client, inv_currency;
+  IF inv_status NOT IN ('issued', 'void') THEN
+    IF charges > 0 THEN
+      RAISE EXCEPTION USING MESSAGE = 'vetora.incomplete_invoice: invoice', ERRCODE = 'VT005';
+    END IF;
+    RETURN NULL;
+  END IF;
+  EXECUTE format(
+    'select count(*), coalesce(sum(total_minor), 0) from %I.invoice_line where invoice_id = $1 and removed_at is null',
+    TG_TABLE_SCHEMA
+  ) INTO live_lines, live_total USING target;
+  IF live_lines = 0 THEN
+    RAISE EXCEPTION USING MESSAGE = 'vetora.incomplete_invoice: invoice_line', ERRCODE = 'VT005';
+  END IF;
+  IF charges <> 1 OR charged <> live_total OR NOT charge_matches THEN
+    RAISE EXCEPTION USING MESSAGE = 'vetora.incomplete_invoice: ledger_entry', ERRCODE = 'VT005';
+  END IF;
+  EXECUTE format('select coalesce(sum(amount_minor), 0) from %I.payment_allocation where invoice_id = $1', TG_TABLE_SCHEMA)
+    INTO allocated USING target;
+  IF allocated > live_total THEN
+    RAISE EXCEPTION USING MESSAGE = 'vetora.incomplete_invoice: payment_allocation', ERRCODE = 'VT005';
   END IF;
   RETURN NULL;
 END

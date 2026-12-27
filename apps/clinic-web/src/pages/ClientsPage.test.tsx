@@ -473,20 +473,28 @@ describe('Clients and a client’s page (#62, seam 3)', () => {
       prepaymentMinor: 1200,
       held: [{ invoiceId: '019a3f00-0000-7000-8000-0000000001a9', amountMinor: 700 }],
     }
-    const server = { account: { ...account, balanceMinor: -1900, debt } }
+    // The payment is held for that draft in part, which a refund takes first.
+    const settled = [{ invoiceId: debt.held[0]?.invoiceId ?? '', number: null, remainderMinor: 700 }]
+    const entries = account.entries.map((entry) =>
+      entry.payment
+        ? { ...entry, payment: { ...entry.payment, settled: [...settled, ...entry.payment.settled] } }
+        : entry,
+    )
+    const server = { account: { ...account, balanceMinor: -1900, debt, entries } }
     stubClientsApi('en', server)
     setLanguage('en')
     const user = userEvent.setup()
     renderApp(`/clients/${clientId}`)
     const heading = await screen.findByRole('heading', { level: 1, name: 'Məmmədova Aysel' })
     expect(read(heading.parentElement as HTMLElement)).toContain(
-      'Prepayment: AZN 19.00 · Held for the invoice being corrected: AZN 7.00',
+      'Prepayment: AZN 12.00 · Held for the invoice being corrected: AZN 7.00',
     )
     await user.click(await screen.findByRole('button', { name: 'Refund' }))
     const dialog = within(await screen.findByRole('dialog'))
+    expect(dialog.getByText('Taken from what is held for the invoice being corrected: AZN 7.00')).toBeInTheDocument()
     expect(dialog.getByText('Taken from the prepayment: AZN 12.00')).toBeInTheDocument()
     expect(dialog.getByText('Owed again, invoice No. 41: AZN 8.00')).toBeInTheDocument()
-    expect(dialog.getByText('After the refund: Balance due: AZN 1.00')).toBeInTheDocument()
+    expect(dialog.getByText('After the refund: Balance due: AZN 8.00')).toBeInTheDocument()
     await user.type(dialog.getByRole('textbox', { name: 'Reason for the refund' }), 'Typed wrong')
     // Refunded in full: its Refund button is gone.
     server.account = {

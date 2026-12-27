@@ -48,7 +48,10 @@ export const invoiceTotals = (t: TFunction, invoice: Invoice): InvoiceTotal[] =>
         { id: 'paid', label: t('invoice.paid'), amount: invoice.paidMinor },
         { id: 'balance', label: t('invoice.balanceDue'), amount: invoice.remainderMinor, strong: true },
       ]
-    : []),
+    : invoice.paidMinor > 0
+      ? // A draft that corrects an invoice: what was paid of that one (#63).
+        [{ id: 'paid', label: t('invoice.paid'), amount: invoice.paidMinor }]
+      : []),
 ]
 
 /** The table's headings, and its remove buttons' name. */

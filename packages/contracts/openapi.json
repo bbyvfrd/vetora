@@ -7663,7 +7663,10 @@
                                       "format": "uuid"
                                     },
                                     "number": {
-                                      "type": "string"
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
                                     },
                                     "remainderMinor": {
                                       "type": "integer",
@@ -8084,7 +8087,10 @@
                                       "format": "uuid"
                                     },
                                     "number": {
-                                      "type": "string"
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
                                     },
                                     "remainderMinor": {
                                       "type": "integer",
@@ -8609,7 +8615,10 @@
                                       "format": "uuid"
                                     },
                                     "number": {
-                                      "type": "string"
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
                                     },
                                     "remainderMinor": {
                                       "type": "integer",

@@ -3899,7 +3899,7 @@ export interface paths {
                                     settled: {
                                         /** Format: uuid */
                                         invoiceId: string;
-                                        number: string;
+                                        number: string | null;
                                         remainderMinor: number;
                                     }[];
                                 } | null;
@@ -4062,7 +4062,7 @@ export interface paths {
                                     settled: {
                                         /** Format: uuid */
                                         invoiceId: string;
-                                        number: string;
+                                        number: string | null;
                                         remainderMinor: number;
                                     }[];
                                 } | null;
@@ -4328,7 +4328,7 @@ export interface paths {
                                     settled: {
                                         /** Format: uuid */
                                         invoiceId: string;
-                                        number: string;
+                                        number: string | null;
                                         remainderMinor: number;
                                     }[];
                                 } | null;

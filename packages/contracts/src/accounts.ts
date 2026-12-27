@@ -63,8 +63,13 @@ export const AccountEntry = z.object({
       fiscalReceipt: FiscalReceipt.nullable(),
       /** What of it no invoice took and nobody refunded; a refund gives this back first. Zero for a refund. */
       unusedMinor: MinorUnits.nonnegative(),
-      /** What it settled and still does, the newest invoice first, as a refund releases them (`splitRefund()`). */
-      settled: z.array(z.object({ invoiceId: z.uuid(), number: z.string(), remainderMinor: MinorUnits.positive() })),
+      /**
+       * What it settled and still does, the newest invoice first, as a refund releases them (`splitRefund()`); before
+       * them, with no number yet, a draft that corrects an invoice, which what was paid of it is held for.
+       */
+      settled: z.array(
+        z.object({ invoiceId: z.uuid(), number: z.string().nullable(), remainderMinor: MinorUnits.positive() }),
+      ),
     })
     .nullable(),
   /** Why the payment was refunded or the invoice corrected; null for any other entry. */

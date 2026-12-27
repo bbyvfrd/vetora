@@ -5,7 +5,13 @@ import { practiceContext } from '../../platform/request-context.js'
 import { currentReceipts, type Receipt } from './fiscal-receipts.js'
 import type { PaymentMethod } from './payments.js'
 import { invoice, type LEDGER_ENTRY_KINDS, ledgerEntry, payment } from './schema.js'
-import { type ClientDebt, clientDebt, standingAllocations, unusedPayments } from './settlement.js'
+import {
+  type ClientDebt,
+  clientDebt,
+  type StandingAllocation,
+  standingAllocations,
+  unusedPayments,
+} from './settlement.js'
 
 /**
  * A client's account (BL-6; #62; spec #59, stories 8 and 9; spec 0002, "Value sourcing": Show a client's balance): the
@@ -63,8 +69,8 @@ export type AccountEntry = {
   reason: string | null
 }
 
-/** What a payment still settles of one invoice. */
-export type Settled = { invoiceId: string; number: string; remainderMinor: bigint }
+/** What a payment still settles of one invoice, or is held for a correction's draft, which has no number yet. */
+export type Settled = Pick<StandingAllocation, 'invoiceId' | 'number'> & { remainderMinor: bigint }
 
 /** What each of the client's payments settles, by the payment's id. */
 async function settledByPayment(clientId: string): Promise<Map<string, Settled[]>> {

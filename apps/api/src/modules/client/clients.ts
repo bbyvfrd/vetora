@@ -153,12 +153,11 @@ export async function findClients(text: string, limit: number): Promise<ClientCa
     const words = text.split(/\s+/).map((word) => sql`position(${folded(sql`${word}::text`)} in ${name}) > 0`)
     return cards(and(active, ...words), byName, limit)
   }
-  // A local number starts with a 0 that its stored form, +994 and the rest, does not have.
-  // Written whole, "+994 (0)50 123 45 67" has both.
+  // A local number starts with a 0 that its stored form, +994 and the rest, does not have; "+994 (0)50" has both.
   const digits = text
+    .replace(/^\s*(\+|00)\s*994\D*0/, '994')
     .replaceAll(/\D/g, '')
     .replace(/^0+/, '')
-    .replace(/^9940(?=\d{9}$)/, '994')
   if (digits === '') return []
   const { db } = practiceContext()
   const holders = db

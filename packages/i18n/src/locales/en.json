@@ -611,7 +611,8 @@
     "reason": "Reason for the refund",
     "fromPrepayment": "Taken from the prepayment: {{amount}}",
     "fromInvoice": "Owed again, invoice No. {{number}}: {{amount}}",
-    "after": "After the refund"
+    "after": "After the refund",
+    "fromHeld": "Taken from what is held for the invoice being corrected: {{amount}}"
   },
   "correction": {
     "open": "Correct invoice",

@@ -178,7 +178,7 @@ export const Invoice = z.object({
   discount: GivenDiscount.nullable(),
   /** Total: the lines' totals added up. */
   totalMinor: MinorUnits.nonnegative(),
-  /** Paid: what payments allocated to it (#26). */
+  /** Paid: what payments allocated to it (#26); of a draft that corrects an invoice, what was paid of that one. */
   paidMinor: MinorUnits.nonnegative(),
   /** Balance due once issued: the total less what was paid, what Take payment offers. */
   remainderMinor: MinorUnits,

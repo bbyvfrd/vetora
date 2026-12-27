@@ -129,7 +129,14 @@ describe.skipIf(!databaseTestsEnabled())("a client's account (#62, seam 2)", () 
     expect(await named('ÇINARƏ İSMAYIL')).toEqual(['İsmayılova'])
     expect(await named('memmed')).toEqual(['Məmmədov', 'Məmmədzadə'])
     expect(await named('memmed gunel')).toEqual(['Məmmədzadə'])
-    for (const phone of ['0557771122', '(055) 777-11', '+994 55 777', '+994 (0)55 777 11 22', '7711']) {
+    for (const phone of [
+      '0557771122',
+      '(055) 777-11',
+      '+994 55 777',
+      '+994 (0)55 777 11 22',
+      '+994 (0)55 777',
+      '7711',
+    ]) {
       expect(await named(phone), phone).toEqual(['İsmayılova'])
     }
     expect(await named('%')).toEqual([])
@@ -359,7 +366,7 @@ describe.skipIf(!databaseTestsEnabled())("a client's account (#62, seam 2)", () 
       number: null,
       visitId: wrong.visitId,
       totalMinor: 5000,
-      paidMinor: 0,
+      paidMinor: 3000,
       replaces: { id: wrong.id, number: wrong.number, reason: 'Wrong service' },
       lines: [{ serviceId: consultation, quantity: 2, unitPriceMinor: 2500 }],
     })
@@ -445,6 +452,56 @@ describe.skipIf(!databaseTestsEnabled())("a client's account (#62, seam 2)", () 
       debt: { unpaid: [{ invoiceId: other.id, remainderMinor: 4000 }], prepaymentMinor: 0, held: [] },
     })
     expect(await ledgerOf(clientId)).toBe(4000)
+  })
+
+  it('BL-5: each of two corrections holds what still stood of its own invoice, whatever was refunded before or after (#63)', async () => {
+    const client = await registered('Orucov', 'Emin', '051 600 10 80')
+    const { clientId } = client
+    const first = await charged(client, 2)
+    const second = await charged(client, 2)
+    const paymentId = uuidv7()
+    await pay(clientId, { amountMinor: 10_000, owedMinor: 10_000 }, paymentId)
+    // Of the newest invoice, the second.
+    expect((await refund(paymentId, 2000)).status).toBe(200)
+    const inPlaceOf = async ({ id }: Invoice) => {
+      const read = (await (await practice.request(desk, `/invoices/${id}`)).json()) as Invoice
+      const response = await correct(read)
+      expect(response.status).toBe(200)
+      return (await response.json()) as Invoice
+    }
+    const secondDraft = await inPlaceOf(second)
+    const firstDraft = await inPlaceOf(first)
+    const heldOf = async (draft: Invoice) =>
+      (await accountOf(clientId)).debt.held.find(({ invoiceId }) => invoiceId === draft.id)?.amountMinor
+    expect([await heldOf(firstDraft), await heldOf(secondDraft)]).toEqual([5000, 3000])
+    // The newest draft gives back first; nothing is owed again.
+    const refunded = (await (await refund(paymentId, 6000)).json()) as ClientAccount
+    expect(refunded).toMatchObject({ balanceMinor: -2000, debt: { unpaid: [], prepaymentMinor: 0 } })
+    expect([await heldOf(firstDraft), await heldOf(secondDraft)]).toEqual([undefined, 2000])
+    // Paid as the desk reads it: nothing is held for this one any more.
+    const issued = await practice.request(desk, `/invoices/${firstDraft.id}/payments/${uuidv7()}`, {
+      method: 'PUT',
+      headers: { 'if-match': `"${firstDraft.version}"` },
+      body: { amountMinor: 1000, method: 'cash', receivedMinor: null, owedMinor: 5000, fiscalReceiptNumber: null },
+    })
+    expect(await issued.json()).toMatchObject({ paidMinor: 1000, remainderMinor: 4000 })
+    expect(await accountOf(clientId)).toMatchObject({
+      balanceMinor: 2000,
+      debt: { unpaid: [{ remainderMinor: 4000 }], prepaymentMinor: 0, held: [{ amountMinor: 2000 }] },
+    })
+    expect(await ledgerOf(clientId)).toBe(2000)
+  })
+
+  it('a correction and Cancel visit at once end one after the other, never in a deadlock (#63)', async () => {
+    const client = await registered('Ağayev', 'İlkin', '051 600 10 90')
+    for (let round = 0; round < 8; round += 1) {
+      const wrong = await charged(client)
+      const [corrected, cancelled] = await Promise.all([
+        correct(wrong),
+        practice.request(vet, `/visits/${wrong.visitId}/cancel`, { method: 'POST', headers: { 'if-match': '"1"' } }),
+      ])
+      expect([corrected.status, cancelled.status]).toEqual([200, 409])
+    }
   })
 
   it('ADR 0012: a visit whose invoice is being corrected is not cancelled, and a payment for the void one is stale (#63)', async () => {

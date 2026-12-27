@@ -12,7 +12,7 @@ import {
 } from '../inventory/index.js'
 import { type DiscountInput, grossOf, reprice } from './discounts.js'
 import { invoice, invoiceLine, ledgerEntry, paymentAllocation } from './schema.js'
-import { holdClientOf, settle } from './settlement.js'
+import { holdClientOf, release, settle, standingAllocations, standingInAll } from './settlement.js'
 
 /**
  * A visit's invoice (spec #18, "Visit and money behaviour": the invoice; #25): the draft created with its first line
@@ -526,18 +526,23 @@ export async function issueLocked(id: string): Promise<void> {
     .where(eq(invoice.id, id))
     .returning({ clientId: invoice.clientId, currency: invoice.currency })
   if (!issued) throw new Error('the locked invoice was not updated')
-  const [total] = await db
+  const [charged] = await db
     .select({ minor: sql<string>`coalesce(sum(${invoiceLine.totalMinor}), 0)` })
     .from(invoiceLine)
     .where(and(eq(invoiceLine.invoiceId, id), isNull(invoiceLine.removedAt)))
+  const totalMinor = BigInt(charged?.minor ?? '0')
   await db.insert(ledgerEntry).values({
     clientId: issued.clientId,
     kind: 'charge',
-    amountMinor: BigInt(total?.minor ?? '0'),
+    amountMinor: totalMinor,
     currency: issued.currency,
     invoiceId: id,
   })
-  if (issued.clientId) await settle(issued.clientId, id)
+  if (!issued.clientId) return
+  // A correction that came out cheaper than what was already paid of it gives the rest back to the client (#63).
+  const paid = await standingAllocations({ invoiceId: id })
+  await release(paid, standingInAll(paid) - totalMinor)
+  await settle(issued.clientId, id)
 }
 
 /** The visit's live invoice, draft or issued; null when it has none. */
@@ -603,9 +608,7 @@ async function lockLive(visitId: string) {
  */
 export async function discardVisitInvoice(visitId: string): Promise<'none' | 'discarded' | 'issued'> {
   const { db } = practiceContext()
-  let row = await lockLive(visitId)
-  // One that a correction turned void while the lock waited leaves its draft unseen until the next look (#63).
-  row ??= await lockLive(visitId)
+  const row = await lockLive(visitId)
   if (!row) return 'none'
   // A correction's draft stands for an invoice that was issued (ADR 0012: a void one always has its replacement).
   if (row.status !== 'draft' || (await voidBehind(row.id))) return 'issued'

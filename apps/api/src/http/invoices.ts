@@ -35,7 +35,7 @@ import {
   setQuantity,
   visitInvoice,
 } from '../modules/billing/index.js'
-import { readEncounter } from '../modules/clinical-record/index.js'
+import { holdVisit, readEncounter } from '../modules/clinical-record/index.js'
 import { priceList } from '../modules/inventory/index.js'
 import { problem } from '../platform/problem.js'
 import type { Env } from './env.js'
@@ -252,8 +252,12 @@ export const correctRoute = createRoute({
 })
 
 export const postCorrect: RouteHandler<typeof correctRoute, Env> = async (c) => {
+  const { invoiceId } = c.req.valid('param')
+  // The visit before its invoice, as Cancel visit and the medicines take them.
+  const corrected = await readInvoice(invoiceId)
+  if (corrected?.visitId) await holdVisit(corrected.visitId)
   const outcome = await correctInvoice({
-    invoiceId: c.req.valid('param').invoiceId,
+    invoiceId,
     version: versionOfTag(c.req.valid('header')['if-match']),
     ...c.req.valid('json'),
   })

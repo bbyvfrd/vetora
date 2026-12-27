@@ -78,14 +78,23 @@ export function RefundDialog({ me, account, payment, onClose }: RefundDialogProp
     },
   })
   const typed = parseMinorUnits(useWatch({ control, name: 'amount' }), currency) ?? 0
-  const { released, aboveMinor } = splitRefund(Math.max(0, typed), payment.unusedMinor, payment.settled)
+  const { released: taken, aboveMinor } = splitRefund(Math.max(0, typed), payment.unusedMinor, payment.settled)
+  const numberOf = (invoiceId: string) => payment.settled.find((item) => item.invoiceId === invoiceId)?.number ?? null
+  // Of what is held for a draft that corrects an invoice nothing is owed again: it is not issued yet.
+  const released = taken.filter(({ invoiceId }) => numberOf(invoiceId) !== null)
+  const fromHeldMinor = taken.reduce(
+    (sum, { invoiceId, amountMinor }) => sum + (numberOf(invoiceId) === null ? amountMinor : 0),
+    0,
+  )
+  // As their page says it: beside what stays held.
+  const stillHeldMinor = account.debt.held.reduce((sum, { amountMinor }) => sum + amountMinor, 0) - fromHeldMinor
   // What they paid ahead otherwise settles the released invoices at once, the oldest first, as the API does.
   const { owed: owedAgain } = allocatePayment(
     Math.max(0, account.debt.prepaymentMinor - payment.unusedMinor),
     released.map(({ invoiceId, amountMinor }) => ({ invoiceId, remainderMinor: amountMinor })).toReversed(),
   )
-  const fromPrepaymentMinor = typed - owedAgain.reduce((sum, { remainderMinor }) => sum + remainderMinor, 0)
-  const numberOf = (invoiceId: string) => payment.settled.find((item) => item.invoiceId === invoiceId)?.number ?? ''
+  const fromPrepaymentMinor =
+    typed - fromHeldMinor - owedAgain.reduce((sum, { remainderMinor }) => sum + remainderMinor, 0)
 
   const refund = handleSubmit(async ({ amount, method, reason }) => {
     setProblem(undefined)
@@ -174,14 +183,15 @@ export function RefundDialog({ me, account, payment, onClose }: RefundDialogProp
               {fromPrepaymentMinor > 0 ? (
                 <p>{t('refund.fromPrepayment', { amount: money(fromPrepaymentMinor) })}</p>
               ) : null}
+              {fromHeldMinor > 0 ? <p>{t('refund.fromHeld', { amount: money(fromHeldMinor) })}</p> : null}
               {owedAgain.map(({ invoiceId, remainderMinor }) => (
                 <p key={invoiceId}>
-                  {t('refund.fromInvoice', { number: numberOf(invoiceId), amount: money(remainderMinor) })}
+                  {t('refund.fromInvoice', { number: numberOf(invoiceId) ?? '', amount: money(remainderMinor) })}
                 </p>
               ))}
               <p>
                 {`${t('refund.after')}: ${
-                  balanceText(t, { amountMinor: account.balanceMinor + typed, currency }) ??
+                  balanceText(t, { amountMinor: account.balanceMinor + typed + stillHeldMinor, currency }) ??
                   t('clientAccount.nothingOwed')
                 }`}
               </p>

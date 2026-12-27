@@ -607,7 +607,8 @@
     "reason": "Qaytarma səbəbi",
     "fromPrepayment": "Avansdan qaytarılır: {{amount}}",
     "fromInvoice": "Yenidən borc olur, hesab-faktura № {{number}}: {{amount}}",
-    "after": "Qaytarmadan sonra"
+    "after": "Qaytarmadan sonra",
+    "fromHeld": "Düzəldilən hesab-faktura üçün saxlanılandan qaytarılır: {{amount}}"
   },
   "correction": {
     "open": "Hesab-fakturanı düzəlt",
