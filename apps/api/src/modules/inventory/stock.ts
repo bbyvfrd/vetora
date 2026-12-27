@@ -21,6 +21,10 @@ export type UsableLot = {
   stockLocation: string | null
 }
 
+/** Whether a lot can be taken from: active, something in it, and not past its last day where the practice is (RX-1). */
+export const isUsable = () =>
+  and(eq(lot.status, 'active'), gt(lot.quantityOnHand, 0), gte(lot.expiryOn, practiceToday()))
+
 /**
  * The lots of a product with stock at the request's location, earliest expiry first (RX-1; stories 41 and 42): active,
  * and not past their expiry today where the practice is.
@@ -41,15 +45,7 @@ export async function usableLots(productId: string): Promise<UsableLot[]> {
     })
     .from(lot)
     .innerJoin(stockLocation, eq(stockLocation.id, lot.stockLocationId))
-    .where(
-      and(
-        eq(lot.productId, productId),
-        eq(stockLocation.locationId, location.id),
-        eq(lot.status, 'active'),
-        gt(lot.quantityOnHand, 0),
-        gte(lot.expiryOn, practiceToday()),
-      ),
-    )
+    .where(and(eq(lot.productId, productId), eq(stockLocation.locationId, location.id), isUsable()))
     .orderBy(asc(lot.expiryOn), asc(lot.receivedAt), asc(lot.id))
 }
 

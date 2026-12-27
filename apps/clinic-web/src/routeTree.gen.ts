@@ -18,6 +18,9 @@ import { Route as AppStatusRouteImport } from './routes/_app/status'
 import { Route as AppTillRouteImport } from './routes/_app/till'
 import { Route as AppClientsIndexRouteImport } from './routes/_app/clients/index'
 import { Route as AppClientsClientIdRouteImport } from './routes/_app/clients/$clientId'
+import { Route as AppStockIndexRouteImport } from './routes/_app/stock/index'
+import { Route as AppStockProductIdRouteImport } from './routes/_app/stock/$productId'
+import { Route as AppStockReceiveRouteImport } from './routes/_app/stock/receive'
 import { Route as AppVisitsVisitIdRouteImport } from './routes/_app/visits.$visitId'
 import { Route as AppVisitsNewRouteImport } from './routes/_app/visits.new'
 
@@ -65,6 +68,21 @@ const AppClientsClientIdRoute = AppClientsClientIdRouteImport.update({
   path: '/clients/$clientId',
   getParentRoute: () => AppRoute,
 } as any)
+const AppStockIndexRoute = AppStockIndexRouteImport.update({
+  id: '/stock/',
+  path: '/stock/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppStockProductIdRoute = AppStockProductIdRouteImport.update({
+  id: '/stock/$productId',
+  path: '/stock/$productId',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppStockReceiveRoute = AppStockReceiveRouteImport.update({
+  id: '/stock/receive',
+  path: '/stock/receive',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppVisitsVisitIdRoute = AppVisitsVisitIdRouteImport.update({
   id: '/visits/$visitId',
   path: '/visits/$visitId',
@@ -84,9 +102,12 @@ export interface FileRoutesByFullPath {
   '/status': typeof AppStatusRoute
   '/till': typeof AppTillRoute
   '/clients/$clientId': typeof AppClientsClientIdRoute
+  '/stock/$productId': typeof AppStockProductIdRoute
+  '/stock/receive': typeof AppStockReceiveRoute
   '/visits/$visitId': typeof AppVisitsVisitIdRoute
   '/visits/new': typeof AppVisitsNewRoute
   '/clients/': typeof AppClientsIndexRoute
+  '/stock/': typeof AppStockIndexRoute
 }
 export interface FileRoutesByTo {
   '/sign-in': typeof SignInRoute
@@ -96,9 +117,12 @@ export interface FileRoutesByTo {
   '/till': typeof AppTillRoute
   '/': typeof AppIndexRoute
   '/clients/$clientId': typeof AppClientsClientIdRoute
+  '/stock/$productId': typeof AppStockProductIdRoute
+  '/stock/receive': typeof AppStockReceiveRoute
   '/visits/$visitId': typeof AppVisitsVisitIdRoute
   '/visits/new': typeof AppVisitsNewRoute
   '/clients': typeof AppClientsIndexRoute
+  '/stock': typeof AppStockIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -110,9 +134,12 @@ export interface FileRoutesById {
   '/_app/till': typeof AppTillRoute
   '/_app/': typeof AppIndexRoute
   '/_app/clients/$clientId': typeof AppClientsClientIdRoute
+  '/_app/stock/$productId': typeof AppStockProductIdRoute
+  '/_app/stock/receive': typeof AppStockReceiveRoute
   '/_app/visits/$visitId': typeof AppVisitsVisitIdRoute
   '/_app/visits/new': typeof AppVisitsNewRoute
   '/_app/clients/': typeof AppClientsIndexRoute
+  '/_app/stock/': typeof AppStockIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -124,9 +151,12 @@ export interface FileRouteTypes {
     | '/status'
     | '/till'
     | '/clients/$clientId'
+    | '/stock/$productId'
+    | '/stock/receive'
     | '/visits/$visitId'
     | '/visits/new'
     | '/clients/'
+    | '/stock/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/sign-in'
@@ -136,9 +166,12 @@ export interface FileRouteTypes {
     | '/till'
     | '/'
     | '/clients/$clientId'
+    | '/stock/$productId'
+    | '/stock/receive'
     | '/visits/$visitId'
     | '/visits/new'
     | '/clients'
+    | '/stock'
   id:
     | '__root__'
     | '/_app'
@@ -149,9 +182,12 @@ export interface FileRouteTypes {
     | '/_app/till'
     | '/_app/'
     | '/_app/clients/$clientId'
+    | '/_app/stock/$productId'
+    | '/_app/stock/receive'
     | '/_app/visits/$visitId'
     | '/_app/visits/new'
     | '/_app/clients/'
+    | '/_app/stock/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -224,6 +260,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppClientsClientIdRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/stock/': {
+      id: '/_app/stock/'
+      path: '/stock'
+      fullPath: '/stock/'
+      preLoaderRoute: typeof AppStockIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/stock/$productId': {
+      id: '/_app/stock/$productId'
+      path: '/stock/$productId'
+      fullPath: '/stock/$productId'
+      preLoaderRoute: typeof AppStockProductIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/stock/receive': {
+      id: '/_app/stock/receive'
+      path: '/stock/receive'
+      fullPath: '/stock/receive'
+      preLoaderRoute: typeof AppStockReceiveRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/visits/$visitId': {
       id: '/_app/visits/$visitId'
       path: '/visits/$visitId'
@@ -248,9 +305,12 @@ interface AppRouteChildren {
   AppTillRoute: typeof AppTillRoute
   AppIndexRoute: typeof AppIndexRoute
   AppClientsClientIdRoute: typeof AppClientsClientIdRoute
+  AppStockProductIdRoute: typeof AppStockProductIdRoute
+  AppStockReceiveRoute: typeof AppStockReceiveRoute
   AppVisitsVisitIdRoute: typeof AppVisitsVisitIdRoute
   AppVisitsNewRoute: typeof AppVisitsNewRoute
   AppClientsIndexRoute: typeof AppClientsIndexRoute
+  AppStockIndexRoute: typeof AppStockIndexRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
@@ -260,9 +320,12 @@ const AppRouteChildren: AppRouteChildren = {
   AppTillRoute: AppTillRoute,
   AppIndexRoute: AppIndexRoute,
   AppClientsClientIdRoute: AppClientsClientIdRoute,
+  AppStockProductIdRoute: AppStockProductIdRoute,
+  AppStockReceiveRoute: AppStockReceiveRoute,
   AppVisitsVisitIdRoute: AppVisitsVisitIdRoute,
   AppVisitsNewRoute: AppVisitsNewRoute,
   AppClientsIndexRoute: AppClientsIndexRoute,
+  AppStockIndexRoute: AppStockIndexRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)

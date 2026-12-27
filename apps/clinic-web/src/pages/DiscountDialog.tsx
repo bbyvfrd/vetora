@@ -17,6 +17,7 @@ import { Controller, useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
 import { nameIn } from '../names'
+import { stacked } from './stacked'
 
 /**
  * The discount dialog of a draft invoice (#60; spec #59, "Discount"): on the whole invoice or on one line, as a
@@ -118,13 +119,7 @@ export function DiscountDialog({ invoice, onClose, onGive, problem }: DiscountDi
         </>
       }
     >
-      <form
-        id={formId}
-        noValidate
-        // Layout glue: the fields stacked with the form section's gap.
-        style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}
-        onSubmit={handleSubmit(give)}
-      >
+      <form id={formId} noValidate style={stacked} onSubmit={handleSubmit(give)}>
         {problem}
         <Select
           label={t('discount.target')}

@@ -5,7 +5,7 @@ date: 2026-12-27
 
 # A stock count compares each batch with its balance at the moment it was counted
 
-Spec 0002 sketches `stock_count` and `stock_count_line` with an `expected` and a `counted` quantity, frozen once the count is closed, and leaves open when `expected` is read. Feature 9's grilling (`docs/research/2026-12-27-grilling-feature-9.md`) settled how a count runs in a clinic that keeps working: it takes hours, medicines leave the shelf meanwhile, and a browser gets closed. If `expected` were read when the count opens or closes, everything dispensed in between would be written as a loss or a find.
+Spec 0002 ("Data model sketch", Inventory) sketches `stock_count` and `stock_count_line` with an `expected` and a `counted` quantity, frozen once the count is closed, and leaves open when `expected` is read. Feature 9's grilling (`docs/research/2026-12-27-grilling-feature-9.md`) settled how a count runs in a clinic that keeps working: it takes hours, medicines leave the shelf meanwhile, and a browser gets closed. If `expected` were read when the count opens or closes, everything dispensed in between would be written as a loss or a find.
 
 We decide:
 

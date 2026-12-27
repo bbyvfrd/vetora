@@ -57,6 +57,8 @@ const productEntry = z
     requiresPrescription: z.boolean(),
     /** Per stock unit (IN-4). */
     priceMinor: z.int().nonnegative(),
+    /** Below this many stock units on hand it is running low (#69); left out, the minimum on the list stays. */
+    minStock: z.number().nonnegative().optional(),
     currency: z.enum(CURRENCY_CODES),
     doses: z
       .array(doseEntry)
@@ -95,7 +97,7 @@ type ProductsOutcome =
  * Load a practice's products, all in one transaction, as loadServices() loads its services: each entry is matched to
  * the product with the same name in any language and updated, or added when none matches, and so is each of its doses
  * by species and route. The file is the word on what it describes, so an optional field it leaves out is emptied; the
- * names it leaves out stay, and so do `active` and what the file cannot say (`sku`, `min_stock`, `notes`). A product
+ * names and the minimum it leaves out stay, and so do `active` and what the file cannot say (`sku`, `notes`). A product
  * or a dose missing from the file stays as it is.
  */
 export async function loadProducts(options: {
@@ -152,13 +154,14 @@ async function writeProduct(
     entry.requiresPrescription,
     entry.priceMinor,
     entry.currency,
+    entry.minStock ?? null,
   ]
   const columns = `name_az, name_ru, name_en, kind, stock_unit, pack_size, strength, concentration,
-    concentration_unit, is_controlled, requires_prescription, current_price_minor, currency`
+    concentration_unit, is_controlled, requires_prescription, current_price_minor, currency, min_stock`
   if (!match) {
     const added = await session.query<{ id: string }>(
       `insert into ${schema}.product (${columns})
-       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13) returning id`,
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14) returning id`,
       values,
     )
     const id = added.rows[0]?.id
@@ -166,7 +169,8 @@ async function writeProduct(
     return { id, changed: true }
   }
   const next = `coalesce($2, name_az), coalesce($3, name_ru), coalesce($4, name_en), $5::text, $6::text, $7::numeric,
-    $8::text, $9::numeric, $10::text, $11::boolean, $12::boolean, $13::bigint, $14::text`
+    $8::text, $9::numeric, $10::text, $11::boolean, $12::boolean, $13::bigint, $14::text,
+    coalesce($15::numeric, min_stock)`
   const updated = await session.query(
     `update ${schema}.product set (${columns}) = row(${next})
      where id = $1 and (${columns}) is distinct from (${next})`,

@@ -4,6 +4,8 @@ import type { IconName } from './icons.js'
 import { cx } from './util.js'
 
 export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+  /** The button itself, to give it the focus back after it was switched off while something was saved. */
+  ref?: React.Ref<HTMLButtonElement>
   /** primary: the one main action of a view. secondary (default): everything else. ghost: low-emphasis, toolbars and rows. danger: destructive, in the confirm step. */
   variant?: 'primary' | 'secondary' | 'ghost' | 'danger'
   /** sm 28px, md 36px (default), lg 44px. */

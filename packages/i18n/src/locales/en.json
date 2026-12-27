@@ -321,6 +321,23 @@
     },
     "till": {
       "title": "No payments for this day"
+    },
+    "stock": {
+      "all": {
+        "title": "No products yet"
+      },
+      "low": {
+        "title": "Nothing is running low"
+      },
+      "expiring": {
+        "title": "Nothing expires soon"
+      },
+      "batches": {
+        "title": "None on hand"
+      },
+      "movements": {
+        "title": "No movements yet"
+      }
     }
   },
   "error": {
@@ -404,6 +421,10 @@
       "title": "The day is already closed",
       "body": "A colleague closed it.",
       "own": "Your earlier try was saved. Cash counted: {{amount}}"
+    },
+    "deliveryTaken": {
+      "title": "This delivery is already received",
+      "body": "The earlier try was saved. Check the stock before you receive another delivery."
     }
   },
   "notice": {
@@ -447,7 +468,17 @@
     "receivedMin": "Enter at least {{amount}}",
     "amountMax": "Enter no more than {{amount}}",
     "receiptNumber": "Enter the receipt number",
-    "reason": "Enter the reason"
+    "reason": "Enter the reason",
+    "batchNumber": "Enter the batch number from the pack",
+    "expired": "This date has passed: such a batch cannot be received",
+    "expiryDiffers": "This batch is in stock with another expiry date. Check the pack",
+    "batchSetAside": "This batch is set aside and cannot be topped up",
+    "supplier": "Enter the supplier of this document",
+    "documentReceived": "This supplier's document was already received",
+    "productGone": "This product is no longer in use. Remove it",
+    "place": "Choose a stock location that is in use",
+    "deliveryEmpty": "Add at least one product",
+    "quantityMax": "Enter a quantity of no more than {{max}}"
   },
   "unit": {
     "kg": "kg",
@@ -541,6 +572,9 @@
     },
     "day": {
       "closed": "Day closed"
+    },
+    "stock": {
+      "received": "Stock received"
     }
   },
   "warning": {
@@ -660,5 +694,38 @@
     "after": "Payments taken after this count in the next day. A closed day is not opened again.",
     "openDays": "Days not closed",
     "next": "Payments taken now count on: {{day}}"
+  },
+  "stock": {
+    "title": "Stock",
+    "products": "Products",
+    "search": "Search products",
+    "all": "All products",
+    "low": "Low stock",
+    "out": "Out of stock",
+    "expiring": "Expiring soon",
+    "expired": "Expired",
+    "setAside": "Set aside",
+    "minimum": "Minimum",
+    "minimumIs": "Minimum: {{amount}}",
+    "nearestExpiry": "Nearest expiry date",
+    "expiry": "Expiry date",
+    "state": "State",
+    "batches": "Batches",
+    "place": "Stock location",
+    "movements": "Movements",
+    "staff": "Staff member",
+    "lastShown": "Showing the latest {{shown}}.",
+    "receive": "Receive stock",
+    "receiving": "Receiving stock",
+    "delivery": "Delivery",
+    "supplier": "Supplier",
+    "supplierHint": "Leave empty for stock the clinic already had",
+    "documentNumber": "Document number",
+    "addProduct": "Add a product",
+    "batchNumber": "Batch number",
+    "expiryHint": "If only the month is printed, enter its last day",
+    "pack": "In a pack: {{amount}}",
+    "cost": "Cost, AZN",
+    "costHint": "For the whole quantity, if known"
   }
 }

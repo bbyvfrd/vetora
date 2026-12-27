@@ -36,6 +36,8 @@ export interface DatePickerProps extends FieldProps {
   labels?: Partial<DatePickerLabels>
   /** Shown when the typed text is not a date or falls outside min and max: "Enter a date as 12.10.2026". */
   invalidMessage?: string
+  /** Shown for a date outside min and max instead: "The date of birth cannot be in the future". Defaults to `invalidMessage`. */
+  rangeMessage?: string
   /**
    * Called when the typed text stops being a date it can take, and when it is one again. The value stays what it was
    * meanwhile, so a page that acts on it at once holds back until then.
@@ -207,6 +209,7 @@ export function DatePicker({
   size = 'md',
   labels,
   invalidMessage,
+  rangeMessage = invalidMessage,
   onValidityChange,
   name,
   defaultOpen = false,
@@ -224,7 +227,8 @@ export function DatePicker({
     min && toIso(v) < min ? fromIso(min) || v : max && toIso(v) > max ? fromIso(max) || v : v
 
   const [text, setText] = React.useState(selected ? format(selected, p) : '')
-  const [bad, setBad] = React.useState(false)
+  /** Why the typed text is not taken: no date, or one outside min and max. */
+  const [bad, setBad] = React.useState<false | 'date' | 'range'>(false)
   const [open, setOpen] = React.useState(defaultOpen)
   const [focus, setFocus] = React.useState<YMD>(clamp(selected || today))
   const wrap = React.useRef<HTMLDivElement>(null)
@@ -245,9 +249,9 @@ export function DatePicker({
     if (el) el.focus()
   }, [open, focus])
 
-  const mark = (next: boolean) => {
+  const mark = (next: typeof bad) => {
     setBad(next)
-    if (next !== bad) onValidityChange?.(!next)
+    if (Boolean(next) !== Boolean(bad)) onValidityChange?.(!next)
   }
   const commit = () => {
     if (!text.trim()) {
@@ -257,7 +261,7 @@ export function DatePicker({
     }
     const v = parse(text, p)
     if (!v || !inRange(v)) {
-      mark(true)
+      mark(v ? 'range' : 'date')
       return
     }
     mark(false)
@@ -317,7 +321,7 @@ export function DatePicker({
     .join(p.sep)
   const prevOff = !!min && toIso(addDays(first, -1)) < min
   const nextOff = !!max && toIso(addMonths(first, 1)) > max
-  const shown = error || (bad ? invalidMessage : undefined)
+  const shown = error || (bad === 'range' ? rangeMessage : bad ? invalidMessage : undefined)
 
   return (
     <FieldShell

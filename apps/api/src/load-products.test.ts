@@ -35,6 +35,7 @@ describe.skipIf(!databaseTestsEnabled())('load-products (spec #41, Commands; #42
     isControlled: false,
     requiresPrescription: true,
     priceMinor: 120,
+    minStock: 20,
     currency: 'AZN',
     doses: [
       { species: 'dog', route: 'oral', defaultPerKg: 0.1, maxPerKg: 0.2, unit: 'mg' },
@@ -74,7 +75,7 @@ describe.skipIf(!databaseTestsEnabled())('load-products (spec #41, Commands; #42
     (
       await migrator.query(
         `select name_en, kind, stock_unit, pack_size::text, strength, concentration::text, concentration_unit,
-                is_controlled, requires_prescription, current_price_minor, version
+                is_controlled, requires_prescription, current_price_minor, min_stock::text, version
          from ${schema}.product order by name_en`,
       )
     ).rows
@@ -105,6 +106,7 @@ describe.skipIf(!databaseTestsEnabled())('load-products (spec #41, Commands; #42
       is_controlled: false,
       requires_prescription: true,
       current_price_minor: '120',
+      min_stock: '20',
       version: 1,
     }
     const consumable = {
@@ -118,6 +120,7 @@ describe.skipIf(!databaseTestsEnabled())('load-products (spec #41, Commands; #42
       is_controlled: false,
       requires_prescription: false,
       current_price_minor: '30',
+      min_stock: null,
       version: 1,
     }
     const dog = { code: 'dog', route: 'oral', usual: '0.1', max: '0.2', dose_unit: 'mg', version: 1 }
@@ -129,17 +132,19 @@ describe.skipIf(!databaseTestsEnabled())('load-products (spec #41, Commands; #42
     expect(price.lines.at(-1)).toMatchObject({ added: 0, updated: 1, unchanged: 1 })
     expect(await products()).toEqual([{ ...drug, current_price_minor: '150', version: 2 }, consumable])
 
-    // Found by its name in one language; the names the file leaves out stay.
+    // Found by its name in one language; the names the file leaves out stay, and so does the minimum.
     const dose = await load([
       {
         ...meloxicam,
         names: { ru: 'мелоксикам 0,5 мг/мл' },
+        minStock: undefined,
         priceMinor: 150,
         doses: [meloxicam.doses[0], { species: 'cat', defaultPerKg: 0.06, unit: 'mg' }],
       },
     ])
     expect(dose.lines.at(-1)).toMatchObject({ added: 0, updated: 1, unchanged: 0 })
     expect(await doses()).toEqual([dog, { ...cat, usual: '0.06', version: 2 }])
+    expect(await products()).toMatchObject([{ min_stock: '20' }, { min_stock: null }])
     expect(await products()).toMatchObject([{ name_en: drug.name_en }, consumable])
 
     const sources = await migrator.query(

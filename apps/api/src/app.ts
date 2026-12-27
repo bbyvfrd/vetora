@@ -95,6 +95,16 @@ import {
   registrationRoute,
   speciesRoute,
 } from './http/registration.js'
+import {
+  getProductStock,
+  getStock,
+  getStockPlaces,
+  productStockRoute,
+  putDelivery,
+  receiveDeliveryRoute,
+  stockPlacesRoute,
+  stockRoute,
+} from './http/stock.js'
 import { closeDayRoute, getTill, putDayClose, tillRoute } from './http/till.js'
 import {
   cancelRoute,
@@ -192,6 +202,10 @@ app.openapi(fiscalReceiptRoute, putFiscalReceipt)
 app.openapi(refundRoute, putRefund)
 app.openapi(tillRoute, getTill)
 app.openapi(closeDayRoute, putDayClose)
+app.openapi(stockRoute, getStock)
+app.openapi(productStockRoute, getProductStock)
+app.openapi(stockPlacesRoute, getStockPlaces)
+app.openapi(receiveDeliveryRoute, putDelivery)
 app.openapi(productsRoute, getProducts)
 app.openapi(doseBasisRoute, getDoseBasis)
 app.openapi(visitPrescriptionsRoute, getVisitPrescriptions)

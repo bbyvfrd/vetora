@@ -15,6 +15,7 @@ import { ChangeProblem } from './changes'
 import { LoadProblem } from './load-problem'
 import { BatchSelect, type FieldRefusal, type Lot, quantityError, useMedicineAct } from './medicine-act'
 import { type Line, leftToDispense } from './prescription-changes'
+import { stacked } from './stacked'
 import { typedNumber } from './typed-number'
 
 /**
@@ -204,8 +205,7 @@ function DispenseForm({ id, line, lots, onDispense }: DispenseFormProps) {
       ref={formRef}
       id={id}
       noValidate
-      // Layout glue: the fields stacked with the form section's gap.
-      style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}
+      style={stacked}
       onSubmit={handleSubmit(async (values) => {
         const refusal = await onDispense(values)
         if (!refusal) return

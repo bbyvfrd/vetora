@@ -52,6 +52,8 @@ export const permissions = {
   give: ['assistant', 'veterinarian'],
   /** Read prescriptions, what was given, products and lots (spec #41). */
   readMedicines: ['manager', 'veterinarian', 'assistant', 'receptionist'],
+  /** Receive, move, write off and count stock, controlled drugs too (spec #68). */
+  keepStock: ['manager', 'assistant', 'veterinarian'],
   /** Read and print the controlled drug register (spec #54). */
   readRegister: ['manager', 'veterinarian'],
 } as const satisfies Record<string, readonly StaffRole[]>

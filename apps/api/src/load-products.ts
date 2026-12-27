@@ -10,13 +10,13 @@ import { loadInput, loadProducts, productsFile } from './modules/inventory/index
  *   [{ "names": { "az": "Meloksikam 0,5 mq/ml", "ru": "Мелоксикам 0,5 мг/мл", "en": "Meloxicam 0.5 mg/ml" },
  *      "kind": "drug", "stockUnit": "ml", "packSize": 10, "strength": "0.5 mg/ml",
  *      "concentration": { "amount": 0.5, "unit": "mg" }, "isControlled": false, "requiresPrescription": true,
- *      "priceMinor": 120, "currency": "AZN",
+ *      "priceMinor": 120, "currency": "AZN", "minStock": 20,
  *      "doses": [{ "species": "dog", "route": "oral", "defaultPerKg": 0.1, "maxPerKg": 0.2, "unit": "mg" }] }]
  *
  * `kind` is drug, consumable or retail; `stockUnit` ml, tablet, piece, gram or ampoule, which the price (minor units,
  * IN-4) and the concentration are per one of; a substance unit mcg, mg, g or iu; `route` oral, subcutaneous,
  * intramuscular, intravenous, topical, eye or ear, left out for a dose that holds for any. `packSize`, `strength`,
- * `concentration`, `maxPerKg` and `doses` may be left out. A controlled product requires a prescription, and every
+ * `concentration`, `minStock` (below it the product is running low), `maxPerKg` and `doses` may be left out. A controlled product requires a prescription, and every
  * movement of its stock enters the controlled drug register (feature 7). Each entry is matched to a product by its name in any
  * language, so a rerun changes prices and doses without doubling any (the inventory module's loadProducts()). Writes
  * as the migrator, audited as `migration:load-products`.

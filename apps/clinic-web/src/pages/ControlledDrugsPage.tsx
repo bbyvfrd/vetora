@@ -38,7 +38,9 @@ import { nameOf } from '../products'
 import { meQuery } from '../session'
 import { practiceToday, wallClock } from '../time'
 import { amountIn, unitAfter } from '../units'
+import { calendarLabels } from './date-field'
 import { LoadProblem } from './load-problem'
+import { Movement } from './stock-movement'
 
 /**
  * Controlled drugs (#56; spec #54, "Web app"; stories 10 to 13): the register of one drug for a period, as the database
@@ -81,12 +83,7 @@ export function ControlledDrugsPage() {
       label={t(`register.${part}`)}
       value={period[part]}
       onChange={(value) => setPeriod((before) => ({ ...before, [part]: value }))}
-      labels={{
-        open: t('calendar.open'),
-        previousMonth: t('calendar.previousMonth'),
-        nextMonth: t('calendar.nextMonth'),
-        today: t('calendar.today'),
-      }}
+      labels={calendarLabels(t)}
       invalidMessage={t('field.date', { example: formatDate(period[part] || practiceToday(me.practice.timeZone)) })}
       onValidityChange={(valid) => setTyped((before) => ({ ...before, [part]: valid }))}
       error={typed[part] ? problemOf(part) : undefined}
@@ -158,7 +155,7 @@ function Entries({ me, drug, name, register, compact }: ShownRegister & { compac
         )
       },
     },
-    { key: 'kind', header: t('register.movement'), render: (entry) => <Movement entry={entry} /> },
+    { key: 'kind', header: t('register.movement'), render: (entry) => <Movement {...entry} /> },
     { key: 'patient', header: t('visitsToday.patient'), render: ({ visit }) => visit && <VisitOf visit={visit} /> },
     { key: 'dose', header: t('register.dose'), numeric: true, render: ({ dose }) => dose && formatNumber(dose) },
     {
@@ -187,24 +184,6 @@ function Entries({ me, drug, name, register, compact }: ShownRegister & { compac
         emptyText={t('empty.register.title')}
       />
       <p>{t('register.onHandAfter', { amount: amount(register.balanceAfter) })}</p>
-    </>
-  )
-}
-
-/** Why it moved, from which batch, and the delivery it came with. */
-function Movement({ entry: { kind, batch, delivery } }: { entry: RegisterEntry }) {
-  const { t } = useTranslation()
-  const { supplier, documentNumber } = delivery ?? {}
-  const document = [supplier, documentNumber && t('register.deliveryNumber', { number: documentNumber })]
-  return (
-    <>
-      {t(`register.kind.${kind}`)}
-      <div className="caption">
-        {t('batch.numbered', { number: batch.number })}
-        <br />
-        {t('batch.expiry', { date: formatDate(batch.expiryOn) })}
-      </div>
-      {document.some(Boolean) ? <div className="caption">{document.filter(Boolean).join(' · ')}</div> : null}
     </>
   )
 }
