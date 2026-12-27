@@ -1,17 +1,18 @@
 import { Banner } from '@vetora/ui'
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { refusalsOf } from '../api/refusals'
 
 /**
- * How the visit page's invoice and Prescription cards change a versioned record (#25, #43): one change at a time, each
+ * How the invoice and Prescription cards change a versioned record (#25, #43): one change at a time, each
  * after the answer of the one before, so quick clicks never refuse each other; and the banner saying why the last one
  * did not go through.
  */
 
-/** Not saved, or beaten by a colleague's change. */
-export type Problem = 'save' | 'conflict'
+/** Not saved, beaten by a colleague's change, or for more than there is in stock. */
+export type Problem = 'save' | 'conflict' | 'short'
 
-type Change<T> = () => Promise<{ data?: T; response: Response }>
+type Change<T> = () => Promise<{ data?: T; error?: unknown; response: Response }>
 
 /**
  * The queue of a card's changes. `apply` puts an answer in the record's place; `conflicts` are the statuses that say
@@ -25,13 +26,14 @@ export function useChanges<T>(apply: (answer: T) => void, conflicts: readonly nu
   function send(change: Change<T>): Promise<boolean> {
     const sent = queue.current.then(async () => {
       try {
-        const { data, response } = await change()
+        const { data, error, response } = await change()
         if (data) {
           apply(data)
           setProblem(undefined)
           return true
         }
-        setProblem(conflicts.includes(response.status) ? 'conflict' : 'save')
+        if (refusalsOf(error).some(({ code }) => code === 'more_than_on_hand')) setProblem('short')
+        else setProblem(conflicts.includes(response.status) ? 'conflict' : 'save')
       } catch {
         setProblem('save')
       }
@@ -48,6 +50,13 @@ export function useChanges<T>(apply: (answer: T) => void, conflicts: readonly nu
 export function ChangeProblem({ problem, onReload }: { problem?: Problem; onReload: () => void }) {
   const { t } = useTranslation()
   if (!problem) return null
+  if (problem === 'short') {
+    return (
+      <Banner status="danger" title={t('error.notEnough.title')}>
+        {t('error.notEnough.body')}
+      </Banner>
+    )
+  }
   if (problem === 'save') {
     return (
       <Banner status="danger" title={t('error.save.title')}>

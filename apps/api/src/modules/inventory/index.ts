@@ -4,7 +4,8 @@
  * loaded from a file by `load-products`, and the stock `receive-stock` takes in (#42), searched by the visit page and
  * named by a prescription's lines (#43); the lots a product can be taken from, and what a dispense (#45)
  * or something given in the room (#46) takes; and the controlled drug register, read for a period (#56); and what is on hand of every product, with one's batches and movements (#69), and the screen that takes a delivery in (#70);
- * and stock written off or moved, the places it is kept in (#71), and counting them (#72).
+ * and stock written off or moved, the places it is kept in (#71), and counting them (#72); and what is sold without a
+ * prescription, taken from stock as its invoice is issued (#76).
  */
 export { type StockChangeOutcome, transferStock, writeOff } from './corrections.js'
 export { closeCount, countById, openCount, saveCounted } from './counts.js'
@@ -24,6 +25,15 @@ export {
 export { deliveryFile, receiveInput, receiveStock } from './receipts.js'
 export { receiveDelivery } from './receive.js'
 export { controlledDrugs, drugRegister } from './register.js'
+export {
+  availableForSale,
+  batchesSold,
+  productForSale,
+  returnSold,
+  type Sold,
+  saleProducts,
+  takeSold,
+} from './sales.js'
 export {
   type LoadOutcome,
   loadServices,

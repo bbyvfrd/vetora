@@ -64,6 +64,7 @@ export function CorrectInvoiceDialog({ invoice, onClose, onCorrect, problem }: C
           {invoice.paidMinor > 0 ? (
             <p>{t('correction.paid', { amount: formatMinorUnits(invoice.paidMinor, invoice.currency) })}</p>
           ) : null}
+          {invoice.lines.some(({ kind }) => kind === 'sale') ? <p>{t('correction.products')}</p> : null}
           {invoice.lines.some(({ actId }) => actId !== null) ? <p>{t('correction.medicines')}</p> : null}
         </div>
         <Controller

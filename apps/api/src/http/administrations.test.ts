@@ -216,7 +216,7 @@ describe.skipIf(!databaseTestsEnabled())('given in the room (#46, seam 2)', () =
         description: { en: 'Meloxicam 5 mg/ml' },
         quantity: 0.4,
         unit: 'ml',
-        batch: { number: bottle.number, expiryOn: bottle.expiryOn },
+        batches: [{ number: bottle.number, expiryOn: bottle.expiryOn }],
         actId: expect.any(String),
         unitPriceMinor: 125,
         totalMinor: 50,

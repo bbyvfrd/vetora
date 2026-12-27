@@ -218,7 +218,7 @@ describe.skipIf(!databaseTestsEnabled())('dispensing from a lot (#45, seam 2)', 
           description: { az: 'Amoksisillin 250 mg', ru: 'Амоксициллин 250 mg', en: 'Amoxicillin 250 mg' },
           quantity: 4,
           unit: 'tablet',
-          batch: { number: batch.number, expiryOn: batch.expiryOn },
+          batches: [{ number: batch.number, expiryOn: batch.expiryOn }],
           actId: expect.any(String),
           unitPriceMinor: 50,
           totalMinor: 200,
@@ -284,7 +284,7 @@ describe.skipIf(!databaseTestsEnabled())('dispensing from a lot (#45, seam 2)', 
         body: { visitId, ...of, line: { id: serviceLine, serviceId, quantity: 1 } },
       }),
     )
-    expect(invoice.lines[0]).toMatchObject({ kind: 'service', unit: null, batch: null, actId: null })
+    expect(invoice.lines[0]).toMatchObject({ kind: 'service', unit: null, batches: [], actId: null })
     await answered(await dispense(line, batch.id, 2))
     // The version the invoice had before the dispense is stale.
     const quantity = { method: 'PUT', body: { quantity: 3 } } as const

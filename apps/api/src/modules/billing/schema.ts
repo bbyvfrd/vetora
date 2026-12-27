@@ -142,7 +142,8 @@ export const INVOICE_LINE_KINDS = [
  * `discount_minor` (a check): the line's own discount, with the size it was given as (`discount_percent` or `discount_given_minor`), or its share
  * of the whole invoice's (#60, ADR 0012). The line of a dispense (#45) or of an
  * administration (#46) names it, its product and its lot: the deferred assert_dispense() and assert_administration()
- * keep it on the invoice, at the quantity taken from stock. `service_id`, `product_id`, `lot_id`, `dispense_event_id`
+ * keep it on the invoice, at the quantity taken from stock. The line of a product sold (#76, ADR 0014) names the product
+ * and no lot: the deferred assert_sale() holds its stock movements to its quantity once the invoice is issued. `service_id`, `product_id`, `lot_id`, `dispense_event_id`
  * and `administration_id` are the Inventory and the Prescription & Dispensing modules' tables, plain uuids here with
  * their keys in the migration; `lab_order_id` (slice 9) arrives as a nullable forward column.
  */
@@ -189,6 +190,11 @@ export const invoiceLine = pgTable(
     check(
       'invoice_line_administration_check',
       sql`(${table.kind} = 'administration') = (${table.administrationId} is not null) and (${table.kind} <> 'administration' or (${table.productId} is not null and ${table.lotId} is not null))`,
+    ),
+    /** What a sale takes from stock is its movements', from as many lots as it needs (ADR 0014). */
+    check(
+      'invoice_line_sale_check',
+      sql`${table.kind} <> 'sale' or (${table.productId} is not null and ${table.lotId} is null)`,
     ),
     check(
       'invoice_line_description_check',

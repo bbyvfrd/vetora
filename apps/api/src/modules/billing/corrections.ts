@@ -1,6 +1,7 @@
 import { and, asc, eq, isNull } from 'drizzle-orm'
 import { practiceContext } from '../../platform/request-context.js'
-import { type InvoiceView, written } from './invoices.js'
+import { returnSold } from '../inventory/index.js'
+import { type InvoiceView, soldLines, written } from './invoices.js'
 import { invoice, invoiceLine, ledgerEntry, paymentAllocation } from './schema.js'
 import { holdClientOf, release, standingAllocations, standingInAll } from './settlement.js'
 
@@ -8,6 +9,7 @@ import { holdClientOf, release, standingAllocations, standingInAll } from './set
  * Correct an issued invoice (#63; spec #59, stories 13 and 14; ADR 0012; BL-6, RX-3), in the request's transaction: the
  * invoice turns void with why, its charge is reversed, what was paid of it goes back to the client, and a draft takes
  * its place at the visit with the same lines and discounts, the medicines' included, since they have left the stock.
+ * What it sold goes back to stock, and is taken again when the draft is issued (#77, ADR 0014).
  * What was paid of it is allocated to that draft at once, so nothing else the client owes takes it (settlement.ts). Nothing of the old invoice is changed or deleted, and the
  * database refuses at commit a void that lacks any of this (vetora.incomplete_void).
  */
@@ -44,6 +46,11 @@ export async function correctInvoice(input: {
     .set({ status: 'void', voidReason: input.reason, replacedByInvoiceId: input.id })
     .where(eq(invoice.id, row.id))
   await reverseCharge(row.id)
+  const sold = await soldLines(row.id)
+  await returnSold(
+    row.locationId,
+    sold.map(({ lineId }) => lineId),
+  )
   const paid = await standingAllocations({ invoiceId: row.id })
   await release(paid, standingInAll(paid))
 

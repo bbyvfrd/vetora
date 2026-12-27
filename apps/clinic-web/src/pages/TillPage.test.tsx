@@ -193,6 +193,14 @@ describe('The till (#64, seam 3)', () => {
     },
   )
 
+  it('#77: a sale to nobody named is told as a sale', async () => {
+    const till = tillOf(today)
+    stubTillApi({ till: { ...till, payments: till.payments.map((payment) => ({ ...payment, client: null })) } })
+    setLanguage('en')
+    renderApp('/till')
+    expect((await screen.findAllByRole('cell', { name: 'Sale' })).length).toBe(3)
+  })
+
   it('cash taken while the person counted is said, with the new amount, and what was typed stays', async () => {
     const server: Parameters<typeof stubTillApi>[0] = { till: tillOf(today) }
     server.refuse = () => {

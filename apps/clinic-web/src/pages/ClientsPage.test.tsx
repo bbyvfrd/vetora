@@ -367,6 +367,22 @@ describe('Clients and a client’s page (#62, seam 3)', () => {
     },
   )
 
+  it('#77: an invoice of a visit opens it, and one of no visit its sale', async () => {
+    const account = accountOf()
+    const sold = invoice('52').id
+    account.debt.unpaid = account.debt.unpaid.map((item) => (item.number === '52' ? { ...item, visitId: null } : item))
+    account.entries = account.entries.map((entry) =>
+      entry.invoice?.number === '52' ? { ...entry, invoice: { ...entry.invoice, visitId: null } } : entry,
+    )
+    stubClientsApi('en', { account })
+    setLanguage('en')
+    renderApp(`/clients/${clientId}`)
+    const linked = async (name: string) =>
+      (await screen.findAllByRole('link', { name })).map((link) => link.getAttribute('href'))
+    expect(await linked('Invoice No. 52')).toEqual([`/sales/${sold}`, `/sales/${sold}`])
+    expect(await linked('Invoice No. 41')).toEqual([`/visits/${visitId}`, `/visits/${visitId}`])
+  })
+
   it('a number someone else recorded first is said and shown', async () => {
     stubClientsApi('en', { account: accountOf(), receipts: 'changed' })
     setLanguage('en')

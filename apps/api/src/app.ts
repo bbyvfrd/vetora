@@ -32,6 +32,7 @@ import type { Env } from './http/env.js'
 import { healthRoute } from './http/health.js'
 import {
   addLineRoute,
+  clientRoute,
   correctRoute,
   createInvoiceRoute,
   getInvoice,
@@ -44,6 +45,7 @@ import {
   postCorrect,
   postIssue,
   postRemoveLine,
+  putClient,
   putInvoice,
   putInvoiceDiscount,
   putLine,
@@ -95,6 +97,18 @@ import {
   registrationRoute,
   speciesRoute,
 } from './http/registration.js'
+import {
+  discardRoute,
+  getInvoicePayments,
+  getSaleProducts,
+  getSales,
+  invoicePaymentsRoute,
+  postDiscard,
+  putSaleRefund,
+  saleProductsRoute,
+  saleRefundRoute,
+  salesRoute,
+} from './http/sales.js'
 import {
   getProductStock,
   getStock,
@@ -208,6 +222,12 @@ app.openapi(invoiceDiscountRoute, putInvoiceDiscount)
 app.openapi(removeLineRoute, postRemoveLine)
 app.openapi(issueRoute, postIssue)
 app.openapi(invoiceRoute, getInvoice)
+app.openapi(clientRoute, putClient)
+app.openapi(saleProductsRoute, getSaleProducts)
+app.openapi(salesRoute, getSales)
+app.openapi(invoicePaymentsRoute, getInvoicePayments)
+app.openapi(saleRefundRoute, putSaleRefund)
+app.openapi(discardRoute, postDiscard)
 app.openapi(correctRoute, postCorrect)
 app.openapi(clientDebtRoute, getClientDebt)
 app.openapi(takePaymentRoute, putPayment)

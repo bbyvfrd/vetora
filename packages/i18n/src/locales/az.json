@@ -226,9 +226,9 @@
       "unpaid": "Ödənilməyib",
       "partlyPaid": "Qismən ödənilib",
       "paid": "Ödənilib",
-      "void": "Ləğv edilib"
+      "void": "Ləğv edilib",
+      "discarded": "Ləğv edilib"
     },
-    "addService": "Xidmət əlavə et",
     "issue": "Hesab-fakturanı rəsmiləşdir",
     "column": {
       "item": "Xidmət və ya məhsul",
@@ -240,7 +240,8 @@
     "total": "Cəmi",
     "paid": "Ödənilib",
     "balanceDue": "Borc",
-    "subtotal": "Aralıq cəm"
+    "subtotal": "Aralıq cəm",
+    "addLine": "Xidmət və ya məhsul əlavə et"
   },
   "payment": {
     "take": "Ödəniş qəbul et",
@@ -275,6 +276,13 @@
       "body": "Resept tibbi kartda ləğv edilmiş kimi, səbəbi ilə birlikdə qalacaq.",
       "button": "Resepti ləğv et",
       "back": "Resepti saxla"
+    },
+    "saleCancel": {
+      "title": "Satış ləğv edilsin?",
+      "body": "Satış siyahıdan çıxarılacaq. Anbardan heç nə çıxmayacaq.",
+      "refund": "Bu satış üçün {{amount}} ödənilib. Əvvəlcə onu qaytarın, sonra satışı ləğv edin.",
+      "prepayment": "Satış siyahıdan çıxarılacaq. Ödənilmiş {{amount}} müştərinin avansı kimi qalacaq.",
+      "back": "Satışı saxla"
     }
   },
   "empty": {
@@ -348,6 +356,12 @@
       "differs": {
         "title": "Fərq yoxdur"
       }
+    },
+    "saleLines": {
+      "title": "Hələ məhsul əlavə edilməyib"
+    },
+    "sales": {
+      "title": "Bu tarixdə satış yoxdur"
     }
   },
   "error": {
@@ -451,6 +465,14 @@
     "countClosed": {
       "title": "İnventarizasiyanı başqa əməkdaş artıq bitirib",
       "body": "Bundan sonra yazdıqlarınız yadda saxlanılmayıb. Nəsə çatışmırsa, yeni inventarizasiyaya başlayın."
+    },
+    "notEnough": {
+      "title": "Anbarda kifayət qədər yoxdur",
+      "body": "Hesab-faktura rəsmiləşdirilmədi. Miqdarı azaldın və ya məhsulu çıxarın."
+    },
+    "saleChanged": {
+      "title": "Satış ləğv edilmədi",
+      "body": "Başqa əməkdaş bu satışı dəyişib. Son vəziyyətini yoxlayın."
     }
   },
   "notice": {
@@ -610,6 +632,9 @@
       "writtenOff": "Silinmə qeydə alındı",
       "counted": "İnventarizasiya bitdi",
       "place": "Saxlama yeri yadda saxlanıldı"
+    },
+    "sale": {
+      "cancelled": "Satış ləğv edildi"
     }
   },
   "warning": {
@@ -628,6 +653,13 @@
     "notDispensed": {
       "title": "Hələ buraxılmayıb: {{count}}",
       "body": "Əvvəlcə dərmanı buraxın: rəsmiləşdirilmiş hesab-fakturaya heç nə əlavə etmək olmur."
+    },
+    "notEnough": {
+      "title": "Anbarda kifayət qədər yoxdur"
+    },
+    "refundFirst": {
+      "title": "Qaytarılmalıdır: {{amount}}",
+      "body": "Satış indi ödənildiyindən az tutur. Fərqi qaytarın, sonra hesab-fakturanı rəsmiləşdirin."
     }
   },
   "form": {
@@ -704,7 +736,8 @@
     "paid": "Ödənilmiş {{amount}} yeni hesab-faktura rəsmiləşdiriləndə ona keçəcək.",
     "medicines": "Buraxılmış və verilmiş dərmanlar siyahıda qalır: onlar artıq anbardan çıxıb.",
     "reason": "Düzəlişin səbəbi",
-    "replaces": "Hesab-faktura № {{number}} əvəzinə: {{reason}}"
+    "replaces": "Hesab-faktura № {{number}} əvəzinə: {{reason}}",
+    "products": "Satılmış məhsullar anbara qayıdır və hesab-faktura yenidən rəsmiləşdiriləndə anbardan çıxır."
   },
   "till": {
     "title": "Kassa",
@@ -796,5 +829,21 @@
     "differing": "Fərqi olan seriyalar: {{number}}",
     "notCounted": "Sayılmayan seriyalar: {{number}}. Onların qalığı dəyişməyəcək.",
     "after": "Fərqlər anbar qalığına yazılacaq. Bitmiş inventarizasiya yenidən açılmır."
+  },
+  "sales": {
+    "title": "Aptek"
+  },
+  "sale": {
+    "title": "Satış",
+    "new": "Yeni satış",
+    "cancel": "Satışı ləğv et",
+    "payments": "Ödənişlər",
+    "number": "Hesab-faktura №",
+    "soldBy": "Satan",
+    "nobody": "Qeydiyyatsız alıcı",
+    "needsPrescription": "Reseptlə buraxılır",
+    "clientHint": "Alıcı qeydiyyatda deyilsə, boş saxlayın. O, tam məbləği dərhal ödəyir.",
+    "typeClient": "Ad və ya telefon yazın",
+    "searching": "Axtarılır…"
   }
 }

@@ -12,7 +12,7 @@ import type { Context } from 'hono'
 import { clientDebt, type ClientDebt as Debt, type PaymentInput, takePayment } from '../modules/billing/index.js'
 import { problem } from '../platform/problem.js'
 import type { Env } from './env.js'
-import { answer, invoiceContent } from './invoices.js'
+import { answer, invoiceContent, issueRefused } from './invoices.js'
 import { practiceRoute, refusals } from './practice-context.js'
 
 /**
@@ -21,7 +21,7 @@ import { practiceRoute, refusals } from './practice-context.js'
  * one transaction: a draft invoice issued, then the payment, its ledger entry and its allocation. The payment carries
  * its UUID v7, so a retry changes nothing, the invoice's version in `If-Match`, and what the client owed in all as the
  * person read it, so a debt someone else took meanwhile is not taken twice (409). An amount of zero is the
- * validation's 400. What a client owes, and what they paid ahead, is read before it (#61).
+ * validation's 400. A sale to nobody named is paid in full (#76). What a client owes, and what they paid ahead, is read before it (#61).
  */
 
 export const clientDebtRoute = createRoute({
@@ -79,7 +79,7 @@ export const takePaymentRoute = createRoute({
   middleware: [practiceRoute('invoiceAndTakePayment')],
   summary: 'Take payment',
   description:
-    "Takes a payment for the invoice against its version in If-Match, in one transaction: the invoice issued first when it is a draft, then the payment (now, at the request's location, received by the actor), the client's ledger entry, and what it settles: this invoice, then the client's other issued ones, oldest first. What is above all that stays as a Prepayment, which their next invoice takes when it is issued. The payment id is a UUID v7 the client generates: the same request again changes nothing.",
+    "Takes a payment for the invoice against its version in If-Match, in one transaction: the invoice issued first when it is a draft, then the payment (now, at the request's location, received by the actor), the client's ledger entry, and what it settles: this invoice, then the client's other issued ones, oldest first. What is above all that stays as a Prepayment, which their next invoice takes when it is issued. An invoice with no client takes exactly what is left of it. The payment id is a UUID v7 the client generates: the same request again changes nothing.",
   request: {
     params: PaymentPath,
     headers: InvoiceChangeHeaders,
@@ -90,7 +90,7 @@ export const takePaymentRoute = createRoute({
     404: { description: 'No such invoice, or a discarded one (problem details)' },
     409: {
       description:
-        'The client no longer owes what the person read (problem details naming `owedMinor` in `errors`), the payment id is another payment, or a rule of the record refused it (problem details naming the rule)',
+        'The client no longer owes what the person read (problem details naming `owedMinor` in `errors`), there is not enough of what the draft sells (naming its lines), the payment id is another payment, or a rule of the record refused it (problem details naming the rule)',
     },
     412: { description: 'Another change came first: the version is stale (problem details)' },
     ...refusals,
@@ -112,6 +112,10 @@ export const putPayment: RouteHandler<typeof takePaymentRoute, Env> = async (c) 
     case 'taken':
     case 'debt-changed':
       return paymentRefused(c, outcome.status)
+    case 'short':
+    case 'unpaid':
+    case 'overpaid':
+      return issueRefused(c, outcome)
     case 'paid':
     case 'existing':
       return answer(c, outcome.invoice)

@@ -1,24 +1,31 @@
 import { and, asc, eq, getTableColumns, inArray, isNull, sql } from 'drizzle-orm'
 import type { CurrencyCode, STOCK_UNITS } from '../../platform/db/domains.js'
 import { practiceContext } from '../../platform/request-context.js'
+import { holdClient } from '../client/index.js'
 import {
+  availableForSale,
   batchesById,
+  batchesSold,
   type MedicineAct,
   type PricedService,
   productForCharge,
+  productForSale,
   productsById,
   referenceTo,
+  type Sold,
   serviceForLine,
+  takeSold,
 } from '../inventory/index.js'
 import { type DiscountInput, grossOf, reprice } from './discounts.js'
 import { invoice, invoiceLine, ledgerEntry, paymentAllocation } from './schema.js'
 import { holdClientOf, release, settle, standingAllocations, standingInAll } from './settlement.js'
 
 /**
- * A visit's invoice (spec #18, "Visit and money behaviour": the invoice; #25): the draft created with its first line
+ * An invoice, of a visit or of a sale over the counter, which is one with no visit (#76; BL-1, ADR 0014) (spec #18, "Visit and money behaviour": the invoice; #25): the draft created with its first line
  * from the visit page, lines added from the price list, a quantity changed or a line removed while it is a draft, and
  * Issue invoice, which takes the next number and writes the client's charge; and the line of a medicine dispensed
- * (#45) or given in the room (#46), on the visit's draft, made when there is none. Everything runs in the request's
+ * (#45) or given in the room (#46), on the visit's draft, made when there is none. A line of a product sold takes its
+ * stock when the invoice is issued. Everything runs in the request's
  * transaction (practiceContext()). Billing never reads clinical internals (BL-2): the visit, patient and client ids
  * are stored as given. The database holds the rules whatever this code does: a line's snapshot fixed at insert, the
  * freeze of an issued invoice and its lines (vetora.frozen_record), and the charge equal to the live lines at commit
@@ -30,7 +37,7 @@ import { holdClientOf, release, settle, standingAllocations, standingInAll } fro
 const LIVE = ['draft', 'issued'] as const
 
 /** The kinds of line written so far. */
-type ShownKind = 'service' | MedicineAct['kind']
+type ShownKind = 'service' | 'sale' | MedicineAct['kind']
 
 /** A discount as the card shows it: the percentage it was given as, if it was one, and what it takes off now. */
 export type GivenDiscount = { percent: number | null; amountMinor: bigint; reason: string }
@@ -38,7 +45,7 @@ export type GivenDiscount = { percent: number | null; amountMinor: bigint; reaso
 /** An invoice as the card shows it: its live lines, and its totals worked out from them. */
 export type InvoiceView = {
   id: string
-  status: 'draft' | 'issued' | 'void'
+  status: 'draft' | 'issued' | 'void' | 'discarded'
   version: number
   number: string | null
   issuedAt: Date | null
@@ -50,11 +57,15 @@ export type InvoiceView = {
     id: string
     kind: ShownKind
     serviceId: string | null
+    productId: string | null
     description: { az: string | null; ru: string | null; en: string | null }
     quantity: number
-    /** What a medicine is counted in, and the batch it came from; null for a service. */
+    /** What a product is counted in; null for a service. */
     unit: (typeof STOCK_UNITS)[number] | null
-    batch: { number: string; expiryOn: string } | null
+    /** The batches it came from: a medicine's one, and those a sale took. */
+    batches: { number: string; expiryOn: string }[]
+    /** What a draft could take of the product it sells as things stand; null for any other line. */
+    available: number | null
     /** What took it from stock: assert_dispense() or assert_administration() refuses a change to its line. */
     actId: string | null
     unitPriceMinor: bigint
@@ -87,8 +98,37 @@ export type LineOutcome =
   | { status: 'existing'; invoice: InvoiceView }
   /** The line id names a line of another invoice. */
   | { status: 'taken' }
+  | NotOffered
+
+/** Why a line cannot be added. */
+export type NotOffered =
   /** No such service on the price list, or one no longer active. */
   | { status: 'no-service' }
+  /** No such product, or one no longer in use. */
+  | { status: 'no-product' }
+  /** It is dispensed under a prescription, never sold. */
+  | { status: 'needs-prescription' }
+
+/** What a new line charges for: a service of the price list, or a product to sell. */
+export type LineInput = { id: string; quantity: number } & ({ serviceId: string } | { productId: string })
+
+/** How issuing ended. */
+export type IssueOutcome = InvoiceChange | IssueRefusal
+
+/** Why a draft was not issued; what was written of it goes with the request. */
+export type IssueRefusal =
+  /** There is not enough of what these lines sell. */
+  | { status: 'short'; lineIds: string[] }
+  /** Nobody is named to owe what is left of it. */
+  | { status: 'unpaid' }
+  /** More is held for it than it comes to, and nobody is named to keep it: it is refunded first (#77). */
+  | { status: 'overpaid' }
+
+export type ClientOutcome =
+  | InvoiceChange
+  /** It is a visit's, whose owner it is for, or it corrects another client's. */
+  | { status: 'fixed' }
+  | { status: 'no-client' }
 
 export type CreateOutcome =
   | { status: 'created' | 'existing'; invoice: InvoiceView }
@@ -96,13 +136,19 @@ export type CreateOutcome =
   | { status: 'taken' }
   /** The visit already has a live invoice under another id. */
   | { status: 'visit-invoiced' }
-  | { status: 'no-service' }
+  | NotOffered
 
-/** The invoice by id with its live lines and totals; undefined when there is none, or it was discarded. */
-export async function readInvoice(id: string): Promise<InvoiceView | undefined> {
+/** An invoice something is still done with; undefined when there is none, or it was discarded. */
+async function readInvoice(id: string): Promise<InvoiceView | undefined> {
+  const view = await invoiceById(id)
+  return view?.status === 'discarded' ? undefined : view
+}
+
+/** The invoice by id with its live lines and totals, whatever became of it; undefined when there is none. */
+export async function invoiceById(id: string): Promise<InvoiceView | undefined> {
   const { db } = practiceContext()
   const [row] = await db.select().from(invoice).where(eq(invoice.id, id))
-  if (!row || row.status === 'discarded') return undefined
+  if (!row) return undefined
   const lines = await db
     .select({ ...getTableColumns(invoiceLine), gross: grossOf })
     .from(invoiceLine)
@@ -113,7 +159,17 @@ export async function readInvoice(id: string): Promise<InvoiceView | undefined> 
   const whole = row.discountReason
   const products = await productsById(lines.flatMap((line) => line.productId ?? []))
   const batches = await batchesById(lines.flatMap((line) => line.lotId ?? []))
+  const sold = await batchesSold(lines.flatMap((line) => (line.kind === 'sale' ? line.id : [])))
   const paidMinor = await allocatedTo(id)
+  const replaces = await voidBehind(id)
+  const available =
+    row.status === 'draft'
+      ? await availableForSale(
+          row.locationId,
+          lines.flatMap(({ kind, productId }) => (kind === 'sale' && productId ? productId : [])),
+          await soldLineIds(replaces?.id),
+        )
+      : undefined
   return {
     id: row.id,
     status: row.status,
@@ -128,10 +184,12 @@ export async function readInvoice(id: string): Promise<InvoiceView | undefined> 
       id: line.id,
       kind: kindShown(line.kind),
       serviceId: line.serviceId,
+      productId: line.productId,
       description: { az: line.descriptionAz, ru: line.descriptionRu, en: line.descriptionEn },
       quantity: line.quantity,
       unit: products.get(line.productId ?? '')?.stockUnit ?? null,
-      batch: batches.get(line.lotId ?? '') ?? null,
+      batches: sold.get(line.id) ?? [batches.get(line.lotId ?? '') ?? []].flat(),
+      available: line.kind === 'sale' ? (available?.get(line.productId ?? '') ?? null) : null,
       actId: line.dispenseEventId ?? line.administrationId,
       unitPriceMinor: line.unitPriceMinor,
       grossMinor: BigInt(line.gross),
@@ -147,7 +205,7 @@ export async function readInvoice(id: string): Promise<InvoiceView | undefined> 
     totalMinor,
     paidMinor,
     remainderMinor: totalMinor - paidMinor,
-    replaces: await voidBehind(id),
+    replaces,
   }
 }
 
@@ -165,7 +223,7 @@ async function voidBehind(id: string): Promise<InvoiceView['replaces']> {
 
 /** A line of a kind nothing writes yet would need its own words on the card. */
 function kindShown(kind: (typeof invoiceLine.$inferSelect)['kind']): ShownKind {
-  if (kind !== 'service' && kind !== 'dispense' && kind !== 'administration')
+  if (kind !== 'service' && kind !== 'dispense' && kind !== 'administration' && kind !== 'sale')
     throw new Error(`an invoice line of a kind nothing writes: ${kind}`)
   return kind
 }
@@ -205,19 +263,33 @@ const charged = (priced: Pick<PricedService, 'names' | 'priceMinor'>, quantity: 
   totalMinor: sql`round(${quantity}::numeric * ${priced.priceMinor})`,
 })
 
+/** What a new line charges for, with its names and its price now, and the line's reference to it. */
+type Offered = Pick<PricedService, 'names' | 'priceMinor' | 'currency'> &
+  ({ kind: 'service'; serviceId: string } | { kind: 'sale'; productId: string })
+
+/** What a new line asks for, when it is on offer; else why it is not. */
+async function offered(line: LineInput): Promise<Offered | NotOffered> {
+  if ('serviceId' in line) {
+    const priced = await serviceForLine(line.serviceId)
+    return priced ? { kind: 'service', serviceId: priced.id, ...priced } : { status: 'no-service' }
+  }
+  const priced = await productForSale(line.productId)
+  return typeof priced === 'string' ? { status: priced } : { kind: 'sale', productId: priced.id, ...priced }
+}
+
 /**
- * Write a service line (spec 0002, "Value sourcing": Add an invoice line), placed after the invoice's other lines. False
- * when the id is already a line (of this invoice or another).
+ * Write a line of a service or of a product to sell (spec 0002, "Value sourcing": Add an invoice line), placed after the
+ * invoice's other lines. False when the id is already a line (of this invoice or another).
  */
-async function insertLine(invoiceId: string, line: { id: string; quantity: number }, priced: PricedService) {
+async function insertLine(invoiceId: string, line: LineInput, priced: Offered) {
   const { db } = practiceContext()
   const inserted = await db
     .insert(invoiceLine)
     .values({
       id: line.id,
       invoiceId,
-      kind: 'service',
-      serviceId: priced.id,
+      kind: priced.kind,
+      ...(priced.kind === 'service' ? { serviceId: priced.serviceId } : { productId: priced.productId }),
       ...charged(priced, line.quantity),
       sort: nextSort(invoiceId),
     })
@@ -237,17 +309,18 @@ async function invoiceOfLine(lineId: string): Promise<string | undefined> {
 }
 
 /**
- * Create a visit's draft invoice with its first line (spec #18: "the draft invoice is created with its first line
- * from the visit page"), at the request's location, in its first service's currency (AZN, the one the money domain
- * allows; a line of another currency waits for a second one). The same id again for the same visit
+ * Create the draft invoice of a visit, or of a sale (#76), with its first line (spec #18: "the draft invoice is created
+ * with its first line from the visit page"), at the request's location, in its first line's currency (AZN, the one the money domain
+ * allows; a line of another currency waits for a second one). The same id again for the same visit, or for a sale,
  * changes nothing and answers the invoice as it stands.
  */
 export async function createInvoice(input: {
   id: string
-  visitId: string
-  patientId: string
-  clientId: string
-  line: { id: string; serviceId: string; quantity: number }
+  /** Null, with no patient, for a sale. */
+  visitId: string | null
+  patientId: string | null
+  clientId: string | null
+  line: LineInput
 }): Promise<CreateOutcome> {
   const { db, location } = practiceContext()
   const [stored] = await db.select({ visitId: invoice.encounterId }).from(invoice).where(eq(invoice.id, input.id))
@@ -257,8 +330,8 @@ export async function createInvoice(input: {
     // A retry of a create whose invoice the visit's cancel since discarded: it reads as another visit's.
     return view ? { status: 'existing', invoice: view } : { status: 'taken' }
   }
-  const priced = await serviceForLine(input.line.serviceId)
-  if (!priced) return { status: 'no-service' }
+  const priced = await offered(input.line)
+  if ('status' in priced) return priced
   // No target: the id, or the visit's one live invoice (a draft made beside this one by another tab), refuses it.
   const created = await db
     .insert(invoice)
@@ -317,14 +390,10 @@ async function linesChanged(id: string): Promise<void> {
 }
 
 /**
- * Add a service line to a draft invoice (story 57) against its version. The same line id again on this invoice
+ * Add a line to a draft invoice (story 57) against its version. The same line id again on this invoice
  * changes nothing, whatever the version, and answers the invoice as it stands.
  */
-export async function addLine(
-  invoiceId: string,
-  version: number,
-  line: { id: string; serviceId: string; quantity: number },
-): Promise<LineOutcome> {
+export async function addLine(invoiceId: string, version: number, line: LineInput): Promise<LineOutcome> {
   const owner = await invoiceOfLine(line.id)
   if (owner !== undefined) {
     const view = owner === invoiceId ? await readInvoice(invoiceId) : undefined
@@ -332,8 +401,8 @@ export async function addLine(
   }
   const refused = await lockForChange(invoiceId, version)
   if (refused) return refused
-  const priced = await serviceForLine(line.serviceId)
-  if (!priced) return { status: 'no-service' }
+  const priced = await offered(line)
+  if ('status' in priced) return priced
   if (!(await insertLine(invoiceId, line, priced))) return { status: 'taken' }
   return changedTo(invoiceId)
 }
@@ -501,30 +570,71 @@ export async function setInvoiceDiscount(
 }
 
 /**
- * Issue an invoice (story 59; spec 0002, "Value sourcing": Issue an invoice) against its version, in the request's
- * transaction: the invoice locked, the next gapless number and the moment set at once, then the client's charge equal
- * to its live lines' total (BL-6). An invoice already issued is the freeze's refusal; one with no live line is the
- * deferred check's at commit (vetora.incomplete_invoice), which also gives the number back.
+ * Name who a sale is to, or nobody, while it is a draft (#76). A visit's invoice is its owner's, and one that corrects
+ * another is that one's client's (assert_void()).
  */
-export async function issueInvoice(id: string, version: number): Promise<InvoiceChange> {
-  await holdClientOf(id)
-  const refused = await lockForChange(id, version)
+export async function setClient(invoiceId: string, version: number, clientId: string | null): Promise<ClientOutcome> {
+  const { db } = practiceContext()
+  // Before the invoice, as whatever moves a client's money takes them (settlement.ts).
+  if (clientId !== null && !(await holdClient(clientId))) return { status: 'no-client' }
+  const refused = await lockForChange(invoiceId, version)
   if (refused) return refused
-  await issueLocked(id)
-  return { status: 'changed', invoice: await written(id) }
+  const [row] = await db.select({ visitId: invoice.encounterId }).from(invoice).where(eq(invoice.id, invoiceId))
+  if (row?.visitId || (await voidBehind(invoiceId))) return { status: 'fixed' }
+  await db.update(invoice).set({ clientId }).where(eq(invoice.id, invoiceId))
+  return { status: 'changed', invoice: await written(invoiceId) }
 }
 
 /**
- * Issue a draft invoice the caller has locked, after holding its client: its number and moment, the client's charge, and
- * what they paid ahead, which settles it (#61). For Issue invoice, and Take payment on a draft.
+ * Issue an invoice (story 59; spec 0002, "Value sourcing": Issue an invoice) against its version, in the request's
+ * transaction: the invoice locked, the next gapless number and the moment set at once, then the client's charge equal
+ * to its live lines' total (BL-6). An invoice already issued is the freeze's refusal; one with no live line is the
+ * deferred check's at commit (vetora.incomplete_invoice), which also gives the number back. One with no client is issued
+ * only when nothing is left to pay of it (ADR 0014); Take payment issues any other.
  */
-export async function issueLocked(id: string): Promise<void> {
+export async function issueInvoice(id: string, version: number): Promise<IssueOutcome> {
+  await holdClientOf(id)
+  const refused = (await lockForChange(id, version)) ?? (await issueLocked(id))
+  if (refused) return refused
+  const issued = await written(id)
+  if (!issued.clientId && issued.remainderMinor > 0n) return { status: 'unpaid' }
+  return { status: 'changed', invoice: issued }
+}
+
+/** Take what a draft's lines sell out of stock, as it is issued; the lines there is not enough for, when nothing is. */
+async function takeStock(invoiceId: string, locationId: string): Promise<string[]> {
+  const corrected = await voidBehind(invoiceId)
+  return takeSold(locationId, await soldLines(invoiceId), await soldLineIds(corrected?.id))
+}
+
+/** The lines of the invoice a draft corrects that sold a product; none when it corrects none. */
+const soldLineIds = async (invoiceId?: string) =>
+  invoiceId ? (await soldLines(invoiceId)).map(({ lineId }) => lineId) : []
+
+/** The live lines of an invoice that sell a product. */
+export async function soldLines(invoiceId: string): Promise<Sold[]> {
+  const { db } = practiceContext()
+  const rows = await db
+    .select({ lineId: invoiceLine.id, productId: invoiceLine.productId, quantity: invoiceLine.quantity })
+    .from(invoiceLine)
+    .where(and(eq(invoiceLine.invoiceId, invoiceId), eq(invoiceLine.kind, 'sale'), isNull(invoiceLine.removedAt)))
+    .orderBy(asc(invoiceLine.sort), asc(invoiceLine.id))
+  // invoice_line_sale_check: such a line names its product.
+  return rows.flatMap(({ productId, ...row }) => (productId === null ? [] : [{ ...row, productId }]))
+}
+
+/**
+ * Issue a draft invoice the caller has locked, after holding its client: its number and moment, the client's charge,
+ * what they paid ahead, which settles it (#61), and the stock of what it sells (#76). For Issue invoice, and Take
+ * payment on a draft. A refusal is the request's, which rolls back what was written.
+ */
+export async function issueLocked(id: string): Promise<IssueRefusal | undefined> {
   const { db } = practiceContext()
   const [issued] = await db
     .update(invoice)
     .set({ status: 'issued', number: sql`next_invoice_number()`, issuedAt: sql`now()` })
     .where(eq(invoice.id, id))
-    .returning({ clientId: invoice.clientId, currency: invoice.currency })
+    .returning({ clientId: invoice.clientId, currency: invoice.currency, locationId: invoice.locationId })
   if (!issued) throw new Error('the locked invoice was not updated')
   const [charged] = await db
     .select({ minor: sql<string>`coalesce(sum(${invoiceLine.totalMinor}), 0)` })
@@ -538,10 +648,13 @@ export async function issueLocked(id: string): Promise<void> {
     currency: issued.currency,
     invoiceId: id,
   })
-  if (!issued.clientId) return
+  const lineIds = await takeStock(id, issued.locationId)
+  if (lineIds.length > 0) return { status: 'short', lineIds }
   // A correction that came out cheaper than what was already paid of it gives the rest back to the client (#63).
   const paid = await standingAllocations({ invoiceId: id })
-  await release(paid, standingInAll(paid) - totalMinor)
+  const above = standingInAll(paid) - totalMinor
+  if (!issued.clientId) return above > 0n ? { status: 'overpaid' } : undefined
+  await release(paid, above)
   await settle(issued.clientId, id)
 }
 

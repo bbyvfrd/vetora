@@ -1,5 +1,5 @@
-import { useQuery, useSuspenseQuery } from '@tanstack/react-query'
-import { useNavigate } from '@tanstack/react-router'
+import { useQuery, useQueryClient, useSuspenseQuery } from '@tanstack/react-query'
+import { Link, useNavigate } from '@tanstack/react-router'
 import { type AccountEntry, type ClientAccount, can, type Me } from '@vetora/contracts'
 import {
   Button,
@@ -32,7 +32,7 @@ import { TakePaymentDialog } from './TakePaymentDialog'
  * whole account, the newest entry first, each with what they owed after it (BL-6). Take payment settles the oldest
  * invoices with no visit open; a payment's fiscal receipt number is recorded or corrected on its entry (BL-4), and a manager or a receptionist
  * refunds it there (#63). An
- * invoice opens its visit. Patients and contacts arrive with the patient's chart (feature 12).
+ * invoice opens its visit, or the sale it is. Patients and contacts arrive with the patient's chart (feature 12).
  */
 export function ClientPage({ clientId }: { clientId: string }) {
   const { t } = useTranslation()
@@ -87,21 +87,18 @@ function Standing({ account: { client, balanceMinor, debt } }: { account: Client
     .join(' · ')
 }
 
-/** An invoice's words, opening its visit when it has one. */
-function InvoiceLink({ visitId, children }: { visitId: string | null; children: ReactNode }) {
-  const navigate = useNavigate()
-  if (!visitId) return children
-  return (
-    <a
-      className="vt-link"
-      href={`/visits/${visitId}`}
-      onClick={(event) => {
-        event.preventDefault()
-        void navigate({ to: '/visits/$visitId', params: { visitId } })
-      }}
-    >
+type InvoiceLinkProps = { invoiceId: string; visitId: string | null; children: ReactNode }
+
+/** An invoice's words, opening its visit, or the sale it is (#77). */
+function InvoiceLink({ invoiceId, visitId, children }: InvoiceLinkProps) {
+  return visitId ? (
+    <Link className="vt-link" to="/visits/$visitId" params={{ visitId }}>
       {children}
-    </a>
+    </Link>
+  ) : (
+    <Link className="vt-link" to="/sales/$invoiceId" params={{ invoiceId }}>
+      {children}
+    </Link>
   )
 }
 
@@ -110,6 +107,7 @@ type Paid = NonNullable<AccountEntry['payment']>
 
 function Entries({ me, clientId, account }: { me: Me; clientId: string; account: ClientAccount }) {
   const { t, i18n } = useTranslation()
+  const queryClient = useQueryClient()
   const [recording, setRecording] = useState<Paid>()
   const [refundingId, setRefundingId] = useState<string>()
   // As the account has it now, not as it was when the dialog opened.
@@ -122,7 +120,7 @@ function Entries({ me, clientId, account }: { me: Me; clientId: string; account:
     {
       key: 'number',
       header: t('clientAccount.invoice'),
-      render: ({ number, visitId }) => <InvoiceLink visitId={visitId}>{t('invoice.numbered', { number })}</InvoiceLink>,
+      render: ({ number, ...ids }) => <InvoiceLink {...ids}>{t('invoice.numbered', { number })}</InvoiceLink>,
     },
     { key: 'issuedAt', header: t('clientAccount.date'), render: ({ issuedAt }) => formatDate(clock(issuedAt)) },
     {
@@ -193,9 +191,9 @@ function Entries({ me, clientId, account }: { me: Me; clientId: string; account:
       {recording ? (
         <FiscalReceiptDialog
           me={me}
-          clientId={clientId}
           paymentId={recording.id}
           standing={recording.fiscalReceipt}
+          onChanged={() => void queryClient.invalidateQueries({ queryKey: clientAccountQuery(me, clientId).queryKey })}
           onClose={() => setRecording(undefined)}
         />
       ) : null}
@@ -219,7 +217,13 @@ function Entry({ entry, onReceipt, onRefund }: EntryProps) {
   const { kind, invoice, payment } = entry
   const number = invoice?.number ?? ''
   if (kind === 'charge') {
-    return <InvoiceLink visitId={invoice?.visitId ?? null}>{t('invoice.numbered', { number })}</InvoiceLink>
+    return (
+      invoice && (
+        <InvoiceLink invoiceId={invoice.id} visitId={invoice.visitId}>
+          {t('invoice.numbered', { number })}
+        </InvoiceLink>
+      )
+    )
   }
   return (
     <>

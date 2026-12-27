@@ -4,7 +4,7 @@ import type { TFunction } from 'i18next'
 import { nameIn } from '../names'
 import { unitAfter } from '../units'
 
-/** What the `InvoiceTable` shows of an invoice: the visit page's card (#25), and a void one's dialog (#63). */
+/** What the `InvoiceTable` shows of an invoice: the invoice card (#25), and a void one's dialog (#63). */
 
 /** The percentage only when it was given as one. */
 const discountLabel = (t: TFunction, { percent, reason }: GivenDiscount) =>
@@ -20,12 +20,10 @@ export const invoiceLines = (t: TFunction, language: string, invoice: Invoice): 
     unit: line.unit ? unitAfter(t, formatNumber(line.quantity), line.unit) : undefined,
     detail:
       [
-        ...(line.batch
-          ? [
-              t('batch.numbered', { number: line.batch.number }),
-              t('batch.expiry', { date: formatDate(line.batch.expiryOn) }),
-            ]
-          : []),
+        ...line.batches.flatMap(({ number, expiryOn }) => [
+          t('batch.numbered', { number }),
+          t('batch.expiry', { date: formatDate(expiryOn) }),
+        ]),
         ...(line.discount ? [discountLabel(t, line.discount)] : []),
       ].join(' · ') || undefined,
     price: line.unitPriceMinor,
