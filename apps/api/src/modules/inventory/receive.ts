@@ -1,6 +1,5 @@
-import { and, asc, eq, inArray, sql } from 'drizzle-orm'
+import { and, asc, eq, inArray } from 'drizzle-orm'
 import { DELIVERY_CURRENCY } from '../../platform/db/domains.js'
-import { location } from '../../platform/db/platform-tables.js'
 import { runInRequest } from '../../platform/db/run.js'
 import { readPracticeToday } from '../../platform/practice-day.js'
 import { practiceContext } from '../../platform/request-context.js'
@@ -9,25 +8,9 @@ import { Refused } from './entries.js'
 import { goodsReceipt, goodsReceiptLine, lot, product, stockLocation } from './schema.js'
 
 /**
- * The receiving screen's side of a delivery (spec #68, "Receiving"; #70): the places it can go to, and taking it in at
- * the request's location by whoever sends it (IN-1).
+ * The receiving screen's side of a delivery (spec #68, "Receiving"; #70): taking it in at the request's location
+ * by whoever sends it (IN-1).
  */
-
-/** The places stock is kept in, of every branch in use, by branch and name. */
-export async function stockPlaces() {
-  const { db, location: at } = practiceContext()
-  return db
-    .select({
-      id: stockLocation.id,
-      name: stockLocation.name,
-      location: { id: location.id, name: location.name },
-      here: sql<boolean>`${location.id} = ${at.id}`,
-    })
-    .from(stockLocation)
-    .innerJoin(location, eq(location.id, stockLocation.locationId))
-    .where(and(eq(stockLocation.active, true), eq(location.active, true)))
-    .orderBy(asc(location.name), asc(stockLocation.name), asc(stockLocation.id))
-}
 
 export type NewDelivery = {
   id: string

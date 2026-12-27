@@ -8,7 +8,9 @@ import '@vetora/ui/styles.css'
 import { createAppRouter } from './router'
 import { initErrorReporting } from './sentry'
 
-const queryClient = new QueryClient()
+// A change is tried even when the browser says it is offline: it then fails at once and the page says so, where
+// TanStack Query would hold it back without a word and lose it with the tab.
+const queryClient = new QueryClient({ defaultOptions: { mutations: { networkMode: 'always' } } })
 const router = createAppRouter(queryClient)
 
 void initErrorReporting()

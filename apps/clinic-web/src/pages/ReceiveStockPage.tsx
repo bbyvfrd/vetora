@@ -2,7 +2,6 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import {
-  DELIVERED_MAX,
   DELIVERY_CURRENCY,
   DELIVERY_LINES_MAX,
   DeliveryLine,
@@ -13,6 +12,7 @@ import {
   PAYMENT_MAX_MINOR,
   ProductKind,
   type Products,
+  STOCK_QUANTITY_MAX,
   type StockPlaces,
 } from '@vetora/contracts'
 import {
@@ -37,6 +37,7 @@ import { z } from 'zod'
 import { api } from '../api/client'
 import { practiceParams } from '../api/practice'
 import { productsQuery } from '../api/prescriptions'
+import { refusalsOf } from '../api/refusals'
 import { stockKey, stockPlacesQuery } from '../api/stock'
 import { uuidv7 } from '../ids'
 import { nameOf, productOptions } from '../products'
@@ -174,7 +175,7 @@ function DeliveryForm({ me, products, places, onClose }: DeliveryFormProps) {
         body,
       })
       if (response.ok) return 'received'
-      const [issue] = (error as { errors?: { path: (string | number)[]; code?: string }[] } | undefined)?.errors ?? []
+      const [issue] = refusalsOf(error)
       if (response.status === 409 && issue?.code === 'taken') return 'taken'
       if (response.status === 409 && isRefusal(issue?.code)) {
         return { field: issue.path.join('.') as RefusedField, code: issue.code }
@@ -397,7 +398,7 @@ function DeliveryLineFields({ control, index, product, title, refused, onRemove 
               !fieldState.error
                 ? undefined
                 : fieldState.error.type === 'too_big'
-                  ? t('field.quantityMax', { max: formatNumber(DELIVERED_MAX) })
+                  ? t('field.quantityMax', { max: formatNumber(STOCK_QUANTITY_MAX) })
                   : t('field.quantity')
             }
           />

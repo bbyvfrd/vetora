@@ -11,16 +11,15 @@ import {
   ProductPath,
   ProductStock,
   Stock,
-  StockPlaces,
 } from '@vetora/contracts'
-import { productStock, receiveDelivery, stockList, stockPlaces } from '../modules/inventory/index.js'
+import { productStock, receiveDelivery, stockList } from '../modules/inventory/index.js'
 import { problem } from '../platform/problem.js'
 import type { Env } from './env.js'
 import { practiceRoute, refusals } from './practice-context.js'
 
 /**
- * The stock of the request's location (spec #68): what there is, and a product's batches and movements (#69), the places
- * it is kept in, and a delivery taken in (#70).
+ * The stock of the request's location (spec #68): what there is, and a product's batches and movements (#69), and
+ * a delivery taken in (#70).
  */
 
 export const stockRoute = createRoute({
@@ -48,19 +47,6 @@ export const productStockRoute = createRoute({
   responses: {
     200: { description: 'Its stock', content: { 'application/json': { schema: ProductStock } } },
     404: { description: 'No such product (problem details)' },
-    ...refusals,
-  },
-})
-
-export const stockPlacesRoute = createRoute({
-  method: 'get',
-  path: '/api/p/{practiceId}/stock/places',
-  middleware: [practiceRoute('readMedicines')],
-  summary: 'The places stock is kept in',
-  description: 'The stock locations in use of every branch, each saying whether the request acts at its branch.',
-  request: { params: PracticePath, headers: PracticeHeaders },
-  responses: {
-    200: { description: 'The places', content: { 'application/json': { schema: StockPlaces } } },
     ...refusals,
   },
 })
@@ -104,9 +90,6 @@ export const getProductStock: RouteHandler<typeof productStockRoute, Env> = asyn
     200,
   )
 }
-
-export const getStockPlaces: RouteHandler<typeof stockPlacesRoute, Env> = async (c) =>
-  c.json({ places: await stockPlaces() }, 200)
 
 /** The field of a line that a refusal is about, with its code. */
 const lineRefusals = {

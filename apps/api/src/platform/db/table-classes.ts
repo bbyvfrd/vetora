@@ -33,8 +33,11 @@ import {
   service,
   species,
   staffMember,
+  stockCount,
+  stockCountLine,
   stockLocation,
   stockMovement,
+  stockTransfer,
 } from './practice-schema.js'
 
 /**
@@ -120,6 +123,10 @@ export const tableClassRegistry: TableClassRegistry = {
     [getTableName(goodsReceipt), { class: 'mutable' }],
     [getTableName(goodsReceiptLine), { class: 'append_only' }],
     [getTableName(stockMovement), { class: 'append_only' }],
+    // Moving and counting stock (ADR 0013): a count freezes when it is closed, and its lines with it (lock_parent()).
+    [getTableName(stockTransfer), { class: 'append_only' }],
+    [getTableName(stockCount), { class: 'frozen_by_status' }],
+    [getTableName(stockCountLine), { class: 'mutable' }],
     // The controlled drug register, written by the movement's trigger alone (RX-4; #55, ADR 0011).
     [getTableName(controlledDrugEntry), { class: 'function_written' }],
     // The Billing module (#25): the counter only next_invoice_number() advances; an invoice freezes at issue and its

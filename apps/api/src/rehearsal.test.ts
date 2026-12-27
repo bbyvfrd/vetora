@@ -352,8 +352,11 @@ describe.skipIf(!databaseTestsEnabled())(
         'service',
         'species',
         'staff_member',
+        'stock_count',
+        'stock_count_line',
         'stock_location',
         'stock_movement',
+        'stock_transfer',
       ]
       expect(granted).toEqual([practiceTables, practiceTables])
       expect(run.lines.at(-1)).toMatchObject({ msg: 'migrate done', applied: 0, practices: 2 })

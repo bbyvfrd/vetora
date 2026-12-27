@@ -1,0 +1,2274 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "2c481267-1fa3-4f9d-9bdb-73bc5690ab0e",
+  "prevIds": [
+    "1ed8aa38-ef05-4072-9e66-4cbedefa78a5"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "stock_count"
+      ],
+      "writes": [
+        "s|tbl|public.stock_count",
+        "n|tbl|public.stock_count",
+        "e|tbl|public.stock_count",
+        "n|rel|public.stock_count",
+        "n|type|public.stock_count",
+        "n|rel|public.stock_count_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "stock_count_line"
+      ],
+      "writes": [
+        "s|tbl|public.stock_count_line",
+        "n|tbl|public.stock_count_line",
+        "e|tbl|public.stock_count_line",
+        "n|rel|public.stock_count_line",
+        "n|type|public.stock_count_line",
+        "n|rel|public.stock_count_line_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "stock_transfer"
+      ],
+      "writes": [
+        "s|tbl|public.stock_transfer",
+        "n|tbl|public.stock_transfer",
+        "e|tbl|public.stock_transfer",
+        "n|rel|public.stock_transfer",
+        "n|type|public.stock_transfer",
+        "n|rel|public.stock_transfer_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "stock_movement",
+        "stock_transfer_id"
+      ],
+      "writes": [
+        "s|col|public.stock_movement.stock_transfer_id",
+        "n|col|public.stock_movement.stock_transfer_id",
+        "e|col|public.stock_movement.stock_transfer_id"
+      ],
+      "reads": [
+        "n|tbl|public.stock_movement",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "stock_movement",
+        "stock_count_line_id"
+      ],
+      "writes": [
+        "s|col|public.stock_movement.stock_count_line_id",
+        "n|col|public.stock_movement.stock_count_line_id",
+        "e|col|public.stock_movement.stock_count_line_id"
+      ],
+      "reads": [
+        "n|tbl|public.stock_movement",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "stock_count",
+        "stock_count_open_idx"
+      ],
+      "writes": [
+        "s|idx|public.stock_count_open_idx",
+        "n|idx|public.stock_count_open_idx",
+        "e|idx|public.stock_count_open_idx",
+        "n|rel|public.stock_count_open_idx"
+      ],
+      "reads": [
+        "n|tbl|public.stock_count",
+        "n|sch|public",
+        "n|col|public.stock_count.stock_location_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "stock_count",
+        "stock_count_location_idx"
+      ],
+      "writes": [
+        "s|idx|public.stock_count_location_idx",
+        "n|idx|public.stock_count_location_idx",
+        "e|idx|public.stock_count_location_idx",
+        "n|rel|public.stock_count_location_idx"
+      ],
+      "reads": [
+        "n|tbl|public.stock_count",
+        "n|sch|public",
+        "n|col|public.stock_count.location_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "stock_count",
+        "stock_count_stock_location_idx"
+      ],
+      "writes": [
+        "s|idx|public.stock_count_stock_location_idx",
+        "n|idx|public.stock_count_stock_location_idx",
+        "e|idx|public.stock_count_stock_location_idx",
+        "n|rel|public.stock_count_stock_location_idx"
+      ],
+      "reads": [
+        "n|tbl|public.stock_count",
+        "n|sch|public",
+        "n|col|public.stock_count.stock_location_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "stock_count",
+        "stock_count_opened_by_idx"
+      ],
+      "writes": [
+        "s|idx|public.stock_count_opened_by_idx",
+        "n|idx|public.stock_count_opened_by_idx",
+        "e|idx|public.stock_count_opened_by_idx",
+        "n|rel|public.stock_count_opened_by_idx"
+      ],
+      "reads": [
+        "n|tbl|public.stock_count",
+        "n|sch|public",
+        "n|col|public.stock_count.opened_by"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "stock_count",
+        "stock_count_closed_by_idx"
+      ],
+      "writes": [
+        "s|idx|public.stock_count_closed_by_idx",
+        "n|idx|public.stock_count_closed_by_idx",
+        "e|idx|public.stock_count_closed_by_idx",
+        "n|rel|public.stock_count_closed_by_idx"
+      ],
+      "reads": [
+        "n|tbl|public.stock_count",
+        "n|sch|public",
+        "n|col|public.stock_count.closed_by"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "stock_count_line",
+        "stock_count_line_lot_idx"
+      ],
+      "writes": [
+        "s|idx|public.stock_count_line_lot_idx",
+        "n|idx|public.stock_count_line_lot_idx",
+        "e|idx|public.stock_count_line_lot_idx",
+        "n|rel|public.stock_count_line_lot_idx"
+      ],
+      "reads": [
+        "n|tbl|public.stock_count_line",
+        "n|sch|public",
+        "n|col|public.stock_count_line.stock_count_id",
+        "n|col|public.stock_count_line.lot_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "stock_count_line",
+        "stock_count_line_lot_fk_idx"
+      ],
+      "writes": [
+        "s|idx|public.stock_count_line_lot_fk_idx",
+        "n|idx|public.stock_count_line_lot_fk_idx",
+        "e|idx|public.stock_count_line_lot_fk_idx",
+        "n|rel|public.stock_count_line_lot_fk_idx"
+      ],
+      "reads": [
+        "n|tbl|public.stock_count_line",
+        "n|sch|public",
+        "n|col|public.stock_count_line.lot_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "stock_movement",
+        "stock_movement_transfer_idx"
+      ],
+      "writes": [
+        "s|idx|public.stock_movement_transfer_idx",
+        "n|idx|public.stock_movement_transfer_idx",
+        "e|idx|public.stock_movement_transfer_idx",
+        "n|rel|public.stock_movement_transfer_idx"
+      ],
+      "reads": [
+        "n|tbl|public.stock_movement",
+        "n|sch|public",
+        "n|col|public.stock_movement.stock_transfer_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "stock_movement",
+        "stock_movement_count_line_idx"
+      ],
+      "writes": [
+        "s|idx|public.stock_movement_count_line_idx",
+        "n|idx|public.stock_movement_count_line_idx",
+        "e|idx|public.stock_movement_count_line_idx",
+        "n|rel|public.stock_movement_count_line_idx"
+      ],
+      "reads": [
+        "n|tbl|public.stock_movement",
+        "n|sch|public",
+        "n|col|public.stock_movement.stock_count_line_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "stock_transfer",
+        "stock_transfer_location_idx"
+      ],
+      "writes": [
+        "s|idx|public.stock_transfer_location_idx",
+        "n|idx|public.stock_transfer_location_idx",
+        "e|idx|public.stock_transfer_location_idx",
+        "n|rel|public.stock_transfer_location_idx"
+      ],
+      "reads": [
+        "n|tbl|public.stock_transfer",
+        "n|sch|public",
+        "n|col|public.stock_transfer.location_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "stock_transfer",
+        "stock_transfer_from_lot_idx"
+      ],
+      "writes": [
+        "s|idx|public.stock_transfer_from_lot_idx",
+        "n|idx|public.stock_transfer_from_lot_idx",
+        "e|idx|public.stock_transfer_from_lot_idx",
+        "n|rel|public.stock_transfer_from_lot_idx"
+      ],
+      "reads": [
+        "n|tbl|public.stock_transfer",
+        "n|sch|public",
+        "n|col|public.stock_transfer.from_lot_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "stock_transfer",
+        "stock_transfer_to_lot_idx"
+      ],
+      "writes": [
+        "s|idx|public.stock_transfer_to_lot_idx",
+        "n|idx|public.stock_transfer_to_lot_idx",
+        "e|idx|public.stock_transfer_to_lot_idx",
+        "n|rel|public.stock_transfer_to_lot_idx"
+      ],
+      "reads": [
+        "n|tbl|public.stock_transfer",
+        "n|sch|public",
+        "n|col|public.stock_transfer.to_lot_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "stock_transfer",
+        "stock_transfer_moved_by_idx"
+      ],
+      "writes": [
+        "s|idx|public.stock_transfer_moved_by_idx",
+        "n|idx|public.stock_transfer_moved_by_idx",
+        "e|idx|public.stock_transfer_moved_by_idx",
+        "n|rel|public.stock_transfer_moved_by_idx"
+      ],
+      "reads": [
+        "n|tbl|public.stock_transfer",
+        "n|sch|public",
+        "n|col|public.stock_transfer.moved_by"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "stock_count"
+      ],
+      "writes": [
+        "s|fk|public.stock_count.stock_count_location_id_location_id_fkey",
+        "n|fk|public.stock_count.stock_count_location_id_location_id_fkey",
+        "e|fk|public.stock_count.stock_count_location_id_location_id_fkey",
+        "n|con|public.stock_count.stock_count_location_id_location_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.stock_count",
+        "n|sch|public",
+        "n|tbl|public.location",
+        "n|sch|public",
+        "n|col|public.stock_count.location_id",
+        "n|col|public.location.id",
+        "e|uniqueness|public.location.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "stock_count"
+      ],
+      "writes": [
+        "s|fk|public.stock_count.stock_count_stock_location_id_stock_location_id_fkey",
+        "n|fk|public.stock_count.stock_count_stock_location_id_stock_location_id_fkey",
+        "e|fk|public.stock_count.stock_count_stock_location_id_stock_location_id_fkey",
+        "n|con|public.stock_count.stock_count_stock_location_id_stock_location_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.stock_count",
+        "n|sch|public",
+        "n|tbl|public.stock_location",
+        "n|sch|public",
+        "n|col|public.stock_count.stock_location_id",
+        "n|col|public.stock_location.id",
+        "e|uniqueness|public.stock_location.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "stock_count"
+      ],
+      "writes": [
+        "s|fk|public.stock_count.stock_count_opened_by_staff_member_id_fkey",
+        "n|fk|public.stock_count.stock_count_opened_by_staff_member_id_fkey",
+        "e|fk|public.stock_count.stock_count_opened_by_staff_member_id_fkey",
+        "n|con|public.stock_count.stock_count_opened_by_staff_member_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.stock_count",
+        "n|sch|public",
+        "n|tbl|public.staff_member",
+        "n|sch|public",
+        "n|col|public.stock_count.opened_by",
+        "n|col|public.staff_member.id",
+        "e|uniqueness|public.staff_member.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "stock_count"
+      ],
+      "writes": [
+        "s|fk|public.stock_count.stock_count_closed_by_staff_member_id_fkey",
+        "n|fk|public.stock_count.stock_count_closed_by_staff_member_id_fkey",
+        "e|fk|public.stock_count.stock_count_closed_by_staff_member_id_fkey",
+        "n|con|public.stock_count.stock_count_closed_by_staff_member_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.stock_count",
+        "n|sch|public",
+        "n|tbl|public.staff_member",
+        "n|sch|public",
+        "n|col|public.stock_count.closed_by",
+        "n|col|public.staff_member.id",
+        "e|uniqueness|public.staff_member.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "stock_count"
+      ],
+      "writes": [
+        "s|fk|public.stock_count.stock_count_created_by_staff_member_id_fkey",
+        "n|fk|public.stock_count.stock_count_created_by_staff_member_id_fkey",
+        "e|fk|public.stock_count.stock_count_created_by_staff_member_id_fkey",
+        "n|con|public.stock_count.stock_count_created_by_staff_member_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.stock_count",
+        "n|sch|public",
+        "n|tbl|public.staff_member",
+        "n|sch|public",
+        "n|col|public.stock_count.created_by",
+        "n|col|public.staff_member.id",
+        "e|uniqueness|public.staff_member.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "stock_count"
+      ],
+      "writes": [
+        "s|fk|public.stock_count.stock_count_updated_by_staff_member_id_fkey",
+        "n|fk|public.stock_count.stock_count_updated_by_staff_member_id_fkey",
+        "e|fk|public.stock_count.stock_count_updated_by_staff_member_id_fkey",
+        "n|con|public.stock_count.stock_count_updated_by_staff_member_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.stock_count",
+        "n|sch|public",
+        "n|tbl|public.staff_member",
+        "n|sch|public",
+        "n|col|public.stock_count.updated_by",
+        "n|col|public.staff_member.id",
+        "e|uniqueness|public.staff_member.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "stock_count_line"
+      ],
+      "writes": [
+        "s|fk|public.stock_count_line.stock_count_line_stock_count_id_stock_count_id_fkey",
+        "n|fk|public.stock_count_line.stock_count_line_stock_count_id_stock_count_id_fkey",
+        "e|fk|public.stock_count_line.stock_count_line_stock_count_id_stock_count_id_fkey",
+        "n|con|public.stock_count_line.stock_count_line_stock_count_id_stock_count_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.stock_count_line",
+        "n|sch|public",
+        "n|tbl|public.stock_count",
+        "n|sch|public",
+        "n|col|public.stock_count_line.stock_count_id",
+        "n|col|public.stock_count.id",
+        "e|uniqueness|public.stock_count.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "stock_count_line"
+      ],
+      "writes": [
+        "s|fk|public.stock_count_line.stock_count_line_lot_id_lot_id_fkey",
+        "n|fk|public.stock_count_line.stock_count_line_lot_id_lot_id_fkey",
+        "e|fk|public.stock_count_line.stock_count_line_lot_id_lot_id_fkey",
+        "n|con|public.stock_count_line.stock_count_line_lot_id_lot_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.stock_count_line",
+        "n|sch|public",
+        "n|tbl|public.lot",
+        "n|sch|public",
+        "n|col|public.stock_count_line.lot_id",
+        "n|col|public.lot.id",
+        "e|uniqueness|public.lot.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "stock_count_line"
+      ],
+      "writes": [
+        "s|fk|public.stock_count_line.stock_count_line_created_by_staff_member_id_fkey",
+        "n|fk|public.stock_count_line.stock_count_line_created_by_staff_member_id_fkey",
+        "e|fk|public.stock_count_line.stock_count_line_created_by_staff_member_id_fkey",
+        "n|con|public.stock_count_line.stock_count_line_created_by_staff_member_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.stock_count_line",
+        "n|sch|public",
+        "n|tbl|public.staff_member",
+        "n|sch|public",
+        "n|col|public.stock_count_line.created_by",
+        "n|col|public.staff_member.id",
+        "e|uniqueness|public.staff_member.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "stock_count_line"
+      ],
+      "writes": [
+        "s|fk|public.stock_count_line.stock_count_line_updated_by_staff_member_id_fkey",
+        "n|fk|public.stock_count_line.stock_count_line_updated_by_staff_member_id_fkey",
+        "e|fk|public.stock_count_line.stock_count_line_updated_by_staff_member_id_fkey",
+        "n|con|public.stock_count_line.stock_count_line_updated_by_staff_member_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.stock_count_line",
+        "n|sch|public",
+        "n|tbl|public.staff_member",
+        "n|sch|public",
+        "n|col|public.stock_count_line.updated_by",
+        "n|col|public.staff_member.id",
+        "e|uniqueness|public.staff_member.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "stock_movement"
+      ],
+      "writes": [
+        "s|fk|public.stock_movement.stock_movement_stock_transfer_id_stock_transfer_id_fkey",
+        "n|fk|public.stock_movement.stock_movement_stock_transfer_id_stock_transfer_id_fkey",
+        "e|fk|public.stock_movement.stock_movement_stock_transfer_id_stock_transfer_id_fkey",
+        "n|con|public.stock_movement.stock_movement_stock_transfer_id_stock_transfer_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.stock_movement",
+        "n|sch|public",
+        "n|tbl|public.stock_transfer",
+        "n|sch|public",
+        "n|col|public.stock_movement.stock_transfer_id",
+        "n|col|public.stock_transfer.id",
+        "e|uniqueness|public.stock_transfer.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "stock_movement"
+      ],
+      "writes": [
+        "s|fk|public.stock_movement.stock_movement_stock_count_line_id_stock_count_line_id_fkey",
+        "n|fk|public.stock_movement.stock_movement_stock_count_line_id_stock_count_line_id_fkey",
+        "e|fk|public.stock_movement.stock_movement_stock_count_line_id_stock_count_line_id_fkey",
+        "n|con|public.stock_movement.stock_movement_stock_count_line_id_stock_count_line_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.stock_movement",
+        "n|sch|public",
+        "n|tbl|public.stock_count_line",
+        "n|sch|public",
+        "n|col|public.stock_movement.stock_count_line_id",
+        "n|col|public.stock_count_line.id",
+        "e|uniqueness|public.stock_count_line.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "stock_transfer"
+      ],
+      "writes": [
+        "s|fk|public.stock_transfer.stock_transfer_location_id_location_id_fkey",
+        "n|fk|public.stock_transfer.stock_transfer_location_id_location_id_fkey",
+        "e|fk|public.stock_transfer.stock_transfer_location_id_location_id_fkey",
+        "n|con|public.stock_transfer.stock_transfer_location_id_location_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.stock_transfer",
+        "n|sch|public",
+        "n|tbl|public.location",
+        "n|sch|public",
+        "n|col|public.stock_transfer.location_id",
+        "n|col|public.location.id",
+        "e|uniqueness|public.location.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "stock_transfer"
+      ],
+      "writes": [
+        "s|fk|public.stock_transfer.stock_transfer_from_lot_id_lot_id_fkey",
+        "n|fk|public.stock_transfer.stock_transfer_from_lot_id_lot_id_fkey",
+        "e|fk|public.stock_transfer.stock_transfer_from_lot_id_lot_id_fkey",
+        "n|con|public.stock_transfer.stock_transfer_from_lot_id_lot_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.stock_transfer",
+        "n|sch|public",
+        "n|tbl|public.lot",
+        "n|sch|public",
+        "n|col|public.stock_transfer.from_lot_id",
+        "n|col|public.lot.id",
+        "e|uniqueness|public.lot.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "stock_transfer"
+      ],
+      "writes": [
+        "s|fk|public.stock_transfer.stock_transfer_to_lot_id_lot_id_fkey",
+        "n|fk|public.stock_transfer.stock_transfer_to_lot_id_lot_id_fkey",
+        "e|fk|public.stock_transfer.stock_transfer_to_lot_id_lot_id_fkey",
+        "n|con|public.stock_transfer.stock_transfer_to_lot_id_lot_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.stock_transfer",
+        "n|sch|public",
+        "n|tbl|public.lot",
+        "n|sch|public",
+        "n|col|public.stock_transfer.to_lot_id",
+        "n|col|public.lot.id",
+        "e|uniqueness|public.lot.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "stock_transfer"
+      ],
+      "writes": [
+        "s|fk|public.stock_transfer.stock_transfer_moved_by_staff_member_id_fkey",
+        "n|fk|public.stock_transfer.stock_transfer_moved_by_staff_member_id_fkey",
+        "e|fk|public.stock_transfer.stock_transfer_moved_by_staff_member_id_fkey",
+        "n|con|public.stock_transfer.stock_transfer_moved_by_staff_member_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.stock_transfer",
+        "n|sch|public",
+        "n|tbl|public.staff_member",
+        "n|sch|public",
+        "n|col|public.stock_transfer.moved_by",
+        "n|col|public.staff_member.id",
+        "e|uniqueness|public.staff_member.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "stock_transfer"
+      ],
+      "writes": [
+        "s|fk|public.stock_transfer.stock_transfer_created_by_staff_member_id_fkey",
+        "n|fk|public.stock_transfer.stock_transfer_created_by_staff_member_id_fkey",
+        "e|fk|public.stock_transfer.stock_transfer_created_by_staff_member_id_fkey",
+        "n|con|public.stock_transfer.stock_transfer_created_by_staff_member_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.stock_transfer",
+        "n|sch|public",
+        "n|tbl|public.staff_member",
+        "n|sch|public",
+        "n|col|public.stock_transfer.created_by",
+        "n|col|public.staff_member.id",
+        "e|uniqueness|public.staff_member.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "stock_transfer"
+      ],
+      "writes": [
+        "s|fk|public.stock_transfer.stock_transfer_updated_by_staff_member_id_fkey",
+        "n|fk|public.stock_transfer.stock_transfer_updated_by_staff_member_id_fkey",
+        "e|fk|public.stock_transfer.stock_transfer_updated_by_staff_member_id_fkey",
+        "n|con|public.stock_transfer.stock_transfer_updated_by_staff_member_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.stock_transfer",
+        "n|sch|public",
+        "n|tbl|public.staff_member",
+        "n|sch|public",
+        "n|col|public.stock_transfer.updated_by",
+        "n|col|public.staff_member.id",
+        "e|uniqueness|public.staff_member.id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "stock_movement"
+      ],
+      "writes": [
+        "s|ck|public.stock_movement.stock_movement_reason_check",
+        "n|ck|public.stock_movement.stock_movement_reason_check",
+        "e|ck|public.stock_movement.stock_movement_reason_check",
+        "n|con|public.stock_movement.stock_movement_reason_check"
+      ],
+      "reads": [
+        "n|tbl|public.stock_movement",
+        "n|sch|public",
+        "n|col|public.stock_movement.kind",
+        "n|col|public.stock_movement.reason"
+      ]
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "stock_movement"
+      ],
+      "writes": [
+        "s|ck|public.stock_movement.stock_movement_reference_check"
+      ],
+      "reads": [
+        "n|tbl|public.stock_movement",
+        "n|sch|public",
+        "n|col|public.stock_movement.kind",
+        "n|col|public.stock_movement.goods_receipt_line_id",
+        "n|col|public.stock_movement.dispense_event_id",
+        "n|col|public.stock_movement.administration_id",
+        "n|col|public.stock_movement.stock_transfer_id",
+        "n|col|public.stock_movement.stock_count_line_id",
+        "e|col|public.stock_movement.kind",
+        "e|col|public.stock_movement.goods_receipt_line_id",
+        "e|col|public.stock_movement.dispense_event_id",
+        "e|col|public.stock_movement.administration_id"
+      ],
+      "sqlHash": "483230b9fe7b4d76"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "stock_count",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "stock_count_line",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "stock_transfer",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_count",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_count",
+        "name": "location_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_count",
+        "name": "stock_location_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_count",
+        "name": "status",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'open'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_count",
+        "name": "opened_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_count",
+        "name": "opened_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_count",
+        "name": "closed_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_count",
+        "name": "closed_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_count",
+        "name": "reason",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_count",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_count",
+        "name": "created_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_count",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_count",
+        "name": "updated_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_count",
+        "name": "version",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "1",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_count_line",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_count_line",
+        "name": "stock_count_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_count_line",
+        "name": "lot_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_count_line",
+        "name": "expected",
+        "type": "numeric",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_count_line",
+        "name": "counted",
+        "type": "numeric",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_count_line",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_count_line",
+        "name": "created_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_count_line",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_count_line",
+        "name": "updated_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_count_line",
+        "name": "version",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "1",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_movement",
+        "name": "stock_transfer_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_movement",
+        "name": "stock_count_line_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_transfer",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_transfer",
+        "name": "location_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_transfer",
+        "name": "from_lot_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_transfer",
+        "name": "to_lot_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_transfer",
+        "name": "quantity",
+        "type": "numeric",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_transfer",
+        "name": "moved_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_transfer",
+        "name": "occurred_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_transfer",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_transfer",
+        "name": "created_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_transfer",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_transfer",
+        "name": "updated_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_transfer",
+        "name": "version",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "1",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_count",
+        "name": "stock_count_open_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "stock_location_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "\"status\" = 'open'",
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_count",
+        "name": "stock_count_location_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "location_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_count",
+        "name": "stock_count_stock_location_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "stock_location_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_count",
+        "name": "stock_count_opened_by_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "opened_by",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_count",
+        "name": "stock_count_closed_by_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "closed_by",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_count_line",
+        "name": "stock_count_line_lot_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "stock_count_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "lot_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_count_line",
+        "name": "stock_count_line_lot_fk_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "lot_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_movement",
+        "name": "stock_movement_transfer_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "stock_transfer_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "(\"quantity_delta\" > 0)",
+            "isExpression": true,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_movement",
+        "name": "stock_movement_count_line_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "stock_count_line_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_transfer",
+        "name": "stock_transfer_location_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "location_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_transfer",
+        "name": "stock_transfer_from_lot_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "from_lot_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_transfer",
+        "name": "stock_transfer_to_lot_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "to_lot_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_transfer",
+        "name": "stock_transfer_moved_by_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "moved_by",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_count",
+        "name": "stock_count_location_id_location_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "location_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "location",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_count",
+        "name": "stock_count_stock_location_id_stock_location_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "stock_location_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "stock_location",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_count",
+        "name": "stock_count_opened_by_staff_member_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "opened_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "staff_member",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_count",
+        "name": "stock_count_closed_by_staff_member_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "closed_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "staff_member",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_count",
+        "name": "stock_count_created_by_staff_member_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "created_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "staff_member",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_count",
+        "name": "stock_count_updated_by_staff_member_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "updated_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "staff_member",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_count_line",
+        "name": "stock_count_line_stock_count_id_stock_count_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "stock_count_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "stock_count",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_count_line",
+        "name": "stock_count_line_lot_id_lot_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "lot_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "lot",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_count_line",
+        "name": "stock_count_line_created_by_staff_member_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "created_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "staff_member",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_count_line",
+        "name": "stock_count_line_updated_by_staff_member_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "updated_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "staff_member",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_movement",
+        "name": "stock_movement_stock_transfer_id_stock_transfer_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "stock_transfer_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "stock_transfer",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_movement",
+        "name": "stock_movement_stock_count_line_id_stock_count_line_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "stock_count_line_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "stock_count_line",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_transfer",
+        "name": "stock_transfer_location_id_location_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "location_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "location",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_transfer",
+        "name": "stock_transfer_from_lot_id_lot_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "from_lot_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "lot",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_transfer",
+        "name": "stock_transfer_to_lot_id_lot_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "to_lot_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "lot",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_transfer",
+        "name": "stock_transfer_moved_by_staff_member_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "moved_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "staff_member",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_transfer",
+        "name": "stock_transfer_created_by_staff_member_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "created_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "staff_member",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_transfer",
+        "name": "stock_transfer_updated_by_staff_member_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "updated_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "staff_member",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_count",
+        "name": "stock_count_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_count_line",
+        "name": "stock_count_line_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_transfer",
+        "name": "stock_transfer_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_count",
+        "name": "stock_count_status_check",
+        "value": "\"status\" in ('open', 'closed')",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_count",
+        "name": "stock_count_closed_check",
+        "value": "(\"status\" = 'closed') = (\"closed_by\" is not null) and (\"closed_by\" is null) = (\"closed_at\" is null)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_count",
+        "name": "stock_count_reason_check",
+        "value": "\"reason\" ~ '\\S'",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_count_line",
+        "name": "stock_count_line_counted_check",
+        "value": "\"counted\" >= 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_count_line",
+        "name": "stock_count_line_expected_check",
+        "value": "(\"expected\" is null) = (\"counted\" is null)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_movement",
+        "name": "stock_movement_reason_check",
+        "value": "\"kind\" not in ('count', 'write_off') or coalesce(\"reason\", '') ~ '\\S'",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_transfer",
+        "name": "stock_transfer_quantity_check",
+        "value": "\"quantity\" > 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_transfer",
+        "name": "stock_transfer_occurred_at_check",
+        "value": "\"occurred_at\" <= now()",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"stock_movement\",\"stock_movement_reference_check\"]",
+      "set": {
+        "value": "(\"kind\" = 'receipt') = (\"goods_receipt_line_id\" is not null) and (\"kind\" = 'dispense') = (\"dispense_event_id\" is not null) and (\"kind\" = 'administration') = (\"administration_id\" is not null) and (\"kind\" = 'transfer') = (\"stock_transfer_id\" is not null) and (\"kind\" = 'count') = (\"stock_count_line_id\" is not null)"
+      }
+    }
+  ]
+}

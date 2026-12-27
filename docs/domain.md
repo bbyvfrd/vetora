@@ -472,7 +472,7 @@ adopted rather than invented.
 | **Patient** | Patient, OwnershipRelationship, PatientIdentity, LifeStatus, Alert | Ownership is time-boxed here, not a field. An Alert is a handling warning, not a problem |
 | **Scheduling & Resources** | Appointment, Arrival, Resource, ResourceBooking | Owns cages, rooms, tables, provider time. Neutral between clinical and non-clinical claimants. An Arrival is the event an Appointment predicts |
 | **Diagnostics** | LabOrder, LabResult, ImagingStudy, ReferenceRange | In-house and send-out differ only in latency and in who fulfils |
-| **Inventory** | Product, Lot, StockMovement, StockLocation, PurchaseOrder | Lot-level, because dispensing legally requires lot and expiry |
+| **Inventory** | Product, Lot, StockMovement, StockLocation, StockTransfer, StockCount, PurchaseOrder | Lot-level, because dispensing legally requires lot and expiry |
 | **Billing & Payments** | Estimate, Invoice, LineItem, Discount, Payment, Receipt, FiscalReceipt | Independent of the clinical record by necessity, not by preference |
 | **Non-Clinical Services** | BoardingStay, BoardingSchedule | Boarding and grooming merged: both non-clinical, staff-performed, resource-consuming, no medical record. Grooming is an Appointment plus Services and a note; the boarding schedule (feeding, the owner's own medication) never becomes an Administration |
 | **Preventive Care** | PreventiveProtocol, DueItem, VaccinationRecord | Separate because it is *time-driven*, not visit-driven |
@@ -699,6 +699,8 @@ about or too narrow to be useful.
 |---|---|---|---|
 | `Lot` | серия | seriya | One manufacturer series of one product at one stock location, with the series' expiry date; the unit dispensing legally requires. A second delivery of the same series tops up the lot. Shown as Batch |
 | `StockLocation` | место хранения | saxlama yeri | A place within a location where stock is kept: a cabinet, a fridge, the counter, the store |
+| `StockTransfer` | перемещение | yerdəyişmə | Part of a lot moved to another stock location, of the same branch or another, with its expiry date; two stock movements in one transaction |
+| `StockCount` | инвентаризация | inventarizasiya | A count of what one stock location really holds, over as many sittings as it takes; closing it writes a movement for each lot that differs (ADR 0013). Shown as Stock take |
 | `Practice` | клиника | klinika | The tenant: one clinic as a legal and billing unit, with one or more locations. Shown as Clinic |
 | `Location` | филиал | filial | One physical site of a practice, holding its rooms, cages, and stock; every record knows its location (IN-5). Shown as Branch |
 | `StaffMember` | сотрудник | əməkdaş | A named person who works at the practice, with one or more roles (§3) |

@@ -217,8 +217,11 @@ describe.skipIf(!databaseTestsEnabled())(
         'service',
         'species',
         'staff_member',
+        'stock_count',
+        'stock_count_line',
         'stock_location',
         'stock_movement',
+        'stock_transfer',
       ])
       // The first manager mirrors their login and its membership, with the one role; the row is its own creator (IN-1).
       const staff = await migrator.query(

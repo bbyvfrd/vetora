@@ -9,6 +9,12 @@ import { StaffName } from './visits.js'
  * batches and movements. Quantities are in the product's stock unit.
  */
 
+/** The most a delivery, a move, a write off or a count can say, far above a dispense's: a clinic's whole first stock. */
+export const STOCK_QUANTITY_MAX = 999_999
+
+/** An amount of stock that comes, goes or is there, in the product's stock unit, to a thousandth. */
+export const stockQuantity = z.number().positive().max(STOCK_QUANTITY_MAX).multipleOf(0.001)
+
 /** A product as the stock pages name it. */
 export const StockProduct = z.object({
   id: z.uuid(),

@@ -3,6 +3,7 @@ import {
   FREQUENCIES as CONTRACT_FREQUENCIES,
   MEDICINE_ROUTES as CONTRACT_MEDICINE_ROUTES,
   PAYMENT_METHODS as CONTRACT_PAYMENT_METHODS,
+  STOCK_LOCATION_KINDS as CONTRACT_STOCK_LOCATION_KINDS,
   STOCK_MOVEMENT_KINDS as CONTRACT_STOCK_MOVEMENT_KINDS,
   STOCK_UNITS as CONTRACT_STOCK_UNITS,
   SUBSTANCE_UNITS as CONTRACT_SUBSTANCE_UNITS,
@@ -76,6 +77,14 @@ export const MEDICINE_ROUTES = CONTRACT_MEDICINE_ROUTES
 export const FREQUENCIES = CONTRACT_FREQUENCIES
 /** @public */
 export const STOCK_UNITS = CONTRACT_STOCK_UNITS
+
+/**
+ * What a stock location is (packages/contracts).
+ * @public
+ */
+export const STOCK_LOCATION_KINDS = CONTRACT_STOCK_LOCATION_KINDS
+/** @public */
+export type StockLocationKind = (typeof STOCK_LOCATION_KINDS)[number]
 
 /**
  * Why stock moved (packages/contracts): what `stock_movement` and `controlled_drug_entry` check.

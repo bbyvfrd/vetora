@@ -98,13 +98,29 @@ import {
 import {
   getProductStock,
   getStock,
-  getStockPlaces,
   productStockRoute,
   putDelivery,
   receiveDeliveryRoute,
-  stockPlacesRoute,
   stockRoute,
 } from './http/stock.js'
+import {
+  closeCountRoute,
+  getStockCount,
+  getStockPlaces,
+  openCountRoute,
+  postCountClose,
+  putCounted,
+  putStockCount,
+  putStockPlace,
+  putTransfer,
+  putWriteOff,
+  saveCountedRoute,
+  saveStockPlaceRoute,
+  stockCountRoute,
+  stockPlacesRoute,
+  transferRoute,
+  writeOffRoute,
+} from './http/stock-control.js'
 import { closeDayRoute, getTill, putDayClose, tillRoute } from './http/till.js'
 import {
   cancelRoute,
@@ -206,6 +222,13 @@ app.openapi(stockRoute, getStock)
 app.openapi(productStockRoute, getProductStock)
 app.openapi(stockPlacesRoute, getStockPlaces)
 app.openapi(receiveDeliveryRoute, putDelivery)
+app.openapi(saveStockPlaceRoute, putStockPlace)
+app.openapi(writeOffRoute, putWriteOff)
+app.openapi(transferRoute, putTransfer)
+app.openapi(openCountRoute, putStockCount)
+app.openapi(stockCountRoute, getStockCount)
+app.openapi(saveCountedRoute, putCounted)
+app.openapi(closeCountRoute, postCountClose)
 app.openapi(productsRoute, getProducts)
 app.openapi(doseBasisRoute, getDoseBasis)
 app.openapi(visitPrescriptionsRoute, getVisitPrescriptions)

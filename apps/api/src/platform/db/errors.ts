@@ -27,7 +27,7 @@ export const ruleErrors = {
   'vetora.reporter_required': 'VT009',
   /** RX-3, AC-3: a movement taking more than its lot holds (apply_stock_movement()). */
   'vetora.stock_below_zero': 'VT010',
-  /** IN-5: a movement at another location than its lot's (apply_stock_movement()). */
+  /** IN-5: a movement at another location than its lot's (apply_stock_movement()), or a count of a place or a lot that is elsewhere (check_stock_count(), read_expected()). */
   'vetora.stock_location_mismatch': 'VT011',
   /** Spec #41: a prescription issued with no live line (issue_prescription()). */
   'vetora.prescription_line_required': 'VT012',
@@ -51,6 +51,8 @@ export const ruleErrors = {
   'vetora.wrong_day_totals': 'VT021',
   /** Spec #59: a day closed before it comes (check_day_close()). */
   'vetora.day_to_come': 'VT022',
+  /** Spec 0002: a transfer of two lots that are not one series at two places, or of one that is set aside (check_stock_transfer()). */
+  'vetora.wrong_transfer_lot': 'VT023',
 } as const satisfies Record<`vetora.${string}`, `VT${string}`>
 
 /**

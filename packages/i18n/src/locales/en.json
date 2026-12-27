@@ -337,6 +337,20 @@
       },
       "movements": {
         "title": "No movements yet"
+      },
+      "otherPlaces": {
+        "title": "There is no other stock location"
+      }
+    },
+    "stockCount": {
+      "all": {
+        "title": "Nothing is on record here"
+      },
+      "left": {
+        "title": "Everything is counted"
+      },
+      "differs": {
+        "title": "There are no differences"
       }
     }
   },
@@ -425,6 +439,22 @@
     "deliveryTaken": {
       "title": "This delivery is already received",
       "body": "The earlier try was saved. Check the stock before you receive another delivery."
+    },
+    "stockTaken": {
+      "title": "The earlier try was saved",
+      "body": "Check what the batches hold before you change them again."
+    },
+    "countAgain": {
+      "title": "Some batches need counting again",
+      "body": "They are marked below. Nothing has been changed."
+    },
+    "countUnsaved": {
+      "title": "Some numbers are not saved",
+      "body": "Close this window and correct the fields that are marked."
+    },
+    "countClosed": {
+      "title": "A colleague has already finished the stock take",
+      "body": "What you entered after that was not saved. If something is missing, start another stock take."
     }
   },
   "notice": {
@@ -478,7 +508,12 @@
     "productGone": "This product is no longer in use. Remove it",
     "place": "Choose a stock location that is in use",
     "deliveryEmpty": "Add at least one product",
-    "quantityMax": "Enter a quantity of no more than {{max}}"
+    "quantityMax": "Enter a quantity of no more than {{max}}",
+    "counted": "Enter the quantity, or 0 if there is none",
+    "countAgain": "This batch has gone down since it was counted, and the difference is more than what is left. Count it again",
+    "notSaved": "Not saved. Enter the number again",
+    "placeName": "Enter the name of the stock location",
+    "placeNameTaken": "This branch has a stock location with this name"
   },
   "unit": {
     "kg": "kg",
@@ -574,7 +609,11 @@
       "closed": "Day closed"
     },
     "stock": {
-      "received": "Stock received"
+      "received": "Stock received",
+      "moved": "Stock moved",
+      "writtenOff": "Stock written off",
+      "counted": "Stock take finished",
+      "place": "Stock location saved"
     }
   },
   "warning": {
@@ -726,6 +765,40 @@
     "expiryHint": "If only the month is printed, enter its last day",
     "pack": "In a pack: {{amount}}",
     "cost": "Cost, AZN",
-    "costHint": "For the whole quantity, if known"
+    "costHint": "For the whole quantity, if known",
+    "move": "Move",
+    "moveTo": "New stock location",
+    "writeOff": "Write off",
+    "reason": "Reason",
+    "reasonHint": "For example: broken, expired, lost",
+    "actions": "Actions",
+    "places": "Stock locations",
+    "addPlace": "Add a stock location",
+    "placeName": "Name",
+    "placeKind": "Type",
+    "placeKinds": {
+      "cabinet": "Cabinet",
+      "fridge": "Fridge",
+      "counter": "Counter",
+      "store": "Storeroom",
+      "bag": "Bag"
+    }
+  },
+  "stockCount": {
+    "title": "Stock take: {{place}}",
+    "start": "Start a stock take",
+    "continue": "Continue the stock take",
+    "finish": "Finish the stock take",
+    "started": "Started: {{at}}, {{name}}",
+    "finished": "Finished: {{at}}, {{name}}",
+    "help": "Enter what is on the shelf. A number is saved as you leave its field, so you can stop and go on later.",
+    "expected": "On record",
+    "counted": "Counted",
+    "all": "All batches",
+    "left": "Not counted",
+    "differs": "With a difference",
+    "differing": "Batches with a difference: {{number}}",
+    "notCounted": "Batches not counted: {{number}}. What is on record for them stays.",
+    "after": "The differences correct the stock. A finished stock take is not opened again."
   }
 }
