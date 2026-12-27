@@ -6,8 +6,9 @@ import { ensureLogin } from '../auth/logins.js'
 import { HANDLE, PRACTICE_CODE } from '../auth/names.js'
 import { uuidv7 } from '../ids.js'
 import { log as baseLog } from '../log.js'
-import { LANG_CODES, type LangCode } from './domains.js'
+import { LANG_CODES } from './domains.js'
 import { MIGRATE_LOCK_KEY, migratePractice, PRACTICE_MIGRATIONS_FOLDER } from './migrator.js'
+import { FIRST_ROOM, STORE_NAMES } from './new-location.js'
 
 /**
  * The provision-practice command's engine (spec 0001 "Provisioning", spec 0002 "Interface surface", spec #18
@@ -260,15 +261,6 @@ async function ensureOrganization(
   if (!managerId) throw new Error('the manager membership is missing after its insert')
   return { status: 'in-place', managerId, written }
 }
-
-/**
- * What a location's first stock location is called, in the practice's default language (spec #41, "Schema"); the
- * products_and_stock migration names those of the practices that existed the same way.
- */
-const STORE_NAMES: Record<LangCode, string> = { az: 'Anbar', ru: 'Склад', en: 'Store' }
-
-/** What a location's first room is called, in any language; the manager gives it a better name (#80). */
-const FIRST_ROOM = '1'
 
 /**
  * The seed rows, each inserted only when missing, so a rerun never overwrites what the clinic has edited since: the

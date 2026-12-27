@@ -180,8 +180,9 @@ describe.skipIf(!databaseTestsEnabled())('signing in through the allowlist (spec
       await expect(app.query('delete from control.member where user_id = $1', [vet.userId])).rejects.toMatchObject(
         PERMISSION_DENIED,
       )
+      // The staff screen writes a person's roles (ADR 0020); whose membership it is, never.
       await expect(
-        app.query(`update control.member set role = 'manager' where user_id = $1`, [vet.userId]),
+        app.query('update control.member set user_id = gen_random_uuid() where user_id = $1', [vet.userId]),
       ).rejects.toMatchObject(PERMISSION_DENIED)
       // What /api/me/language writes stays open to it.
       const saved = await app.query(`update control."user" set language = 'en', updated_at = now() where id = $1`, [

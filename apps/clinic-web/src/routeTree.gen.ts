@@ -10,10 +10,14 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as AppRouteImport } from './routes/_app'
+import { Route as ChoosePasswordRouteImport } from './routes/choose-password'
+import { Route as LockedRouteImport } from './routes/locked'
 import { Route as SignInRouteImport } from './routes/sign-in'
+import { Route as TwoFactorRouteImport } from './routes/two-factor'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppControlledDrugsRouteImport } from './routes/_app/controlled-drugs'
 import { Route as AppProfileRouteImport } from './routes/_app/profile'
+import { Route as AppSettingsRouteRouteImport } from './routes/_app/settings/route'
 import { Route as AppStatusRouteImport } from './routes/_app/status'
 import { Route as AppTillRouteImport } from './routes/_app/till'
 import { Route as AppClientsIndexRouteImport } from './routes/_app/clients/index'
@@ -27,6 +31,11 @@ import { Route as AppSalesInvoiceIdRouteImport } from './routes/_app/sales/$invo
 import { Route as AppScheduleIndexRouteImport } from './routes/_app/schedule/index'
 import { Route as AppScheduleNewRouteImport } from './routes/_app/schedule/new'
 import { Route as AppScheduleSetupRouteImport } from './routes/_app/schedule/setup'
+import { Route as AppSettingsIndexRouteImport } from './routes/_app/settings/index'
+import { Route as AppSettingsClinicRouteImport } from './routes/_app/settings/clinic'
+import { Route as AppSettingsPricesRouteImport } from './routes/_app/settings/prices'
+import { Route as AppSettingsProductsRouteImport } from './routes/_app/settings/products'
+import { Route as AppSettingsStaffRouteImport } from './routes/_app/settings/staff'
 import { Route as AppStockIndexRouteImport } from './routes/_app/stock/index'
 import { Route as AppStockProductIdRouteImport } from './routes/_app/stock/$productId'
 import { Route as AppStockPlacesRouteImport } from './routes/_app/stock/places'
@@ -39,9 +48,24 @@ const AppRoute = AppRouteImport.update({
   id: '/_app',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ChoosePasswordRoute = ChoosePasswordRouteImport.update({
+  id: '/choose-password',
+  path: '/choose-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LockedRoute = LockedRouteImport.update({
+  id: '/locked',
+  path: '/locked',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SignInRoute = SignInRouteImport.update({
   id: '/sign-in',
   path: '/sign-in',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TwoFactorRoute = TwoFactorRouteImport.update({
+  id: '/two-factor',
+  path: '/two-factor',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppIndexRoute = AppIndexRouteImport.update({
@@ -57,6 +81,11 @@ const AppControlledDrugsRoute = AppControlledDrugsRouteImport.update({
 const AppProfileRoute = AppProfileRouteImport.update({
   id: '/profile',
   path: '/profile',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSettingsRouteRoute = AppSettingsRouteRouteImport.update({
+  id: '/settings',
+  path: '/settings',
   getParentRoute: () => AppRoute,
 } as any)
 const AppStatusRoute = AppStatusRouteImport.update({
@@ -124,6 +153,31 @@ const AppScheduleSetupRoute = AppScheduleSetupRouteImport.update({
   path: '/schedule/setup',
   getParentRoute: () => AppRoute,
 } as any)
+const AppSettingsIndexRoute = AppSettingsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppSettingsRouteRoute,
+} as any)
+const AppSettingsClinicRoute = AppSettingsClinicRouteImport.update({
+  id: '/clinic',
+  path: '/clinic',
+  getParentRoute: () => AppSettingsRouteRoute,
+} as any)
+const AppSettingsPricesRoute = AppSettingsPricesRouteImport.update({
+  id: '/prices',
+  path: '/prices',
+  getParentRoute: () => AppSettingsRouteRoute,
+} as any)
+const AppSettingsProductsRoute = AppSettingsProductsRouteImport.update({
+  id: '/products',
+  path: '/products',
+  getParentRoute: () => AppSettingsRouteRoute,
+} as any)
+const AppSettingsStaffRoute = AppSettingsStaffRouteImport.update({
+  id: '/staff',
+  path: '/staff',
+  getParentRoute: () => AppSettingsRouteRoute,
+} as any)
 const AppStockIndexRoute = AppStockIndexRouteImport.update({
   id: '/stock/',
   path: '/stock/',
@@ -162,7 +216,11 @@ const AppStockCountsCountIdRoute = AppStockCountsCountIdRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
+  '/choose-password': typeof ChoosePasswordRoute
+  '/locked': typeof LockedRoute
   '/sign-in': typeof SignInRoute
+  '/two-factor': typeof TwoFactorRoute
+  '/settings': typeof AppSettingsRouteRouteWithChildren
   '/controlled-drugs': typeof AppControlledDrugsRoute
   '/profile': typeof AppProfileRoute
   '/status': typeof AppStatusRoute
@@ -173,6 +231,10 @@ export interface FileRoutesByFullPath {
   '/sales/$invoiceId': typeof AppSalesInvoiceIdRoute
   '/schedule/new': typeof AppScheduleNewRoute
   '/schedule/setup': typeof AppScheduleSetupRoute
+  '/settings/clinic': typeof AppSettingsClinicRoute
+  '/settings/prices': typeof AppSettingsPricesRoute
+  '/settings/products': typeof AppSettingsProductsRoute
+  '/settings/staff': typeof AppSettingsStaffRoute
   '/stock/$productId': typeof AppStockProductIdRoute
   '/stock/places': typeof AppStockPlacesRoute
   '/stock/receive': typeof AppStockReceiveRoute
@@ -183,11 +245,15 @@ export interface FileRoutesByFullPath {
   '/patients/': typeof AppPatientsIndexRoute
   '/sales/': typeof AppSalesIndexRoute
   '/schedule/': typeof AppScheduleIndexRoute
+  '/settings/': typeof AppSettingsIndexRoute
   '/stock/': typeof AppStockIndexRoute
   '/stock/counts/$countId': typeof AppStockCountsCountIdRoute
 }
 export interface FileRoutesByTo {
+  '/choose-password': typeof ChoosePasswordRoute
+  '/locked': typeof LockedRoute
   '/sign-in': typeof SignInRoute
+  '/two-factor': typeof TwoFactorRoute
   '/controlled-drugs': typeof AppControlledDrugsRoute
   '/profile': typeof AppProfileRoute
   '/status': typeof AppStatusRoute
@@ -199,6 +265,10 @@ export interface FileRoutesByTo {
   '/sales/$invoiceId': typeof AppSalesInvoiceIdRoute
   '/schedule/new': typeof AppScheduleNewRoute
   '/schedule/setup': typeof AppScheduleSetupRoute
+  '/settings/clinic': typeof AppSettingsClinicRoute
+  '/settings/prices': typeof AppSettingsPricesRoute
+  '/settings/products': typeof AppSettingsProductsRoute
+  '/settings/staff': typeof AppSettingsStaffRoute
   '/stock/$productId': typeof AppStockProductIdRoute
   '/stock/places': typeof AppStockPlacesRoute
   '/stock/receive': typeof AppStockReceiveRoute
@@ -209,13 +279,18 @@ export interface FileRoutesByTo {
   '/patients': typeof AppPatientsIndexRoute
   '/sales': typeof AppSalesIndexRoute
   '/schedule': typeof AppScheduleIndexRoute
+  '/settings': typeof AppSettingsIndexRoute
   '/stock': typeof AppStockIndexRoute
   '/stock/counts/$countId': typeof AppStockCountsCountIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_app': typeof AppRouteWithChildren
+  '/choose-password': typeof ChoosePasswordRoute
+  '/locked': typeof LockedRoute
   '/sign-in': typeof SignInRoute
+  '/two-factor': typeof TwoFactorRoute
+  '/_app/settings': typeof AppSettingsRouteRouteWithChildren
   '/_app/controlled-drugs': typeof AppControlledDrugsRoute
   '/_app/profile': typeof AppProfileRoute
   '/_app/status': typeof AppStatusRoute
@@ -227,6 +302,10 @@ export interface FileRoutesById {
   '/_app/sales/$invoiceId': typeof AppSalesInvoiceIdRoute
   '/_app/schedule/new': typeof AppScheduleNewRoute
   '/_app/schedule/setup': typeof AppScheduleSetupRoute
+  '/_app/settings/clinic': typeof AppSettingsClinicRoute
+  '/_app/settings/prices': typeof AppSettingsPricesRoute
+  '/_app/settings/products': typeof AppSettingsProductsRoute
+  '/_app/settings/staff': typeof AppSettingsStaffRoute
   '/_app/stock/$productId': typeof AppStockProductIdRoute
   '/_app/stock/places': typeof AppStockPlacesRoute
   '/_app/stock/receive': typeof AppStockReceiveRoute
@@ -237,6 +316,7 @@ export interface FileRoutesById {
   '/_app/patients/': typeof AppPatientsIndexRoute
   '/_app/sales/': typeof AppSalesIndexRoute
   '/_app/schedule/': typeof AppScheduleIndexRoute
+  '/_app/settings/': typeof AppSettingsIndexRoute
   '/_app/stock/': typeof AppStockIndexRoute
   '/_app/stock/counts/$countId': typeof AppStockCountsCountIdRoute
 }
@@ -244,7 +324,11 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/choose-password'
+    | '/locked'
     | '/sign-in'
+    | '/two-factor'
+    | '/settings'
     | '/controlled-drugs'
     | '/profile'
     | '/status'
@@ -255,6 +339,10 @@ export interface FileRouteTypes {
     | '/sales/$invoiceId'
     | '/schedule/new'
     | '/schedule/setup'
+    | '/settings/clinic'
+    | '/settings/prices'
+    | '/settings/products'
+    | '/settings/staff'
     | '/stock/$productId'
     | '/stock/places'
     | '/stock/receive'
@@ -265,11 +353,15 @@ export interface FileRouteTypes {
     | '/patients/'
     | '/sales/'
     | '/schedule/'
+    | '/settings/'
     | '/stock/'
     | '/stock/counts/$countId'
   fileRoutesByTo: FileRoutesByTo
   to:
+    | '/choose-password'
+    | '/locked'
     | '/sign-in'
+    | '/two-factor'
     | '/controlled-drugs'
     | '/profile'
     | '/status'
@@ -281,6 +373,10 @@ export interface FileRouteTypes {
     | '/sales/$invoiceId'
     | '/schedule/new'
     | '/schedule/setup'
+    | '/settings/clinic'
+    | '/settings/prices'
+    | '/settings/products'
+    | '/settings/staff'
     | '/stock/$productId'
     | '/stock/places'
     | '/stock/receive'
@@ -291,12 +387,17 @@ export interface FileRouteTypes {
     | '/patients'
     | '/sales'
     | '/schedule'
+    | '/settings'
     | '/stock'
     | '/stock/counts/$countId'
   id:
     | '__root__'
     | '/_app'
+    | '/choose-password'
+    | '/locked'
     | '/sign-in'
+    | '/two-factor'
+    | '/_app/settings'
     | '/_app/controlled-drugs'
     | '/_app/profile'
     | '/_app/status'
@@ -308,6 +409,10 @@ export interface FileRouteTypes {
     | '/_app/sales/$invoiceId'
     | '/_app/schedule/new'
     | '/_app/schedule/setup'
+    | '/_app/settings/clinic'
+    | '/_app/settings/prices'
+    | '/_app/settings/products'
+    | '/_app/settings/staff'
     | '/_app/stock/$productId'
     | '/_app/stock/places'
     | '/_app/stock/receive'
@@ -318,13 +423,17 @@ export interface FileRouteTypes {
     | '/_app/patients/'
     | '/_app/sales/'
     | '/_app/schedule/'
+    | '/_app/settings/'
     | '/_app/stock/'
     | '/_app/stock/counts/$countId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   AppRoute: typeof AppRouteWithChildren
+  ChoosePasswordRoute: typeof ChoosePasswordRoute
+  LockedRoute: typeof LockedRoute
   SignInRoute: typeof SignInRoute
+  TwoFactorRoute: typeof TwoFactorRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -336,11 +445,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/choose-password': {
+      id: '/choose-password'
+      path: '/choose-password'
+      fullPath: '/choose-password'
+      preLoaderRoute: typeof ChoosePasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/locked': {
+      id: '/locked'
+      path: '/locked'
+      fullPath: '/locked'
+      preLoaderRoute: typeof LockedRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/sign-in': {
       id: '/sign-in'
       path: '/sign-in'
       fullPath: '/sign-in'
       preLoaderRoute: typeof SignInRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/two-factor': {
+      id: '/two-factor'
+      path: '/two-factor'
+      fullPath: '/two-factor'
+      preLoaderRoute: typeof TwoFactorRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_app/': {
@@ -362,6 +492,13 @@ declare module '@tanstack/react-router' {
       path: '/profile'
       fullPath: '/profile'
       preLoaderRoute: typeof AppProfileRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/settings': {
+      id: '/_app/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof AppSettingsRouteRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/status': {
@@ -455,6 +592,41 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppScheduleSetupRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/settings/': {
+      id: '/_app/settings/'
+      path: '/'
+      fullPath: '/settings/'
+      preLoaderRoute: typeof AppSettingsIndexRouteImport
+      parentRoute: typeof AppSettingsRouteRoute
+    }
+    '/_app/settings/clinic': {
+      id: '/_app/settings/clinic'
+      path: '/clinic'
+      fullPath: '/settings/clinic'
+      preLoaderRoute: typeof AppSettingsClinicRouteImport
+      parentRoute: typeof AppSettingsRouteRoute
+    }
+    '/_app/settings/prices': {
+      id: '/_app/settings/prices'
+      path: '/prices'
+      fullPath: '/settings/prices'
+      preLoaderRoute: typeof AppSettingsPricesRouteImport
+      parentRoute: typeof AppSettingsRouteRoute
+    }
+    '/_app/settings/products': {
+      id: '/_app/settings/products'
+      path: '/products'
+      fullPath: '/settings/products'
+      preLoaderRoute: typeof AppSettingsProductsRouteImport
+      parentRoute: typeof AppSettingsRouteRoute
+    }
+    '/_app/settings/staff': {
+      id: '/_app/settings/staff'
+      path: '/staff'
+      fullPath: '/settings/staff'
+      preLoaderRoute: typeof AppSettingsStaffRouteImport
+      parentRoute: typeof AppSettingsRouteRoute
+    }
     '/_app/stock/': {
       id: '/_app/stock/'
       path: '/stock'
@@ -507,7 +679,27 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface AppSettingsRouteRouteChildren {
+  AppSettingsClinicRoute: typeof AppSettingsClinicRoute
+  AppSettingsPricesRoute: typeof AppSettingsPricesRoute
+  AppSettingsProductsRoute: typeof AppSettingsProductsRoute
+  AppSettingsStaffRoute: typeof AppSettingsStaffRoute
+  AppSettingsIndexRoute: typeof AppSettingsIndexRoute
+}
+
+const AppSettingsRouteRouteChildren: AppSettingsRouteRouteChildren = {
+  AppSettingsClinicRoute: AppSettingsClinicRoute,
+  AppSettingsPricesRoute: AppSettingsPricesRoute,
+  AppSettingsProductsRoute: AppSettingsProductsRoute,
+  AppSettingsStaffRoute: AppSettingsStaffRoute,
+  AppSettingsIndexRoute: AppSettingsIndexRoute,
+}
+
+const AppSettingsRouteRouteWithChildren =
+  AppSettingsRouteRoute._addFileChildren(AppSettingsRouteRouteChildren)
+
 interface AppRouteChildren {
+  AppSettingsRouteRoute: typeof AppSettingsRouteRouteWithChildren
   AppControlledDrugsRoute: typeof AppControlledDrugsRoute
   AppProfileRoute: typeof AppProfileRoute
   AppStatusRoute: typeof AppStatusRoute
@@ -534,6 +726,7 @@ interface AppRouteChildren {
 }
 
 const AppRouteChildren: AppRouteChildren = {
+  AppSettingsRouteRoute: AppSettingsRouteRouteWithChildren,
   AppControlledDrugsRoute: AppControlledDrugsRoute,
   AppProfileRoute: AppProfileRoute,
   AppStatusRoute: AppStatusRoute,
@@ -563,7 +756,10 @@ const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRouteWithChildren,
+  ChoosePasswordRoute: ChoosePasswordRoute,
+  LockedRoute: LockedRoute,
   SignInRoute: SignInRoute,
+  TwoFactorRoute: TwoFactorRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

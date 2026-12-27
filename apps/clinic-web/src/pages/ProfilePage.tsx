@@ -2,16 +2,21 @@ import { useMutation, useQueryClient, useSuspenseQuery } from '@tanstack/react-q
 import { useNavigate } from '@tanstack/react-router'
 import type { Language } from '@vetora/contracts'
 import { isLanguage, languageNames, languages } from '@vetora/i18n'
-import { Button, DetailList, PageBody, PageHeader, Select } from '@vetora/ui'
+import { Banner, Button, Card, DetailList, PageBody, PageHeader, Select } from '@vetora/ui'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api } from '../api/client'
+import { chooseBranch, useLocationOf } from '../api/practice'
 import { setLanguage } from '../i18n'
 import { meQuery, signOut } from '../session'
+import { PasswordDialog, PinDialog, RemovePinDialog } from './OwnLoginDialogs'
+import { rowActions, stacked } from './stacked'
 
 /**
  * The profile, where the rail's account entry opens (spec #18, "Web app"; stories 9, 11 and 12): who is signed in, at
  * which clinic and in which roles, their language, saved to their login so it follows them to any computer, and Sign
- * out, after which the sign in page shows with the clinic code still filled in.
+ * out, after which the sign in page shows with the clinic code still filled in. How they sign in is theirs to change
+ * (#101, #103): the password, a manager's authenticator app, the PIN that opens a shared computer.
  */
 export function ProfilePage() {
   const { t } = useTranslation()
@@ -37,6 +42,11 @@ export function ProfilePage() {
       setLanguage(context.previous)
     },
   })
+
+  const branch = useLocationOf(me)
+  const [open, setOpen] = useState<'password' | 'pin' | 'removePin'>()
+  // Somebody who is only a manager would have no role after a PIN (ADR 0019).
+  const mayHavePin = me.practice.roles.some((role) => role !== 'manager')
 
   async function signOutHere() {
     await signOut(me.id)
@@ -70,7 +80,45 @@ export function ProfilePage() {
           }}
           options={languages.map((language) => ({ value: language, label: languageNames[language] }))}
         />
+        {me.locations.length > 1 ? (
+          <Select
+            label={t('branch.here')}
+            hint={t('branch.hereHint')}
+            value={branch?.id}
+            onChange={(event) => chooseBranch(queryClient, me, event.target.value)}
+            options={me.locations.map(({ id, name }) => ({ value: id, label: name }))}
+          />
+        ) : null}
+        <Card title={t('own.signIn')}>
+          <div style={stacked}>
+            {me.signedInThemselves ? null : (
+              <Banner status="info" title={t('own.byPin')}>
+                {t('own.byPinBody')}
+              </Banner>
+            )}
+            <DetailList
+              items={[
+                ...(me.twoFactor ? [{ label: t('own.app'), value: t('own.appOn') }] : []),
+                ...(mayHavePin ? [{ label: t('own.pin'), value: t(me.hasPin ? 'own.pinOn' : 'own.pinOff') }] : []),
+              ]}
+            />
+            {mayHavePin ? <p>{t('own.pinWhy')}</p> : null}
+            <div style={rowActions}>
+              <Button onClick={() => setOpen('password')}>{t('own.changePassword')}</Button>
+              {mayHavePin ? (
+                <Button onClick={() => setOpen('pin')}>{t(me.hasPin ? 'own.changePin' : 'own.setPin')}</Button>
+              ) : null}
+              {me.hasPin ? <Button onClick={() => setOpen('removePin')}>{t('own.removePin')}</Button> : null}
+              {me.twoFactor && me.signedInThemselves ? (
+                <Button onClick={() => void navigate({ to: '/two-factor' })}>{t('own.newPhone')}</Button>
+              ) : null}
+            </div>
+          </div>
+        </Card>
       </PageBody>
+      {open === 'password' ? <PasswordDialog onClose={() => setOpen(undefined)} /> : null}
+      {open === 'pin' ? <PinDialog me={me} onClose={() => setOpen(undefined)} /> : null}
+      {open === 'removePin' ? <RemovePinDialog onClose={() => setOpen(undefined)} /> : null}
     </>
   )
 }

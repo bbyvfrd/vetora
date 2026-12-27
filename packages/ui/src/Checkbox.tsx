@@ -45,3 +45,60 @@ export function Checkbox({ label, indeterminate = false, hint, id, className, di
     </div>
   )
 }
+
+export interface CheckboxGroupProps {
+  /** The question the boxes answer together. Shown above them and read out with each one. */
+  label: string
+  /** The boxes, in the order they are shown. */
+  options: { value: string; label: string; hint?: string; disabled?: boolean }[]
+  /** The values that are ticked. */
+  value: readonly string[]
+  /** Called with every ticked value, in the order of the options. */
+  onChange: (value: string[]) => void
+  /** Error message under the boxes. */
+  error?: string
+  required?: boolean
+  className?: string
+}
+
+/** A set of options of which several can be chosen at once: a person's roles. */
+export function CheckboxGroup({ label, options, value, onChange, error, required, className }: CheckboxGroupProps) {
+  const group = React.useId()
+  const toggle = (toggled: string, on: boolean) =>
+    onChange(options.map((o) => o.value).filter((v) => (v === toggled ? on : value.includes(v))))
+  return (
+    <fieldset
+      className={cx('vt-radio-group', className)}
+      aria-describedby={error ? `${group}-msg` : undefined}
+      aria-invalid={error ? true : undefined}
+    >
+      <legend className="vt-label">
+        {label}
+        {required ? (
+          <span className="vt-required" aria-hidden="true">
+            {' '}
+            *
+          </span>
+        ) : null}
+      </legend>
+      <div className="vt-radio-list is-vertical">
+        {options.map((o) => (
+          <Checkbox
+            key={o.value}
+            label={o.label}
+            hint={o.hint}
+            disabled={o.disabled}
+            checked={value.includes(o.value)}
+            onChange={(event) => toggle(o.value, event.target.checked)}
+          />
+        ))}
+      </div>
+      {error ? (
+        <p id={`${group}-msg`} className="vt-field-msg is-error">
+          <Icon name="error" filled size="sm" />
+          <span>{error}</span>
+        </p>
+      ) : null}
+    </fieldset>
+  )
+}

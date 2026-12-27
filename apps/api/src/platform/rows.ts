@@ -5,3 +5,9 @@
  */
 export const holds = <T extends object>(stored: T | undefined, asked: Partial<T>): boolean =>
   stored !== undefined && Object.entries(asked).every(([column, value]) => stored[column as keyof T] === value)
+
+/**
+ * A name as people read it: the spaces and the letter case do not count, nor whether an i has its dot (İçəri, IÇƏRI).
+ * @public
+ */
+export const asRead = (name: string) => name.replace(/[İIı]/g, 'i').replace(/\s+/g, ' ').trim().toLowerCase()

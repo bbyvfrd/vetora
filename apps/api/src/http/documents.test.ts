@@ -154,6 +154,7 @@ describe.skipIf(!databaseTestsEnabled())('the documents a clinic prints (#96, #9
     address: 'Bakı, Nizami 1',
     phone: '+994 12 555 00 00',
     taxId: '1234567891',
+    logoHash: null,
   }
   const shakar = {
     name: 'Şəkər',
@@ -205,6 +206,7 @@ describe.skipIf(!databaseTestsEnabled())('the documents a clinic prints (#96, #9
     }
     expect(await says(asked)).toEqual({
       language: 'az',
+      logo: null,
       contents: {
         kind: 'prescription',
         clinic,
@@ -238,7 +240,9 @@ describe.skipIf(!databaseTestsEnabled())('the documents a clinic prints (#96, #9
       invoiceNumber: null,
     })
     const { contents: said } = await says(asked)
-    expect(renderer.asked).toEqual([{ contents: said, language: 'ru', templateVersion: DOCUMENT_TEMPLATE_VERSION }])
+    expect(renderer.asked).toEqual([
+      { contents: said, language: 'ru', templateVersion: DOCUMENT_TEMPLATE_VERSION, logo: null },
+    ])
 
     const path = `/vetora-test/${practice.practiceId}/${document.id}`
     const stored = storage.stored.get(path)
@@ -470,6 +474,7 @@ describe.skipIf(!databaseTestsEnabled())('the documents a clinic prints (#96, #9
     const standing = await post<Invoice>(`/invoices/${draft.id}/issue`, draft.version, desk)
     expect(await says(asked)).toEqual({
       language: 'az',
+      logo: null,
       contents: {
         kind: 'invoice',
         clinic,
@@ -531,6 +536,7 @@ describe.skipIf(!databaseTestsEnabled())('the documents a clinic prints (#96, #9
     )
     expect(await says({ kind: 'invoice', invoiceId: id })).toMatchObject({
       language: 'az',
+      logo: null,
       contents: { isDraft: true, client: null, patient: null, veterinarian: null, lines: [{ batchNumber: null }] },
     })
   })

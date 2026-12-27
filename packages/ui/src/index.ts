@@ -28,8 +28,8 @@ export type {
   StatProps,
 } from './Charts.js'
 export { BarChart, BarList, HeatGrid, LineChart, Stat, StatGroup } from './Charts.js'
-export type { CheckboxProps } from './Checkbox.js'
-export { Checkbox } from './Checkbox.js'
+export type { CheckboxGroupProps, CheckboxProps } from './Checkbox.js'
+export { Checkbox, CheckboxGroup } from './Checkbox.js'
 export type { ComboboxProps, ComboOption } from './Combobox.js'
 export { Combobox } from './Combobox.js'
 export type { DatePickerLabels, DatePickerProps } from './DatePicker.js'

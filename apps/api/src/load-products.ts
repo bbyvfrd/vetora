@@ -3,7 +3,7 @@ import { loadInput, loadProducts, productsFile } from './modules/inventory/index
 
 /**
  * `load-products`: loads a practice's products and their doses from a file (spec #41, "Commands"; stories 1 to 6;
- * #42), until feature 15's screen. Locally `pnpm --filter @vetora/api load-products -- --practice alfa --file
+ * #42), a new clinic's first; its manager keeps them from then on (#106). Locally `pnpm --filter @vetora/api load-products -- --practice alfa --file
  * products.json`; on a server `node apps/api/dist/load-products.js …` through `kamal app exec`. The file is a JSON
  * array, one object per product:
  *

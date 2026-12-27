@@ -8,8 +8,10 @@ import { samples } from './samples.js'
 
 /** What the clinic prints (spec #95): what each document says in each language, without a browser. */
 
-const markup = (contents: DocumentContents, language: (typeof languages)[number]) =>
-  renderToStaticMarkup(<DocumentSheet contents={contents} language={language} />)
+const logo = 'data:image/png;base64,iVBORw0KGgo='
+
+const markup = (contents: DocumentContents, language: (typeof languages)[number], image: string | null = null) =>
+  renderToStaticMarkup(<DocumentSheet contents={contents} language={language} logo={image} />)
 
 /** The words of a sheet, one after the other, its no-break spaces as spaces. */
 const textOf = (contents: DocumentContents, language: (typeof languages)[number]) =>
@@ -27,13 +29,14 @@ const all: DocumentContents[] = Object.values(samples)
  */
 const PRINTED: Record<number, string> = {
   1: '661f8b9f743ecbaa438419d059a7bccdc2fc644de1f4636d49e85adfeac2a9b7',
+  2: '6321f7c469efa4df30ffc2e9202011d2c4c3a79effc8643791ec1081595b054e',
 }
 
 describe('the template version', () => {
   it('is raised when a sheet or its words change', () => {
     const forms = CONSENT_SCOPES.map((scope) => ({ ...samples.consent_form, scope }))
     const printed = [...all, ...forms, { ...samples.invoice, isDraft: true }].flatMap((contents) =>
-      languages.map((language) => markup(contents, language)),
+      languages.map((language) => markup(contents, language, logo)),
     )
     expect(createHash('sha256').update(printed.join('\n')).digest('hex')).toBe(PRINTED[DOCUMENT_TEMPLATE_VERSION])
   })
@@ -61,6 +64,11 @@ describe('every document', () => {
     expect(markup({ ...samples.prescription, isDraft: true, issuedOn: null }, language)).toContain(
       `<p class="vt-sheet-mark">${word}</p>`,
     )
+  })
+
+  it.each(all)('$kind: has the clinic’s logo over its name, and its name alone without one', (contents) => {
+    expect(markup(contents, 'az', logo)).toContain(`<img src="${logo}" alt=""/><p class="vt-letterhead-name">`)
+    expect(markup(contents, 'az')).not.toContain('<img')
   })
 
   it('goes by its name, and an invoice by its number', () => {

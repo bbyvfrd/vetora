@@ -12,5 +12,17 @@ export const typedNumber = z.string().transform((text, ctx) => {
   return value
 })
 
+/** The same, or blank for none. */
+export const numberOrBlank = <Bounds extends z.ZodType<number, number>>(bounds: Bounds) =>
+  z
+    .string()
+    .trim()
+    .pipe(
+      z
+        .literal('')
+        .transform(() => null)
+        .or(typedNumber.pipe(bounds)),
+    )
+
 /** A stored number as its field shows it; nothing where there is none. */
 export const asTyped = (value: number | null | undefined) => (value == null ? '' : exactNumber(value))

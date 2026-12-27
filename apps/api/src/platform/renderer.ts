@@ -14,9 +14,13 @@ export class RendererUnavailable extends Error {}
 /** Longer than it takes to print, with a cold start of the browser; a transaction waits for it. */
 const PRINT_WITHIN_MS = 20_000
 
-/** The document as a PDF. */
-export async function printDocument(contents: DocumentContents, language: LangCode): Promise<Uint8Array<ArrayBuffer>> {
-  const asked: RenderRequest = { contents, language, templateVersion: DOCUMENT_TEMPLATE_VERSION }
+/** The document as a PDF, with the logo its contents name. */
+export async function printDocument(
+  contents: DocumentContents,
+  language: LangCode,
+  logo: RenderRequest['logo'],
+): Promise<Uint8Array<ArrayBuffer>> {
+  const asked: RenderRequest = { contents, language, templateVersion: DOCUMENT_TEMPLATE_VERSION, logo }
   const { log } = practiceContext()
   let failure: unknown
   const answer = await fetch(new URL('/render', loadConfig().RENDERER_URL), {

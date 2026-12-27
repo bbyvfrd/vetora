@@ -1,7 +1,9 @@
 import { and, asc, eq, ne, sql } from 'drizzle-orm'
-import type { StockLocationKind } from '../../platform/db/domains.js'
+import type { LangCode, StockLocationKind } from '../../platform/db/domains.js'
+import { STORE_NAMES } from '../../platform/db/new-location.js'
 import { location } from '../../platform/db/platform-tables.js'
 import { practiceContext } from '../../platform/request-context.js'
+import { asRead } from '../../platform/rows.js'
 import { stockCount, stockLocation } from './schema.js'
 
 /** The places stock is kept in (spec #68, "Places"; #70, #71): read for every branch, kept for the request's own (IN-5). */
@@ -28,9 +30,6 @@ export async function stockPlaces() {
     .orderBy(asc(location.name), asc(stockLocation.name), asc(stockLocation.id))
 }
 
-/** A name as people read it: the spaces and the letter case do not count, nor whether an i has its dot (İçəri, IÇƏRI). */
-const asRead = (name: string) => name.replace(/[İIı]/g, 'i').replace(/\s+/g, ' ').trim().toLowerCase()
-
 /** Add a place to the request's location, or give one of its places another name and kind. */
 export async function savePlace(place: { id: string; name: string; kind: StockLocationKind }) {
   const { db, location: at } = practiceContext()
@@ -51,4 +50,9 @@ export async function savePlace(place: { id: string; name: string; kind: StockLo
     .returning({ id: stockLocation.id })
   // The id of a place of another branch, or of one no longer in use, is left as it is.
   return { status: saved.length > 0 ? ('saved' as const) : ('taken' as const) }
+}
+
+/** The Store a new location starts with, named in the practice's language. */
+export async function addStore(locationId: string, language: LangCode): Promise<void> {
+  await practiceContext().db.insert(stockLocation).values({ locationId, name: STORE_NAMES[language], kind: 'store' })
 }

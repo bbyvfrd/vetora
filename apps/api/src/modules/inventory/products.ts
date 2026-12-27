@@ -17,8 +17,8 @@ import {
 import { PRODUCT_KINDS, product, productSpeciesDose } from './schema.js'
 
 /**
- * The products (spec #41, "Commands": load-products; stories 1 to 6; #42): loaded from a file by the operator until
- * feature 15's screen, as the migrator, every row audited as `migration:load-products`. Read by the visit page's
+ * The products (spec #41, "Commands": load-products; stories 1 to 6; #42): loaded from a file by the operator, as
+ * the migrator, every row audited as `migration:load-products`; the clinic keeps them in price-list.ts. Read by the visit page's
  * medication search in the request's transaction (#43), and by the dose calculator: a drug's concentration and its
  * usual doses for a species (#44).
  */
@@ -193,9 +193,9 @@ async function writeDose(
      values ($1, $2, $3, $4, $5, $6)
      on conflict on constraint product_species_dose_key do update
        set default_dose_per_kg = excluded.default_dose_per_kg, max_dose_per_kg = excluded.max_dose_per_kg,
-           dose_unit = excluded.dose_unit
-       where (d.default_dose_per_kg, d.max_dose_per_kg, d.dose_unit) is distinct from
-             (excluded.default_dose_per_kg, excluded.max_dose_per_kg, excluded.dose_unit)`,
+           dose_unit = excluded.dose_unit, active = true
+       where (d.default_dose_per_kg, d.max_dose_per_kg, d.dose_unit, d.active) is distinct from
+             (excluded.default_dose_per_kg, excluded.max_dose_per_kg, excluded.dose_unit, true)`,
     [productId, speciesId, dose.route ?? null, dose.defaultPerKg, dose.maxPerKg ?? null, dose.unit],
   )
   return written.rowCount === 1
@@ -235,7 +235,13 @@ export async function speciesDoses(productId: string, speciesId: string) {
       unit: productSpeciesDose.doseUnit,
     })
     .from(productSpeciesDose)
-    .where(and(eq(productSpeciesDose.productId, productId), eq(productSpeciesDose.speciesId, speciesId)))
+    .where(
+      and(
+        eq(productSpeciesDose.productId, productId),
+        eq(productSpeciesDose.speciesId, speciesId),
+        eq(productSpeciesDose.active, true),
+      ),
+    )
     .orderBy(asc(productSpeciesDose.id))
 }
 

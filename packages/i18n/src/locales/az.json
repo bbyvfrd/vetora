@@ -24,7 +24,11 @@
     "password": "Şifrə",
     "submit": "Daxil ol",
     "submitting": "Daxil olunur",
-    "forgot": "Şifrəni unutmusunuz? Klinikanın rəhbərinə müraciət edin."
+    "forgot": "Şifrəni unutmusunuz? Klinikanın rəhbərinə müraciət edin.",
+    "code": "Kod",
+    "codeTitle": "Kodu daxil edin",
+    "codeHint": "Autentifikator tətbiqindəki 6 rəqəm və ya bərpa kodlarınızdan biri",
+    "startAgain": "Yenidən başla"
   },
   "account": {
     "profile": "Profil",
@@ -450,6 +454,9 @@
     },
     "documents": {
       "title": "Hələ sənəd verilməyib"
+    },
+    "services": {
+      "title": "Hələ xidmət yoxdur"
     }
   },
   "error": {
@@ -606,6 +613,22 @@
         "title": "Qeyd dəyişib",
         "body": "Bu sənədi indi vermək olmur. Pəncərəni bağlayın və səhifəni yeniləyin."
       }
+    },
+    "code": {
+      "title": "Kod düzgün deyil",
+      "body": "Tətbiqin indi göstərdiyi kodu daxil edin. Hər bərpa kodu bir dəfə işləyir."
+    },
+    "codeOver": {
+      "title": "Yenidən daxil olun",
+      "body": "Vaxt bitdi və ya kod bir neçə dəfə səhv yazıldı. Şifrədən başlayın."
+    },
+    "codeLocked": {
+      "title": "Kodlar 15 dəqiqəlik bloklanıb",
+      "body": "Kod bir neçə dəfə dalbadal səhv yazıldı. Sonra yenidən cəhd edin."
+    },
+    "staffTaken": {
+      "title": "Əvvəlki cəhd yadda saxlanılıb",
+      "body": "Yenidən əlavə etməzdən əvvəl əməkdaşların siyahısını yoxlayın."
     }
   },
   "notice": {
@@ -695,7 +718,43 @@
     "protocolName": "Adı daxil edin",
     "interval": "1–3650 arasında gün sayı daxil edin",
     "youngUntil": "1–260 arasında həftə sayı daxil edin",
-    "consentProcedure": "Nə ediləcəyini yazın"
+    "consentProcedure": "Nə ediləcəyini yazın",
+    "password": "Şifrəni daxil edin",
+    "wrongPassword": "Şifrə düzgün deyil",
+    "triesOver": "Çox səhv cəhd oldu. 15 dəqiqədən sonra yenidən yoxlayın",
+    "newPassword": "10-128 simvol daxil edin",
+    "repeatPassword": "Şifrələr eyni deyil",
+    "code": "Kodu daxil edin",
+    "wrongCode": "Kod düzgün deyil. Tətbiqin indi göstərdiyi kodu daxil edin",
+    "pin": "4-6 rəqəm daxil edin",
+    "obviousPin": "Belə PIN kodu tapmaq asandır. Başqasını seçin",
+    "wrongPin": "PIN kod düzgün deyil",
+    "pinLocked": "Bu PIN kod 15 dəqiqəlik bloklanıb. Şifrə ilə daxil olun",
+    "staffName": "Ad və soyadı daxil edin",
+    "username": "Latın hərfi və ya rəqəmlə başlayan ən çoxu 30 simvol daxil edin",
+    "usernameTaken": "Bu istifadəçi adı klinikada artıq var",
+    "roles": "Ən azı bir rol seçin",
+    "clinicName": "Klinikanın adını daxil edin",
+    "legalName": "Hüquqi adı daxil edin",
+    "taxId": "VÖEN-in 10 rəqəmini daxil edin",
+    "branchName": "Filialın adını daxil edin",
+    "branchNameTaken": "Bu adda filial artıq var",
+    "logoType": "PNG və ya JPEG şəkli seçin",
+    "logoSize": "Ən çoxu {{size}} həcmində şəkil seçin",
+    "names": "Ən azı bir dildə ad daxil edin",
+    "nameOnList": "Bu ad siyahıda artıq var. Siyahıdan çıxarılanlara da baxın",
+    "price": "Qiyməti daxil edin, məsələn 25,00",
+    "above0": "0-dan böyük ədəd daxil edin",
+    "minStock": "0 və ya daha böyük ədəd daxil edin",
+    "stockUnit": "Ölçü vahidini seçin",
+    "category": "Kateqoriyanı seçin",
+    "species": "Növü seçin",
+    "doseRepeated": "Bu növ və yol üçün doza artıq var",
+    "highestDose": "Adi dozadan az olmayan ədəd daxil edin",
+    "address": "Ünvanı qısaldın",
+    "strength": "Gücü qısaldın",
+    "substanceUnit": "Maddənin vahidini seçin",
+    "samePassword": "Hazırkı şifrədən fərqli şifrə seçin"
   },
   "unit": {
     "kg": "kq",
@@ -790,7 +849,9 @@
     "edit": "Redaktə et",
     "remove": "Çıxar",
     "save": "Yadda saxla",
-    "print": "Çap et"
+    "print": "Çap et",
+    "continue": "Davam et",
+    "saveChanges": "Dəyişiklikləri yadda saxla"
   },
   "toast": {
     "patient": {
@@ -894,6 +955,27 @@
     },
     "document": {
       "issued": "Sənəd saxlanıldı"
+    },
+    "passwordChanged": "Şifrə dəyişdirildi",
+    "appSetUp": "Autentifikator tətbiqi qoşuldu",
+    "pinSet": "PIN kod təyin edildi",
+    "pinRemoved": "PIN kod silindi",
+    "staff": {
+      "saved": "Əməkdaş yadda saxlanıldı",
+      "unlock": "Blok götürüldü",
+      "removeApp": "Telefon ayrıldı",
+      "close": "Giriş bağlandı",
+      "open": "Giriş açıldı"
+    },
+    "clinic": {
+      "saved": "Klinikanın məlumatları yadda saxlanıldı",
+      "logo": "Loqo yadda saxlanıldı",
+      "logoRemoved": "Loqo silindi",
+      "branch": "Filial yadda saxlanıldı"
+    },
+    "priceList": {
+      "service": "Xidmət yadda saxlanıldı",
+      "product": "Məhsul yadda saxlanıldı"
     }
   },
   "warning": {
@@ -1378,5 +1460,187 @@
     },
     "language": "Sənədin dili",
     "issue": "PDF saxla və aç"
+  },
+  "own": {
+    "changePassword": "Şifrəni dəyiş",
+    "currentPassword": "Hazırkı şifrə",
+    "newPassword": "Yeni şifrə",
+    "newPasswordHint": "Ən azı 10 simvol",
+    "repeatPassword": "Yeni şifrə təkrar",
+    "signIn": "Daxil olma",
+    "app": "Autentifikator tətbiqi",
+    "appOn": "Şifrədən sonra tətbiqdəki kod soruşulur",
+    "newPhone": "Yeni telefon qoş",
+    "newPhoneNote": "Yeni telefonun ilk kodunu daxil etdikdən sonra əvvəlki telefondakı kodlar və köhnə bərpa kodları işləməyəcək.",
+    "pin": "PIN kod",
+    "pinOn": "Var",
+    "pinOff": "Yoxdur",
+    "pinWhy": "PIN kodla ortaq kompüteri öz adınızla açırsınız. Heç kim olmayanda kompüter özü kilidlənir.",
+    "setPin": "PIN kod təyin et",
+    "changePin": "PIN kodu dəyiş",
+    "removePin": "PIN kodu sil",
+    "newPin": "Yeni PIN kod",
+    "pinRules": "4-6 rəqəm",
+    "byPin": "Bu kompüteri PIN kodla açmısınız",
+    "byPinBody": "Rəhbərin işləri üçün şifrə ilə daxil olmaq lazımdır."
+  },
+  "firstPassword": {
+    "title": "Öz şifrənizi seçin",
+    "body": "Hazırkı şifrəni klinikanın rəhbəri yaradıb. Yenisini yalnız siz biləcəksiniz."
+  },
+  "twoFactor": {
+    "title": "Autentifikator tətbiqini qoşun",
+    "intro": "Rəhbər şifrədən sonra telefonundakı kodla daxil olur. Telefonda autentifikator tətbiqi lazımdır, məsələn, Google Authenticator və ya Microsoft Authenticator.",
+    "scan": "Tətbiqdə bu QR kodu skan edin",
+    "key": "Skan etmək olmursa, tətbiqdə bu açarı yazın",
+    "firstCode": "Tətbiqin göstərdiyi kod",
+    "recovery": "Bərpa kodları",
+    "recoveryBody": "Telefon yanınızda olmayanda bunlardan biri ilə daxil olun. Hər kod bir dəfə işləyir. Onları telefondan ayrı saxlayın: bir daha göstərilməyəcək.",
+    "copy": "Kodları kopyala",
+    "copied": "Kopyalandı",
+    "kept": "Kodları saxlamışam"
+  },
+  "lock": {
+    "action": "Kilidlə",
+    "title": "Kim işləyir?",
+    "open": "Aç",
+    "somebodyElse": "Başqa əməkdaş",
+    "withPassword": "Şifrə ilə daxil ol",
+    "nobody": "Bu kompüteri PIN kodla aça bilən əməkdaş yoxdur."
+  },
+  "settings": {
+    "title": "Ayarlar",
+    "clinic": "Klinika",
+    "staff": "Əməkdaşlar",
+    "prices": "Qiymət siyahısı",
+    "products": "Məhsullar"
+  },
+  "staff": {
+    "add": "Əməkdaş əlavə et",
+    "name": "Ad və soyad",
+    "username": "İstifadəçi adı",
+    "usernameHint": "Latın hərfləri, rəqəmlər, nöqtə və alt xətt. Sonra dəyişmir.",
+    "roles": "Rollar",
+    "managerHint": "Şifrədən sonra autentifikator tətbiqinin kodu ilə daxil olur",
+    "state": "Vəziyyət",
+    "open": "Açıqdır",
+    "closed": "Bağlıdır",
+    "locked": "Bloklanıb",
+    "firstPassword": "İlk şifrə",
+    "login": "Giriş",
+    "withPassword": "Şifrə",
+    "withCode": "Şifrə və kod",
+    "ownLogin": "Öz girişinizi profilinizdə dəyişirsiniz.",
+    "lockedNote": "Bir neçə səhv şifrədən sonra {{time}} vaxtına qədər bloklanıb.",
+    "acts": {
+      "password": "Yeni şifrə yarat",
+      "unlock": "Bloku götür",
+      "removeApp": "Telefonu ayır",
+      "close": "Girişi bağla",
+      "open": "Girişi aç"
+    },
+    "confirm": {
+      "password": "Əməkdaş hər yerdə hesabdan çıxarılacaq və PIN kodu silinəcək. Yeni şifrəni ona siz deyəcəksiniz.",
+      "removeApp": "Əvvəlki telefonun kodları və bərpa kodları işləməyəcək. Rəhbər növbəti girişdə tətbiqi yenidən qoşacaq.",
+      "close": "Əməkdaş hər yerdə hesabdan çıxarılacaq və daxil ola bilməyəcək. Yazdığı hər şey öz adı ilə qalır."
+    },
+    "password": {
+      "title": "{{name}} üçün şifrə",
+      "once": "Bu şifrə yalnız indi göstərilir",
+      "body": "Onu əməkdaşa deyin. İlk dəfə daxil olanda öz şifrəsini seçəcək.",
+      "copy": "Şifrəni kopyala",
+      "done": "Hazırdır"
+    }
+  },
+  "clinic": {
+    "details": "Klinika haqqında",
+    "detailsNote": "Yeni sənədlərdə çap olunur. Əvvəl verilmiş sənədlər dəyişmir.",
+    "displayName": "Klinikanın adı",
+    "legalName": "Hüquqi ad",
+    "address": "Ünvan",
+    "addressHint": "Öz ünvanı olmayan filiallar üçün",
+    "taxId": "VÖEN",
+    "computers": "Ortaq kompüterlər",
+    "computersNote": "PIN kodu olan əməkdaş kompüterdən uzaqlaşanda ekran özü kilidlənir.",
+    "lockAfter": "Kilidlənmə vaxtı",
+    "logo": "Loqo",
+    "logoNote": "Sənədlərdə klinikanın adının üstündə çap olunur. PNG və ya JPEG, ən çoxu {{size}}.",
+    "logoChoose": "Loqo seç",
+    "logoReplace": "Loqonu dəyiş",
+    "logoRemove": "Loqonu sil",
+    "logoNow": "Klinikanın loqosu",
+    "unsaved": "Yadda saxlanılmamış dəyişikliklər var",
+    "discard": "Dəyişiklikləri ləğv et"
+  },
+  "branch": {
+    "title": "Filiallar",
+    "add": "Filial əlavə et",
+    "name": "Filialın adı",
+    "default": "Əsas filial",
+    "addNote": "Filial bir anbar və bir otaqla başlayır. Onları sonra dəyişə bilərsiniz.",
+    "here": "Bu kompüterin filialı",
+    "hereHint": "Təqvim, növbə, anbar və kassa bu filialındır",
+    "note": "Hər filialın öz təqvimi, anbarı və kassası var. Öz ünvanı və telefonu varsa, sənədlərində onlar çap olunur."
+  },
+  "priceList": {
+    "searchServices": "Xidmət axtarışı",
+    "addService": "Xidmət əlavə et",
+    "service": "Xidmət",
+    "category": "Kateqoriya",
+    "categories": {
+      "consultation": "Müayinə",
+      "procedure": "Prosedur",
+      "lab": "Laboratoriya",
+      "grooming": "Qruminq",
+      "boarding": "Saxlama",
+      "other": "Digər"
+    },
+    "price": "Qiymət, AZN",
+    "unitPrice": "Bir vahidin qiyməti, AZN",
+    "priceHint": "Artıq hesab-fakturada olan sətirlər dəyişmir",
+    "names": "Ad",
+    "namesNote": "Ən azı bir dildə. Sənədlər müştərinin dilindəki adla çap olunur.",
+    "onList": "Siyahıdadır",
+    "onListHint": "Söndürüləndə daha təklif olunmur. Əvvəlki qeydlərdə qalır.",
+    "off": "Siyahıdan çıxarılıb",
+    "showOff": "Siyahıdan çıxarılanları göstər",
+    "addProduct": "Məhsul əlavə et",
+    "kind": "Tip",
+    "kinds": {
+      "drug": "Dərman",
+      "consumable": "Sərfiyyat materialı",
+      "retail": "Satış üçün məhsul"
+    },
+    "stockUnit": "Ölçü vahidi",
+    "stockUnitHint": "Anbar, doza və qiymət bu vahidlə hesablanır",
+    "units": {
+      "ml": "Millilitr",
+      "tablet": "Tablet",
+      "piece": "Ədəd",
+      "gram": "Qram",
+      "ampoule": "Ampula"
+    },
+    "packSize": "Qablaşdırmada",
+    "strength": "Etiketdəki güc",
+    "strengthHint": "Məsələn: 0,5 mq/ml",
+    "concentration": "Bir vahiddə təsiredici maddə",
+    "concentrationHint": "Boş qalsa, doza çəkiyə görə hesablanmır",
+    "substanceUnit": "Maddənin vahidi",
+    "minStockHint": "Bundan az qalanda məhsul azalır kimi göstərilir",
+    "requiresPrescription": "Reseptlə verilir",
+    "fixed": "Bu məhsul artıq istifadədədir: ölçü vahidi və nəzarət dəyişmir",
+    "doses": "Dozalar",
+    "dosesNote": "Doza hesablanması adi dozadan başlayır, ən yüksək dozadan yuxarı xəbərdarlıq edir.",
+    "addDose": "Doza əlavə et",
+    "removeDose": "Dozanı sil: {{number}}",
+    "dose": "Doza {{number}}",
+    "anyRoute": "İstənilən",
+    "route": "Verilmə yolu",
+    "usual": "Adi doza, 1 kq üçün",
+    "highest": "Ən yüksək doza, 1 kq üçün",
+    "about": "Məhsul",
+    "selling": "Qiymət və anbar",
+    "medicine": "Dərman kimi",
+    "controlledHint": "Hər hərəkəti jurnala yazılır və resept tələb olunur"
   }
 }

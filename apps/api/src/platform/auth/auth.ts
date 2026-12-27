@@ -1,10 +1,12 @@
 import { AsyncLocalStorage } from 'node:async_hooks'
 import { drizzleAdapter } from '@better-auth/drizzle-adapter/relations-v2'
+import { MIN_PASSWORD_LENGTH } from '@vetora/contracts'
 import { betterAuth } from 'better-auth'
 import { APIError } from 'better-auth/api'
 import { createAccessControl } from 'better-auth/plugins/access'
 import { admin } from 'better-auth/plugins/admin'
 import { organization } from 'better-auth/plugins/organization'
+import { twoFactor } from 'better-auth/plugins/two-factor'
 import { username } from 'better-auth/plugins/username'
 import { eq } from 'drizzle-orm'
 import { z } from 'zod'
@@ -17,6 +19,7 @@ import { uuidv7 } from '../ids.js'
 import { log } from '../log.js'
 import { MAX_USERNAME_LENGTH, USERNAME } from './names.js'
 import { SIGN_IN_PATH, signInLockHooks } from './sign-in-lock.js'
+import { APP_ISSUER, CODE_PATHS, gaveCode, recoveryCodes } from './two-factor.js'
 
 const authLog = log.child({ source: 'better-auth' })
 
@@ -26,18 +29,16 @@ const authLog = log.child({ source: 'better-auth' })
  * connection, with the hand written control tables (control-schema.ts), every multi step write in one transaction,
  * joins off; UUID v7 ids from the app; username sign in as `handle@practice-code`; the admin plugin for server side
  * createUser only; the organization plugin with the five staff roles, its organizations created by provisioning alone
- * with the registry's id; no sign up; sessions of a fixed 12 hours. Only three of its routes are reachable over HTTP
- * (src/http/auth.ts); the commands call its server side API.
+ * with the registry's id; the two factor plugin for the code of an authenticator app (ADR 0019); no sign up; sessions
+ * of a fixed 12 hours. Its routes are reachable over HTTP only through vetora's own (src/http/auth.ts,
+ * src/http/own-login.ts); the commands call its server side API.
  */
 
-/** Where Better Auth's routes live; src/http/auth.ts mounts the three allowed ones under it. */
+/** Where Better Auth's routes live; src/http/auth.ts mounts the allowed ones under it. */
 export const AUTH_BASE_PATH = '/api/auth'
 
 /** A session ends this long after sign in, whatever happens in between (spec #18; story 8). */
 export const SESSION_HOURS = 12
-
-/** The shortest password a login may have (spec #18). Better Auth's admin createUser does not check it: logins.ts does. */
-export const MIN_PASSWORD_LENGTH = 10
 
 /**
  * The organization plugin's own permissions, which no allowed route checks (its routes are unreachable, and vetora's
@@ -75,6 +76,7 @@ export const authTables = {
   member: control.member,
   invitation: control.invitation,
   rateLimit: control.rateLimit,
+  twoFactor: control.twoFactor,
 }
 
 /**
@@ -109,17 +111,34 @@ export function createAuth(tables: typeof authTables = authTables) {
     },
     // schemaName steers only the CLI's generate, the reference schema diffed against control-schema.ts on a bump.
     database: drizzleAdapter(db(), { provider: 'pg', schema: tables, schemaName: 'control', transaction: true }),
+    // Better Auth's admin createUser does not check the shortest password: logins.ts does.
     emailAndPassword: { enabled: true, disableSignUp: true, minPasswordLength: MIN_PASSWORD_LENGTH },
     user: {
       additionalFields: {
         // The array type names the values but validates nothing, hence the zod validator; the column's check holds it too.
         language: { type: [...LANG_CODES], required: true, validator: { input: z.enum(LANG_CODES) } },
+        /** Somebody else made the password (ADR 0020). */
+        temporaryPassword: { type: 'boolean', required: false, defaultValue: false, input: false },
       },
     },
     session: {
       expiresIn: SESSION_HOURS * 60 * 60,
       disableSessionRefresh: true,
       cookieCache: { enabled: false },
+      // What vetora keeps on a session (ADR 0019), read with it and never taken from a request.
+      additionalFields: {
+        twoFactor: { type: 'boolean', required: false, defaultValue: false, input: false },
+        actingUserId: { type: 'string', required: false, input: false },
+        lockedAt: { type: 'date', required: false, input: false },
+      },
+    },
+    databaseHooks: {
+      session: {
+        create: {
+          // A session counts as signed in to with a code when the route that made it took one (ADR 0019).
+          before: async (created, ctx) => ({ data: { ...created, twoFactor: gaveCode(ctx?.path) } }),
+        },
+      },
     },
     // Five failed sign ins lock a username for 15 minutes (sign-in-lock.ts).
     hooks: signInLockHooks,
@@ -127,7 +146,13 @@ export function createAuth(tables: typeof authTables = authTables) {
     // same requests. Its own rule for sign in, 3 requests per 10 seconds per address, would refuse a clinic signing in
     // together behind one address: 30 a minute stays a guard against spraying usernames, and the per account lock
     // (sign-in-lock.ts) guards each login (spec #18, story 6).
-    rateLimit: { storage: 'database', customRules: { [SIGN_IN_PATH]: { window: 60, max: 30 } } },
+    // The codes the same: the plugin locks a login after ten wrong ones.
+    rateLimit: {
+      storage: 'database',
+      customRules: Object.fromEntries(
+        [SIGN_IN_PATH, ...Object.values(CODE_PATHS)].map((path) => [path, { window: 60, max: 30 }]),
+      ),
+    },
     advanced: {
       database: {
         generateId: ({ model }) => {
@@ -147,6 +172,9 @@ export function createAuth(tables: typeof authTables = authTables) {
       }),
       // Server side createUser with no session (the spike's finding 6); no platform admin login exists yet.
       admin({ adminRoles: ['admin'], defaultRole: 'staff' }),
+      // The password first, then the code; ten recovery codes; ten wrong codes lock the login's codes for 15 minutes.
+      // The set up is vetora's own (authenticator-app.ts).
+      twoFactor({ issuer: APP_ISSUER, backupCodeOptions: { customBackupCodesGenerate: recoveryCodes } }),
       organization({
         ac,
         roles,

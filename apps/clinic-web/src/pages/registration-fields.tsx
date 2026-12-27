@@ -18,6 +18,7 @@ import { practiceParams } from '../api/practice'
 import { uuidv7 } from '../ids'
 import { nameIn } from '../names'
 import { practiceToday } from '../time'
+import { blankToNull } from './blank-to-null'
 import { DateField } from './date-field'
 
 /**
@@ -36,9 +37,6 @@ export const speciesQuery = (me: Me) =>
       return data
     },
   })
-
-/** Blank text is no value: the optional fields send null, as the API stores them. */
-const blankToNull = (value: unknown) => (typeof value === 'string' && value.trim() === '' ? null : value)
 
 /** Both groups; the ids are the page's, and so is the phone of a registration, which starts with it. */
 export const RegistrationFields = z.object({

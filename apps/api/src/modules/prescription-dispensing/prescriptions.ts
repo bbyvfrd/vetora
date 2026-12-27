@@ -422,3 +422,9 @@ export async function cancelDraftPrescription(visitId: string): Promise<void> {
     .set({ status: 'cancelled', cancelledAt: sql`now()` })
     .where(and(eq(prescription.encounterId, visitId), eq(prescription.status, 'draft')))
 }
+
+/** The products some prescription ever had a line of, a removed one too: what they are counted in is fixed (freeze_product()). */
+export async function prescribedProducts(): Promise<Set<string>> {
+  const rows = await practiceContext().db.selectDistinct({ id: prescriptionLine.productId }).from(prescriptionLine)
+  return new Set(rows.map(({ id }) => id))
+}

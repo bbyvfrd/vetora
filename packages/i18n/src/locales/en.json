@@ -24,7 +24,11 @@
     "password": "Password",
     "submit": "Sign in",
     "submitting": "Signing in",
-    "forgot": "Forgot your password? Ask the clinic's manager."
+    "forgot": "Forgot your password? Ask the clinic's manager.",
+    "code": "Code",
+    "codeTitle": "Enter the code",
+    "codeHint": "The 6 digits in your authenticator app, or one of your recovery codes",
+    "startAgain": "Start again"
   },
   "account": {
     "profile": "Profile",
@@ -455,6 +459,9 @@
     },
     "documents": {
       "title": "No documents issued yet"
+    },
+    "services": {
+      "title": "No services yet"
     }
   },
   "error": {
@@ -611,6 +618,22 @@
         "title": "The record has changed",
         "body": "This document cannot be issued now. Close it and refresh the page."
       }
+    },
+    "code": {
+      "title": "The code is not right",
+      "body": "Enter the code the app shows now. Each recovery code works once."
+    },
+    "codeOver": {
+      "title": "Sign in again",
+      "body": "Time ran out, or the code was wrong several times. Start with the password."
+    },
+    "codeLocked": {
+      "title": "The codes are locked for 15 minutes",
+      "body": "The code was wrong several times in a row. Try again later."
+    },
+    "staffTaken": {
+      "title": "The earlier try was saved",
+      "body": "Check the list of staff before you add them again."
     }
   },
   "notice": {
@@ -700,7 +723,43 @@
     "protocolName": "Enter the name",
     "interval": "Enter a number of days from 1 to 3650",
     "youngUntil": "Enter a number of weeks from 1 to 260",
-    "consentProcedure": "Enter what will be done"
+    "consentProcedure": "Enter what will be done",
+    "password": "Enter the password",
+    "wrongPassword": "The password is not right",
+    "triesOver": "Too many wrong tries. Try again in 15 minutes",
+    "newPassword": "Enter 10 to 128 characters",
+    "repeatPassword": "The passwords are not the same",
+    "code": "Enter the code",
+    "wrongCode": "The code is not right. Enter the one the app shows now",
+    "pin": "Enter 4 to 6 digits",
+    "obviousPin": "This PIN is easy to guess. Choose another",
+    "wrongPin": "The PIN is not right",
+    "pinLocked": "This PIN is locked for 15 minutes. Sign in with the password",
+    "staffName": "Enter the name",
+    "username": "Enter up to 30 characters, starting with a Latin letter or a digit",
+    "usernameTaken": "The clinic already has this username",
+    "roles": "Choose at least one role",
+    "clinicName": "Enter the clinic's name",
+    "legalName": "Enter the legal name",
+    "taxId": "Enter the 10 digits of the tax number",
+    "branchName": "Enter the name of the branch",
+    "branchNameTaken": "There is already a branch with this name",
+    "logoType": "Choose a PNG or JPEG image",
+    "logoSize": "Choose an image no larger than {{size}}",
+    "names": "Enter a name in one language at least",
+    "nameOnList": "The list already has this name. Look among what is off the list too",
+    "price": "Enter the price, such as 25.00",
+    "above0": "Enter a number above 0",
+    "minStock": "Enter 0 or more",
+    "stockUnit": "Choose the unit",
+    "category": "Choose the category",
+    "species": "Choose the species",
+    "doseRepeated": "There is already a dose for this species and route",
+    "highestDose": "Enter a number no lower than the usual dose",
+    "address": "Shorten the address",
+    "strength": "Shorten the strength",
+    "substanceUnit": "Choose the substance unit",
+    "samePassword": "Choose a password other than the current one"
   },
   "unit": {
     "kg": "kg",
@@ -795,7 +854,9 @@
     "edit": "Edit",
     "remove": "Remove",
     "save": "Save",
-    "print": "Print"
+    "print": "Print",
+    "continue": "Continue",
+    "saveChanges": "Save changes"
   },
   "toast": {
     "patient": {
@@ -899,6 +960,27 @@
     },
     "document": {
       "issued": "Document saved"
+    },
+    "passwordChanged": "Password changed",
+    "appSetUp": "Authenticator app set up",
+    "pinSet": "PIN set",
+    "pinRemoved": "PIN removed",
+    "staff": {
+      "saved": "Staff member saved",
+      "unlock": "Unlocked",
+      "removeApp": "Phone removed",
+      "close": "Login closed",
+      "open": "Login opened"
+    },
+    "clinic": {
+      "saved": "Clinic details saved",
+      "logo": "Logo saved",
+      "logoRemoved": "Logo removed",
+      "branch": "Branch saved"
+    },
+    "priceList": {
+      "service": "Service saved",
+      "product": "Product saved"
     }
   },
   "warning": {
@@ -1383,5 +1465,187 @@
     },
     "language": "Language of the document",
     "issue": "Save and open PDF"
+  },
+  "own": {
+    "changePassword": "Change password",
+    "currentPassword": "Current password",
+    "newPassword": "New password",
+    "newPasswordHint": "At least 10 characters",
+    "repeatPassword": "New password again",
+    "signIn": "Signing in",
+    "app": "Authenticator app",
+    "appOn": "After the password, a code from the app is asked for",
+    "newPhone": "Set up a new phone",
+    "newPhoneNote": "Once you enter the new phone's first code, the codes on the earlier phone and the old recovery codes stop working.",
+    "pin": "PIN",
+    "pinOn": "Set",
+    "pinOff": "None",
+    "pinWhy": "With a PIN you open a shared computer as yourself. The computer locks itself when nobody is there.",
+    "setPin": "Set a PIN",
+    "changePin": "Change PIN",
+    "removePin": "Remove PIN",
+    "newPin": "New PIN",
+    "pinRules": "4 to 6 digits",
+    "byPin": "You opened this computer with your PIN",
+    "byPinBody": "What only a manager may do needs signing in with the password."
+  },
+  "firstPassword": {
+    "title": "Choose your own password",
+    "body": "The clinic's manager made the one you have now. Only you will know the new one."
+  },
+  "twoFactor": {
+    "title": "Set up your authenticator app",
+    "intro": "A manager signs in with the password and a code from their phone. The phone needs an authenticator app, such as Google Authenticator or Microsoft Authenticator.",
+    "scan": "Scan this QR code in the app",
+    "key": "If you cannot scan it, type this key in the app",
+    "firstCode": "The code the app shows",
+    "recovery": "Recovery codes",
+    "recoveryBody": "When the phone is not with you, sign in with one of these. Each works once. Keep them apart from the phone: they are not shown again.",
+    "copy": "Copy the codes",
+    "copied": "Copied",
+    "kept": "I have kept the codes"
+  },
+  "lock": {
+    "action": "Lock",
+    "title": "Who is working?",
+    "open": "Open",
+    "somebodyElse": "Someone else",
+    "withPassword": "Sign in with a password",
+    "nobody": "Nobody can open this computer with a PIN."
+  },
+  "settings": {
+    "title": "Settings",
+    "clinic": "Clinic",
+    "staff": "Staff",
+    "prices": "Price list",
+    "products": "Products"
+  },
+  "staff": {
+    "add": "Add a staff member",
+    "name": "Name",
+    "username": "Username",
+    "usernameHint": "Latin letters, digits, dots and underscores. It does not change later.",
+    "roles": "Roles",
+    "managerHint": "Signs in with an authenticator app's code after the password",
+    "state": "State",
+    "open": "Open",
+    "closed": "Closed",
+    "locked": "Locked",
+    "firstPassword": "First password",
+    "login": "Login",
+    "withPassword": "Password",
+    "withCode": "Password and code",
+    "ownLogin": "You change your own login on your profile.",
+    "lockedNote": "Locked until {{time}} after several wrong passwords.",
+    "acts": {
+      "password": "Make a new password",
+      "unlock": "Unlock",
+      "removeApp": "Remove the phone",
+      "close": "Close the login",
+      "open": "Open the login"
+    },
+    "confirm": {
+      "password": "They are signed out everywhere and their PIN is removed. You give them the new password.",
+      "removeApp": "The old phone's codes and the recovery codes stop working. The manager sets the app up again when they next sign in.",
+      "close": "They are signed out everywhere and cannot sign in. Everything they wrote keeps their name."
+    },
+    "password": {
+      "title": "Password for {{name}}",
+      "once": "This password is shown only now",
+      "body": "Give it to them. They choose their own when they first sign in.",
+      "copy": "Copy the password",
+      "done": "Done"
+    }
+  },
+  "clinic": {
+    "details": "About the clinic",
+    "detailsNote": "Printed on new documents. Those already issued do not change.",
+    "displayName": "Clinic name",
+    "legalName": "Legal name",
+    "address": "Address",
+    "addressHint": "For branches without their own address",
+    "taxId": "Tax number (VÖEN)",
+    "computers": "Shared computers",
+    "computersNote": "The screen locks by itself when a person with a PIN leaves the computer.",
+    "lockAfter": "Lock after",
+    "logo": "Logo",
+    "logoNote": "Printed on documents over the clinic's name. PNG or JPEG, no larger than {{size}}.",
+    "logoChoose": "Choose a logo",
+    "logoReplace": "Replace the logo",
+    "logoRemove": "Remove the logo",
+    "logoNow": "The clinic's logo",
+    "unsaved": "Unsaved changes",
+    "discard": "Discard changes"
+  },
+  "branch": {
+    "title": "Branches",
+    "add": "Add a branch",
+    "name": "Branch name",
+    "default": "Main branch",
+    "addNote": "It starts with a store and one room, which you can change later.",
+    "here": "This computer's branch",
+    "hereHint": "The schedule, the queue, the stock and the till are this branch's",
+    "note": "Each has its own schedule, stock and till. Its own address and phone, where it has them, are printed on its documents."
+  },
+  "priceList": {
+    "searchServices": "Search services",
+    "addService": "Add a service",
+    "service": "Service",
+    "category": "Category",
+    "categories": {
+      "consultation": "Consultation",
+      "procedure": "Procedure",
+      "lab": "Laboratory",
+      "grooming": "Grooming",
+      "boarding": "Boarding",
+      "other": "Other"
+    },
+    "price": "Price, AZN",
+    "unitPrice": "Price per unit, AZN",
+    "priceHint": "Lines already on invoices do not change",
+    "names": "Name",
+    "namesNote": "In one language at least. Documents print the name in the client's language.",
+    "onList": "On the list",
+    "onListHint": "Switched off, it is no longer offered. Earlier records keep it.",
+    "off": "Off the list",
+    "showOff": "Show what is off the list",
+    "addProduct": "Add a product",
+    "kind": "Type",
+    "kinds": {
+      "drug": "Medication",
+      "consumable": "Consumable",
+      "retail": "Retail product"
+    },
+    "stockUnit": "Unit",
+    "stockUnitHint": "The stock, the doses and the price are counted in it",
+    "units": {
+      "ml": "Millilitre",
+      "tablet": "Tablet",
+      "piece": "Piece",
+      "gram": "Gram",
+      "ampoule": "Ampoule"
+    },
+    "packSize": "In a pack",
+    "strength": "Strength on the label",
+    "strengthHint": "For example: 0.5 mg/ml",
+    "concentration": "Active substance in one unit",
+    "concentrationHint": "Without it no dose is worked out by weight",
+    "substanceUnit": "Substance unit",
+    "minStockHint": "Below it the product shows as running low",
+    "requiresPrescription": "Needs a prescription",
+    "fixed": "This product is in use: its unit, and whether it is controlled, do not change",
+    "doses": "Doses",
+    "dosesNote": "The dose calculator starts from the usual dose and warns above the highest.",
+    "addDose": "Add a dose",
+    "removeDose": "Remove dose {{number}}",
+    "dose": "Dose {{number}}",
+    "anyRoute": "Any",
+    "route": "Route",
+    "usual": "Usual dose per kg",
+    "highest": "Highest dose per kg",
+    "about": "Product",
+    "selling": "Price and stock",
+    "medicine": "As a medication",
+    "controlledHint": "Every movement enters the register, and it needs a prescription"
   }
 }

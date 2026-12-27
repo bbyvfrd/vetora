@@ -1,23 +1,21 @@
-import { type Action, can, LOCATION_HEADER, parseRoles, type StaffRole } from '@vetora/contracts'
+import { type Action, can, LOCATION_HEADER } from '@vetora/contracts'
 import { and, eq } from 'drizzle-orm'
 import type { Context, MiddlewareHandler } from 'hono'
-import { auth } from '../platform/auth/auth.js'
-import { member } from '../platform/db/control-schema.js'
 import { ruleOf } from '../platform/db/errors.js'
-import { db } from '../platform/db/index.js'
 import { location } from '../platform/db/platform-tables.js'
 import { inPractice } from '../platform/db/practice-transaction.js'
 import { log as baseLog } from '../platform/log.js'
 import { isBehind, registeredPractice } from '../platform/practice-registry.js'
 import { problem, ruleProblem } from '../platform/problem.js'
 import { withPracticeContext } from '../platform/request-context.js'
+import { actingSession, memberOf, rolesNow } from './acting.js'
 import type { Env } from './env.js'
 
 /**
  * The request context of every route under /api/p/:practiceId (spec #18, "The request context"; spec 0001, "Tenancy
  * and data topology"), the route's own middleware, so each route declares the action it performs where it is
- * declared. In order, each answering before anything of the practice is read: the session (401), the membership and
- * its roles from control.member (403), the registry row through its cache (403 when the practice is not active, 503
+ * declared. In order, each answering before anything of the practice is read: the session (401) and that the computer is
+ * not locked (423), who acts in it with their membership and its roles from control.member (403; acting.ts), the registry row through its cache (403 when the practice is not active, 503
  * when its schema is behind this code), the location header (400 when missing), the route's action, fixed or read from
  * the request, against the permission matrix (403). Then one transaction in the practice as the actor: the location is
  * checked against the practice's active locations first (400), and the request's validation and handler run inside it
@@ -31,7 +29,11 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 export const refusals = {
   400: { description: 'Validation failed, or no location header or one not of this practice (problem details)' },
   401: { description: 'No session (problem details)' },
-  403: { description: 'Not a member, a practice not active, or an action the roles may not perform (problem details)' },
+  403: {
+    description:
+      'Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details)',
+  },
+  423: { description: 'The computer is locked (problem details)' },
   503: { description: 'The practice is being updated (problem details)' },
 } as const
 
@@ -40,20 +42,6 @@ class RollBack extends Error {}
 
 /** Thrown inside the transaction when the location header names no active location of the practice: a 400. */
 class ForeignLocation extends Error {}
-
-/** The staff roles a person holds in a practice, from their membership; none when they are not a member. */
-async function rolesIn(practiceId: string, userId: string): Promise<StaffRole[]> {
-  const [membership] = await db()
-    .select({ role: member.role })
-    .from(member)
-    .where(and(eq(member.organizationId, practiceId), eq(member.userId, userId)))
-  return membership ? parseRoles(membership.role) : []
-}
-
-/** Who acts (IN-1): the session's person, with their roles (spec #18). PIN switching (feature 15) changes this function only. */
-function actorOf(userId: string, roles: readonly StaffRole[]) {
-  return { id: userId, roles }
-}
 
 /**
  * The action a route whose body decides it performs (#23: a weight reading or another vital sign), read from the
@@ -71,17 +59,19 @@ export async function admit(
   action: Action | ActionOf,
   beforeAction: () => Response | undefined = () => undefined,
 ) {
-  const session = await auth().api.getSession({ headers: c.req.raw.headers })
-  if (!session) return problem(c, 401, 'Not signed in')
+  const session = await actingSession(c)
+  if (session instanceof Response) return session
   const practiceId = c.req.param('practiceId') ?? ''
-  const roles = UUID.test(practiceId) ? await rolesIn(practiceId, session.user.id) : []
-  if (roles.length === 0) return problem(c, 403, 'Not a member of this practice')
+  const person = UUID.test(practiceId) ? await memberOf(session.personId, practiceId) : undefined
+  if (!person || person.roles.length === 0) return problem(c, 403, 'Not a member of this practice')
   const registered = await registeredPractice(practiceId)
   if (registered?.status !== 'active') return problem(c, 403, 'No active practice')
   if (isBehind(registered)) return problem(c, 503, 'The practice is being updated')
   const refused = beforeAction()
   if (refused) return refused
-  const actor = actorOf(session.user.id, roles)
+  // A password somebody else made is changed before anything is read or written with it (ADR 0020).
+  if (person.temporaryPassword) return problem(c, 403, 'Choose your own password first')
+  const actor = { id: session.personId, roles: rolesNow(session, person.roles) }
   if (!can(actor.roles, typeof action === 'string' ? action : await action(c))) {
     return problem(c, 403, 'Not permitted for these roles')
   }

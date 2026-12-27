@@ -2,7 +2,7 @@ import type { DocumentContents } from '@vetora/contracts'
 import type { Language } from '@vetora/i18n'
 import { PrintSheet } from '@vetora/ui'
 import type { ReactNode } from 'react'
-import type { Say } from './parts.js'
+import type { Logoed } from './parts.js'
 import { CertificateSheet, ConsentSheet, DischargeSheet, InvoiceSheet, PrescriptionSheet } from './sheets.js'
 import { wordsIn } from './words.js'
 
@@ -13,7 +13,7 @@ export function documentTitle(contents: DocumentContents, language: Language): s
   return [t(`document.kind.${contents.kind}`), number && t('document.number', { number })].filter(Boolean).join(' ')
 }
 
-function sheetOf(say: Say, contents: DocumentContents): ReactNode {
+function sheetOf(say: Logoed, contents: DocumentContents): ReactNode {
   switch (contents.kind) {
     case 'prescription':
       return <PrescriptionSheet {...say} contents={contents} />
@@ -28,10 +28,15 @@ function sheetOf(say: Say, contents: DocumentContents): ReactNode {
   }
 }
 
-export type DocumentSheetProps = { contents: DocumentContents; language: Language }
+export type DocumentSheetProps = {
+  contents: DocumentContents
+  language: Language
+  /** The image `contents.clinic.logoHash` names, as a `data:` address; null for none. */
+  logo: string | null
+}
 
 /** A document in a language, the same on screen and in the PDF (ADR 0004, ADR 0018); a draft says so across it. */
-export function DocumentSheet({ contents, language }: DocumentSheetProps) {
+export function DocumentSheet({ contents, language, logo }: DocumentSheetProps) {
   const t = wordsIn(language)
   return (
     <PrintSheet
@@ -40,7 +45,7 @@ export function DocumentSheet({ contents, language }: DocumentSheetProps) {
       lang={language}
       mark={contents.isDraft ? t('document.draft') : undefined}
     >
-      {sheetOf({ t, language }, contents)}
+      {sheetOf({ t, language, logo }, contents)}
     </PrintSheet>
   )
 }

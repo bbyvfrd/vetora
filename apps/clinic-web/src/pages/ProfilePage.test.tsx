@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import type { Me } from '@vetora/contracts'
+import { LOCATION_HEADER, type Me } from '@vetora/contracts'
 import { languages } from '@vetora/i18n'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
@@ -109,6 +109,26 @@ describe("the profile the rail's account entry opens (spec #18, seam 3)", () => 
     expect(await screen.findByRole('heading', { level: 1, name: 'Profil' })).toBeInTheDocument()
     expect(screen.getByRole('combobox', { name: 'Dil' })).toHaveValue('az')
     expect(document.documentElement.lang).toBe('az')
+  })
+
+  it('puts this computer at another branch: the rail names it, and what is read next is that branch’s (#104)', async () => {
+    const [main] = meOf().locations
+    const second = { id: '019a3f00-0000-7000-8000-0000000000b2', name: 'Yasamal', isDefault: false }
+    // A practice of its own: the choice is kept for as long as the page is.
+    const practice = { ...meOf().practice, id: '019a3f00-0000-7000-8000-0000000000a2' }
+    stubAccount(meOf({ practice, locations: main ? [main, second] : [] }))
+    renderApp('/')
+    await openProfile()
+    expect(screen.getByRole('link', { name: /^Leyla Həsənova .*Nərimanov/ })).toBeInTheDocument()
+    const branch = screen.getByRole('combobox', { name: 'Bu kompüterin filialı' })
+    expect(branch).toHaveValue(main?.id)
+    fetchMock.mockClear()
+    await userEvent.setup().selectOptions(branch, 'Yasamal')
+    expect(screen.getByRole('link', { name: /^Leyla Həsənova .*Yasamal/ })).toBeInTheDocument()
+    await userEvent.setup().click(screen.getByRole('link', { name: 'Bu gün' }))
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled())
+    const asked = fetchMock.mock.calls.map(([request]) => (request as Request).headers.get(LOCATION_HEADER))
+    expect(new Set(asked.filter(Boolean))).toEqual(new Set([second.id]))
   })
 
   it('signs out at once: the session ends, and the sign in page shows with the clinic code still filled in (story 9)', async () => {

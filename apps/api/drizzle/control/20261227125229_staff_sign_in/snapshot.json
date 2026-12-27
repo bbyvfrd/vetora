@@ -1,0 +1,658 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "1d25885d-54da-41d8-a6cd-bd305e1d63dc",
+  "prevIds": [
+    "c065be7d-487f-4f30-a412-5063ac0bdfac"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "control",
+        "staff_pin"
+      ],
+      "writes": [
+        "s|tbl|control.staff_pin",
+        "n|tbl|control.staff_pin",
+        "e|tbl|control.staff_pin",
+        "n|rel|control.staff_pin",
+        "n|type|control.staff_pin",
+        "n|rel|control.staff_pin_pkey"
+      ],
+      "reads": [
+        "n|sch|control"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "control",
+        "two_factor"
+      ],
+      "writes": [
+        "s|tbl|control.two_factor",
+        "n|tbl|control.two_factor",
+        "e|tbl|control.two_factor",
+        "n|rel|control.two_factor",
+        "n|type|control.two_factor",
+        "n|rel|control.two_factor_pkey"
+      ],
+      "reads": [
+        "n|sch|control"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "control",
+        "session",
+        "two_factor"
+      ],
+      "writes": [
+        "s|col|control.session.two_factor",
+        "n|col|control.session.two_factor",
+        "e|col|control.session.two_factor"
+      ],
+      "reads": [
+        "n|tbl|control.session",
+        "n|sch|control"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "control",
+        "session",
+        "acting_user_id"
+      ],
+      "writes": [
+        "s|col|control.session.acting_user_id",
+        "n|col|control.session.acting_user_id",
+        "e|col|control.session.acting_user_id"
+      ],
+      "reads": [
+        "n|tbl|control.session",
+        "n|sch|control"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "control",
+        "session",
+        "locked_at"
+      ],
+      "writes": [
+        "s|col|control.session.locked_at",
+        "n|col|control.session.locked_at",
+        "e|col|control.session.locked_at"
+      ],
+      "reads": [
+        "n|tbl|control.session",
+        "n|sch|control"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "control",
+        "user",
+        "two_factor_enabled"
+      ],
+      "writes": [
+        "s|col|control.user.two_factor_enabled",
+        "n|col|control.user.two_factor_enabled",
+        "e|col|control.user.two_factor_enabled"
+      ],
+      "reads": [
+        "n|tbl|control.user",
+        "n|sch|control"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "control",
+        "user",
+        "temporary_password"
+      ],
+      "writes": [
+        "s|col|control.user.temporary_password",
+        "n|col|control.user.temporary_password",
+        "e|col|control.user.temporary_password"
+      ],
+      "reads": [
+        "n|tbl|control.user",
+        "n|sch|control"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "control",
+        "session",
+        "session_acting_user_id_idx"
+      ],
+      "writes": [
+        "s|idx|control.session_acting_user_id_idx",
+        "n|idx|control.session_acting_user_id_idx",
+        "e|idx|control.session_acting_user_id_idx",
+        "n|rel|control.session_acting_user_id_idx"
+      ],
+      "reads": [
+        "n|tbl|control.session",
+        "n|sch|control",
+        "n|col|control.session.acting_user_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "control",
+        "two_factor",
+        "two_factor_user_id_uidx"
+      ],
+      "writes": [
+        "s|idx|control.two_factor_user_id_uidx",
+        "n|idx|control.two_factor_user_id_uidx",
+        "e|idx|control.two_factor_user_id_uidx",
+        "n|rel|control.two_factor_user_id_uidx"
+      ],
+      "reads": [
+        "n|tbl|control.two_factor",
+        "n|sch|control",
+        "n|col|control.two_factor.user_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "control",
+        "session"
+      ],
+      "writes": [
+        "s|fk|control.session.session_acting_user_id_user_id_fkey",
+        "n|fk|control.session.session_acting_user_id_user_id_fkey",
+        "e|fk|control.session.session_acting_user_id_user_id_fkey",
+        "n|con|control.session.session_acting_user_id_user_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|control.session",
+        "n|sch|control",
+        "n|tbl|control.user",
+        "n|sch|control",
+        "n|col|control.session.acting_user_id",
+        "n|col|control.user.id",
+        "e|uniqueness|control.user.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "control",
+        "staff_pin"
+      ],
+      "writes": [
+        "s|fk|control.staff_pin.staff_pin_user_id_user_id_fkey",
+        "n|fk|control.staff_pin.staff_pin_user_id_user_id_fkey",
+        "e|fk|control.staff_pin.staff_pin_user_id_user_id_fkey",
+        "n|con|control.staff_pin.staff_pin_user_id_user_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|control.staff_pin",
+        "n|sch|control",
+        "n|tbl|control.user",
+        "n|sch|control",
+        "n|col|control.staff_pin.user_id",
+        "n|col|control.user.id",
+        "e|uniqueness|control.user.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "control",
+        "two_factor"
+      ],
+      "writes": [
+        "s|fk|control.two_factor.two_factor_user_id_user_id_fkey",
+        "n|fk|control.two_factor.two_factor_user_id_user_id_fkey",
+        "e|fk|control.two_factor.two_factor_user_id_user_id_fkey",
+        "n|con|control.two_factor.two_factor_user_id_user_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|control.two_factor",
+        "n|sch|control",
+        "n|tbl|control.user",
+        "n|sch|control",
+        "n|col|control.two_factor.user_id",
+        "n|col|control.user.id",
+        "e|uniqueness|control.user.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "control",
+        "name": "staff_pin",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "control",
+        "name": "two_factor",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "control",
+        "table": "session",
+        "name": "two_factor",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "control",
+        "table": "session",
+        "name": "acting_user_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "control",
+        "table": "session",
+        "name": "locked_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "control",
+        "table": "staff_pin",
+        "name": "user_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "control",
+        "table": "staff_pin",
+        "name": "hash",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "control",
+        "table": "staff_pin",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "control",
+        "table": "staff_pin",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "control",
+        "table": "two_factor",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "control",
+        "table": "two_factor",
+        "name": "secret",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "control",
+        "table": "two_factor",
+        "name": "backup_codes",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "control",
+        "table": "two_factor",
+        "name": "user_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "control",
+        "table": "two_factor",
+        "name": "verified",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "true",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "control",
+        "table": "two_factor",
+        "name": "failed_verification_count",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "control",
+        "table": "two_factor",
+        "name": "locked_until",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "control",
+        "table": "user",
+        "name": "two_factor_enabled",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "control",
+        "table": "user",
+        "name": "temporary_password",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "control",
+        "table": "session",
+        "name": "session_acting_user_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "acting_user_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "control",
+        "table": "two_factor",
+        "name": "two_factor_user_id_uidx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "user_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "control",
+        "table": "session",
+        "name": "session_acting_user_id_user_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "acting_user_id"
+        ],
+        "schemaTo": "control",
+        "tableTo": "user",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "control",
+        "table": "staff_pin",
+        "name": "staff_pin_user_id_user_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "user_id"
+        ],
+        "schemaTo": "control",
+        "tableTo": "user",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "control",
+        "table": "two_factor",
+        "name": "two_factor_user_id_user_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "user_id"
+        ],
+        "schemaTo": "control",
+        "tableTo": "user",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "control",
+        "table": "staff_pin",
+        "name": "staff_pin_pkey",
+        "columns": [
+          "user_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "control",
+        "table": "two_factor",
+        "name": "two_factor_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

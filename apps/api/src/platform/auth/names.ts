@@ -1,3 +1,5 @@
+import { HANDLE as CONTRACT_HANDLE } from '@vetora/contracts'
+
 /**
  * The names a login is made of (GLOSSARY.md, "Terms added since domain.md"): a practice code (the registry's slug,
  * Clinic code on screen) and a handle (Username on screen) inside it. Together they are the login's username,
@@ -12,10 +14,10 @@
 export const PRACTICE_CODE = /^[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?$/
 
 /**
- * A handle: a lower case letter or digit, then up to 29 letters, digits, dots and underscores.
+ * A handle: a lower case letter or digit, then up to 29 letters, digits, dots and underscores (@vetora/contracts).
  * @public
  */
-export const HANDLE = /^[a-z0-9][a-z0-9._]{0,29}$/
+export const HANDLE = CONTRACT_HANDLE
 
 /** `handle@practice-code`: 30 + 1 + 64 characters at most. */
 export const USERNAME = new RegExp(`^${HANDLE.source.slice(1, -1)}@${PRACTICE_CODE.source.slice(1, -1)}$`)

@@ -107,7 +107,7 @@ export function PrintDocument({ me, document, onClose, onIssued = onClose }: Pri
         </div>
       ) : null}
       {preview.isPending ? <Skeleton variant="block" lines={6} /> : null}
-      {contents && language ? <DocumentSheet contents={contents} language={language} /> : null}
+      {contents && language ? <DocumentSheet contents={contents} language={language} logo={data.logo} /> : null}
     </PrintPreview>
   )
 }

@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { DAY_MS } from './days.js'
-import { Descriptions } from './descriptions.js'
+import { Descriptions, NamesInput } from './descriptions.js'
 import { Names, PatientPath } from './patients.js'
 import { CalendarDay, PracticeHeaders, PracticePath, VersionTag } from './practice.js'
 import { Batch } from './products.js'
@@ -156,12 +156,6 @@ export const NewPreventiveRecord = z
   })
 export type NewPreventiveRecord = z.infer<typeof NewPreventiveRecord>
 
-const ProtocolNameText = z.string().trim().min(1).max(PROTOCOL_NAME_MAX).nullable()
-/** A protocol's name in the languages it was given in, one at least. */
-const ProtocolNames = z
-  .object({ az: ProtocolNameText, ru: ProtocolNameText, en: ProtocolNameText })
-  .refine((names) => Object.values(names).some(Boolean), { message: 'A name in one language at least' })
-
 /** The path of a protocol: its id is a UUID v7 the client generates. */
 export const ProtocolPath = PracticePath.extend({ protocolId: z.uuidv7() })
 export type ProtocolPath = z.infer<typeof ProtocolPath>
@@ -185,7 +179,7 @@ export type Protocols = z.infer<typeof Protocols>
 export const NewProtocol = z.object({
   speciesId: z.uuid(),
   kind: PreventiveKind,
-  name: ProtocolNames,
+  name: NamesInput(PROTOCOL_NAME_MAX),
   interval: ProtocolInterval,
 })
 export type NewProtocol = z.infer<typeof NewProtocol>

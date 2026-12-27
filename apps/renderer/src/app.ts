@@ -11,8 +11,8 @@ import { print } from './print.js'
  * names people; it and the log carry the id of the request to the API, which the API sends along.
  */
 
-/** Far above what the longest visit writes. */
-const CONTENTS_MAX_BYTES = 1024 * 1024
+/** Far above what the longest visit writes with the largest logo, a third longer in base64. */
+const CONTENTS_MAX_BYTES = 2 * 1024 * 1024
 
 type Env = { Variables: RequestIdVariables }
 

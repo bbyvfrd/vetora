@@ -7,8 +7,8 @@ import { type AmbiguousEntry, activeSchema, allOrNothing, entryNames, matchEntri
 import { SERVICE_CATEGORIES, service } from './schema.js'
 
 /**
- * The price list (spec #18, "Commands": load-services; stories 18 and 57; #25): loaded from a file by the operator
- * until feature 15's screen, read by the visit page's search, and priced into an invoice line by billing. Loading runs
+ * The price list (spec #18, "Commands": load-services; stories 18 and 57; #25): loaded from a file by the operator,
+ * kept by the clinic in price-list.ts, read by the visit page's search, and priced into an invoice line by billing. Loading runs
  * as the migrator, every row audited as `migration:load-services`; reading runs in the request's transaction
  * (practiceContext()).
  */
@@ -45,7 +45,7 @@ export type LoadOutcome =
  * three languages, letter case aside, and updated (its names where the file gives them, its category and price), or
  * added when none matches, all in one transaction. So a rerun of one file changes nothing, a changed price updates its
  * row, and no service is ever doubled; lines already on invoices keep the price they snapshotted. A service missing
- * from the file stays as it is, and so does `active`, which feature 15's screen sets.
+ * from the file stays as it is, and so does `active`, which the clinic sets (#105).
  */
 export async function loadServices(options: {
   migratorUrl: string

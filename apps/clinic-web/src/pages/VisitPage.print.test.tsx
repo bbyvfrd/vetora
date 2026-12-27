@@ -72,7 +72,7 @@ function open() {
     if (pathname === `${practice}/documents/contents`) {
       const wanted = (await request.json()) as DocumentRequest
       asked.push(wanted)
-      return Response.json({ contents: samples[wanted.kind], language: 'az' } satisfies DocumentPreview)
+      return Response.json({ contents: samples[wanted.kind], language: 'az', logo: null } satisfies DocumentPreview)
     }
     if (pathname === `${practice}/documents`) {
       lists.push(search)

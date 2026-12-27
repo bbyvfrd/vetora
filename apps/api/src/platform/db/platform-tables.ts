@@ -78,6 +78,10 @@ export const practiceSettings = pgTable(
     careRelationshipLapseMonths: integer('care_relationship_lapse_months').notNull().default(12),
     /** AC-13: the window assert_backdate_limit() measures occurred_at against; the check below keeps it a number of hours. */
     backdateLimitHours: integer('backdate_limit_hours').notNull().default(24),
+    /** A shared computer locks after so many minutes with nobody at it (ADR 0019). */
+    lockAfterMinutes: integer('lock_after_minutes').notNull().default(10),
+    /** The logo on documents, by the hash of its bytes in the storage, and what kind of image it is (ADR 0020). */
+    logoHash: text('logo_hash'),
     delegationEnabled: boolean('delegation_enabled').notNull().default(true),
     /** Set once: the set_once('only', 'go_live_at') trigger of the rules migration lets it go from null to a value once. */
     goLiveAt: timestamp('go_live_at', { withTimezone: true }),
@@ -85,6 +89,8 @@ export const practiceSettings = pgTable(
   },
   (table) => [
     check('practice_settings_single_row', sql`${table.id} = ${sql.raw(`'${PRACTICE_SETTINGS_ID}'`)}`),
+    check('practice_settings_lock_after_minutes_check', sql`${table.lockAfterMinutes} between 1 and 120`),
+    check('practice_settings_logo_check', sql`${table.logoHash} ~ '^[0-9a-f]{64}$'`),
     check('practice_settings_backdate_limit_hours_check', sql`${table.backdateLimitHours} >= 0`),
   ],
 )

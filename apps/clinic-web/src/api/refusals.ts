@@ -3,3 +3,6 @@ export type Refusal = { path: (string | number)[]; code?: string }
 
 /** The refusals an error's problem details carry; none for any other answer. */
 export const refusalsOf = (error: unknown): Refusal[] => (error as { errors?: Refusal[] } | undefined)?.errors ?? []
+
+/** What a refusal's problem details are titled, for the few a page tells apart by it. */
+export const titleOf = (error: unknown): string | undefined => (error as { title?: string } | undefined)?.title
