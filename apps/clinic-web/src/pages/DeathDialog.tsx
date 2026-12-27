@@ -31,7 +31,7 @@ export function DeathDialog({ me, patient, onClose }: DeathDialogProps) {
   const formId = useId()
   const today = practiceToday(me.practice.timeZone)
   const [version] = useState(patient.version)
-  const { control, handleSubmit } = useForm({
+  const { control, handleSubmit, formState } = useForm({
     resolver: zodResolver(DeathFields),
     defaultValues: { deceasedOn: today },
   })
@@ -48,6 +48,7 @@ export function DeathDialog({ me, patient, onClose }: DeathDialogProps) {
       title={t('confirm.death.title', { patient: patient.name })}
       onClose={onClose}
       closeLabel={t('action.close')}
+      dismissible={!formState.isDirty}
       footer={
         <>
           <Button onClick={onClose}>{t('action.cancel')}</Button>

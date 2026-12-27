@@ -94,7 +94,7 @@ export function AlertsCard({ me, patient }: AlertsCardProps) {
       {patient.alerts.length === 0 ? <EmptyState size="sm" title={t('empty.alerts.title')} /> : null}
       {patient.alerts.map((alert) => (
         <div key={alert.id} style={{ ...rowActions, alignItems: 'center', justifyContent: 'space-between' }}>
-          <span>{alertText(t, alert)}</span>
+          <span style={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>{alertText(t, alert)}</span>
           {keeps ? (
             <Button
               variant="ghost"

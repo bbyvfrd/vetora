@@ -186,10 +186,19 @@ export const ownsToday = () =>
     or(isNull(ownership.validTo), gt(ownership.validTo, practiceToday())),
   )
 
-/** Whether the client can book the patient or bring them in today: they own them, and the patient is alive (PT-4). */
+/**
+ * Whether the client can book the patient or bring them in today: they own them, and the patient is alive (PT-4). Held
+ * until the request ends: a new owner or a death recorded meanwhile waits, and finds what was booked (PT-1).
+ */
 export async function mayBring(clientId: string, patientId: string): Promise<'yes' | 'not-owned' | 'deceased'> {
-  if (!(await ownsPatient(clientId, patientId))) return 'not-owned'
-  return (await isAlive(patientId)) ? 'yes' : 'deceased'
+  const { db } = practiceContext()
+  const [held] = await db
+    .select({ lifeStatus: patient.lifeStatus })
+    .from(patient)
+    .where(eq(patient.id, patientId))
+    .for('share')
+  if (!held || !(await ownsPatient(clientId, patientId))) return 'not-owned'
+  return held.lifeStatus === 'alive' ? 'yes' : 'deceased'
 }
 
 /** Whether no death of the patient is recorded: nobody books or checks in the dead (PT-4). */

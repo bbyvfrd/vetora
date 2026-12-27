@@ -389,6 +389,28 @@ describe.skipIf(!databaseTestsEnabled())('the patients (#84, #85, seam 2)', () =
       expect((await post(`/arrivals/${arrivalId}/leave`)).status).toBe(200)
     })
 
+    it('PT-1: whoever is booked or walks in as the owner changes goes to the new one, or is refused', async () => {
+      for (let round = 0; round < 4; round += 1) {
+        const who = await registered()
+        const [appointmentId, arrivalId] = [uuidv7(), uuidv7()]
+        hours += 1
+        const change = { client: newClient(), insteadOf: who.clientId }
+        const walkIn = { ...existing(who), kind: 'walk_in', veterinarianId: null, reason: '' }
+        const [booking, arriving, given] = await Promise.all([
+          tryToBook(who, appointmentId),
+          put(`/arrivals/${arrivalId}`, walkIn),
+          put(`/patients/${who.patientId}/owners/${uuidv7()}`, change),
+        ])
+        expect(given.status).toBe(200)
+        expect([200, 409]).toContain(booking.status)
+        expect([200, 409]).toContain(arriving.status)
+        if (booking.ok) expect((await appointment(appointmentId)).client.id).toBe(change.client.id)
+        const queue = (await (await practice.request(desk, '/arrivals')).json()) as Queue
+        const waiting = queue.arrivals.find(({ id }) => id === arrivalId)
+        expect(waiting?.client.id).toBe(arriving.ok ? change.client.id : undefined)
+      }
+    })
+
     it('a new owner’s details corrected after a try that was saved are not lost in silence', async () => {
       const who = await registered()
       const path = `/patients/${who.patientId}/owners/${uuidv7()}`
