@@ -71,3 +71,10 @@ export const concentrationIn = (
   { amount, unit }: { amount: number; unit: SubstanceUnit },
   stockUnit: StockUnit,
 ) => `${exactNumber(amount)}${NBSP}${t(substanceWords[unit])}/${unitAfter(t, '1', stockUnit)}`
+
+/** A file's size: whole kilobytes, or megabytes to a tenth: "2.4 MB". */
+export function fileSize(t: TFunction, bytes: number): string {
+  const kilobytes = bytes / 1024
+  if (kilobytes < 1024) return `${formatNumber(Math.max(1, Math.round(kilobytes)))}${NBSP}${t('unit.kb')}`
+  return `${formatNumber(Math.round(kilobytes / 102.4) / 10)}${NBSP}${t('unit.mb')}`
+}

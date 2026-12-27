@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { PracticePath } from './practice.js'
 
-/** What the visit's schemas share (visits.ts, visit-record.ts). */
+/** The visit's path and the names of people, which the schemas of a visit and of its parts share. */
 
 /** The path of a visit: its id, a UUID v7 the client generates when it starts the visit. */
 export const VisitPath = PracticePath.extend({ visitId: z.uuidv7() })

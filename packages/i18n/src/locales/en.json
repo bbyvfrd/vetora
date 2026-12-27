@@ -305,14 +305,21 @@
       "back": "Keep in the queue"
     },
     "death": {
-      "title": "Record the death of {{patient}}?",
-      "body": "The record and all of its history stay. The patient is no longer offered for visits or appointments."
+      "title": "Mark this patient as deceased?",
+      "body": "The record and all of its history stay. The patient is no longer offered for visits or appointments.",
+      "button": "Mark as deceased"
     },
     "alertClear": {
       "title": "Clear the alert?",
       "body": "“{{alert}}” will no longer show beside the patient’s name.",
       "button": "Clear alert",
       "back": "Keep alert"
+    },
+    "fileRemove": {
+      "title": "Remove the file?",
+      "body": "“{{file}}” will no longer show in any list. For a file attached by mistake.",
+      "button": "Remove file",
+      "back": "Keep file"
     }
   },
   "empty": {
@@ -425,6 +432,9 @@
     },
     "amendments": {
       "title": "No amendments"
+    },
+    "files": {
+      "title": "No files"
     }
   },
   "error": {
@@ -553,6 +563,20 @@
     "deceased": {
       "title": "This patient is recorded as deceased",
       "body": "If that is a mistake, correct it on the patient's page first."
+    },
+    "file": {
+      "size": {
+        "title": "The file is too large",
+        "body": "Upload a file of {{size}} or less."
+      },
+      "type": {
+        "title": "This file type is not supported",
+        "body": "Upload a PDF, JPG, PNG or WebP."
+      },
+      "open": {
+        "title": "The file could not be opened",
+        "body": "Check the connection and try again."
+      }
     }
   },
   "notice": {
@@ -645,7 +669,9 @@
     "celsius": "°C",
     "perMinute": "/min",
     "ml": "ml",
-    "piece": "pcs"
+    "piece": "pcs",
+    "kb": "KB",
+    "mb": "MB"
   },
   "newVisit": {
     "title": "New visit",
@@ -699,11 +725,12 @@
     "newOwner": "Change owner",
     "newOwnerWho": "New owner",
     "ownerNow": "Owner now",
-    "recordDeath": "Record death",
+    "recordDeath": "Mark as deceased",
     "aliveAgain": "Undo the record of death",
     "open": "Open patient record",
     "about": "about {{date}}",
-    "period": "{{from}}–{{to}}"
+    "period": "{{from}}–{{to}}",
+    "files": "Files"
   },
   "sex": {
     "female": "Female",
@@ -803,6 +830,10 @@
     },
     "amendment": {
       "saved": "Amendment saved"
+    },
+    "file": {
+      "attached": "File attached",
+      "removed": "File removed"
     }
   },
   "warning": {
@@ -1152,5 +1183,19 @@
     "before": "Earlier text",
     "why": "Reason",
     "explain": "The note of a completed visit does not change: the amendment is kept beside it, with who made it and why."
+  },
+  "file": {
+    "attach": "Attach file",
+    "kindTitle": "Kind of file",
+    "kind": {
+      "photo": "Photo",
+      "lab_pdf": "Lab result",
+      "consent_scan": "Signed consent",
+      "document": "Document",
+      "other": "Other"
+    },
+    "open": "Open file",
+    "unnamed": "Unnamed",
+    "sized": "{{name}}, {{size}}"
   }
 }

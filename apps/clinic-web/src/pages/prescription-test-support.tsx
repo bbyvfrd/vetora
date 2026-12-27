@@ -240,6 +240,7 @@ export function stubPrescriptionApi(fetchMock: Mock<typeof fetch>, prescriptions
     [`GET ${practicePath}/visits`]: () => Response.json({ day: '2026-10-27', visits: [] }),
     [`GET ${visitPath}`]: () => (server.visitGone ? problemAnswer(404, 'No such visit') : Response.json(visit)),
     [`GET ${visitPath}/observations`]: () => Response.json({ observations: [] }),
+    [`GET ${practicePath}/patients/${visit.patient.id}/files`]: () => Response.json({ files: [] }),
     [`GET ${practicePath}/patients/${visit.patient.id}/last-weight`]: () => Response.json({ lastWeight: null }),
     [`GET ${visitPath}/invoice`]: () => (server.loseInvoice ? 'offline' : Response.json({ invoice: server.invoice })),
     [`GET ${practicePath}/services`]: () => Response.json({ services: server.services }),

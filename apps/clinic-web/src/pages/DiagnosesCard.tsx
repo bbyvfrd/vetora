@@ -10,7 +10,7 @@ import {
   type Visit,
 } from '@vetora/contracts'
 import { Badge, Button, Card, Checkbox, Dialog, EmptyState, RadioGroup, TextField, toast } from '@vetora/ui'
-import { useId, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import type { z } from 'zod'
@@ -30,6 +30,7 @@ export function DiagnosesCard({ me, visit }: { me: Me; visit: Visit }) {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
   const [adding, setAdding] = useState(false)
+  const listRef = useRef<HTMLDivElement>(null)
   const writes = visit.status === 'draft' && can(me.practice.roles, 'recordVitalSignsAndNote')
   const { queryKey } = visitQuery(me, visit.id)
   const changes = useChanges<DiagnosisList>(
@@ -42,7 +43,6 @@ export function DiagnosesCard({ me, visit }: { me: Me; visit: Visit }) {
   )
   const reload = () => {
     changes.clearProblem()
-    setAdding(false)
     void queryClient.invalidateQueries({ queryKey })
   }
   const params = (diagnosisId: string) => {
@@ -50,11 +50,13 @@ export function DiagnosesCard({ me, visit }: { me: Me; visit: Visit }) {
     return { header, path: { ...path, diagnosisId } }
   }
   /** The button keeps the focus while it is sent, so it is not disabled: a second press waits for the first. */
-  const remove = (id: string) => {
+  const remove = async (id: string) => {
     if (changes.sending) return
-    void changes.send(() =>
+    const removed = await changes.send(() =>
       api.POST('/api/p/{practiceId}/visits/{visitId}/diagnoses/{diagnosisId}/remove', { params: params(id) }),
     )
+    // Its line and its button go: the list takes the focus.
+    if (removed) listRef.current?.focus()
   }
 
   return (
@@ -76,7 +78,7 @@ export function DiagnosesCard({ me, visit }: { me: Me; visit: Visit }) {
         ) : undefined
       }
     >
-      <div style={stacked}>
+      <div ref={listRef} tabIndex={-1} style={stacked}>
         {adding ? null : <ChangeProblem problem={changes.problem} onReload={reload} />}
         {visit.diagnoses.length === 0 ? (
           <EmptyState size="sm" title={t('empty.diagnoses.title')} />
@@ -93,7 +95,7 @@ export function DiagnosesCard({ me, visit }: { me: Me; visit: Visit }) {
                     icon="close"
                     iconOnly
                     aria-label={`${t('action.remove')}: ${text}`}
-                    onClick={() => remove(id)}
+                    onClick={() => void remove(id)}
                   >
                     {t('action.remove')}
                   </Button>
@@ -103,10 +105,18 @@ export function DiagnosesCard({ me, visit }: { me: Me; visit: Visit }) {
           </ul>
         )}
       </div>
-      {adding ? (
+      {adding && writes ? (
         <DiagnosisDialog
           sending={changes.sending}
-          failed={<ChangeProblem problem={changes.problem} onReload={reload} />}
+          failed={(onReload) => (
+            <ChangeProblem
+              problem={changes.problem}
+              onReload={() => {
+                onReload()
+                reload()
+              }}
+            />
+          )}
           onAdd={(id, body) =>
             changes.send(() =>
               api.PUT('/api/p/{practiceId}/visits/{visitId}/diagnoses/{diagnosisId}', { params: params(id), body }),
@@ -128,18 +138,24 @@ const words = { flex: 1, minWidth: 0, overflowWrap: 'anywhere' } as const
 
 type DiagnosisDialogProps = {
   sending: boolean
-  /** Why the last try was not saved. */
-  failed: React.ReactNode
+  /** Why the last try was not saved, its button calling what it is given too. */
+  failed: (onReload: () => void) => React.ReactNode
   /** Add it under the id, made with the dialog, so a second try adds it once. */
   onAdd: (id: string, diagnosis: NewDiagnosis) => Promise<boolean>
   onClose: () => void
 }
 
+const newIds = () => ({ diagnosis: uuidv7(), problem: uuidv7() })
+
 function DiagnosisDialog({ sending, failed, onAdd, onClose }: DiagnosisDialogProps) {
   const { t } = useTranslation()
   const formId = useId()
-  const [ids] = useState(() => ({ diagnosis: uuidv7(), problem: uuidv7() }))
-  const { control, handleSubmit, formState } = useForm<z.input<typeof NewDiagnosis>, unknown, NewDiagnosis>({
+  const [ids, setIds] = useState(newIds)
+  const { control, handleSubmit, formState, getValues, setValue } = useForm<
+    z.input<typeof NewDiagnosis>,
+    unknown,
+    NewDiagnosis
+  >({
     resolver: zodResolver(NewDiagnosis),
     defaultValues: { text: '', kind: 'working', problemId: null },
   })
@@ -165,7 +181,12 @@ function DiagnosisDialog({ sending, failed, onAdd, onClose }: DiagnosisDialogPro
       }
     >
       <form id={formId} noValidate style={stacked} onSubmit={handleSubmit(add)}>
-        {failed}
+        {failed(() => {
+          // Under the ids tried, one whose answer was lost may be there already: what follows is another.
+          const next = newIds()
+          setIds(next)
+          if (getValues('problemId')) setValue('problemId', next.problem)
+        })}
         <Controller
           control={control}
           name="text"

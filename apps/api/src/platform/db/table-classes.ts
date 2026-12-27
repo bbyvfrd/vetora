@@ -17,6 +17,7 @@ import {
   encounter,
   encounterAmendment,
   encounterDiagnosis,
+  file,
   fiscalReceipt,
   goodsReceipt,
   goodsReceiptLine,
@@ -127,6 +128,8 @@ export const tableClassRegistry: TableClassRegistry = {
     // A diagnosis is taken off a draft visit; a completed one is amended and never changed (CR-1; #86).
     [getTableName(encounterDiagnosis), { class: 'set_once', setOnce: ['removed_at'] }],
     [getTableName(encounterAmendment), { class: 'append_only' }],
+    // A file is taken off once, and otherwise never changed (#87, ADR 0016).
+    [getTableName(file), { class: 'set_once', setOnce: ['removed_at', 'removed_by'] }],
     // The Inventory module (#25): the price list, edited and retired by `active`.
     [getTableName(service), { class: 'mutable' }],
     // Products and stock (#42): a delivery's lines and every movement are never changed, a correction being another

@@ -5,6 +5,11 @@ const required = {
   DATABASE_URL_POOLED: 'postgres://vetora_app:secret-value@localhost:5432/vetora',
   DATABASE_URL_DIRECT: 'postgres://vetora_app:secret-value@localhost:5432/vetora',
   BETTER_AUTH_SECRET: 'secret-value-of-thirty-two-chars',
+  S3_ENDPOINT: 'http://localhost:8333',
+  S3_REGION: 'us-east-1',
+  S3_BUCKET: 'vetora',
+  S3_ACCESS_KEY_ID: 'dev',
+  S3_SECRET_ACCESS_KEY: 'secret-value',
 }
 
 // loadConfig caches its result, so every test loads the module afresh.

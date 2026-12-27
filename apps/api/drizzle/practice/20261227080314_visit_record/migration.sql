@@ -122,4 +122,6 @@ BEGIN
 END
 $$;
 --> statement-breakpoint
+REVOKE ALL ON FUNCTION "check_amendment"() FROM PUBLIC;
+--> statement-breakpoint
 CREATE TRIGGER "check_amendment" BEFORE INSERT ON "encounter_amendment" FOR EACH ROW EXECUTE FUNCTION "check_amendment"();

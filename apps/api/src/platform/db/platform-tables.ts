@@ -7,6 +7,7 @@ import {
 import { type SQL, sql } from 'drizzle-orm'
 import {
   type AnyPgColumn,
+  bigint,
   boolean,
   check,
   index,
@@ -18,7 +19,7 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core'
-import { currencyCode, langCode } from './domains.js'
+import { currencyCode, FILE_KINDS, FILE_TYPES, langCode, sqlList } from './domains.js'
 
 /**
  * The platform tables of a practice schema (spec 0002, "Data model sketch": Platform and settings): declared without a
@@ -167,6 +168,45 @@ export const staffMember = pgTable(
       'staff_member_roles_check',
       sql`cardinality(${table.roles}) > 0 and ${table.roles} <@ ${sql.raw(`'{${STAFF_ROLES.join(',')}}'::text[]`)}`,
     ),
+  ],
+)
+
+/**
+ * The record of a file whose bytes are in the object storage (spec 0002, "Documents and files"; ADR 0016; #87): never
+ * changed, taken off once when it was attached by mistake. It names a patient, and may name a visit of that patient's,
+ * by the key on both in the migration, which this file cannot declare: the two tables are the modules'.
+ */
+export const file = pgTable(
+  'file',
+  {
+    id: uuid('id').primaryKey().default(sql`uuidv7()`),
+    /** The practice's id and the file's: never its name, which may be a person's. */
+    storageKey: text('storage_key').notNull().unique(),
+    contentType: text('content_type', { enum: FILE_TYPES }).notNull(),
+    sizeBytes: bigint('size_bytes', { mode: 'number' }).notNull(),
+    sha256: text('sha256').notNull(),
+    originalName: text('original_name'),
+    kind: text('kind', { enum: FILE_KINDS }).notNull(),
+    patientId: uuid('patient_id').notNull(),
+    encounterId: uuid('encounter_id'),
+    uploadedBy: uuid('uploaded_by')
+      .notNull()
+      .references(() => staffMember.id),
+    uploadedAt: timestamp('uploaded_at', { withTimezone: true }).notNull().defaultNow(),
+    removedAt: timestamp('removed_at', { withTimezone: true }),
+    removedBy: uuid('removed_by').references(() => staffMember.id),
+    ...standardColumns(),
+  },
+  (table) => [
+    check('file_kind_check', sql`${table.kind} in (${sqlList(FILE_KINDS)})`),
+    check('file_content_type_check', sql`${table.contentType} in (${sqlList(FILE_TYPES)})`),
+    check('file_size_check', sql`${table.sizeBytes} > 0`),
+    check('file_sha256_check', sql`${table.sha256} ~ '^[0-9a-f]{64}$'`),
+    check('file_removed_check', sql`(${table.removedAt} is null) = (${table.removedBy} is null)`),
+    index('file_patient_idx').on(table.patientId, table.uploadedAt),
+    index('file_encounter_idx').on(table.encounterId),
+    index('file_uploaded_by_idx').on(table.uploadedBy),
+    index('file_removed_by_idx').on(table.removedBy),
   ],
 )
 

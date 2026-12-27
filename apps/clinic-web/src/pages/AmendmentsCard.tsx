@@ -152,7 +152,7 @@ type AmendmentDialogProps = {
 function AmendmentDialog({ visit, sending, failed, onReload, onAmend, onClose }: AmendmentDialogProps) {
   const { t } = useTranslation()
   const formId = useId()
-  const [id] = useState(uuidv7)
+  const [id, setId] = useState(uuidv7)
   const [read, setRead] = useState(visit)
   const first = textOf(read, 'reasonForVisit')
   const { control, handleSubmit, formState, watch, getValues, setValue } = useForm<NewAmendment>({
@@ -192,10 +192,16 @@ function AmendmentDialog({ visit, sending, failed, onReload, onAmend, onClose }:
     >
       <form id={formId} noValidate style={stacked} onSubmit={handleSubmit(amend)}>
         {failed(() => {
-          void onReload().then((latest) => {
-            setRead(latest)
-            show(getValues('section'), latest)
-          })
+          onReload().then(
+            (latest) => {
+              setRead(latest)
+              // Under the id tried, one whose answer was lost may be there already: what follows is another.
+              setId(uuidv7())
+              show(getValues('section'), latest)
+            },
+            // Not read either: the reason stays, and its button.
+            () => {},
+          )
         })}
         <p style={{ margin: 0 }}>{t('amendment.explain')}</p>
         <Controller
@@ -217,7 +223,13 @@ function AmendmentDialog({ visit, sending, failed, onReload, onAmend, onClose }:
         {section === 'other' ? null : (
           <dl style={{ margin: 0 }}>
             <dt className="vt-label">{t('amendment.now')}</dt>
-            <dd style={{ ...asWritten, margin: 0 }}>{priorText || t('visit.notRecorded')}</dd>
+            {/* The list is frozen with the visit: what it got wrong is said here. */}
+            {section === 'diagnosis' && read.diagnoses.length > 0 ? (
+              <dd style={{ ...asWritten, margin: 0 }}>{read.diagnoses.map(({ text }) => text).join(', ')}</dd>
+            ) : null}
+            {section === 'diagnosis' && read.diagnoses.length > 0 && !priorText ? null : (
+              <dd style={{ ...asWritten, margin: 0 }}>{priorText || t('visit.notRecorded')}</dd>
+            )}
           </dl>
         )}
         <Controller

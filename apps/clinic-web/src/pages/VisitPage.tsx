@@ -47,6 +47,7 @@ import { weightIn, weightParts } from '../units'
 import { AmendmentsCard } from './AmendmentsCard'
 import { balanceText } from './balance'
 import { DiagnosesCard } from './DiagnosesCard'
+import { FilesCard } from './FilesCard'
 import { GivenCard } from './GivenCard'
 import { VisitInvoiceCard } from './InvoiceCard'
 import { PrescriptionCards } from './PrescriptionCard'
@@ -63,7 +64,7 @@ import { TakePaymentDialog } from './TakePaymentDialog'
  * Above the sections, the vital signs (#23; stories 39 to 42): each reading saved when its field is left, a new reading
  * for each new value, the last weight and its date under the weight; a receptionist records the weight and reads the
  * rest. Under the note, once the visit is completed, what was amended since (#86, `AmendmentsCard.tsx`), then the
- * Diagnoses (#86, `DiagnosesCard.tsx`), the Problem list, the Given in the room card (#46, `GivenCard.tsx`), the Prescription card (#43,
+ * Diagnoses (#86, `DiagnosesCard.tsx`), the Problem list, the visit's files (#87, `FilesCard.tsx`), the Given in the room card (#46, `GivenCard.tsx`), the Prescription card (#43,
  * `PrescriptionCard.tsx`) and the invoice card (#25, `InvoiceCard.tsx`); Cancel visit is refused once its invoice is
  * issued, something was given, or while a prescription is issued.
  * While anything on the invoice is unpaid, Take payment opens its dialog (#26, `TakePaymentDialog.tsx`; stories 62 to
@@ -810,6 +811,7 @@ function VisitWork({ me, visit, observations, kept, back }: VisitWorkProps) {
             </Link>
           }
         />
+        <FilesCard me={me} patientId={patient.id} visitId={visit.id} />
         <GivenCard me={me} visit={visit} />
         <PrescriptionCards me={me} visit={visit} />
         <VisitInvoiceCard me={me} visit={visit} />

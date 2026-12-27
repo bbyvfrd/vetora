@@ -137,7 +137,8 @@ write_api_env() {
   fi
   sed -e "s/^PORT=.*/PORT=$API_PORT/" \
     -e "s#^PUBLIC_ORIGIN=.*#PUBLIC_ORIGIN=http://localhost:$WEB_PORT#" \
-    -e "s/localhost:5432/localhost:$PG_PORT/g" "$example" > "$file"
+    -e "s/localhost:5432/localhost:$PG_PORT/g" \
+    -e "s/localhost:8333/localhost:$S3_PORT/g" "$example" > "$file"
 }
 
 # .claude/launch.json: the Claude app starts the dev servers from it and opens its browser on these ports.

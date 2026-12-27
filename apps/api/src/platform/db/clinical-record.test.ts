@@ -533,8 +533,8 @@ describe.skipIf(!databaseTestsEnabled())('the care relationship and the visit (#
 
   describe('its diagnoses and amendments (#86; ADR 0016)', () => {
     /** Run one statement as `actor`; what it was refused with, a rule or a constraint, or undefined. */
-    const refusedAs = (actor: string, sql: string, values: unknown[]) =>
-      asPractice(app, practice, (client) => client.query(sql, values), { actor }).then(
+    const refusedAs = (actor: string, sql: string, values: unknown[], via = app) =>
+      asPractice(via, practice, (client) => client.query(sql, values), { actor }).then(
         () => undefined,
         (error: { constraint?: string }) => ruleOf(error) ?? error.constraint ?? String(error),
       )
@@ -545,7 +545,7 @@ describe.skipIf(!databaseTestsEnabled())('the care relationship and the visit (#
          values ($1, $2, 'Otitis externa', 'working', $3)`,
         [visitId, patientId, problemId],
       )
-    const amend = (visitId: string, over: Record<string, unknown> = {}, actor = staff.vet) => {
+    const amend = (visitId: string, over: Record<string, unknown> = {}, actor = staff.vet, via = app) => {
       const row = { section: 'treatment', new_text: 'Meloxicam', reason: 'Wrong dose', author_id: actor, ...over }
       const names = Object.keys(row)
       return refusedAs(
@@ -553,6 +553,7 @@ describe.skipIf(!databaseTestsEnabled())('the care relationship and the visit (#
         `insert into ${schema}.encounter_amendment (encounter_id, ${names.join(', ')})
          values ($1, ${names.map((_, index) => `$${index + 2}`).join(', ')})`,
         [visitId, ...Object.values(row)],
+        via,
       )
     }
     const completed = async () => {
@@ -627,7 +628,13 @@ describe.skipIf(!databaseTestsEnabled())('the care relationship and the visit (#
       expect(await trail(visitId)).toEqual([['Not eating since yesterday', 'Not eating for a week']])
 
       const texts = ['One', 'Two', 'Three', 'Four']
-      const answers = await Promise.all(texts.map((new_text) => amend(visitId, { ...reason, new_text })))
+      // Each on a connection of its own, as requests are.
+      const clients = texts.map(() => new pg.Client({ connectionString: urls.app }))
+      await Promise.all(clients.map((client) => client.connect()))
+      const answers = await Promise.all(
+        texts.map((new_text, index) => amend(visitId, { ...reason, new_text }, staff.vet, clients[index])),
+      )
+      await Promise.all(clients.map((client) => client.end()))
       expect(answers).toEqual(texts.map(() => undefined))
       const all = await trail(visitId)
       expect(all.slice(1).map(([prior]) => prior)).toEqual(all.slice(0, -1).map(([, text]) => text))

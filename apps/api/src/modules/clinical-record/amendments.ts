@@ -10,7 +10,7 @@ import { encounterAmendment } from './schema.js'
  * in the request's transaction.
  */
 
-type Section = (typeof AMENDMENT_SECTIONS)[number]
+export type Section = (typeof AMENDMENT_SECTIONS)[number]
 
 /** The amendments of each visit, the oldest first, by the visit's id; none for a visit without. */
 export async function amendmentsOf(visitIds: readonly string[]) {

@@ -33,23 +33,32 @@ type NewDiagnosis = Pick<typeof encounterDiagnosis.$inferSelect, 'id' | 'text' |
   problemId: string | null
 }
 
-/** Add a diagnosis; the same one again changes nothing, and another under its id is `taken`. */
-export async function addDiagnosis({ id, visit, text, kind, problemId }: NewDiagnosis): Promise<'added' | 'taken'> {
+/**
+ * What is stored under a new diagnosis's id: the `same` one, so there is nothing to do even once the visit is completed;
+ * another, or one taken off since, which is `taken`; or nothing.
+ */
+export async function storedDiagnosis({ id, visit, text, kind, problemId }: NewDiagnosis) {
   const { db } = practiceContext()
-  const row = { encounterId: visit.id, patientId: visit.patientId, text, kind, patientProblemId: problemId }
-  const added = await db
-    .insert(encounterDiagnosis)
-    .values({ id, ...row })
-    .onConflictDoNothing({ target: encounterDiagnosis.id })
-    .returning({ id: encounterDiagnosis.id })
-  if (added.length > 0) return 'added'
   const [stored] = await db.select().from(encounterDiagnosis).where(eq(encounterDiagnosis.id, id))
+  if (!stored) return undefined
   const same =
-    stored?.encounterId === row.encounterId &&
+    !stored.removedAt &&
+    stored.encounterId === visit.id &&
     stored.text === text &&
     stored.kind === kind &&
     stored.patientProblemId === problemId
-  return same ? 'added' : 'taken'
+  return same ? 'same' : 'taken'
+}
+
+/** Add a diagnosis whose id `storedDiagnosis` found free; `taken` when another visit's took it meanwhile. */
+export async function addDiagnosis({ id, visit, text, kind, problemId }: NewDiagnosis): Promise<'added' | 'taken'> {
+  const { db } = practiceContext()
+  const added = await db
+    .insert(encounterDiagnosis)
+    .values({ id, encounterId: visit.id, patientId: visit.patientId, text, kind, patientProblemId: problemId })
+    .onConflictDoNothing({ target: encounterDiagnosis.id })
+    .returning({ id: encounterDiagnosis.id })
+  return added.length > 0 ? 'added' : 'taken'
 }
 
 /** Take a diagnosis off a draft visit; one taken off already stays off. The problem it opened stays on the list. */

@@ -8,7 +8,7 @@
  */
 
 export { amendmentsOf, amendVisit } from './amendments.js'
-export { addDiagnosis, diagnosesOf, removeDiagnosis } from './diagnoses.js'
+export { addDiagnosis, diagnosesOf, removeDiagnosis, storedDiagnosis } from './diagnoses.js'
 export {
   type CancelOutcome,
   type ChangeOutcome,
@@ -20,6 +20,7 @@ export {
   renewVisitCareRelationship,
   type StartOutcome,
   saveNote,
+  standingVisit,
   startEncounter,
   startedVisit,
   visitOfAppointment,

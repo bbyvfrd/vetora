@@ -57,6 +57,7 @@ function stubVisit(visit: Visit, who = me, { diagnosis, amend }: Changes = {}) {
     'GET /api/me': () => Response.json(who),
     [`GET ${path}`]: () => Response.json(server.visit),
     [`GET ${path}/observations`]: () => Response.json({ observations: [] }),
+    [`GET ${practice}/patients/${visit.patient.id}/files`]: () => Response.json({ files: [] }),
     [`GET ${practice}/patients/${visit.patient.id}/last-weight`]: () => Response.json({ lastWeight: null }),
     [`GET ${practice}/patients/${visit.patient.id}`]: () => Response.json(recordOf({ problems: [] })),
     [`GET ${path}/prescriptions`]: () => Response.json({ prescriptions: [] }),
@@ -194,6 +195,42 @@ describe("the visit's diagnoses and amendments (#86, seam 3)", () => {
     ])
   })
 
+  it('an amendment whose answer was lost: after Refresh, what was typed since is saved as another one', async () => {
+    let tries = 0
+    const { asked, server } = stubVisit(completed, me, {
+      amend: () => {
+        tries += 1
+        if (tries === 1) {
+          server.visit = { ...completed, amendments: [dose] }
+          return 'offline'
+        }
+        return tries === 2 ? problemAnswer(409, 'The id is another amendment') : (undefined as never)
+      },
+    })
+    await open()
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: t('amendment.add') }))
+    const dialog = within(screen.getByRole('dialog'))
+    const save = () => user.click(dialog.getByRole('button', { name: t('action.save') }))
+    await user.selectOptions(dialog.getByRole('combobox', { name: t('amendment.section') }), 'treatment')
+    const text = dialog.getByRole('textbox', { name: t('amendment.text') })
+    await user.clear(text)
+    await user.type(text, 'Surolan 3 damcı')
+    await user.type(dialog.getByRole('textbox', { name: t('amendment.reason') }), 'Səhv')
+    await save()
+    expect(await dialog.findByText(t('error.save.title'))).toBeInTheDocument()
+    await user.type(text, ', 7 gün')
+    await save()
+    await user.click(await dialog.findByRole('button', { name: t('error.conflict.button') }))
+    await waitFor(() => expect(dialog.queryByText(t('error.conflict.title'))).toBeNull())
+    await save()
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    const puts = asked.filter(({ method }) => method === 'PUT')
+    expect(puts[1]?.path).toBe(puts[0]?.path)
+    expect(puts[2]?.path).not.toBe(puts[0]?.path)
+    expect(puts[2]?.body).toMatchObject({ priorText: 'Surolan 3 damcı', newText: 'Surolan 3 damcı, 7 gün' })
+  })
+
   it('an addition belongs to no section: it starts empty and shows no earlier text', async () => {
     const { asked } = stubVisit(completed)
     await open()
@@ -216,6 +253,13 @@ describe("the visit's diagnoses and amendments (#86, seam 3)", () => {
     stubVisit({ ...completed, note: { ...note, diagnosis: '' }, diagnoses: [otitis] })
     await open()
     expect(within(card(t('visit.note'))).queryByText(t('visit.section.diagnosis'))).toBeNull()
+    // Who corrects one is shown what the list says.
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: t('amendment.add') }))
+    const dialog = within(screen.getByRole('dialog'))
+    await user.selectOptions(dialog.getByRole('combobox', { name: t('amendment.section') }), 'diagnosis')
+    expect(dialog.getByText(t('amendment.now')).parentElement).toHaveTextContent(`${t('amendment.now')}Otitis externa`)
+    expect(dialog.queryByText(t('visit.notRecorded'))).toBeNull()
   })
 
   it('only a vet amends; the others read what was amended, and a draft has nothing to amend', async () => {
@@ -249,5 +293,33 @@ describe("the visit's diagnoses and amendments (#86, seam 3)", () => {
     ])
     await user.click(diagnoses.getByRole('button', { name: `${t('action.remove')}: Otitis externa` }))
     await waitFor(() => expect(diagnoses.queryByRole('listitem')).toBeNull())
+    // Its button is gone: the list has the focus, not the page.
+    expect(card(t('diagnosis.list'))).toContainElement(document.activeElement as HTMLElement)
+  })
+
+  it('a diagnosis whose id is taken: Refresh keeps what was typed, and it is saved as another one', async () => {
+    let first = true
+    const { asked } = stubVisit(draft, me, {
+      diagnosis: () => {
+        if (!first) return undefined as never
+        first = false
+        return problemAnswer(409, 'The id is another diagnosis')
+      },
+    })
+    await open()
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: t('diagnosis.add') }))
+    const dialog = within(screen.getByRole('dialog'))
+    await user.type(dialog.getByRole('textbox', { name: t('visit.section.diagnosis') }), 'Dermatit')
+    await user.click(dialog.getByRole('checkbox', { name: t('diagnosis.toProblems') }))
+    await user.click(dialog.getByRole('button', { name: t('action.save') }))
+    await user.click(await dialog.findByRole('button', { name: t('error.conflict.button') }))
+    await user.click(dialog.getByRole('button', { name: t('action.save') }))
+    expect(await screen.findByText(t('toast.diagnosis.added'))).toBeInTheDocument()
+    const puts = asked.filter(({ method }) => method === 'PUT')
+    expect(puts[1]?.path).not.toBe(puts[0]?.path)
+    const [tried, saved] = puts.map(({ body }) => body as NewDiagnosis)
+    expect(saved).toMatchObject({ text: 'Dermatit', problemId: expect.any(String) })
+    expect(saved?.problemId).not.toBe(tried?.problemId)
   })
 })

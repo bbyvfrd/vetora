@@ -9,6 +9,7 @@ const allowedBySpec: Record<StaffRole, Action[]> = {
   manager: [
     'registerClientsAndPatients',
     'keepAlerts',
+    'attachFiles',
     'keepSchedule',
     'setUpSchedule',
     'invoiceAndTakePayment',
@@ -22,6 +23,7 @@ const allowedBySpec: Record<StaffRole, Action[]> = {
   veterinarian: [
     'registerClientsAndPatients',
     'keepAlerts',
+    'attachFiles',
     'keepProblems',
     'amendVisits',
     'keepSchedule',
@@ -41,6 +43,7 @@ const allowedBySpec: Record<StaffRole, Action[]> = {
   assistant: [
     'registerClientsAndPatients',
     'keepAlerts',
+    'attachFiles',
     'keepProblems',
     'keepSchedule',
     'recordWeight',
@@ -56,6 +59,7 @@ const allowedBySpec: Record<StaffRole, Action[]> = {
   receptionist: [
     'registerClientsAndPatients',
     'keepAlerts',
+    'attachFiles',
     'keepSchedule',
     'recordWeight',
     'invoiceAndTakePayment',
@@ -71,6 +75,7 @@ const allowedBySpec: Record<StaffRole, Action[]> = {
 const actions: Action[] = [
   'registerClientsAndPatients',
   'keepAlerts',
+  'attachFiles',
   'keepProblems',
   'amendVisits',
   'keepSchedule',

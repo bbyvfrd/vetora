@@ -301,13 +301,20 @@
       "back": "Növbədə saxla"
     },
     "death": {
-      "title": "{{patient}}: ölümü qeyd edilsin?",
-      "body": "Kart və bütün tarixçə qalır. Yeni qəbul və randevu üçün pasiyent daha təklif olunmur."
+      "title": "Pasiyent ölmüş kimi qeyd edilsin?",
+      "body": "Kart və bütün tarixçə qalır. Yeni qəbul və randevu üçün pasiyent daha təklif olunmur.",
+      "button": "Ölmüş kimi qeyd et"
     },
     "alertClear": {
       "title": "Xüsusi qeyd silinsin?",
       "body": "“{{alert}}” daha pasiyentin adının yanında görünməyəcək.",
       "button": "Qeydi sil",
+      "back": "Saxla"
+    },
+    "fileRemove": {
+      "title": "Fayl çıxarılsın?",
+      "body": "“{{file}}” daha heç bir siyahıda görünməyəcək. Səhvən əlavə edilibsə, bunu edin.",
+      "button": "Faylı çıxar",
       "back": "Saxla"
     }
   },
@@ -421,6 +428,9 @@
     },
     "amendments": {
       "title": "Düzəliş yoxdur"
+    },
+    "files": {
+      "title": "Fayl yoxdur"
     }
   },
   "error": {
@@ -549,6 +559,20 @@
     "deceased": {
       "title": "Bu pasiyent ölüb kimi qeyd olunub",
       "body": "Bu səhvdirsə, əvvəlcə pasiyentin səhifəsində düzəldin."
+    },
+    "file": {
+      "size": {
+        "title": "Fayl çox böyükdür",
+        "body": "Ən çoxu {{size}} həcmində fayl yükləyin."
+      },
+      "type": {
+        "title": "Bu fayl növü dəstəklənmir",
+        "body": "PDF, JPG, PNG və ya WebP yükləyin."
+      },
+      "open": {
+        "title": "Fayl açılmadı",
+        "body": "Bağlantını yoxlayın və yenidən cəhd edin."
+      }
     }
   },
   "notice": {
@@ -641,7 +665,9 @@
     "celsius": "°C",
     "perMinute": "/dəq",
     "ml": "ml",
-    "piece": "əd."
+    "piece": "əd.",
+    "kb": "KB",
+    "mb": "MB"
   },
   "newVisit": {
     "title": "Yeni qəbul",
@@ -695,11 +721,12 @@
     "newOwner": "Sahibi dəyiş",
     "newOwnerWho": "Yeni sahib",
     "ownerNow": "İndiki sahib",
-    "recordDeath": "Ölümü qeyd et",
+    "recordDeath": "Ölmüş kimi qeyd et",
     "aliveAgain": "Ölüm qeydini ləğv et",
     "open": "Pasiyentin kartını aç",
     "about": "təxminən {{date}}",
-    "period": "{{from}}–{{to}}"
+    "period": "{{from}}–{{to}}",
+    "files": "Fayllar"
   },
   "sex": {
     "female": "Dişi",
@@ -799,6 +826,10 @@
     },
     "amendment": {
       "saved": "Düzəliş yadda saxlanıldı"
+    },
+    "file": {
+      "attached": "Fayl əlavə edildi",
+      "removed": "Fayl çıxarıldı"
     }
   },
   "warning": {
@@ -1148,5 +1179,19 @@
     "before": "Əvvəlki mətn",
     "why": "Səbəb",
     "explain": "Tamamlanmış qəbulun qeydi dəyişmir: düzəliş onun yanında, müəllifi və səbəbi ilə saxlanılır."
+  },
+  "file": {
+    "attach": "Fayl əlavə et",
+    "kindTitle": "Faylın növü",
+    "kind": {
+      "photo": "Şəkil",
+      "lab_pdf": "Laborator nəticə",
+      "consent_scan": "İmzalanmış razılıq",
+      "document": "Sənəd",
+      "other": "Digər"
+    },
+    "open": "Faylı aç",
+    "unnamed": "Adsız",
+    "sized": "{{name}}, {{size}}"
   }
 }

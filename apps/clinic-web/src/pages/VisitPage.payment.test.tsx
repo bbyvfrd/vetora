@@ -220,6 +220,7 @@ function stubPaymentApi(
     [`GET ${practicePath}/visits`]: () => Response.json({ day: '2026-10-27', visits: [] }),
     [`GET ${visitPath}`]: () => Response.json(server.visit),
     [`GET ${visitPath}/observations`]: () => Response.json({ observations: [] }),
+    [`GET ${practicePath}/patients/${server.visit.patient.id}/files`]: () => Response.json({ files: [] }),
     [`GET ${practicePath}/patients/${server.visit.patient.id}/last-weight`]: () => Response.json({ lastWeight: null }),
     [`GET ${visitPath}/prescriptions`]: () => Response.json({ prescriptions: [] }),
     [`GET ${visitPath}/administrations`]: () => Response.json({ administrations: [] }),

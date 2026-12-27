@@ -201,6 +201,7 @@ describe.skipIf(!databaseTestsEnabled())(
         'encounter',
         'encounter_amendment',
         'encounter_diagnosis',
+        'file',
         'fiscal_receipt',
         'goods_receipt',
         'goods_receipt_line',

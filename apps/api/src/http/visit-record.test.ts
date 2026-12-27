@@ -82,7 +82,8 @@ describe.skipIf(!databaseTestsEnabled())('what a visit concluded, and its amendm
     expect((await put(path, otitis)).status).toBe(200)
     expect((await put(path, { ...otitis, kind: 'definitive' })).status).toBe(409)
     const second = { text: 'Dermatit', kind: 'definitive', problemId: null }
-    expect((await put(`/visits/${visitId}/diagnoses/${uuidv7()}`, second)).status).toBe(200)
+    const kept = `/visits/${visitId}/diagnoses/${uuidv7()}`
+    expect((await put(kept, second)).status).toBe(200)
     expect((await visitOf(visitId)).diagnoses.map(({ text }) => text)).toEqual(['Otitis externa', 'Dermatit'])
     const page = await read<PatientRecord>(`/patients/${patientId}`)
     expect(page.problems).toMatchObject([{ id: problemId, title: 'Otitis externa', openedAtVisitId: visitId }])
@@ -100,6 +101,9 @@ describe.skipIf(!databaseTestsEnabled())('what a visit concluded, and its amendm
     await complete(visitId)
     const late = await put(`/visits/${visitId}/diagnoses/${uuidv7()}`, { ...second, problemId: uuidv7() })
     expect(await late.json()).toMatchObject({ status: 409, code: 'vetora.frozen_record' })
+    // One added while it was a draft, its answer lost, is there: sent again it changes nothing. One taken off is not.
+    expect((await put(kept, second)).status).toBe(200)
+    expect((await put(path, otitis)).status).toBe(409)
     // Nothing of the refused request stays, the problem it would have opened neither.
     expect((await read<PatientRecord>(`/patients/${patientId}`)).problems).toHaveLength(1)
   })
@@ -148,6 +152,36 @@ describe.skipIf(!databaseTestsEnabled())('what a visit concluded, and its amendm
     ])
     const page = await read<PatientRecord>(`/patients/${patientId}`)
     expect(page.visits[0]).toMatchObject({ reasonForVisit: 'Qulaq', diagnosis: 'Otitis externa' })
+  })
+
+  it('CR-1: a listed diagnosis stays on the page of the patient beside what an amendment adds to it', async () => {
+    const { visitId, patientId } = await drafted()
+    const listed = { text: 'Otitis externa', kind: 'working', problemId: null }
+    expect((await put(`/visits/${visitId}/diagnoses/${uuidv7()}`, listed)).status).toBe(200)
+    await complete(visitId)
+    const amend = (priorText: string, newText: string) =>
+      put(`/visits/${visitId}/amendments/${uuidv7()}`, { section: 'diagnosis', priorText, newText, reason: 'Səhv' })
+    const reads = async () => (await read<PatientRecord>(`/patients/${patientId}`)).visits[0]?.diagnosis
+    expect((await amend('Otit?', 'Sağ qulaqda otit')).status).toBe(200)
+    expect(await reads()).toBe('Otitis externa; Sağ qulaqda otit')
+    expect((await amend('Sağ qulaqda otit', '')).status).toBe(200)
+    expect(await reads()).toBe('Otitis externa')
+  })
+
+  it('a cancelled visit reads as gone to its diagnoses and its amendments', async () => {
+    const { visitId } = await drafted()
+    const path = `/visits/${visitId}/diagnoses/${uuidv7()}`
+    const listed = { text: 'Otitis externa', kind: 'working', problemId: null }
+    expect((await put(path, listed)).status).toBe(200)
+    const { version } = await visitOf(visitId)
+    const headers = { 'if-match': `"${version}"` }
+    expect((await practice.request(vet, `/visits/${visitId}/cancel`, { method: 'POST', headers })).status).toBeLessThan(
+      300,
+    )
+    expect((await put(path, listed)).status).toBe(404)
+    expect((await practice.request(vet, `${path}/remove`, { method: 'POST' })).status).toBe(404)
+    const other = { section: 'other', priorText: '', newText: 'x', reason: 'y' }
+    expect((await put(`/visits/${visitId}/amendments/${uuidv7()}`, other)).status).toBe(404)
   })
 
   it('an amendment says something else, why, and leaves no visit without its reason', async () => {

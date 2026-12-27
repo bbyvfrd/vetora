@@ -205,6 +205,7 @@ function stubInvoiceApi(initial: Invoice | null = null, who = me) {
     [`GET ${practicePath}/visits`]: () => Response.json({ day: '2026-10-27', visits: [] }),
     [`GET ${visitPath}`]: () => Response.json(visit),
     [`GET ${visitPath}/observations`]: () => Response.json({ observations: [] }),
+    [`GET ${practicePath}/patients/${visit.patient.id}/files`]: () => Response.json({ files: [] }),
     [`GET ${practicePath}/patients/${visit.patient.id}/last-weight`]: () => Response.json({ lastWeight: null }),
     [`GET ${visitPath}/prescriptions`]: () => Response.json({ prescriptions: [] }),
     [`GET ${visitPath}/administrations`]: () => Response.json({ administrations: [] }),

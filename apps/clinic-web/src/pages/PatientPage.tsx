@@ -36,6 +36,7 @@ import { balanceText } from './balance'
 import { ChangeProblem, useChanges } from './changes'
 import { changeLife, DeathDialog } from './DeathDialog'
 import { EditPatientDrawer } from './EditPatientDrawer'
+import { FilesCard } from './FilesCard'
 import { LoadProblem } from './load-problem'
 import { NewOwnerDrawer } from './NewOwnerDrawer'
 import { ProblemsCard } from './ProblemsCard'
@@ -45,13 +46,13 @@ import { stacked } from './stacked'
 /** How many of the visits the overview shows. */
 const RECENT_VISITS = 5
 
-const TABS = ['overview', 'visits'] as const
+const TABS = ['overview', 'visits', 'files'] as const
 type Tab = (typeof TABS)[number]
 
 /**
  * A patient's page (#84, #85; spec #83, stories 2 to 8): who they are, with the alerts beside the name; what is wrong
  * with them, how their weight moved, their visits and what is booked; whose they are and were (PT-1). The details, the
- * owner and a death are kept here. A dead patient's page says so and still shows everything (PT-4).
+ * owner and a death are kept here, and the files attached to them (#87) are a tab of their own. A dead patient's page says so and still shows everything (PT-4).
  */
 export function PatientPage({ patientId }: { patientId: string }) {
   const { t } = useTranslation()
@@ -186,7 +187,7 @@ function Opened({ me, patient, back }: OpenedProps) {
         ) : (
           <PageBody>
             {failed}
-            <Visits me={me} patient={patient} />
+            {tab === 'visits' ? <Visits me={me} patient={patient} /> : <FilesCard me={me} patientId={id} />}
           </PageBody>
         )}
       </div>

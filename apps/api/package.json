@@ -28,6 +28,7 @@
     "@hono/zod-openapi": "^1.6.3",
     "@sentry/node": "^11.8.0",
     "@vetora/contracts": "workspace:*",
+    "aws4fetch": "^1.0.20",
     "better-auth": "1.7.12",
     "drizzle-orm": "1.0.0-rc.5",
     "hono": "^4.13.13",

@@ -15,7 +15,8 @@ import {
   diagnosesOf,
   holdVisit,
   removeDiagnosis,
-  visitsById,
+  standingVisit,
+  storedDiagnosis,
 } from '../modules/clinical-record/index.js'
 import { addProblem } from '../modules/patient/index.js'
 import { problem } from '../platform/problem.js'
@@ -49,7 +50,10 @@ export const addDiagnosisRoute = createRoute({
   responses: {
     200: diagnosesAnswer,
     404: { description: 'No such visit, or a cancelled one (problem details)' },
-    409: { description: 'The visit is completed, or an id is another diagnosis or problem (problem details)' },
+    409: {
+      description:
+        'The visit is completed, or an id is another diagnosis or problem, or a diagnosis taken off since (problem details)',
+    },
     ...refusals,
   },
 })
@@ -64,7 +68,7 @@ export const removeDiagnosisRoute = createRoute({
   request: { params: DiagnosisPath, headers: PracticeHeaders },
   responses: {
     200: diagnosesAnswer,
-    404: { description: 'No such diagnosis of the visit (problem details)' },
+    404: { description: 'No such diagnosis of the visit, or the visit is cancelled (problem details)' },
     409: { description: 'The visit is completed (problem details naming the rule)' },
     ...refusals,
   },
@@ -83,20 +87,25 @@ export const amendmentList = async (visitId: string): Promise<AmendmentList['ame
 
 export const putDiagnosis: RouteHandler<typeof addDiagnosisRoute, Env> = async (c) => {
   const { visitId, diagnosisId: id } = c.req.valid('param')
-  const { text, kind, problemId } = c.req.valid('json')
   const visit = await holdVisit(visitId)
   if (!visit) return problem(c, 404, 'No such visit')
-  const { patientId } = visit
-  const opened = problemId ? await addProblem({ id: problemId, patientId, title: text, note: '', visitId }) : 'added'
-  if (opened === 'taken') return problem(c, 409, 'The problem id is another problem')
-  if ((await addDiagnosis({ id, visit, text, kind, problemId })) === 'taken') {
-    return problem(c, 409, 'The id is another diagnosis')
+  const diagnosis = { id, visit, ...c.req.valid('json') }
+  const stored = await storedDiagnosis(diagnosis)
+  if (!stored) {
+    const { problemId, text: title } = diagnosis
+    const { patientId } = visit
+    const opened = problemId ? await addProblem({ id: problemId, patientId, title, note: '', visitId }) : 'added'
+    if (opened === 'taken') return problem(c, 409, 'The problem id is another problem')
+  }
+  if (stored === 'taken' || (!stored && (await addDiagnosis(diagnosis)) === 'taken')) {
+    return problem(c, 409, 'The id is another diagnosis, or one taken off')
   }
   return c.json({ diagnoses: await diagnosisList(visitId) }, 200)
 }
 
 export const postRemoveDiagnosis: RouteHandler<typeof removeDiagnosisRoute, Env> = async (c) => {
   const { visitId, diagnosisId } = c.req.valid('param')
+  if (!(await standingVisit(visitId))) return problem(c, 404, 'No such visit')
   if ((await removeDiagnosis(visitId, diagnosisId)) === 'missing') {
     return problem(c, 404, 'No such diagnosis of this visit')
   }
@@ -117,10 +126,10 @@ export const amendRoute = createRoute({
   },
   responses: {
     200: { description: "The visit's amendments", content: { 'application/json': { schema: AmendmentList } } },
-    404: { description: 'No such visit (problem details)' },
+    404: { description: 'No such visit, or a cancelled one (problem details)' },
     409: {
       description:
-        'The section was amended since it was read, the visit is a draft or cancelled, or the id is another amendment (problem details)',
+        'The section was amended since it was read, the visit is a draft, or the id is another amendment (problem details)',
     },
     ...refusals,
   },
@@ -129,9 +138,9 @@ export const amendRoute = createRoute({
 export const putAmendment: RouteHandler<typeof amendRoute, Env> = async (c) => {
   const { visitId, amendmentId: id } = c.req.valid('param')
   // Read and not held: the database takes the visit's lock as it writes, and two sharing it first could not both.
-  const visit = (await visitsById([visitId])).get(visitId)
+  const visit = await standingVisit(visitId)
   if (!visit) return problem(c, 404, 'No such visit')
-  switch (await amendVisit({ id, visit: { id: visitId, clientId: visit.clientId }, ...c.req.valid('json') })) {
+  switch (await amendVisit({ id, visit, ...c.req.valid('json') })) {
     case 'stale':
       return problem(c, 409, 'The section was amended since it was read')
     case 'taken':

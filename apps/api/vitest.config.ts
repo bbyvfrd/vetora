@@ -32,6 +32,13 @@ export default defineConfig({
       // locally, and a signing secret used nowhere else.
       PUBLIC_ORIGIN: 'http://localhost:5173',
       BETTER_AUTH_SECRET: 'vitest-only-secret-never-used-outside-the-tests',
+      // The storage a test file starts itself (startStorage(), src/test-support.ts), on a port of this run's own: two
+      // checkouts test at the same time. Nothing listens there otherwise.
+      S3_ENDPOINT: `http://127.0.0.1:${20_000 + (process.pid % 10_000)}`,
+      S3_REGION: 'us-east-1',
+      S3_BUCKET: 'vetora-test',
+      S3_ACCESS_KEY_ID: 'test',
+      S3_SECRET_ACCESS_KEY: 'test-only',
       ...(app ? { DATABASE_URL_POOLED: app, DATABASE_URL_DIRECT: app } : {}),
     },
     globalSetup: ['./src/platform/db/test-database.ts'],

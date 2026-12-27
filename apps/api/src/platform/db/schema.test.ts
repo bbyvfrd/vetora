@@ -304,6 +304,7 @@ describe.skipIf(!databaseTestsEnabled())('the Drizzle declarations match the mig
       'column "encounter.version" is in the schema but not declared',
       'column "encounter_amendment.version" is in the schema but not declared',
       'column "encounter_diagnosis.version" is in the schema but not declared',
+      'column "file.version" is in the schema but not declared',
       'column "fiscal_receipt.version" is in the schema but not declared',
       'column "goods_receipt.version" is in the schema but not declared',
       'column "goods_receipt_line.version" is in the schema but not declared',

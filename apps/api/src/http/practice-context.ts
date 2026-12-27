@@ -88,13 +88,15 @@ export async function admit(
   return { registered, actor }
 }
 
+/** The refusal of a request that names no location, or undefined (IN-5). */
+export const locationRefused = (c: Context<Env>) =>
+  UUID.test(c.req.header(LOCATION_HEADER) ?? '') ? undefined : problem(c, 400, 'A location is required')
+
 /** The request context of a practice route that performs `action` (spec #18, "Contracts": the permission matrix). */
 export function practiceRoute(action: Action | ActionOf): MiddlewareHandler<Env> {
   return async (c, next) => {
     const locationId = c.req.header(LOCATION_HEADER) ?? ''
-    const admitted = await admit(c, action, () =>
-      UUID.test(locationId) ? undefined : problem(c, 400, 'A location is required'),
-    )
+    const admitted = await admit(c, action, () => locationRefused(c))
     if (admitted instanceof Response) return admitted
     const { registered, actor } = admitted
 
