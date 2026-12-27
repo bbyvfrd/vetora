@@ -3,10 +3,10 @@
 # The console is for reading; every change goes through here so it can be repeated for production.
 #
 # Status: written with the scaffold, NOT YET RUN. Run it step by step the first time, from your laptop,
-# with doctl signed in (`doctl auth init`). Needs: doctl, psql (matching the server major), openssl.
+# with doctl signed in (`doctl auth init`). Needs: doctl, psql (matching the server major), openssl, curl 7.75 or later.
 #
 # Usage: ENVIRONMENT=staging ./infra/digitalocean.sh <step>
-# Steps, in order: database | roles | droplet | firewall | dns | summary
+# Steps, in order: database | roles | files | droplet | firewall | dns | summary
 set -euo pipefail
 
 ENVIRONMENT="${ENVIRONMENT:-staging}"      # staging | production
@@ -14,6 +14,7 @@ REGION="${REGION:-fra1}"                    # Frankfurt (spec 0001, "Hosting", "
 PG_VERSION="${PG_VERSION:-18}"              # check: doctl databases options versions --engine pg
 DB_CLUSTER="vetora-${ENVIRONMENT}-db"
 DB_SIZE="${DB_SIZE:-db-s-1vcpu-1gb}"
+FILES_BUCKET="vetora-${ENVIRONMENT}-files"
 DROPLET="vetora-${ENVIRONMENT}"
 DROPLET_SIZE="${DROPLET_SIZE:-s-1vcpu-2gb}"
 DROPLET_IMAGE="ubuntu-24-04-x64"
@@ -72,6 +73,22 @@ SQL
     echo "  doctl databases connection $id  and use the vetora_<role> credentials from $STATE_DIR"
     ;;
 
+  files)
+    # The private Spaces bucket of patients' files (#87), and the API's key to it alone. doctl makes keys but no
+    # buckets, so a key to everything makes the bucket through the S3 API and is deleted again. Run it once.
+    key="$STATE_DIR/$ENVIRONMENT.files-key"
+    if [ ! -s "$key" ]; then
+      umask 077
+      read -r maker secret < <(doctl spaces keys create "vetora-$ENVIRONMENT-setup" --grants 'bucket=;permission=fullaccess' --format AccessKey,SecretKey --no-header)
+      trap 'doctl spaces keys delete "$maker" --force' EXIT
+      # The secret goes in through stdin, so no process list shows it.
+      printf 'user = "%s:%s"\n' "$maker" "$secret" | curl --config - --fail-with-body --silent --show-error \
+        --aws-sigv4 "aws:amz:$REGION:s3" --header 'x-amz-acl: private' --request PUT "https://$REGION.digitaloceanspaces.com/$FILES_BUCKET"
+      doctl spaces keys create "vetora-$ENVIRONMENT-api" --grants "bucket=$FILES_BUCKET;permission=readwrite" --format AccessKey,SecretKey --no-header > "$key"
+    fi
+    echo "Bucket $FILES_BUCKET. S3_ACCESS_KEY_ID and S3_SECRET_ACCESS_KEY are the two words in $key: put them in the environment's secrets."
+    ;;
+
   droplet)
     # One droplet per environment runs kamal-proxy, the api, and the web service (worker joins in slice 6).
     # cloud-init creates the key only `deploy` user Kamal connects as and turns on automatic security updates.
@@ -121,10 +138,11 @@ CLOUDINIT
     echo "Environment: $ENVIRONMENT ($REGION)"
     echo "Cluster:  $(cluster_id || true)"
     echo "Droplet:  $(droplet_id || true) $(droplet_ip 2>/dev/null || true)"
-    echo "Not scripted yet (arrive with their slices): Spaces bucket and keys (slice 6), alerts and uptime check (slice 7)."
+    echo "Files:    $FILES_BUCKET"
+    echo "Not scripted yet: alerts and uptime check (slice 7)."
     ;;
 
   *)
-    echo "unknown step: $step (database | roles | droplet | firewall | dns | summary)" >&2; exit 2
+    echo "unknown step: $step (database | roles | files | droplet | firewall | dns | summary)" >&2; exit 2
     ;;
 esac

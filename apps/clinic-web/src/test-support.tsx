@@ -34,14 +34,24 @@ function routeOf(routes: Routes, key: string): Routes[string] | undefined {
   )
 }
 
+/** What a request carries: its JSON, or the fields of a form with a file in it. */
+async function bodyOf(request: Request): Promise<unknown> {
+  const text = await request.text()
+  // Read by hand: Node's formData() cannot build jsdom's File.
+  if (request.headers.get('content-type')?.startsWith('multipart/form-data')) {
+    const fields = text.matchAll(/ name="(\w+)"[^\r]*\r\n(?:Content-Type: [^\r]*\r\n)?\r\n(.*?)\r\n--/gs)
+    return Object.fromEntries([...fields].map(([, name, value]) => [name, value]))
+  }
+  return text ? JSON.parse(text) : undefined
+}
+
 /** Answer every request through `routes` and record what was asked. */
 export function stubApi(fetchMock: Mock<typeof fetch>, routes: Routes): Asked[] {
   const asked: Asked[] = []
   fetchMock.mockImplementation(async (input, init) => {
     const request = input instanceof Request ? input : new Request(String(input), init)
     const path = new URL(request.url).pathname
-    const text = await request.clone().text()
-    const body = text ? (JSON.parse(text) as unknown) : undefined
+    const body = await bodyOf(request.clone())
     asked.push({ method: request.method, path, body })
     const route = routeOf(routes, `${request.method} ${path}`)
     const answer = route ? await route(body) : Response.json({ title: 'Not found', status: 404 }, { status: 404 })

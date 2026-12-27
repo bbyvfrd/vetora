@@ -24,7 +24,7 @@ services:
       timeout: 3s
       retries: 20
 
-  # SeaweedFS stands in for DigitalOcean Spaces (MinIO's community edition is archived). Nothing uses it before slice 6.
+  # SeaweedFS stands in for DigitalOcean Spaces (MinIO's community edition is archived): the files attached to patients.
   s3:
     image: chrislusf/seaweedfs:4.48
     ports:

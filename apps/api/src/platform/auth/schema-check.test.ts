@@ -19,7 +19,12 @@ function checkSchema(config: string): Promise<{ code: number | null; output: str
         PATH: process.env.PATH ?? '',
         PUBLIC_ORIGIN: 'http://localhost:5173',
         BETTER_AUTH_SECRET: 'cli-only-secret-for-the-schema-check-0000',
-        // Nothing listens on port 1: the check must not need a database.
+        // Nothing listens on port 1: the check must need neither a database nor object storage.
+        S3_ENDPOINT: 'http://127.0.0.1:1',
+        S3_REGION: 'nowhere',
+        S3_BUCKET: 'nothing',
+        S3_ACCESS_KEY_ID: 'nobody',
+        S3_SECRET_ACCESS_KEY: 'nothing',
         DATABASE_URL_POOLED: 'postgres://nobody:nobody@127.0.0.1:1/nowhere',
         DATABASE_URL_DIRECT: 'postgres://nobody:nobody@127.0.0.1:1/nowhere',
       },

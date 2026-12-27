@@ -33,7 +33,7 @@ export const visitId = '019a3f00-0000-7000-8000-0000000000f1'
 const visitPath = `${practicePath}/visits/${visitId}`
 
 /** A draft visit of Şəkər, started by Leyla at 09:05 in Baku. */
-const visit: Visit = {
+export const visit: Visit = {
   id: visitId,
   status: 'draft',
   version: 1,
@@ -60,6 +60,8 @@ const visit: Visit = {
     balance: null,
   },
   note: { reasonForVisit: '', anamnesis: '', examination: '', diagnosis: '', treatment: '', recommendations: '' },
+  diagnoses: [],
+  amendments: [],
 }
 
 /** A tablet, an eye drop sold in bottles of 5 ml, gauze, which nobody prescribes, an ampoule, food, only sold, and a controlled drug. */
@@ -238,6 +240,7 @@ export function stubPrescriptionApi(fetchMock: Mock<typeof fetch>, prescriptions
     [`GET ${practicePath}/visits`]: () => Response.json({ day: '2026-10-27', visits: [] }),
     [`GET ${visitPath}`]: () => (server.visitGone ? problemAnswer(404, 'No such visit') : Response.json(visit)),
     [`GET ${visitPath}/observations`]: () => Response.json({ observations: [] }),
+    [`GET ${practicePath}/patients/${visit.patient.id}/files`]: () => Response.json({ files: [] }),
     [`GET ${practicePath}/patients/${visit.patient.id}/last-weight`]: () => Response.json({ lastWeight: null }),
     [`GET ${visitPath}/invoice`]: () => (server.loseInvoice ? 'offline' : Response.json({ invoice: server.invoice })),
     [`GET ${practicePath}/services`]: () => Response.json({ services: server.services }),

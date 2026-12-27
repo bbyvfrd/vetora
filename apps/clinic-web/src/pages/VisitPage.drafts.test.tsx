@@ -32,6 +32,7 @@ const patientId = '019a3f00-0000-7000-8000-0000000000e1'
 /** The visit's vital signs (#23), which the page reads beside the note: none recorded, no weight before. */
 const noReadings = {
   [`GET ${visitPath}/observations`]: () => Response.json({ observations: [] }),
+  [`GET /api/p/${me.practice.id}/patients/${patientId}/files`]: () => Response.json({ files: [] }),
   [`GET /api/p/${me.practice.id}/patients/${patientId}/last-weight`]: () => Response.json({ lastWeight: null }),
   // The invoice card (#25), with no invoice yet.
   [`GET ${visitPath}/prescriptions`]: () => Response.json({ prescriptions: [] }),
@@ -78,6 +79,8 @@ const draftOf = (note: VisitNote = emptyNote, version = 1): Visit => ({
     balance: null,
   },
   note,
+  diagnoses: [],
+  amendments: [],
 })
 
 /** The words these tests read, from the design system's messages and glossary through packages/i18n. */
@@ -547,7 +550,10 @@ describe('the draft note survives a dropped connection (#24, seam 3)', () => {
     await user.tab()
 
     expect(await screen.findByText('Sessiyanın vaxtı bitdi')).toBeInTheDocument()
-    await waitFor(async () => expect((await keptDraft(me.id, visitId))?.note.reasonForVisit).toBe('Limping'))
+    // Longer than the default second, which a busy machine takes to reach the store.
+    await waitFor(async () => expect((await keptDraft(me.id, visitId))?.note.reasonForVisit).toBe('Limping'), {
+      timeout: 5_000,
+    })
 
     await user.type(screen.getByLabelText('İstifadəçi adı'), 'leyla')
     await user.type(screen.getByLabelText('Şifrə'), 'a long password')

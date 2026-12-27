@@ -631,7 +631,7 @@ body { margin: 0; font: 400 14px/20px var(--font-sans); background: var(--surfac
 .vt-note-sections { display: flex; flex-direction: column; gap: var(--space-4); }
 .vt-note-read { display: flex; flex-direction: column; gap: var(--space-4); margin: 0; }
 .vt-note-read dt { margin-bottom: 2px; font: 500 13px/16px var(--font-sans); color: var(--text-secondary); }
-.vt-note-read dd { margin: 0; font: 400 14px/20px var(--font-sans); color: var(--text); white-space: pre-wrap; }
+.vt-note-read dd { margin: 0; font: 400 14px/20px var(--font-sans); color: var(--text); white-space: pre-wrap; overflow-wrap: anywhere; }
 .vt-note-read dd.is-empty { color: var(--text-muted); }
 .vt-note-vitals { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-6); white-space: normal; font-variant-numeric: tabular-nums; }
 .vt-note-vitals > span { display: flex; flex-direction: column; }

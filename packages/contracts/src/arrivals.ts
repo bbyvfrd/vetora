@@ -4,7 +4,7 @@ import { NewObservation } from './observations.js'
 import { Names, PatientAlert } from './patients.js'
 import { PracticePath } from './practice.js'
 import { APPOINTMENT_TEXT_MAX } from './schedule.js'
-import { ClientName, StaffName } from './visits.js'
+import { ClientName, StaffName } from './visit-parts.js'
 
 /**
  * The Queue (spec #79; ADR 0015): a client and patient turning up, with an appointment or without one (SC-1), who they

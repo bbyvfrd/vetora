@@ -30,7 +30,7 @@ Each file's own comments say what it owns and why; this index finds the file.
 | `src/api/practice.ts`, `src/ids.ts` | `practiceParams(me)`, the practice id and location header every practice request sends; `uuidv7()`, a create's ids |
 | `src/api/` | The queries pages share, a file per subject: `visits.ts`, `schedule.ts`, `observations.ts`, … |
 | `src/live.ts` | `useLiveUpdates()`: a page's queries are asked again when the API says their topic changed |
-| `src/pages/InvoiceCard.tsx`, `PrescriptionCard.tsx`, `GivenCard.tsx` | The visit page's cards, each reading through `src/api/`; changes go one at a time (`changes.tsx`), an invoice's in `invoice-changes.ts`, for a sale too; Dispense and Give share `medicine-act.tsx` |
+| `src/pages/InvoiceCard.tsx`, `PrescriptionCard.tsx` and the other `*Card.tsx` | A record page's cards, each reading through `src/api/`; changes go one at a time (`changes.tsx`), an invoice's in `invoice-changes.ts`, for a sale too; Dispense and Give share `medicine-act.tsx` |
 | `src/pages/registration-fields.tsx` | A client's and a patient's fields, for every form |
 | `src/pages/date-field.tsx` | `DateField`, a form's date: text that is not a day is refused, not dropped |
 | `src/drafts.ts` | The draft note's copy on this computer (IndexedDB, keyed by person and visit, deleted at sign out); `useNote` in `src/pages/VisitPage.tsx` owns the save rhythm over it |

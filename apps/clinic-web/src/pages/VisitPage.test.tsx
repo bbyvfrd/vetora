@@ -65,6 +65,8 @@ const draft: Visit = {
     balance: null,
   },
   note: emptyNote,
+  diagnoses: [],
+  amendments: [],
 }
 
 /** The visit page's words in each language, from the design system glossary and messages through packages/i18n. */
@@ -197,6 +199,7 @@ function stubVisit(
         const { kind, value } = body as { kind: Observation['kind']; value: number }
         return Response.json(reading(kind, value, new Date().toISOString()))
       }),
+    [`GET /api/p/${me.practice.id}/patients/${draft.patient.id}/files`]: () => Response.json({ files: [] }),
     [`GET /api/p/${me.practice.id}/patients/${draft.patient.id}/last-weight`]: () =>
       Response.json({ lastWeight: lastWeight() }),
     // The invoice card (#25) with no invoice yet; VisitPage.invoice.test.tsx is its own.

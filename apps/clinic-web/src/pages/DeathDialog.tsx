@@ -45,7 +45,7 @@ export function DeathDialog({ me, patient, onClose }: DeathDialogProps) {
     <Dialog
       open
       size="sm"
-      title={t('confirm.death.title', { patient: patient.name })}
+      title={t('confirm.death.title')}
       onClose={onClose}
       closeLabel={t('action.close')}
       dismissible={!formState.isDirty}
@@ -53,7 +53,7 @@ export function DeathDialog({ me, patient, onClose }: DeathDialogProps) {
         <>
           <Button onClick={onClose}>{t('action.cancel')}</Button>
           <Button variant="primary" type="submit" form={formId} loading={changes.sending}>
-            {t('patient.recordDeath')}
+            {t('confirm.death.button')}
           </Button>
         </>
       }

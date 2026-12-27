@@ -4,7 +4,7 @@ import { DoseCalculation, NewDoseCalculation } from './dose.js'
 import { MedicineRoute } from './medicine-routes.js'
 import { stockAmount } from './prescriptions.js'
 import { Batch, StockUnit } from './products.js'
-import { VisitPath } from './visits.js'
+import { VisitPath } from './visit-parts.js'
 
 /**
  * What was given to the patient at a visit (docs/domain.md §7.3: Administration, shown as Given in the room; spec #41,

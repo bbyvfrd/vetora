@@ -11,7 +11,7 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core'
-import { sqlList } from '../../platform/db/domains.js'
+import { AMENDMENT_SECTIONS, DIAGNOSIS_KINDS, sqlList } from '../../platform/db/domains.js'
 import { location, staffMember, standardColumns } from '../../platform/db/platform-tables.js'
 
 /**
@@ -195,5 +195,77 @@ export const clinicalObservation = pgTable(
     index('clinical_observation_arrival_idx').on(table.arrivalId),
     index('clinical_observation_location_idx').on(table.locationId),
     index('clinical_observation_measured_by_idx').on(table.measuredBy),
+  ],
+)
+
+/**
+ * One of a visit's diagnoses (docs/domain.md §7.3; #86): frozen with its visit by lock_parent() (CR-1), and taken off
+ * a draft by `removed_at`, set once, since nothing is deleted (ADR 0016). `patient_problem_id` is the problem it opened,
+ * the Patient module's table: keyed with `patient_id` in the migration, so it never names another animal's.
+ */
+export const encounterDiagnosis = pgTable(
+  'encounter_diagnosis',
+  {
+    id: uuid('id').primaryKey().default(sql`uuidv7()`),
+    encounterId: uuid('encounter_id').notNull(),
+    patientId: uuid('patient_id').notNull(),
+    text: text('text').notNull(),
+    kind: text('kind', { enum: DIAGNOSIS_KINDS }).notNull(),
+    patientProblemId: uuid('patient_problem_id'),
+    removedAt: timestamp('removed_at', { withTimezone: true }),
+    ...standardColumns(),
+  },
+  (table) => [
+    check('encounter_diagnosis_text_check', sql`${table.text} ~ '\\S'`),
+    check('encounter_diagnosis_kind_check', sql`${table.kind} in (${sqlList(DIAGNOSIS_KINDS)})`),
+    foreignKey({
+      name: 'encounter_diagnosis_encounter_patient_fkey',
+      columns: [table.encounterId, table.patientId],
+      foreignColumns: [encounter.id, encounter.patientId],
+    }),
+    index('encounter_diagnosis_encounter_idx').on(table.encounterId),
+    index('encounter_diagnosis_problem_idx').on(table.patientProblemId),
+  ],
+)
+
+/**
+ * What a completed visit should have said (CR-1, AC-2; #86), append only: the visit itself never changes. The
+ * check_amendment() trigger allows one only on a finalised visit and by the acting veterinarian, and writes `prior_text`
+ * and `amended_at` itself, under a lock on the visit, so two at once each keep the text they followed (ADR 0016).
+ * `section` is named as the API names the note's sections. The reason and the history name the client who told them
+ * (CR-5): the Client module's table, its key in the migration.
+ */
+export const encounterAmendment = pgTable(
+  'encounter_amendment',
+  {
+    id: uuid('id').primaryKey().default(sql`uuidv7()`),
+    encounterId: uuid('encounter_id')
+      .notNull()
+      .references(() => encounter.id),
+    section: text('section', { enum: AMENDMENT_SECTIONS }).notNull(),
+    priorText: text('prior_text'),
+    newText: text('new_text').notNull(),
+    reportedByClientId: uuid('reported_by_client_id'),
+    reason: text('reason').notNull(),
+    authorId: uuid('author_id')
+      .notNull()
+      .references(() => staffMember.id),
+    amendedAt: timestamp('amended_at', { withTimezone: true }).notNull().defaultNow(),
+    ...standardColumns(),
+  },
+  (table) => [
+    check('encounter_amendment_section_check', sql`${table.section} in (${sqlList(AMENDMENT_SECTIONS)})`),
+    check('encounter_amendment_reason_check', sql`${table.reason} ~ '\\S'`),
+    check(
+      'encounter_amendment_text_check',
+      sql`${table.newText} ~ '\\S' or ${table.section} not in ('reasonForVisit', 'other')`,
+    ),
+    check(
+      'encounter_amendment_reporter_check',
+      sql`${table.reportedByClientId} is not null or ${table.section} not in ('reasonForVisit', 'anamnesis')`,
+    ),
+    index('encounter_amendment_encounter_idx').on(table.encounterId, table.amendedAt),
+    index('encounter_amendment_author_idx').on(table.authorId),
+    index('encounter_amendment_reported_by_idx').on(table.reportedByClientId),
   ],
 )

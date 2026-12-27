@@ -390,12 +390,12 @@ describe('A patient’s page (#84, #85, seam 3)', () => {
         },
       },
     })
-    await pick('Ölümü qeyd et')
-    const dialog = screen.getByRole('dialog', { name: 'Reks: ölümü qeyd edilsin?' })
+    await pick('Ölmüş kimi qeyd et')
+    const dialog = screen.getByRole('dialog', { name: 'Pasiyent ölmüş kimi qeyd edilsin?' })
     const day = within(dialog).getByRole('textbox', { name: /^Ölüm tarixi/ })
     await user.clear(day)
     await user.type(day, '20.10.2026')
-    await user.click(within(dialog).getByRole('button', { name: 'Ölümü qeyd et' }))
+    await user.click(within(dialog).getByRole('button', { name: 'Ölmüş kimi qeyd et' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     expect(asked.findLast(({ method }) => method === 'PUT')?.body).toEqual({ deceasedOn: '2026-10-20' })
     expect(await screen.findByText('Ölüb')).toBeInTheDocument()
@@ -433,7 +433,7 @@ describe('A patient’s page (#84, #85, seam 3)', () => {
     await pick(t('patient.newOwner'))
     await checked(t('patient.newOwner'))
     await pick(t('patient.recordDeath'))
-    await checked(t('confirm.death.title', { patient: 'Reks' }))
+    await checked(t('confirm.death.title'))
     await user.click(screen.getByRole('button', { name: t('problem.add') }))
     await checked(t('problem.add'))
     await user.click(screen.getByRole('button', { name: `${t('action.edit')}: Otit` }))
@@ -447,11 +447,11 @@ describe('A patient’s page (#84, #85, seam 3)', () => {
   it('PT-4: a death before the birth, and a birth after the death, are said beside the date', async () => {
     const dead = recordOf({ lifeStatus: 'deceased', deceasedOn: '2026-10-20' })
     const { user, asked, pick } = await openPatient()
-    await pick('Ölümü qeyd et')
+    await pick('Ölmüş kimi qeyd et')
     const day = screen.getByRole('textbox', { name: /^Ölüm tarixi/ })
     await user.clear(day)
     await user.type(day, '13.05.2020')
-    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Ölümü qeyd et' }))
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Ölmüş kimi qeyd et' }))
     expect(await screen.findByText('Ölüm tarixi doğum tarixindən əvvəl və ya gələcəkdə ola bilməz')).toBeInTheDocument()
     expect(asked.some(({ method }) => method === 'PUT')).toBe(false)
     cleanup()
@@ -547,6 +547,8 @@ describe('Where a patient is met (#84, seam 3)', () => {
     patient: { ...reks, alerts: [{ id: otitis.id, kind: 'contagious', text: 'parvovirus' }] },
     owner: { ...aysel, balance: null },
     note: { reasonForVisit: '', anamnesis: '', examination: '', diagnosis: '', treatment: '', recommendations: '' },
+    diagnoses: [],
+    amendments: [],
   }
 
   it('CR-6: the visit shows the alerts beside the name and the Problem list, and a problem resolved there names the visit', async () => {

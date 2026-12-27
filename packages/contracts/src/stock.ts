@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { StockMovementKind } from './controlled-drugs.js'
 import { Descriptions } from './descriptions.js'
 import { Batch, ProductKind, StockUnit } from './products.js'
-import { StaffName } from './visits.js'
+import { StaffName } from './visit-parts.js'
 
 /**
  * The stock of a branch (spec #68, "Reading"; #69): every product with what can be used of it, and one product's

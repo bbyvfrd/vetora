@@ -23,7 +23,7 @@ _These are recommendations to keep your build orderly, not requirements. You dec
 | 9 | Stock receiving and counts | Slice 4 | done |
 | 10 | Counter sales | Slice 4 | done |
 | 11 | Bookings and waiting room | Slice 5 | done |
-| 12 | Patient chart | Slice 6 | in progress |
+| 12 | Patient chart | Slice 6 | done |
 | 13 | Vaccinations and due list | Slice 6 | planned |
 | 14 | Client printouts | Slice 6 | planned |
 | 15 | Practice settings | Slice 7 | planned |

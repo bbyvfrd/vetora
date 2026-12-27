@@ -301,13 +301,20 @@
       "back": "Növbədə saxla"
     },
     "death": {
-      "title": "{{patient}}: ölümü qeyd edilsin?",
-      "body": "Kart və bütün tarixçə qalır. Yeni qəbul və randevu üçün pasiyent daha təklif olunmur."
+      "title": "Pasiyent ölmüş kimi qeyd edilsin?",
+      "body": "Kart və bütün tarixçə qalır. Yeni qəbul və randevu üçün pasiyent daha təklif olunmur.",
+      "button": "Ölmüş kimi qeyd et"
     },
     "alertClear": {
       "title": "Xüsusi qeyd silinsin?",
       "body": "“{{alert}}” daha pasiyentin adının yanında görünməyəcək.",
       "button": "Qeydi sil",
+      "back": "Saxla"
+    },
+    "fileRemove": {
+      "title": "Fayl çıxarılsın?",
+      "body": "“{{file}}” daha heç bir siyahıda görünməyəcək. Səhvən əlavə edilibsə, bunu edin.",
+      "button": "Faylı çıxar",
       "back": "Saxla"
     }
   },
@@ -415,6 +422,15 @@
     },
     "clientPatients": {
       "title": "Pasiyent yoxdur"
+    },
+    "diagnoses": {
+      "title": "Diaqnoz yoxdur"
+    },
+    "amendments": {
+      "title": "Düzəliş yoxdur"
+    },
+    "files": {
+      "title": "Fayl yoxdur"
     }
   },
   "error": {
@@ -543,6 +559,20 @@
     "deceased": {
       "title": "Bu pasiyent ölüb kimi qeyd olunub",
       "body": "Bu səhvdirsə, əvvəlcə pasiyentin səhifəsində düzəldin."
+    },
+    "file": {
+      "size": {
+        "title": "Fayl çox böyükdür",
+        "body": "Ən çoxu {{size}} həcmində fayl yükləyin."
+      },
+      "type": {
+        "title": "Bu fayl növü dəstəklənmir",
+        "body": "PDF, JPG, PNG və ya WebP yükləyin."
+      },
+      "open": {
+        "title": "Fayl açılmadı",
+        "body": "Bağlantını yoxlayın və yenidən cəhd edin."
+      }
     }
   },
   "notice": {
@@ -618,7 +648,13 @@
     "deathDate": "Ölüm tarixi gələcəkdə ola bilməz",
     "owner": "Yeni sahibi seçin",
     "birthBeforeDeath": "Doğum tarixi ölüm tarixindən sonra ola bilməz",
-    "deathBetween": "Ölüm tarixi doğum tarixindən əvvəl və ya gələcəkdə ola bilməz"
+    "deathBetween": "Ölüm tarixi doğum tarixindən əvvəl və ya gələcəkdə ola bilməz",
+    "diagnosis": "Diaqnozu yazın",
+    "amendment": {
+      "blank": "Mətni yazın",
+      "unchanged": "Mətn qeyddəki kimidir: dəyişiklik edin",
+      "reason": "Düzəlişin səbəbini yazın"
+    }
   },
   "unit": {
     "kg": "kq",
@@ -629,7 +665,9 @@
     "celsius": "°C",
     "perMinute": "/dəq",
     "ml": "ml",
-    "piece": "əd."
+    "piece": "əd.",
+    "kb": "KB",
+    "mb": "MB"
   },
   "newVisit": {
     "title": "Yeni qəbul",
@@ -683,11 +721,12 @@
     "newOwner": "Sahibi dəyiş",
     "newOwnerWho": "Yeni sahib",
     "ownerNow": "İndiki sahib",
-    "recordDeath": "Ölümü qeyd et",
+    "recordDeath": "Ölmüş kimi qeyd et",
     "aliveAgain": "Ölüm qeydini ləğv et",
     "open": "Pasiyentin kartını aç",
     "about": "təxminən {{date}}",
-    "period": "{{from}}–{{to}}"
+    "period": "{{from}}–{{to}}",
+    "files": "Fayllar"
   },
   "sex": {
     "female": "Dişi",
@@ -781,6 +820,16 @@
     "alert": {
       "set": "Xüsusi qeyd əlavə olundu",
       "cleared": "Xüsusi qeyd silindi"
+    },
+    "diagnosis": {
+      "added": "Diaqnoz əlavə edildi"
+    },
+    "amendment": {
+      "saved": "Düzəliş yadda saxlanıldı"
+    },
+    "file": {
+      "attached": "Fayl əlavə edildi",
+      "removed": "Fayl çıxarıldı"
     }
   },
   "warning": {
@@ -1106,5 +1155,43 @@
   "chart": {
     "chart": "Qrafik",
     "table": "Cədvəl"
+  },
+  "diagnosis": {
+    "list": "Diaqnozlar",
+    "add": "Diaqnoz əlavə et",
+    "kindTitle": "Diaqnozun növü",
+    "kind": {
+      "working": "İlkin",
+      "definitive": "Yekun"
+    },
+    "toProblems": "Problem siyahısına da əlavə et"
+  },
+  "amendment": {
+    "list": "Qeydə düzəlişlər",
+    "add": "Qeydə düzəliş et",
+    "section": "Bölmə",
+    "other": "Əlavə qeyd",
+    "amended": "{{section}} (düzəliş edilib)",
+    "now": "Hazırda qeyddə",
+    "text": "Yeni mətn",
+    "reason": "Düzəlişin səbəbi",
+    "reasonHint": "Məsələn: doza səhv yazılıb",
+    "before": "Əvvəlki mətn",
+    "why": "Səbəb",
+    "explain": "Tamamlanmış qəbulun qeydi dəyişmir: düzəliş onun yanında, müəllifi və səbəbi ilə saxlanılır."
+  },
+  "file": {
+    "attach": "Fayl əlavə et",
+    "kindTitle": "Faylın növü",
+    "kind": {
+      "photo": "Şəkil",
+      "lab_pdf": "Laborator nəticə",
+      "consent_scan": "İmzalanmış razılıq",
+      "document": "Sənəd",
+      "other": "Digər"
+    },
+    "open": "Faylı aç",
+    "unnamed": "Adsız",
+    "sized": "{{name}}, {{size}}"
   }
 }

@@ -63,6 +63,16 @@ import {
 import { dispenseRoute, getUsableLots, putDispense, usableLotsRoute } from './http/dispenses.js'
 import type { Env } from './http/env.js'
 import { eventsRoute, getEvents } from './http/events.js'
+import {
+  attachFileRoute,
+  fileLinkRoute,
+  filesRoute,
+  getFileLink,
+  getFiles,
+  postRemoveFile,
+  putFile,
+  removeFileRoute,
+} from './http/files.js'
 import { healthRoute } from './http/health.js'
 import {
   addLineRoute,
@@ -191,6 +201,14 @@ import {
 } from './http/stock-control.js'
 import { closeDayRoute, getTill, putDayClose, tillRoute } from './http/till.js'
 import {
+  addDiagnosisRoute,
+  amendRoute,
+  postRemoveDiagnosis,
+  putAmendment,
+  putDiagnosis,
+  removeDiagnosisRoute,
+} from './http/visit-record.js'
+import {
   cancelRoute,
   completeRoute,
   getVisit,
@@ -263,6 +281,13 @@ app.openapi(noteRoute, putNote)
 app.openapi(completeRoute, postComplete)
 app.openapi(cancelRoute, postCancel)
 app.openapi(visitsTodayRoute, getVisitsToday)
+app.openapi(addDiagnosisRoute, putDiagnosis)
+app.openapi(removeDiagnosisRoute, postRemoveDiagnosis)
+app.openapi(amendRoute, putAmendment)
+app.openapi(filesRoute, getFiles)
+app.openapi(attachFileRoute, putFile)
+app.openapi(fileLinkRoute, getFileLink)
+app.openapi(removeFileRoute, postRemoveFile)
 app.openapi(recordObservationRoute, putObservation)
 app.openapi(visitObservationsRoute, getVisitObservations)
 app.openapi(lastWeightRoute, getLastWeight)

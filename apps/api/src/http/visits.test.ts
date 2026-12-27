@@ -230,6 +230,8 @@ describe.skipIf(!databaseTestsEnabled())('the visit and its note (#22, seam 2)',
         treatment: '',
         recommendations: '',
       },
+      diagnoses: [],
+      amendments: [],
     })
     expect((await read(uuidv7())).status).toBe(404)
   })

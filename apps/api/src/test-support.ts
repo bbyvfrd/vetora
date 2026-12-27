@@ -1,5 +1,6 @@
 import { spawn } from 'node:child_process'
 import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -324,6 +325,36 @@ export function commandEnv(urls: TestDatabaseUrls, logLevel: 'info' | 'silent' =
     DATABASE_URL_DIRECT: urls.app,
     PUBLIC_ORIGIN: testOrigin(),
     BETTER_AUTH_SECRET: process.env.BETTER_AUTH_SECRET ?? '',
+    ...Object.fromEntries(Object.entries(process.env).filter(([name]) => name.startsWith('S3_'))),
     LOG_LEVEL: logLevel,
   }
+}
+
+/**
+ * An object storage of a test file's own, listening where the configuration says (vitest.config.ts): what was stored,
+ * by path, with the headers it came with; and `down`, which makes it refuse, as a storage that has failed does.
+ */
+export async function startStorage() {
+  const stored = new Map<string, { bytes: Buffer; type?: string; sha256?: string; signed: boolean }>()
+  const storage = { stored, down: false, puts: 0, close: () => new Promise((done) => server.close(done)) }
+  const server = createServer(async (request, response) => {
+    const chunks: Buffer[] = []
+    for await (const chunk of request) chunks.push(chunk as Buffer)
+    if (storage.down) return response.writeHead(503).end()
+    const { pathname } = new URL(request.url ?? '/', 'http://storage')
+    if (request.method === 'PUT') {
+      storage.puts += 1
+      stored.set(pathname, {
+        bytes: Buffer.concat(chunks),
+        type: request.headers['content-type'],
+        sha256: request.headers['x-amz-content-sha256'] as string,
+        signed: request.headers.authorization?.startsWith('AWS4-HMAC-SHA256 ') ?? false,
+      })
+      return response.writeHead(200).end()
+    }
+    const found = stored.get(pathname)
+    return found ? response.writeHead(200).end(found.bytes) : response.writeHead(404).end()
+  })
+  await new Promise<void>((done) => server.listen(Number(new URL(process.env.S3_ENDPOINT ?? '').port), done))
+  return storage
 }

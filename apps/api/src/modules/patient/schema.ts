@@ -151,6 +151,8 @@ export const patientProblem = pgTable(
       'patient_problem_resolved_check',
       sql`(${table.status} = 'resolved') = (${table.resolvedAt} is not null) and (${table.resolvedInEncounterId} is null or ${table.resolvedAt} is not null)`,
     ),
+    /** The target of encounter_diagnosis's key on its problem and patient together. */
+    uniqueIndex('patient_problem_id_patient_idx').on(table.id, table.patientId),
     index('patient_problem_patient_idx').on(table.patientId),
     index('patient_problem_opened_in_idx').on(table.openedInEncounterId),
     index('patient_problem_resolved_in_idx').on(table.resolvedInEncounterId),

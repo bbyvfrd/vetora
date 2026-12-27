@@ -305,14 +305,21 @@
       "back": "Keep in the queue"
     },
     "death": {
-      "title": "Record the death of {{patient}}?",
-      "body": "The record and all of its history stay. The patient is no longer offered for visits or appointments."
+      "title": "Mark this patient as deceased?",
+      "body": "The record and all of its history stay. The patient is no longer offered for visits or appointments.",
+      "button": "Mark as deceased"
     },
     "alertClear": {
       "title": "Clear the alert?",
       "body": "“{{alert}}” will no longer show beside the patient’s name.",
       "button": "Clear alert",
       "back": "Keep alert"
+    },
+    "fileRemove": {
+      "title": "Remove the file?",
+      "body": "“{{file}}” will no longer show in any list. For a file attached by mistake.",
+      "button": "Remove file",
+      "back": "Keep file"
     }
   },
   "empty": {
@@ -419,6 +426,15 @@
     },
     "clientPatients": {
       "title": "No patients"
+    },
+    "diagnoses": {
+      "title": "No diagnoses"
+    },
+    "amendments": {
+      "title": "No amendments"
+    },
+    "files": {
+      "title": "No files"
     }
   },
   "error": {
@@ -547,6 +563,20 @@
     "deceased": {
       "title": "This patient is recorded as deceased",
       "body": "If that is a mistake, correct it on the patient's page first."
+    },
+    "file": {
+      "size": {
+        "title": "The file is too large",
+        "body": "Upload a file of {{size}} or less."
+      },
+      "type": {
+        "title": "This file type is not supported",
+        "body": "Upload a PDF, JPG, PNG or WebP."
+      },
+      "open": {
+        "title": "The file could not be opened",
+        "body": "Check the connection and try again."
+      }
     }
   },
   "notice": {
@@ -622,7 +652,13 @@
     "deathDate": "The date of death cannot be in the future",
     "owner": "Choose the new owner",
     "birthBeforeDeath": "The date of birth cannot be after the date of death",
-    "deathBetween": "The date of death cannot be before the date of birth or in the future"
+    "deathBetween": "The date of death cannot be before the date of birth or in the future",
+    "diagnosis": "Enter the diagnosis",
+    "amendment": {
+      "blank": "Enter the text",
+      "unchanged": "The text is the same as in the note: change it",
+      "reason": "Enter the reason for the amendment"
+    }
   },
   "unit": {
     "kg": "kg",
@@ -633,7 +669,9 @@
     "celsius": "°C",
     "perMinute": "/min",
     "ml": "ml",
-    "piece": "pcs"
+    "piece": "pcs",
+    "kb": "KB",
+    "mb": "MB"
   },
   "newVisit": {
     "title": "New visit",
@@ -687,11 +725,12 @@
     "newOwner": "Change owner",
     "newOwnerWho": "New owner",
     "ownerNow": "Owner now",
-    "recordDeath": "Record death",
+    "recordDeath": "Mark as deceased",
     "aliveAgain": "Undo the record of death",
     "open": "Open patient record",
     "about": "about {{date}}",
-    "period": "{{from}}–{{to}}"
+    "period": "{{from}}–{{to}}",
+    "files": "Files"
   },
   "sex": {
     "female": "Female",
@@ -785,6 +824,16 @@
     "alert": {
       "set": "Alert added",
       "cleared": "Alert cleared"
+    },
+    "diagnosis": {
+      "added": "Diagnosis added"
+    },
+    "amendment": {
+      "saved": "Amendment saved"
+    },
+    "file": {
+      "attached": "File attached",
+      "removed": "File removed"
     }
   },
   "warning": {
@@ -1110,5 +1159,43 @@
   "chart": {
     "chart": "Chart",
     "table": "Table"
+  },
+  "diagnosis": {
+    "list": "Diagnoses",
+    "add": "Add diagnosis",
+    "kindTitle": "Kind of diagnosis",
+    "kind": {
+      "working": "Preliminary",
+      "definitive": "Final"
+    },
+    "toProblems": "Add to the problem list too"
+  },
+  "amendment": {
+    "list": "Amendments to the note",
+    "add": "Amend note",
+    "section": "Section",
+    "other": "Addition",
+    "amended": "{{section}} (amended)",
+    "now": "The note says now",
+    "text": "New text",
+    "reason": "Reason for the amendment",
+    "reasonHint": "For example: the dose was written wrong",
+    "before": "Earlier text",
+    "why": "Reason",
+    "explain": "The note of a completed visit does not change: the amendment is kept beside it, with who made it and why."
+  },
+  "file": {
+    "attach": "Attach file",
+    "kindTitle": "Kind of file",
+    "kind": {
+      "photo": "Photo",
+      "lab_pdf": "Lab result",
+      "consent_scan": "Signed consent",
+      "document": "Document",
+      "other": "Other"
+    },
+    "open": "Open file",
+    "unnamed": "Unnamed",
+    "sized": "{{name}}, {{size}}"
   }
 }

@@ -8,6 +8,8 @@ import { type Action, can, joinRoles, parseRoles, STAFF_ROLES, type StaffRole } 
 const allowedBySpec: Record<StaffRole, Action[]> = {
   manager: [
     'registerClientsAndPatients',
+    'keepAlerts',
+    'attachFiles',
     'keepSchedule',
     'setUpSchedule',
     'invoiceAndTakePayment',
@@ -20,6 +22,10 @@ const allowedBySpec: Record<StaffRole, Action[]> = {
   ],
   veterinarian: [
     'registerClientsAndPatients',
+    'keepAlerts',
+    'attachFiles',
+    'keepProblems',
+    'amendVisits',
     'keepSchedule',
     'recordWeight',
     'recordVitalSignsAndNote',
@@ -36,6 +42,9 @@ const allowedBySpec: Record<StaffRole, Action[]> = {
   ],
   assistant: [
     'registerClientsAndPatients',
+    'keepAlerts',
+    'attachFiles',
+    'keepProblems',
     'keepSchedule',
     'recordWeight',
     'recordVitalSignsAndNote',
@@ -49,6 +58,8 @@ const allowedBySpec: Record<StaffRole, Action[]> = {
   ],
   receptionist: [
     'registerClientsAndPatients',
+    'keepAlerts',
+    'attachFiles',
     'keepSchedule',
     'recordWeight',
     'invoiceAndTakePayment',
@@ -63,6 +74,10 @@ const allowedBySpec: Record<StaffRole, Action[]> = {
 
 const actions: Action[] = [
   'registerClientsAndPatients',
+  'keepAlerts',
+  'attachFiles',
+  'keepProblems',
+  'amendVisits',
   'keepSchedule',
   'setUpSchedule',
   'recordWeight',

@@ -40,6 +40,10 @@ export const permissions = {
   recordWeight: ['receptionist', 'assistant', 'veterinarian'],
   /** Record the other vital signs and write the draft note of an Encounter (CR-2: an assistant writes, a vet completes). */
   recordVitalSignsAndNote: ['assistant', 'veterinarian'],
+  /** Say what a completed visit should have said, whoever completed it (CR-1; spec #83). */
+  amendVisits: ['veterinarian'],
+  /** Attach a file to a patient or a visit, and take one off that was attached by mistake (#87). */
+  attachFiles: ['receptionist', 'assistant', 'veterinarian', 'manager'],
   /** Start an Encounter as its veterinarian, complete it, cancel a draft one (CR-2). */
   conductEncounter: ['veterinarian'],
   /** Invoice an Encounter and take payment. */

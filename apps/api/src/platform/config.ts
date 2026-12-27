@@ -16,6 +16,12 @@ const schema = z.object({
   DATABASE_URL_POOLED: z.string().min(1),
   /** The app role on a direct connection: LISTEN and the worker (later features). */
   DATABASE_URL_DIRECT: z.string().min(1),
+  /** The object storage where files live (platform/storage.ts): DigitalOcean Spaces, or the S3 server of compose.yaml. */
+  S3_ENDPOINT: z.url(),
+  S3_REGION: z.string().min(1),
+  S3_BUCKET: z.string().min(1),
+  S3_ACCESS_KEY_ID: z.string().min(1),
+  S3_SECRET_ACCESS_KEY: z.string().min(1),
   SENTRY_DSN_API: z.string().optional(),
 })
 

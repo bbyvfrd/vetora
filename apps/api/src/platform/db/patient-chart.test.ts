@@ -13,7 +13,7 @@ import {
 } from './test-support.js'
 
 /**
- * The patient's chart (#84, #85; spec #83; CR-6, PT-1, PT-4, ADR 0016), seam 1: what the database itself guarantees,
+ * The patient's chart (#84, #85, #87; spec #83; CR-6, PT-1, PT-4, ADR 0016), seam 1: what the database itself guarantees,
  * through the practice role as a request writes, whatever the code does.
  */
 describe.skipIf(!databaseTestsEnabled())('the patient chart (#84, #85, seam 1)', () => {
@@ -148,5 +148,31 @@ describe.skipIf(!databaseTestsEnabled())('the patient chart (#84, #85, seam 1)',
     await run(`update ${schema}.ownership set valid_to = valid_from where id = $1`, [first])
     expect(await refused(own(today))).toBeUndefined()
     expect(await refused(own(today))).toBe('ownership_one_owner')
+  })
+
+  it('a file names its patient and a visit only of theirs, and is taken off once, by somebody (#87, ADR 0016)', async () => {
+    const attach = (more: Record<string, unknown> = {}) =>
+      insert('file', {
+        storage_key: `${practice.schema}/${crypto.randomUUID()}`,
+        content_type: 'application/pdf',
+        size_bytes: 10,
+        sha256: 'a'.repeat(64),
+        original_name: 'analiz.pdf',
+        kind: 'lab_pdf',
+        patient_id: patientId,
+        uploaded_by: practice.managerId,
+        ...more,
+      })
+    expect(await refused(attach({ encounter_id: otherVisitId }))).toBe('file_encounter_patient_fkey')
+    expect(await refused(attach({ content_type: 'text/html' }))).toBe('file_content_type_check')
+    const file = await attach({ encounter_id: visitId })
+
+    const set = (change: string) => refused(run(`update ${schema}.file set ${change} where id = $1`, [file]))
+    expect(await set("original_name = 'b.pdf'")).toMatch(/permission denied/)
+    expect(await set('removed_at = now()')).toBe('file_removed_check')
+    const removed = `removed_at = now(), removed_by = '${practice.managerId}'`
+    expect(await set(removed)).toBeUndefined()
+    expect(await set(removed)).toBe('vetora.set_once')
+    expect(await refused(run(`delete from ${schema}.file where id = $1`, [file]))).toMatch(/permission denied/)
   })
 })

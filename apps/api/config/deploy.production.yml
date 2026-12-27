@@ -7,3 +7,7 @@ env:
   clear:
     APP_ENV: production
     PUBLIC_ORIGIN: https://app.vetora.example
+    # The Spaces bucket of attached files, one per environment (infra/digitalocean.sh names it).
+    S3_ENDPOINT: https://fra1.digitaloceanspaces.com
+    S3_REGION: fra1
+    S3_BUCKET: vetora-production-files

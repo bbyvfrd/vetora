@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import type { Action } from './staff.js'
-import { VisitPath } from './visits.js'
+import { VisitPath } from './visit-parts.js'
 
 /**
  * The vital signs of a visit (spec #18, "Tables": `clinical_observation`; #23). A reading is append only: a corrected

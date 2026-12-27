@@ -136,6 +136,16 @@ export async function holdVisit(id: string) {
   return row
 }
 
+/** Whose visit it is, without holding it; undefined for none, or a cancelled one, which reads as gone. */
+export async function standingVisit(id: string) {
+  const { db } = practiceContext()
+  const [row] = await db
+    .select({ id: encounter.id, patientId: encounter.patientId, clientId: encounter.clientId })
+    .from(encounter)
+    .where(and(eq(encounter.id, id), ne(encounter.status, 'discarded')))
+  return row
+}
+
 /** Why a change against a version touched no row: a stale version, or no such visit (or a cancelled one). */
 async function unchangedOutcome(id: string): Promise<ChangeOutcome> {
   const { db } = practiceContext()
