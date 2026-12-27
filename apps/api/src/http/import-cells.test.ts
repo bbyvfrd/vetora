@@ -82,6 +82,8 @@ describe('the cells of a clinic’s own list (#109, #111)', () => {
     expect(owner({ ownerName: 'Məmmədova Aysel Rauf qızı' })).toEqual(['Məmmədova', 'Aysel', 'Rauf qızı'])
     expect(owner({ lastName: 'Quliyev', firstName: 'Əli', ownerName: 'x y' })).toEqual(['Quliyev', 'Əli', null])
     expect(owner({ firstName: 'Aysel' })).toEqual(['Aysel', null, null])
+    // A first name of its own does not push the whole name out, and a patronymic of its own joins it.
+    expect(owner({ firstName: 'x', ownerName: 'Quliyev Əli', patronymic: 'Rauf' })).toEqual(['Quliyev', 'Əli', 'Rauf'])
     expect(owner({ phone: '12' })).toEqual([
       { field: 'ownerName', code: 'missing' },
       { field: 'phone', code: 'unreadable' },

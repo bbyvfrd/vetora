@@ -53,6 +53,22 @@ const rows = <Row extends z.ZodType>(row: Row) => z.array(row).min(1).max(IMPORT
 export const ClientListRow = cells(CLIENT_LIST_FIELDS)
 export type ClientListRow = z.infer<typeof ClientListRow>
 
+/**
+ * Who a row names: the names of their own columns, or where there is no last name of its own, one text as last name,
+ * first name, patronymic. Somebody known by one name alone has it as their last, which every client has.
+ */
+export function ownerNames(row: Pick<ClientListRow, 'ownerName' | 'lastName' | 'firstName' | 'patronymic'>) {
+  const isApart = Boolean(row.lastName || !row.ownerName)
+  const [last, first, ...others] = isApart
+    ? [row.lastName, row.firstName].filter(Boolean)
+    : (row.ownerName ?? '').split(/\s+/).filter(Boolean)
+  return {
+    lastName: last || null,
+    firstName: first || null,
+    patronymic: row.patronymic || others.join(' ') || null,
+  }
+}
+
 /** One row of a list of debts: a client and what they owe. */
 export const DebtListRow = cells(DEBT_LIST_FIELDS)
 export type DebtListRow = z.infer<typeof DebtListRow>

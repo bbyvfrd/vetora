@@ -1,4 +1,4 @@
-import { type ClientListRow, folded, NAME_MAX } from '@vetora/contracts'
+import { type ClientListRow, folded, NAME_MAX, ownerNames } from '@vetora/contracts'
 import { type ClientName, clientsToMatch } from '../modules/client/index.js'
 import { isTooLong, phoneOf } from './import-cells.js'
 
@@ -17,25 +17,18 @@ export type ListOwner = {
 type OwnerCells = Pick<ClientListRow, 'ownerName' | 'lastName' | 'firstName' | 'patronymic' | 'phone'>
 type OwnerProblem = { field: keyof OwnerCells; code: 'missing' | 'unreadable' | 'too_long' }
 
-/**
- * Who a row names: the names of their own columns, or one text as last name, first name, patronymic. Somebody known by
- * one name alone has it as their last, which every client has.
- */
+/** Who a row names, or what is wrong with it. */
 export function ownerOf(row: OwnerCells): { owner: ListOwner } | { problems: OwnerProblem[] } {
-  const [last, first, ...others] = (row.ownerName ?? '').split(/\s+/).filter(Boolean)
-  const own = [row.lastName, row.firstName].filter(Boolean)
-  const lastName = own[0] ?? last
-  const firstName = own.length > 0 ? own[1] : first
-  const patronymic = row.patronymic || (own.length > 0 ? undefined : others.join(' '))
+  const { lastName, firstName, patronymic } = ownerNames(row)
   const phone = row.phone ? phoneOf(row.phone) : null
   const problems: OwnerProblem[] = []
   if (!lastName) problems.push({ field: 'ownerName', code: 'missing' })
-  if (isTooLong(lastName, NAME_MAX) || isTooLong(firstName, NAME_MAX) || isTooLong(patronymic, NAME_MAX)) {
+  if ([lastName, firstName, patronymic].some((name) => isTooLong(name, NAME_MAX))) {
     problems.push({ field: 'ownerName', code: 'too_long' })
   }
   if (phone === undefined) problems.push({ field: 'phone', code: 'unreadable' })
   if (!lastName || phone === undefined || problems.length > 0) return { problems }
-  return { owner: { lastName, firstName: firstName || null, patronymic: patronymic || null, phone } }
+  return { owner: { lastName, firstName, patronymic, phone } }
 }
 
 /** A name as two lists are matched by it; the patronymic is often left out, so it tells nobody apart. */

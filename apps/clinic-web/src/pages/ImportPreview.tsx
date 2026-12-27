@@ -8,6 +8,7 @@ import {
   type Imports,
   leavesOut,
   type Me,
+  ownerNames,
 } from '@vetora/contracts'
 import {
   Badge,
@@ -80,11 +81,7 @@ const joined = (parts: (string | undefined)[], mark: string) => parts.filter(Boo
 function lookedAt(checked: CheckedList, rowNumbers: number[]): LookedAt[] {
   const common = (row: ClientListRow | DebtListRow, index: number, problems: RowProblem[]) => ({
     number: rowNumbers[index] ?? index + 1,
-    // As the API reads them: the names of their own columns before one text.
-    owner:
-      row.lastName || row.firstName
-        ? joined([row.lastName, row.firstName, row.patronymic], ' ')
-        : (row.ownerName ?? ''),
+    owner: fullName(ownerNames(row)),
     phone: row.phone ?? '',
     problems,
   })

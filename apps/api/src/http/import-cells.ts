@@ -119,4 +119,4 @@ export function amountOf(text: string): bigint | undefined {
   return read[1] ? -minor : minor
 }
 
-export const isTooLong = (text: string | undefined, max: number) => (text?.length ?? 0) > max
+export const isTooLong = (text: string | null | undefined, max: number) => (text?.length ?? 0) > max
