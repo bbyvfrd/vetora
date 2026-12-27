@@ -73,11 +73,16 @@ export function ClientPage({ clientId }: { clientId: string }) {
   )
 }
 
-/** The phone, and what they owe or paid ahead. */
+/** The phone, what they owe or paid ahead, and what of it waits for an invoice being corrected. */
 function Standing({ account: { client, balanceMinor, debt } }: { account: ClientAccount }) {
   const { t } = useTranslation()
   const balance = balanceText(t, { amountMinor: balanceMinor, currency: debt.currency })
-  return [client.phone && formatPhone(client.phone), balance ?? t('clientAccount.nothingOwed')]
+  const heldMinor = debt.held.reduce((sum, { amountMinor }) => sum + amountMinor, 0)
+  return [
+    client.phone && formatPhone(client.phone),
+    balance ?? t('clientAccount.nothingOwed'),
+    heldMinor > 0 && t('balance.held', { amount: formatMinorUnits(heldMinor, debt.currency) }),
+  ]
     .filter(Boolean)
     .join(' · ')
 }

@@ -2,6 +2,7 @@ import { useQuery, useSuspenseQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { CLIENTS_FOUND_MAX, ClientSearch, type ClientsFound } from '@vetora/contracts'
 import {
+  compareText,
   EmptyState,
   FilterBar,
   formatNumber,
@@ -42,6 +43,9 @@ export function ClientsPage() {
     return () => clearTimeout(timer)
   }, [typed])
   const clients = useQuery(clientsQuery(me, text))
+  // The API answers who owes in the order of the debt, and whom a text finds in the database's order of names.
+  const found = clients.data?.clients ?? []
+  const rows = text === '' ? found : found.toSorted((a, b) => compareText(fullName(a), fullName(b)))
   const title = text === '' ? t('clients.owing') : t('clients.found')
 
   const columns = [
@@ -79,7 +83,7 @@ export function ClientsPage() {
             <Table
               caption={title}
               columns={columns}
-              rows={clients.data.clients}
+              rows={rows}
               rowKey={(row: Row) => row.id}
               onRowClick={(row: Row) => void navigate({ to: '/clients/$clientId', params: { clientId: row.id } })}
             />

@@ -803,7 +803,7 @@ describe.skipIf(!databaseTestsEnabled())("a visit's invoice (#25, seam 2)", () =
         expect(await refused.json()).toMatchObject({ errors: [{ path: ['receivedMinor'] }] })
       }
       expect((await practice.request(groomer, `/clients/${visit.clientId}/debt`)).status).toBe(403)
-      expect(await debtOf(visit.clientId, vet)).toEqual({ unpaid: [], prepaymentMinor: 0, currency: 'AZN' })
+      expect(await debtOf(visit.clientId, vet)).toEqual({ unpaid: [], prepaymentMinor: 0, held: [], currency: 'AZN' })
     })
 
     it("a payment's business_date is its day in the practice's time zone: Baku's, and a zone's just past its midnight while UTC is on another day", async () => {

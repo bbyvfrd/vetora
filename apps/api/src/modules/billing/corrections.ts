@@ -8,7 +8,7 @@ import { holdClientOf, release, standingAllocations } from './settlement.js'
  * Correct an issued invoice (#63; spec #59, stories 13 and 14; ADR 0012; BL-6, RX-3), in the request's transaction: the
  * invoice turns void with why, its charge is reversed, what was paid of it goes back to the client, and a draft takes
  * its place at the visit with the same lines and discounts, the medicines' included, since they have left the stock.
- * Issuing that draft settles it with what the client then has. Nothing of the old invoice is changed or deleted, and the
+ * What was paid is held for that draft, whatever else the client owes, and issuing it settles it (settlement.ts). Nothing of the old invoice is changed or deleted, and the
  * database refuses at commit a void that lacks any of this (vetora.incomplete_void).
  */
 

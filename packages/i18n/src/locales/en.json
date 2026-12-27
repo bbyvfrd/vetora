@@ -264,7 +264,8 @@
   },
   "balance": {
     "due": "Balance due: {{amount}}",
-    "prepayment": "Prepayment: {{amount}}"
+    "prepayment": "Prepayment: {{amount}}",
+    "held": "Held for the invoice being corrected: {{amount}}"
   },
   "confirm": {
     "visitCancel": {
@@ -352,7 +353,7 @@
     },
     "visitInvoiced": {
       "title": "The visit could not be cancelled",
-      "body": "Its invoice is already issued. Complete the visit instead."
+      "body": "An invoice was already issued for it. Complete the visit instead."
     },
     "noteConflict": {
       "title": "Someone else changed this note while you were editing",

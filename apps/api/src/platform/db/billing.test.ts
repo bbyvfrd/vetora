@@ -852,6 +852,12 @@ describe.skipIf(!databaseTestsEnabled())('the price list, the invoice and the le
       expect(ruleOf(await refusalOf(reversed))).toBe('vetora.incomplete_void')
 
       await correct(invoiceId)
+      // The draft in its place is not discarded: a void invoice always has one that stands.
+      const discarded = `update ${schema}.invoice set status = 'discarded'
+        where id = (select replaced_by_invoice_id from ${schema}.invoice where id = $1)`
+      expect(ruleOf(await refusalOf(asManager((client) => client.query(discarded, [invoiceId]))))).toBe(
+        'vetora.incomplete_void',
+      )
       // What was paid of it is theirs again.
       expect(await balanceOf(clientId)).toBe('-1000')
       expect(await invoiceRow(invoiceId)).toMatchObject({ status: 'void', issued: true })

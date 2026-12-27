@@ -3,6 +3,23 @@ import * as React from 'react'
 const FOCUSABLE =
   'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])'
 
+/** The elements around one, the nearest first, the page itself left out. */
+function ancestors(el: HTMLElement | null) {
+  const around: HTMLElement[] = []
+  for (let at = el?.parentElement; at && at !== document.body; at = at.parentElement) around.push(at)
+  return around
+}
+
+/** Focus an element that takes none of its own accord, until the focus moves on. */
+function focusPlace(place: HTMLElement | undefined) {
+  if (!place) return
+  if (!place.matches(FOCUSABLE)) {
+    place.tabIndex = -1
+    place.addEventListener('blur', () => place.removeAttribute('tabindex'), { once: true })
+  }
+  place.focus({ preventScroll: true })
+}
+
 /**
  * What every modal surface does: takes focus when it opens, keeps Tab inside, closes on Escape,
  * stops the page behind from scrolling and gives focus back when it closes. Internal.
@@ -13,6 +30,7 @@ export function useModal(open: boolean, onClose: () => void, dismissible: boolea
   React.useEffect(() => {
     if (!open) return
     const previous = document.activeElement as HTMLElement | null
+    const around = ancestors(previous)
     const el = panel.current
     // Take focus only when the page itself has it, so a modal opened in a background frame does not pull focus away.
     const moved = !!el && document.hasFocus()
@@ -24,7 +42,14 @@ export function useModal(open: boolean, onClose: () => void, dismissible: boolea
     document.body.style.overflow = 'hidden'
     return () => {
       document.body.style.overflow = overflow
-      if (moved && previous?.focus) previous.focus({ preventScroll: true })
+      if (!moved || !previous?.focus) return
+      previous.focus({ preventScroll: true })
+      // What the modal did can take the control that opened it off the page, now or once the page has drawn the answer
+      // (a payment refunded in full has no Refund any more): the focus goes to what was around it, not to the page's top.
+      requestAnimationFrame(() => {
+        if (previous.isConnected || document.activeElement !== document.body) return
+        focusPlace(around.find((place) => place.isConnected))
+      })
     }
   }, [open])
 

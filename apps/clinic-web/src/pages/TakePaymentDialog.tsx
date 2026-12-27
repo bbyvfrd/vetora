@@ -96,6 +96,10 @@ export function TakePaymentDialog(props: TakePaymentDialogProps) {
   )
 }
 
+/** What was paid of the invoice this draft corrects. */
+const heldFor = (invoice: Invoice, debt: ClientDebt) =>
+  debt.held.find(({ invoiceId }) => invoiceId === invoice.id)?.amountMinor ?? 0
+
 /**
  * What is owed, this invoice first when there is one, after what the client paid ahead has settled what it can. An
  * issued invoice's own part is the debt's, read just now, since a colleague's payment leaves the card as it was.
@@ -106,6 +110,8 @@ function owedNow(invoice: Invoice | undefined, debt: ClientDebt) {
     const allMinor = owedInAll(debt.unpaid, debt.prepaymentMinor)
     return { owed, hereMinor: Math.max(0, allMinor), allMinor }
   }
+  // Issuing a correction's draft settles it with what is held for it (#63), before what they paid ahead.
+  const aheadMinor = debt.prepaymentMinor + heldFor(invoice, debt)
   const read = debt.unpaid.find(({ invoiceId }) => invoiceId === invoice.id)
   const before: Owed[] = [
     {
@@ -114,9 +120,9 @@ function owedNow(invoice: Invoice | undefined, debt: ClientDebt) {
     },
     ...debt.unpaid.filter(({ invoiceId }) => invoiceId !== invoice.id),
   ]
-  const { owed } = allocatePayment(debt.prepaymentMinor, before)
+  const { owed } = allocatePayment(aheadMinor, before)
   const here = owed.find(({ invoiceId }) => invoiceId === invoice.id)?.remainderMinor ?? 0
-  return { owed, hereMinor: here, allMinor: owedInAll(before, debt.prepaymentMinor) }
+  return { owed, hereMinor: here, allMinor: owedInAll(before, aheadMinor) }
 }
 
 function PaymentForm({ me, clientId, invoice, debt, onClose }: TakePaymentDialogProps & { debt: ClientDebt }) {
@@ -128,6 +134,8 @@ function PaymentForm({ me, clientId, invoice, debt, onClose }: TakePaymentDialog
   const [problem, setProblem] = useState<'save' | 'conflict' | 'debt-changed' | 'taken'>()
   const { currency } = debt
   const { owed, hereMinor, allMinor } = owedNow(invoice, debt)
+  const hereHeldMinor = invoice ? heldFor(invoice, debt) : 0
+  const aheadMinor = debt.prepaymentMinor + hereHeldMinor
   const money = (minor: number) => formatMinorUnits(minor, currency)
   const typed = (minor: number) => (minor > 0 ? formatMinorUnitsPlain(minor, currency, i18n.language) : '')
   const visitId = invoice?.visitId ?? ''
@@ -315,9 +323,8 @@ function PaymentForm({ me, clientId, invoice, debt, onClose }: TakePaymentDialog
         ) : null}
         <div role="status">
           {debt.prepaymentMinor > 0 ? <p>{t('balance.prepayment', { amount: money(debt.prepaymentMinor) })}</p> : null}
-          {invoice?.status === 'draft' && hereMinor === 0 && debt.prepaymentMinor > 0 ? (
-            <p>{t('payment.covered')}</p>
-          ) : null}
+          {hereHeldMinor > 0 ? <p>{t('balance.held', { amount: money(hereHeldMinor) })}</p> : null}
+          {invoice?.status === 'draft' && hereMinor === 0 && aheadMinor > 0 ? <p>{t('payment.covered')}</p> : null}
           {earlierMinor > 0 ? <p>{t('payment.toEarlier', { amount: money(earlierMinor) })}</p> : null}
           {leftMinor > 0 ? <p>{t('payment.toPrepayment', { amount: money(leftMinor) })}</p> : null}
         </div>

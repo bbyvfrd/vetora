@@ -260,7 +260,8 @@
   },
   "balance": {
     "due": "Borc: {{amount}}",
-    "prepayment": "Avans: {{amount}}"
+    "prepayment": "Avans: {{amount}}",
+    "held": "Düzəldilən hesab-faktura üçün saxlanılır: {{amount}}"
   },
   "confirm": {
     "visitCancel": {
@@ -348,7 +349,7 @@
     },
     "visitInvoiced": {
       "title": "Qəbulu ləğv etmək mümkün olmadı",
-      "body": "Qəbulun hesab-fakturası artıq rəsmiləşdirilib. Əvəzində qəbulu tamamlayın."
+      "body": "Bu qəbula görə artıq hesab-faktura rəsmiləşdirilib. Əvəzində qəbulu tamamlayın."
     },
     "noteConflict": {
       "title": "Siz redaktə edərkən başqa əməkdaş qeydi dəyişib",

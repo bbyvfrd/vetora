@@ -21,7 +21,7 @@
         "n|rel|public.fiscal_receipt",
         "n|type|public.fiscal_receipt",
         "n|rel|public.fiscal_receipt_pkey",
-        "n|rel|public.fiscal_receipt_id_payment_key"
+        "n|rel|public.fiscal_receipt_payment_id_key"
       ],
       "reads": [
         "n|sch|public"
@@ -615,11 +615,11 @@
       "row": {
         "schema": "public",
         "table": "fiscal_receipt",
-        "name": "fiscal_receipt_id_payment_key",
+        "name": "fiscal_receipt_payment_id_key",
         "nameExplicit": true,
         "columns": [
-          "id",
-          "payment_id"
+          "payment_id",
+          "id"
         ],
         "nullsNotDistinct": false,
         "entityType": "uniques"

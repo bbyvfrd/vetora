@@ -26,10 +26,15 @@ export async function holdClientOf(invoiceId: string): Promise<string | null> {
   return row.clientId
 }
 
-/** What a client owes on issued invoices, the oldest first, and what they paid that no invoice has taken yet. */
+/**
+ * What a client owes on issued invoices, the oldest first, and what they paid that no invoice has taken yet: a
+ * Prepayment, which settles whatever comes next, and what was paid of a corrected invoice, held for the draft in its
+ * place until that is issued (#63).
+ */
 export type ClientDebt = {
   unpaid: { invoiceId: string; visitId: string | null; number: string; issuedAt: Date; remainderMinor: bigint }[]
   prepaymentMinor: bigint
+  held: Held[]
   currency: CurrencyCode
 }
 
@@ -144,19 +149,67 @@ export async function release(allocations: readonly { of: StandingAllocation; am
   )
 }
 
+/** What was paid of a corrected invoice, by the draft in its place. */
+type Held = { invoiceId: string; amountMinor: bigint }
+
+/** What each payment settled of an invoice since corrected into a draft that is not issued yet, the oldest draft first. */
+async function heldByPayment(clientId: string): Promise<Map<string, Held[]>> {
+  const { db } = practiceContext()
+  const draft = alias(invoice, 'draft')
+  const rows = await db
+    .select({
+      paymentId: paymentAllocation.paymentId,
+      invoiceId: draft.id,
+      settled: sql<string>`sum(${paymentAllocation.amountMinor})`,
+    })
+    .from(invoice)
+    .innerJoin(draft, and(eq(draft.id, invoice.replacedByInvoiceId), eq(draft.status, 'draft')))
+    .innerJoin(paymentAllocation, eq(paymentAllocation.invoiceId, invoice.id))
+    .where(and(eq(invoice.clientId, clientId), isNull(paymentAllocation.reversesAllocationId)))
+    .groupBy(paymentAllocation.paymentId, draft.id)
+    .orderBy(asc(draft.id))
+  const byPayment = new Map<string, Held[]>()
+  for (const { paymentId, invoiceId, settled } of rows)
+    byPayment.set(paymentId, [...(byPayment.get(paymentId) ?? []), { invoiceId, amountMinor: BigInt(settled) }])
+  return byPayment
+}
+
+/**
+ * The payments something is left of, split into what is held for a correction's draft and what is free. What a refund
+ * gave back of a payment is no longer there to hold, so no more is held than is left.
+ */
+async function leftOfPayments(clientId: string): Promise<{ id: string; freeMinor: bigint; held: Held[] }[]> {
+  const heldBy = await heldByPayment(clientId)
+  return (await unusedPayments(clientId)).map(({ id, unusedMinor }) => {
+    let freeMinor = unusedMinor
+    const held = (heldBy.get(id) ?? []).map(({ invoiceId, amountMinor }) => {
+      const short = amountMinor > freeMinor
+      const kept = short ? freeMinor : amountMinor
+      freeMinor -= kept
+      return { invoiceId, amountMinor: kept }
+    })
+    return { id, freeMinor, held }
+  })
+}
+
 /** What a payment of this client would settle, and what is waiting to (one currency per practice today). */
 export async function clientDebt(clientId: string): Promise<ClientDebt> {
-  const paid = await unusedPayments(clientId)
+  const left = await leftOfPayments(clientId)
+  const held = new Map<string, bigint>()
+  for (const { invoiceId, amountMinor } of left.flatMap((payment) => payment.held))
+    if (amountMinor > 0n) held.set(invoiceId, (held.get(invoiceId) ?? 0n) + amountMinor)
   return {
     unpaid: await unpaidInvoices(clientId),
-    prepaymentMinor: paid.reduce((sum, { unusedMinor }) => sum + unusedMinor, 0n),
+    prepaymentMinor: left.reduce((sum, { freeMinor }) => sum + freeMinor, 0n),
+    held: [...held].map(([invoiceId, amountMinor]) => ({ invoiceId, amountMinor })),
     currency: 'AZN',
   }
 }
 
 /**
  * Settle the client's issued invoices with what is left of their payments, the oldest payment first: `firstInvoiceId`,
- * the one being paid or issued, when there is one, then the others from the oldest. The caller holds the client.
+ * the one being paid or issued, when there is one, then the others from the oldest. What is held for a correction's
+ * draft waits for its issue (#63). The caller holds the client.
  */
 export async function settle(clientId: string, firstInvoiceId?: string): Promise<void> {
   const { db } = practiceContext()
@@ -165,9 +218,9 @@ export async function settle(clientId: string, firstInvoiceId?: string): Promise
     ...unpaid.filter(({ invoiceId }) => invoiceId === firstInvoiceId),
     ...unpaid.filter(({ invoiceId }) => invoiceId !== firstInvoiceId),
   ].map(({ invoiceId, remainderMinor }) => ({ invoiceId, remainderMinor: Number(remainderMinor) }))
-  for (const { id: paymentId, unusedMinor } of await unusedPayments(clientId)) {
-    const { allocations, owed: rest } = allocatePayment(Number(unusedMinor), owed)
-    if (allocations.length === 0) return
+  for (const { id: paymentId, freeMinor } of await leftOfPayments(clientId)) {
+    const { allocations, owed: rest } = allocatePayment(Number(freeMinor), owed)
+    if (allocations.length === 0) continue
     await db
       .insert(paymentAllocation)
       .values(

@@ -129,7 +129,7 @@ describe.skipIf(!databaseTestsEnabled())("a client's account (#62, seam 2)", () 
     expect(await named('ÇINARƏ İSMAYIL')).toEqual(['İsmayılova'])
     expect(await named('memmed')).toEqual(['Məmmədov', 'Məmmədzadə'])
     expect(await named('memmed gunel')).toEqual(['Məmmədzadə'])
-    for (const phone of ['0557771122', '(055) 777-11', '+994 55 777', '7711']) {
+    for (const phone of ['0557771122', '(055) 777-11', '+994 55 777', '+994 (0)55 777 11 22', '7711']) {
       expect(await named(phone), phone).toEqual(['İsmayılova'])
     }
     expect(await named('%')).toEqual([])
@@ -271,7 +271,7 @@ describe.skipIf(!databaseTestsEnabled())("a client's account (#62, seam 2)", () 
     return Number(rows[0]?.sum)
   }
 
-  it('a refund takes what is unused of the payment first, then releases its invoices, the newest first; never more than the payment, and a retry changes nothing (#63)', async () => {
+  it('BL-6: a refund takes what is unused of the payment first, then releases its invoices, the newest first; never more than the payment, and a retry changes nothing (#63)', async () => {
     const client = await registered('Babayev', 'Elçin', '051 600 10 20')
     const { clientId } = client
     const first = await charged(client)
@@ -312,6 +312,7 @@ describe.skipIf(!databaseTestsEnabled())("a client's account (#62, seam 2)", () 
     })
     expect(await (await refund(paymentId, 1500, { refundId, method: 'card' })).json()).toEqual(account)
     expect((await refund(paymentId, 1400, { refundId, method: 'card' })).status).toBe(409)
+    expect((await refund(paymentId, 1500, { refundId, method: 'card', reason: 'Another' })).status).toBe(409)
     expect((await refund(refundId, 100)).status).toBe(404)
 
     // The rest of it, twice at once: one is given back.
@@ -321,7 +322,7 @@ describe.skipIf(!databaseTestsEnabled())("a client's account (#62, seam 2)", () 
     expect(await ledgerOf(clientId)).toBe(7500)
   })
 
-  it('what a client paid ahead elsewhere settles what a refund released (#63)', async () => {
+  it('BL-5: what a client paid ahead elsewhere settles what a refund released (#63)', async () => {
     const client = await registered('Nəbiyev', 'Orxan', '051 600 10 30')
     const { clientId } = client
     const paid = uuidv7()
@@ -379,7 +380,7 @@ describe.skipIf(!databaseTestsEnabled())("a client's account (#62, seam 2)", () 
     expect(await visitInvoice.json()).toEqual({ invoice: draft })
     expect(await accountOf(clientId)).toMatchObject({
       balanceMinor: -3000,
-      debt: { unpaid: [], prepaymentMinor: 3000 },
+      debt: { unpaid: [], prepaymentMinor: 0, held: [{ invoiceId: id, amountMinor: 3000 }] },
     })
 
     const change = async (path: string, version: number, method: 'POST' | 'PUT', body?: unknown) => {
@@ -407,6 +408,61 @@ describe.skipIf(!databaseTestsEnabled())("a client's account (#62, seam 2)", () 
       ['charge', 2500, null],
     ])
     expect(await ledgerOf(clientId)).toBe(-500)
+  })
+
+  it('BL-5: what was paid of an invoice being corrected waits for the draft in its place, whatever else the client owes and pays; a refund takes it back first (#63)', async () => {
+    const client = await registered('Tağıyev', 'Vüqar', '051 600 10 60')
+    const { clientId } = client
+    const wrong = await charged(client)
+    const paymentId = uuidv7()
+    await pay(clientId, { amountMinor: 2500, owedMinor: 2500 }, paymentId)
+    const other = await charged(client, 2)
+    const { version } = (await (await practice.request(desk, `/invoices/${wrong.id}`)).json()) as Invoice
+    const draft = (await (await correct(wrong, { version })).json()) as Invoice
+    const held = [{ invoiceId: draft.id, amountMinor: 2500 }]
+    expect(await accountOf(clientId)).toMatchObject({
+      balanceMinor: 2500,
+      debt: { unpaid: [{ invoiceId: other.id, remainderMinor: 5000 }], prepaymentMinor: 0, held },
+    })
+    // A payment settles what is owed now, and leaves what is held.
+    const paid = await pay(clientId, { amountMinor: 1000, owedMinor: 5000 })
+    expect(await paid.json()).toMatchObject({
+      debt: { unpaid: [{ invoiceId: other.id, remainderMinor: 4000 }], prepaymentMinor: 0, held },
+    })
+    expect(await (await refund(paymentId, 500)).json()).toMatchObject({
+      debt: { unpaid: [{ remainderMinor: 4000 }], held: [{ invoiceId: draft.id, amountMinor: 2000 }] },
+    })
+    // Paid as a draft: what it still needs, and the rest of the debt, are what the desk read.
+    const response = await practice.request(desk, `/invoices/${draft.id}/payments/${uuidv7()}`, {
+      method: 'PUT',
+      headers: { 'if-match': `"${draft.version}"` },
+      body: { amountMinor: 500, method: 'cash', receivedMinor: null, owedMinor: 4500, fiscalReceiptNumber: null },
+    })
+    expect(response.status).toBe(200)
+    expect(await response.json()).toMatchObject({ id: draft.id, status: 'issued', paidMinor: 2500, remainderMinor: 0 })
+    expect(await accountOf(clientId)).toMatchObject({
+      balanceMinor: 4000,
+      debt: { unpaid: [{ invoiceId: other.id, remainderMinor: 4000 }], prepaymentMinor: 0, held: [] },
+    })
+    expect(await ledgerOf(clientId)).toBe(4000)
+  })
+
+  it('ADR 0012: a visit whose invoice is being corrected is not cancelled, and a payment for the void one is stale (#63)', async () => {
+    const client = await registered('Qasımov', 'Rauf', '051 600 10 70')
+    const wrong = await charged(client)
+    expect((await correct(wrong)).status).toBe(200)
+    const cancelled = await practice.request(vet, `/visits/${wrong.visitId}/cancel`, {
+      method: 'POST',
+      headers: { 'if-match': '"1"' },
+    })
+    expect(cancelled.status).toBe(409)
+    expect(await cancelled.json()).toMatchObject({ title: "The visit's invoice is issued" })
+    const late = await practice.request(desk, `/invoices/${wrong.id}/payments/${uuidv7()}`, {
+      method: 'PUT',
+      headers: { 'if-match': `"${wrong.version}"` },
+      body: { amountMinor: 500, method: 'cash', receivedMinor: null, owedMinor: 2500, fiscalReceiptNumber: null },
+    })
+    expect(late.status).toBe(412)
   })
 
   it('only a manager or a receptionist refunds; a vet corrects an invoice, a groomer neither (#63)', async () => {

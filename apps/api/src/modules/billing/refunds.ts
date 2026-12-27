@@ -39,7 +39,8 @@ export async function refundPayment(input: RefundInput): Promise<RefundOutcome> 
     const same =
       stored.refundOfPaymentId === input.paymentId &&
       stored.amountMinor === -input.amountMinor &&
-      stored.method === input.method
+      stored.method === input.method &&
+      stored.note === input.reason
     return same ? { status: 'existing', clientId } : { status: 'taken' }
   }
 

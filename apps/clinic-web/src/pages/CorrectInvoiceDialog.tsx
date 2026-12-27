@@ -73,7 +73,7 @@ export function CorrectInvoiceDialog({ invoice, onClose, onCorrect, problem }: C
             <TextField
               label={t('correction.reason')}
               required
-              maxLength={200}
+              maxLength={fields.shape.reason.maxLength ?? undefined}
               name={field.name}
               value={field.value}
               onChange={field.onChange}

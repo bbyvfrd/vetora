@@ -36,7 +36,7 @@ CREATE FUNCTION "refuse_unissue"() RETURNS trigger
 AS $$
 BEGIN
   RAISE EXCEPTION USING
-    MESSAGE = format('vetora.frozen_record: invoice is issued and cannot become %s', NEW.status),
+    MESSAGE = format('vetora.frozen_record: %s is %s and cannot become %s', TG_TABLE_NAME, OLD.status, NEW.status),
     ERRCODE = 'VT003';
 END
 $$;
@@ -49,7 +49,9 @@ CREATE TRIGGER "refuse_unissue" BEFORE UPDATE ON "invoice" FOR EACH ROW WHEN (OL
 -- (vetora.incomplete_void: ledger_entry), nothing paid left on it (payment_allocation), a live invoice of the same
 -- client, patient, visit, location and currency in its place (invoice), and every medicine it charged on that one
 -- (invoice_line), whose quantity and lot assert_dispense() and assert_administration() hold. It runs when an invoice
--- turns void and when a reversal is written, which no invoice but a void one has.
+-- turns void, when a reversal is written, which no invoice but a void one has, and when a draft is discarded, which a
+-- void one's replacement never is. Its first argument is the column that names the invoice, its second the void one's
+-- column that does.
 CREATE FUNCTION "assert_void"() RETURNS trigger
   LANGUAGE plpgsql SECURITY DEFINER
   SET search_path = pg_catalog
@@ -82,8 +84,8 @@ BEGIN
                                           where l.invoice_id = v.replaced_by_invoice_id and l.removed_at is null
                                             and l.dispense_event_id is not distinct from o.dispense_event_id
                                             and l.administration_id is not distinct from o.administration_id))
-     from %1$I.invoice v where v.id = $1',
-    TG_TABLE_SCHEMA
+     from %1$I.invoice v where v.%2$I = $1',
+    TG_TABLE_SCHEMA, TG_ARGV[1]
   ) INTO is_void, reversed, released, replaced, carried USING target;
   IF is_void IS NULL THEN
     RETURN NULL;
@@ -106,9 +108,11 @@ $$;
 --> statement-breakpoint
 REVOKE ALL ON FUNCTION "assert_void"() FROM PUBLIC;
 --> statement-breakpoint
-CREATE CONSTRAINT TRIGGER "assert_void" AFTER INSERT OR UPDATE ON "invoice" DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN (NEW."status" = 'void') EXECUTE FUNCTION "assert_void"('id');
+CREATE CONSTRAINT TRIGGER "assert_void" AFTER INSERT OR UPDATE ON "invoice" DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN (NEW."status" = 'void') EXECUTE FUNCTION "assert_void"('id', 'id');
 --> statement-breakpoint
-CREATE CONSTRAINT TRIGGER "assert_void" AFTER INSERT ON "ledger_entry" DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN (NEW."kind" = 'charge_reversal') EXECUTE FUNCTION "assert_void"('invoice_id');
+CREATE CONSTRAINT TRIGGER "assert_void_replacement" AFTER UPDATE ON "invoice" DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN (NEW."status" = 'discarded') EXECUTE FUNCTION "assert_void"('id', 'replaced_by_invoice_id');
+--> statement-breakpoint
+CREATE CONSTRAINT TRIGGER "assert_void" AFTER INSERT ON "ledger_entry" DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN (NEW."kind" = 'charge_reversal') EXECUTE FUNCTION "assert_void"('invoice_id', 'id');
 --> statement-breakpoint
 -- BL-5, BL-6: at commit what is refunded of a payment and what it settles together never exceed it, and a refund gives
 -- back a payment, not a refund, of the same client and currency (vetora.incomplete_refund: payment). It runs when a

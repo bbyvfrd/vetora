@@ -39,13 +39,14 @@ export const clientDebtRoute = createRoute({
 })
 
 /** A debt as both the dialog's route and the account answer it. */
-export const debtBody = ({ unpaid, prepaymentMinor, currency }: Debt): ClientDebt => ({
+export const debtBody = ({ unpaid, prepaymentMinor, held, currency }: Debt): ClientDebt => ({
   unpaid: unpaid.map((item) => ({
     ...item,
     issuedAt: item.issuedAt.toISOString(),
     remainderMinor: Number(item.remainderMinor),
   })),
   prepaymentMinor: Number(prepaymentMinor),
+  held: held.map(({ invoiceId, amountMinor }) => ({ invoiceId, amountMinor: Number(amountMinor) })),
   currency,
 })
 

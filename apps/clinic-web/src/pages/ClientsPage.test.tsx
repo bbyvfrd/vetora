@@ -68,6 +68,7 @@ function accountOf(): ClientAccount {
         },
       ],
       prepaymentMinor: 0,
+      held: [],
       currency: 'AZN',
     },
     entries: [
@@ -216,6 +217,17 @@ function stubClientsApi(
 ) {
   const found = (text: string): ClientsFound => {
     if (text === '') return { clients: [{ ...aysel, balance: { amountMinor: 3850, currency: 'AZN' } }], more: false }
+    if (text === '050')
+      return {
+        // The database's order of names is not the alphabet's.
+        clients: ['Əliyeva', 'Zeynalova', 'Çingizova'].map((lastName, index) => ({
+          ...aysel,
+          id: `019a3f00-0000-7000-8000-00000000c1f${index}`,
+          lastName,
+          balance: null,
+        })),
+        more: false,
+      }
     if (text === 'tural')
       return {
         clients: [{ ...aysel, id: '019a3f00-0000-7000-8000-00000000c1e2', firstName: 'Tural', balance: null }],
@@ -290,6 +302,11 @@ describe('Clients and a client’s page (#62, seam 3)', () => {
       expect(asked.at(-1)).toMatchObject({ method: 'POST', body: { text: 'tural' } })
       await user.type(search, 'x')
       expect(await screen.findByText(w.none)).toBeInTheDocument()
+
+      await user.clear(search)
+      await user.type(search, '050')
+      const several = await screen.findByRole('table', { name: w.found })
+      expect(rowsOf(several).map(([name]) => name)).toEqual(['Çingizova Aysel', 'Əliyeva Aysel', 'Zeynalova Aysel'])
 
       await user.clear(search)
       await user.click(
@@ -446,5 +463,40 @@ describe('Clients and a client’s page (#62, seam 3)', () => {
     renderApp(`/clients/${clientId}`)
     expect(await screen.findByRole('button', { name: 'Add receipt number' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Refund' })).toBeNull()
+  })
+
+  it('what is held for an invoice being corrected is said beside the balance; what they paid ahead otherwise settles what a refund frees, and the focus stays in the entry (#63)', async () => {
+    const account = accountOf()
+    const debt = {
+      ...account.debt,
+      unpaid: [],
+      prepaymentMinor: 1200,
+      held: [{ invoiceId: '019a3f00-0000-7000-8000-0000000001a9', amountMinor: 700 }],
+    }
+    const server = { account: { ...account, balanceMinor: -1900, debt } }
+    stubClientsApi('en', server)
+    setLanguage('en')
+    const user = userEvent.setup()
+    renderApp(`/clients/${clientId}`)
+    const heading = await screen.findByRole('heading', { level: 1, name: 'Məmmədova Aysel' })
+    expect(read(heading.parentElement as HTMLElement)).toContain(
+      'Prepayment: AZN 19.00 · Held for the invoice being corrected: AZN 7.00',
+    )
+    await user.click(await screen.findByRole('button', { name: 'Refund' }))
+    const dialog = within(await screen.findByRole('dialog'))
+    expect(dialog.getByText('Taken from the prepayment: AZN 12.00')).toBeInTheDocument()
+    expect(dialog.getByText('Owed again, invoice No. 41: AZN 8.00')).toBeInTheDocument()
+    expect(dialog.getByText('After the refund: Balance due: AZN 1.00')).toBeInTheDocument()
+    await user.type(dialog.getByRole('textbox', { name: 'Reason for the refund' }), 'Typed wrong')
+    // Refunded in full: its Refund button is gone.
+    server.account = {
+      ...server.account,
+      entries: server.account.entries.map((entry) =>
+        entry.payment ? { ...entry, payment: { ...entry.payment, settled: [] } } : entry,
+      ),
+    }
+    await user.click(dialog.getByRole('button', { name: 'Refund payment' }))
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Refund' })).toBeNull())
+    await waitFor(() => expect(document.activeElement?.tagName).toBe('TD'))
   })
 })

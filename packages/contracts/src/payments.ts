@@ -79,6 +79,8 @@ export const ClientDebt = z.object({
   ),
   /** What they paid that no invoice has taken yet; the next issued or paid one does. */
   prepaymentMinor: MinorUnits.nonnegative(),
+  /** What was paid of a corrected invoice, held for the draft in its place until that is issued (#63). */
+  held: z.array(z.object({ invoiceId: z.uuid(), amountMinor: MinorUnits.positive() })),
   currency: Currency,
 })
 export type ClientDebt = z.infer<typeof ClientDebt>

@@ -147,12 +147,12 @@ export async function readInvoice(id: string): Promise<InvoiceView | undefined> 
     totalMinor,
     paidMinor,
     remainderMinor: totalMinor - paidMinor,
-    replaces: await replacedBy(id),
+    replaces: await voidBehind(id),
   }
 }
 
 /** The void invoice another took the place of, with why (invoice_void_check: it has both, and it was issued). */
-async function replacedBy(id: string): Promise<InvoiceView['replaces']> {
+async function voidBehind(id: string): Promise<InvoiceView['replaces']> {
   const { db } = practiceContext()
   const [row] = await db
     .select({ id: invoice.id, number: invoice.number, reason: invoice.voidReason })
@@ -599,13 +599,16 @@ async function lockLive(visitId: string) {
 /**
  * Cancel visit's question to billing (spec #18: "the clinical record module asks billing, through its public interface,
  * to discard the visit's draft invoice; billing refuses when that invoice is issued"): the visit's live invoice locked,
- * then a draft discarded with its lines, an issued one left as it is and refused.
+ * then a draft discarded with its lines, an issued one, or the draft that corrects one (#63), left as it is and refused.
  */
 export async function discardVisitInvoice(visitId: string): Promise<'none' | 'discarded' | 'issued'> {
   const { db } = practiceContext()
-  const row = await lockLive(visitId)
+  let row = await lockLive(visitId)
+  // One that a correction turned void while the lock waited leaves its draft unseen until the next look (#63).
+  row ??= await lockLive(visitId)
   if (!row) return 'none'
-  if (row.status !== 'draft') return 'issued'
+  // A correction's draft stands for an invoice that was issued (ADR 0012: a void one always has its replacement).
+  if (row.status !== 'draft' || (await voidBehind(row.id))) return 'issued'
   await db.update(invoice).set({ status: 'discarded' }).where(eq(invoice.id, row.id))
   return 'discarded'
 }

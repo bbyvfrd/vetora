@@ -3494,6 +3494,11 @@ export interface paths {
                                 remainderMinor: number;
                             }[];
                             prepaymentMinor: number;
+                            held: {
+                                /** Format: uuid */
+                                invoiceId: string;
+                                amountMinor: number;
+                            }[];
                             /** @enum {string} */
                             currency: "AZN";
                         };
@@ -3851,6 +3856,11 @@ export interface paths {
                                     remainderMinor: number;
                                 }[];
                                 prepaymentMinor: number;
+                                held: {
+                                    /** Format: uuid */
+                                    invoiceId: string;
+                                    amountMinor: number;
+                                }[];
                                 /** @enum {string} */
                                 currency: "AZN";
                             };
@@ -4009,6 +4019,11 @@ export interface paths {
                                     remainderMinor: number;
                                 }[];
                                 prepaymentMinor: number;
+                                held: {
+                                    /** Format: uuid */
+                                    invoiceId: string;
+                                    amountMinor: number;
+                                }[];
                                 /** @enum {string} */
                                 currency: "AZN";
                             };
@@ -4270,6 +4285,11 @@ export interface paths {
                                     remainderMinor: number;
                                 }[];
                                 prepaymentMinor: number;
+                                held: {
+                                    /** Format: uuid */
+                                    invoiceId: string;
+                                    amountMinor: number;
+                                }[];
                                 /** @enum {string} */
                                 currency: "AZN";
                             };

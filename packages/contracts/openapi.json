@@ -6749,6 +6749,26 @@
                       "type": "integer",
                       "minimum": 0
                     },
+                    "held": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "invoiceId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "amountMinor": {
+                            "type": "integer",
+                            "exclusiveMinimum": 0
+                          }
+                        },
+                        "required": [
+                          "invoiceId",
+                          "amountMinor"
+                        ]
+                      }
+                    },
                     "currency": {
                       "type": "string",
                       "enum": [
@@ -6759,6 +6779,7 @@
                   "required": [
                     "unpaid",
                     "prepaymentMinor",
+                    "held",
                     "currency"
                   ]
                 }
@@ -7481,6 +7502,26 @@
                           "type": "integer",
                           "minimum": 0
                         },
+                        "held": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "invoiceId": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "amountMinor": {
+                                "type": "integer",
+                                "exclusiveMinimum": 0
+                              }
+                            },
+                            "required": [
+                              "invoiceId",
+                              "amountMinor"
+                            ]
+                          }
+                        },
                         "currency": {
                           "type": "string",
                           "enum": [
@@ -7491,6 +7532,7 @@
                       "required": [
                         "unpaid",
                         "prepaymentMinor",
+                        "held",
                         "currency"
                       ]
                     },
@@ -7881,6 +7923,26 @@
                           "type": "integer",
                           "minimum": 0
                         },
+                        "held": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "invoiceId": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "amountMinor": {
+                                "type": "integer",
+                                "exclusiveMinimum": 0
+                              }
+                            },
+                            "required": [
+                              "invoiceId",
+                              "amountMinor"
+                            ]
+                          }
+                        },
                         "currency": {
                           "type": "string",
                           "enum": [
@@ -7891,6 +7953,7 @@
                       "required": [
                         "unpaid",
                         "prepaymentMinor",
+                        "held",
                         "currency"
                       ]
                     },
@@ -8385,6 +8448,26 @@
                           "type": "integer",
                           "minimum": 0
                         },
+                        "held": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "invoiceId": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "amountMinor": {
+                                "type": "integer",
+                                "exclusiveMinimum": 0
+                              }
+                            },
+                            "required": [
+                              "invoiceId",
+                              "amountMinor"
+                            ]
+                          }
+                        },
                         "currency": {
                           "type": "string",
                           "enum": [
@@ -8395,6 +8478,7 @@
                       "required": [
                         "unpaid",
                         "prepaymentMinor",
+                        "held",
                         "currency"
                       ]
                     },

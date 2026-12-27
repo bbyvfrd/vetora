@@ -12,7 +12,7 @@ CREATE TABLE "fiscal_receipt" (
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_by" uuid,
 	"version" integer DEFAULT 1 NOT NULL,
-	CONSTRAINT "fiscal_receipt_id_payment_key" UNIQUE("id","payment_id"),
+	CONSTRAINT "fiscal_receipt_payment_id_key" UNIQUE("payment_id","id"),
 	CONSTRAINT "fiscal_receipt_number_check" CHECK ("number" ~ '\S'),
 	CONSTRAINT "fiscal_receipt_replaces_check" CHECK ("replaces_fiscal_receipt_id" <> "id")
 );

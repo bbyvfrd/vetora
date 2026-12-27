@@ -167,7 +167,9 @@ export async function takePayment(input: {
     .from(invoice)
     .where(eq(invoice.id, input.invoiceId))
     .for('update')
-  if (!row || (row.status !== 'draft' && row.status !== 'issued')) return { status: 'missing' }
+  if (!row || row.status === 'discarded') return { status: 'missing' }
+  // Corrected by a colleague since it was read (#63): the visit has another invoice now.
+  if (row.status === 'void') return { status: 'stale' }
   const taken = await paymentTaken(input.payment, clientId, input.invoiceId)
   if (taken === 'this') return { status: 'existing', invoice: await written(input.invoiceId) }
   if (taken === 'other') return { status: 'taken' }

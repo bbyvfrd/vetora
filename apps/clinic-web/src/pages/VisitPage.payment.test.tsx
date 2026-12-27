@@ -234,6 +234,7 @@ function stubPaymentApi(
               ]
             : [],
         prepaymentMinor: 0,
+        held: [],
         currency: 'AZN',
         ...server.debt,
       }),
@@ -455,6 +456,27 @@ describe('Take payment on the visit page (#26, seam 3)', () => {
     })
     expect(amount).toHaveValue('')
     expect(dialog.getByText('The prepayment covers this invoice in full. Issuing it is enough.')).toBeInTheDocument()
+  })
+
+  it('a draft that corrects an invoice asks for what is not held for it, whatever else is owed (#63)', async () => {
+    const earlier = {
+      invoiceId: '019a3f00-0000-7000-8000-0000000001a9',
+      visitId: null,
+      number: '12',
+      issuedAt: '2026-10-20T05:40:00.000Z',
+      remainderMinor: 1000,
+    }
+    const { user, dialog, amount, payments } = await opened({
+      visit: visitOf('draft', -1000),
+      invoice: invoiceOf('draft'),
+      debt: { unpaid: [earlier], held: [{ invoiceId, amountMinor: 2000 }] },
+    })
+    expect(amount).toHaveValue('23.50')
+    expect(dialog.getByText('Held for the invoice being corrected: AZN 20.00')).toBeInTheDocument()
+    expect(dialog.getByText(words.en.earlier('10.00'), asWritten)).toBeInTheDocument()
+    await user.click(dialog.getByRole('button', { name: words.en.record }))
+    await waitFor(() => expect(payments()).toHaveLength(1))
+    expect(payments()[0]?.body).toMatchObject({ amountMinor: 2350, owedMinor: 3350 })
   })
 
   it('counts what a colleague took since the card was read (#61)', async () => {

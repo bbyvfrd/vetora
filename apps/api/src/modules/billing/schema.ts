@@ -409,7 +409,7 @@ export const fiscalReceipt = pgTable(
     index('fiscal_receipt_location_idx').on(table.locationId),
     uniqueIndex('fiscal_receipt_first_idx').on(table.paymentId).where(sql`${table.replacesFiscalReceiptId} is null`),
     uniqueIndex('fiscal_receipt_replaces_idx').on(table.replacesFiscalReceiptId),
-    unique('fiscal_receipt_id_payment_key').on(table.id, table.paymentId),
+    unique('fiscal_receipt_payment_id_key').on(table.paymentId, table.id),
     foreignKey({
       name: 'fiscal_receipt_replaces_fkey',
       columns: [table.replacesFiscalReceiptId, table.paymentId],

@@ -2,6 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useQueryClient } from '@tanstack/react-query'
 import {
   type AccountEntry,
+  allocatePayment,
   type ClientAccount,
   type Me,
   NewRefund,
@@ -77,11 +78,13 @@ export function RefundDialog({ me, account, payment, onClose }: RefundDialogProp
     },
   })
   const typed = parseMinorUnits(useWatch({ control, name: 'amount' }), currency) ?? 0
-  const { fromUnusedMinor, released, aboveMinor } = splitRefund(
-    Math.max(0, typed),
-    payment.unusedMinor,
-    payment.settled,
+  const { released, aboveMinor } = splitRefund(Math.max(0, typed), payment.unusedMinor, payment.settled)
+  // What they paid ahead otherwise settles the released invoices at once, the oldest first, as the API does.
+  const { owed: owedAgain } = allocatePayment(
+    Math.max(0, account.debt.prepaymentMinor - payment.unusedMinor),
+    released.map(({ invoiceId, amountMinor }) => ({ invoiceId, remainderMinor: amountMinor })).toReversed(),
   )
+  const fromPrepaymentMinor = typed - owedAgain.reduce((sum, { remainderMinor }) => sum + remainderMinor, 0)
   const numberOf = (invoiceId: string) => payment.settled.find((item) => item.invoiceId === invoiceId)?.number ?? ''
 
   const refund = handleSubmit(async ({ amount, method, reason }) => {
@@ -168,10 +171,12 @@ export function RefundDialog({ me, account, payment, onClose }: RefundDialogProp
         <div role="status">
           {typed > 0 && aboveMinor === 0 ? (
             <>
-              {fromUnusedMinor > 0 ? <p>{t('refund.fromPrepayment', { amount: money(fromUnusedMinor) })}</p> : null}
-              {released.map(({ invoiceId, amountMinor }) => (
+              {fromPrepaymentMinor > 0 ? (
+                <p>{t('refund.fromPrepayment', { amount: money(fromPrepaymentMinor) })}</p>
+              ) : null}
+              {owedAgain.map(({ invoiceId, remainderMinor }) => (
                 <p key={invoiceId}>
-                  {t('refund.fromInvoice', { number: numberOf(invoiceId), amount: money(amountMinor) })}
+                  {t('refund.fromInvoice', { number: numberOf(invoiceId), amount: money(remainderMinor) })}
                 </p>
               ))}
               <p>

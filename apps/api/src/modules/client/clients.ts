@@ -154,7 +154,11 @@ export async function findClients(text: string, limit: number): Promise<ClientCa
     return cards(and(active, ...words), byName, limit)
   }
   // A local number starts with a 0 that its stored form, +994 and the rest, does not have.
-  const digits = text.replaceAll(/\D/g, '').replace(/^0+/, '')
+  // Written whole, "+994 (0)50 123 45 67" has both.
+  const digits = text
+    .replaceAll(/\D/g, '')
+    .replace(/^0+/, '')
+    .replace(/^9940(?=\d{9}$)/, '994')
   if (digits === '') return []
   const { db } = practiceContext()
   const holders = db
