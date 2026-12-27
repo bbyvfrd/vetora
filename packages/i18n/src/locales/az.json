@@ -482,6 +482,12 @@
     },
     "imports": {
       "title": "Hələ heç bir siyahı idxal olunmayıb"
+    },
+    "revenue": {
+      "title": "Bu dövrdə hesab-faktura yoxdur"
+    },
+    "expiring": {
+      "title": "Müddəti bitən seriya yoxdur"
     }
   },
   "error": {
@@ -1814,5 +1820,48 @@
     "previous": "Əvvəlki səhifə",
     "next": "Növbəti səhifə",
     "page": "Səhifə {{number}}"
+  },
+  "dashboard": {
+    "title": "Əsas səhifə",
+    "period": "Dövr",
+    "periods": {
+      "today": "Bu gün",
+      "yesterday": "Dünən",
+      "week": "Bu həftə",
+      "month": "Bu ay"
+    },
+    "now": "Hazırda",
+    "revenue": "Gəlir",
+    "revenueNote": "Bu dövrdə rəsmiləşdirilmiş hesab-fakturalar, düzəlişlər çıxılmaqla, ₼",
+    "services": "Xidmətlər",
+    "medicines": "Dərmanlar",
+    "showInvoices": "Hesab-fakturaları göstər",
+    "hideInvoices": "Hesab-fakturaları gizlət",
+    "invoices": "Gəliri təşkil edən hesab-fakturalar",
+    "lastInvoices": "Son {{shown}} əməliyyat göstərilir.",
+    "payments": "Ödənişlər",
+    "paymentsNote": "Geri qaytarılanlar çıxılmaqla, ₼. Kassada gün bağlandıqdan sonra alınan ödəniş növbəti günə yazılır.",
+    "toTill": "Kassaya keç",
+    "debt": "Müştərilərin borcu",
+    "debtOf": "Borcu olan müştərilər: {{clients}}",
+    "owed": "Borc, ₼",
+    "source": "Nə üçün",
+    "unpaid": "Ödənilməmiş hesab-fakturalar: {{branch}}",
+    "opening": "İdxal edilmiş əvvəlki borclar",
+    "held": "Düzəldilən hesab-fakturalar üçün saxlanılan ödənişlər",
+    "toClients": "Müştərilərə keç",
+    "stock": "Anbarın maya dəyəri",
+    "stockNote": "Rəflərdəki hər şeyin alış qiyməti, ₼",
+    "cost": "Maya dəyəri, ₼",
+    "expiredPart": "O cümlədən vaxtı keçmiş",
+    "toStock": "Anbara keç",
+    "branch": "Filial",
+    "allBranches": "Bütün filiallar",
+    "expiring": "İstifadə müddəti bitən və ya keçmiş seriyalar",
+    "expiringNote": "90 gün və ya daha az qalıb",
+    "uncosted": "Alış qiyməti məlum olmayan seriyalar",
+    "uncostedNote": "Anbarın maya dəyərinə daxil deyil. Qiymət mədaxil zamanı daxil edilir.",
+    "someShown": "{{count}} seriyadan ilk {{shown}} göstərilir.",
+    "inAll": "Yekun göstəricilər"
   }
 }

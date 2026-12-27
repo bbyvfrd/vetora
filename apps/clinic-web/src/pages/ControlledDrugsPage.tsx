@@ -2,10 +2,10 @@ import { useQuery, useSuspenseQuery } from '@tanstack/react-query'
 import {
   type ControlledDrugs,
   type DrugRegister,
-  isRegisterPeriod,
+  isPeriod,
   type Me,
+  type Period,
   type RegisterEntry,
-  type RegisterPeriod,
 } from '@vetora/contracts'
 import {
   Badge,
@@ -36,7 +36,7 @@ import { locationOf } from '../api/practice'
 import { fullName } from '../names'
 import { nameOf } from '../products'
 import { meQuery } from '../session'
-import { practiceToday, wallClock } from '../time'
+import { monthOf, practiceToday, wallClock } from '../time'
 import { amountIn, unitAfter } from '../units'
 import { calendarLabels } from './date-field'
 import { LoadProblem } from './load-problem'
@@ -55,9 +55,9 @@ export function ControlledDrugsPage() {
   const { data: me } = useSuspenseQuery(meQuery)
   const drugs = useQuery(controlledDrugsQuery(me))
   const [drugId, setDrugId] = useState<string>()
-  const [period, setPeriod] = useState<RegisterPeriod>(() => {
+  const [period, setPeriod] = useState<Period>(() => {
     const today = practiceToday(me.practice.timeZone)
-    return { from: `${today.slice(0, 8)}01`, to: today }
+    return { from: monthOf(today).from, to: today }
   })
   // A day typed wrong is not in `period`, which keeps the last good one: nothing is shown until it is mended.
   const [typed, setTyped] = useState({ from: true, to: true })
@@ -67,18 +67,18 @@ export function ControlledDrugsPage() {
     .map((drug) => ({ drug, name: nameOf(drug, i18n.language) }))
     .toSorted((a, b) => compareText(a.name, b.name))
   const chosen = listed.find(({ drug }) => drug.id === drugId) ?? listed[0]
-  const whole = typed.from && typed.to && isRegisterPeriod(period)
+  const whole = typed.from && typed.to && isPeriod(period)
   const register = useQuery({
     ...drugRegisterQuery(me, chosen?.drug.id ?? '', period),
     enabled: chosen !== undefined && whole,
   })
 
-  const problemOf = (part: keyof RegisterPeriod) => {
+  const problemOf = (part: keyof Period) => {
     if (!period[part]) return t('field.required')
-    if (part === 'from' || !period.from || !typed.from || isRegisterPeriod(period)) return undefined
+    if (part === 'from' || !period.from || !typed.from || isPeriod(period)) return undefined
     return period.to < period.from ? t('field.periodOrder') : t('field.periodMax')
   }
-  const day = (part: keyof RegisterPeriod) => (
+  const day = (part: keyof Period) => (
     <DatePicker
       label={t(`register.${part}`)}
       value={period[part]}
@@ -131,7 +131,7 @@ export function ControlledDrugsPage() {
   )
 }
 
-type ShownRegister = { me: Me; drug: Drug; name: string; period: RegisterPeriod; register: DrugRegister }
+type ShownRegister = { me: Me; drug: Drug; name: string; period: Period; register: DrugRegister }
 
 /**
  * The entries, between what was on hand before the first and after the last, on the page and on paper alike. Those two

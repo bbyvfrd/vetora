@@ -71,6 +71,7 @@ import {
   getControlledDrugs,
   getDrugRegister,
 } from './http/controlled-drugs.js'
+import { dashboardRoute, getDashboard, getRevenue, revenueRoute } from './http/dashboard.js'
 import { dispenseRoute, getUsableLots, putDispense, usableLotsRoute } from './http/dispenses.js'
 import {
   documentContentsRoute,
@@ -509,6 +510,8 @@ app.openapi(fiscalReceiptRoute, putFiscalReceipt)
 app.openapi(refundRoute, putRefund)
 app.openapi(tillRoute, getTill)
 app.openapi(closeDayRoute, putDayClose)
+app.openapi(dashboardRoute, getDashboard)
+app.openapi(revenueRoute, getRevenue)
 app.openapi(stockRoute, getStock)
 app.openapi(productStockRoute, getProductStock)
 app.openapi(stockPlacesRoute, getStockPlaces)

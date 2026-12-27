@@ -491,6 +491,12 @@
     },
     "imports": {
       "title": "No list has been imported yet"
+    },
+    "revenue": {
+      "title": "No invoices in this period"
+    },
+    "expiring": {
+      "title": "No batch expires soon"
     }
   },
   "error": {
@@ -1823,5 +1829,48 @@
     "previous": "Previous page",
     "next": "Next page",
     "page": "Page {{number}}"
+  },
+  "dashboard": {
+    "title": "Dashboard",
+    "period": "Period",
+    "periods": {
+      "today": "Today",
+      "yesterday": "Yesterday",
+      "week": "This week",
+      "month": "This month"
+    },
+    "now": "Now",
+    "revenue": "Revenue",
+    "revenueNote": "Invoices issued in this period, less corrections, AZN",
+    "services": "Services",
+    "medicines": "Medicines",
+    "showInvoices": "Show invoices",
+    "hideInvoices": "Hide invoices",
+    "invoices": "Invoices behind the revenue",
+    "lastInvoices": "Showing the latest {{shown}}.",
+    "payments": "Payments",
+    "paymentsNote": "Less refunds, AZN. A payment taken after the till closed its day counts in the next day.",
+    "toTill": "Open the till",
+    "debt": "Client debt",
+    "debtOf": "Clients who owe: {{clients}}",
+    "owed": "Owed, AZN",
+    "source": "For",
+    "unpaid": "Unpaid invoices: {{branch}}",
+    "opening": "Opening debts from an import",
+    "held": "Payments held for invoices being corrected",
+    "toClients": "Open clients",
+    "stock": "Stock at cost",
+    "stockNote": "What everything on the shelves cost, AZN",
+    "cost": "Cost, AZN",
+    "expiredPart": "Of which expired",
+    "toStock": "Open stock",
+    "branch": "Branch",
+    "allBranches": "All branches",
+    "expiring": "Batches expiring soon or expired",
+    "expiringNote": "90 days left or less",
+    "uncosted": "Batches with no known cost",
+    "uncostedNote": "Left out of the stock at cost. The cost is entered when stock is received.",
+    "someShown": "Showing the first {{shown}} of {{count}}.",
+    "inAll": "Headline figures"
   }
 }

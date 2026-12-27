@@ -27,8 +27,8 @@ _These are recommendations to keep your build orderly, not requirements. You dec
 | 13 | Vaccinations and due list | Slice 6 | done |
 | 14 | Client printouts | Slice 6 | done |
 | 15 | Practice settings | Slice 7 | done |
-| 16 | Client and pet import | Slice 7 | planned |
-| 17 | Owner daily view | Slice 7 | planned |
+| 16 | Client and pet import | Slice 7 | done |
+| 17 | Owner daily view | Slice 7 | done |
 | 18 | Monitoring and backups | Slice 7 | planned |
 | 19 | Estimates and consent | Slice 8 | planned |
 | 20 | Admissions and treatment sheet | Slice 8 | planned |
@@ -155,9 +155,11 @@ Bring the pilot clinic's client and pet list, plus the debts they carry, in from
 
 _Spec #108, tickets #109 to #111, grilled on 2026-12-27 (`docs/research/2026-12-27-grilling-feature-16.md`, ADR 0021): a tab of Settings; the browser reads the workbook and sends its rows, so no file is kept; the manager takes an import back, and closes the import for good when the clinic goes live. Past visits, vaccinations, products and prices are not brought in, nor money a client paid ahead._
 
-### 17. Owner daily view
+### 17. Owner daily view · done
 One screen for the manager, usually the clinic's owner: today's revenue by line (visits, medicines, retail), payments by method, total client debt, stock value, and lots expiring soon.
 **Done when:** every figure ties back to the ledger and stock movements behind it, and splits by location (IN-5).
+
+_Spec #113, tickets #114 and #115, grilled on 2026-12-27 (`docs/research/2026-12-27-grilling-feature-17.md`, ADR 0022): the Dashboard, for managers alone, counts from the ledger, the payments and the deliveries each time it is read, for today, yesterday, this week or this month, every branch at once; the invoices behind the revenue open under it. Comparisons with an earlier period, charts and profit are left out._
 
 ### 18. Monitoring and backups
 Get ready for real clinic data: error monitoring, automated backups with a rehearsed restore, and a few key events (visits finalised, items dispensed, invoices paid) (basis: the stack spec picks the tools, so no new decision).

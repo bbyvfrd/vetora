@@ -15362,6 +15362,288 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/p/{practiceId}/dashboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The clinic's figures
+         * @description Of every branch: what it invoiced in a period less what it corrected, by what it was for; what it was paid, by method and as its till counts it; and, as they are now, what clients owe, what the stock cost, and the batches that expire soon, have expired or have no known cost.
+         */
+        get: {
+            parameters: {
+                query: {
+                    from: string;
+                    to: string;
+                };
+                header: {
+                    "vetora-location": string;
+                };
+                path: {
+                    practiceId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The figures */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: date */
+                            today: string;
+                            period: {
+                                /** Format: date */
+                                from: string;
+                                /** Format: date */
+                                to: string;
+                            };
+                            /** @enum {string} */
+                            currency: "AZN";
+                            branches: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                revenue: {
+                                    servicesMinor: number;
+                                    medicinesMinor: number;
+                                    productsMinor: number;
+                                };
+                                payments: {
+                                    cashMinor: number;
+                                    cardMinor: number;
+                                    transferMinor: number;
+                                };
+                                unpaidMinor: number;
+                                stock: {
+                                    costMinor: number;
+                                    expiredMinor: number;
+                                };
+                            }[];
+                            debt: {
+                                totalMinor: number;
+                                clients: number;
+                                openingMinor: number;
+                                heldMinor: number;
+                            };
+                            expiring: {
+                                count: number;
+                                batches: {
+                                    number: string;
+                                    /** Format: date */
+                                    expiryOn: string;
+                                    /** Format: uuid */
+                                    id: string;
+                                    product: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        names: {
+                                            az: string | null;
+                                            ru: string | null;
+                                            en: string | null;
+                                        };
+                                        strength: string | null;
+                                        /** @enum {string} */
+                                        unit: "ml" | "tablet" | "piece" | "gram" | "ampoule";
+                                    };
+                                    onHand: number;
+                                    /** Format: uuid */
+                                    branchId: string;
+                                    place: string;
+                                    costMinor: number | null;
+                                }[];
+                            };
+                            uncosted: {
+                                count: number;
+                                batches: {
+                                    number: string;
+                                    /** Format: date */
+                                    expiryOn: string;
+                                    /** Format: uuid */
+                                    id: string;
+                                    product: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        names: {
+                                            az: string | null;
+                                            ru: string | null;
+                                            en: string | null;
+                                        };
+                                        strength: string | null;
+                                        /** @enum {string} */
+                                        unit: "ml" | "tablet" | "piece" | "gram" | "ampoule";
+                                    };
+                                    onHand: number;
+                                    /** Format: uuid */
+                                    branchId: string;
+                                    place: string;
+                                    costMinor: number | null;
+                                }[];
+                            };
+                        };
+                    };
+                };
+                /** @description Validation failed, or no location header or one not of this practice (problem details) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No session (problem details) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The practice is being updated (problem details) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/p/{practiceId}/dashboard/revenue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What the revenue is made of
+         * @description The invoices every branch issued in a period, and those it corrected, whose amounts are below zero, the newest first. All of them come to the revenue of the same period.
+         */
+        get: {
+            parameters: {
+                query: {
+                    from: string;
+                    to: string;
+                };
+                header: {
+                    "vetora-location": string;
+                };
+                path: {
+                    practiceId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The entries */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            entries: {
+                                servicesMinor: number;
+                                medicinesMinor: number;
+                                productsMinor: number;
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                kind: "charge" | "charge_reversal";
+                                /** Format: date-time */
+                                occurredAt: string;
+                                /** Format: uuid */
+                                branchId: string;
+                                invoice: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    number: string;
+                                    /** Format: uuid */
+                                    visitId: string | null;
+                                };
+                                client: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    firstName: string | null;
+                                    lastName: string | null;
+                                    patronymic: string | null;
+                                } | null;
+                            }[];
+                            more: boolean;
+                        };
+                    };
+                };
+                /** @description Validation failed, or no location header or one not of this practice (problem details) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No session (problem details) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The practice is being updated (problem details) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/p/{practiceId}/stock": {
         parameters: {
             query?: never;

@@ -1,7 +1,6 @@
 import { z } from 'zod'
-import { DAY_MS } from './days.js'
 import { Descriptions } from './descriptions.js'
-import { CalendarDay, PracticePath } from './practice.js'
+import { PracticePath } from './practice.js'
 import { Batch, StockUnit } from './products.js'
 import { ClientName, StaffName } from './visit-parts.js'
 
@@ -31,26 +30,6 @@ export type ControlledDrugs = z.infer<typeof ControlledDrugs>
 
 export const ControlledDrugPath = PracticePath.extend({ productId: z.uuid() })
 export type ControlledDrugPath = z.infer<typeof ControlledDrugPath>
-
-/** The longest period read at once: a year and its leap day. */
-export const REGISTER_DAYS_MAX = 366
-
-/** Whether the register is read from `from` to `to`, two `YYYY-MM-DD` days: in order, and not above the longest period. */
-export function isRegisterPeriod({ from, to }: { from: string; to: string }): boolean {
-  const days = (Date.parse(to) - Date.parse(from)) / DAY_MS + 1
-  return days >= 1 && days <= REGISTER_DAYS_MAX
-}
-
-/** The period of a register, both days in it, in the practice's time zone. */
-export const RegisterPeriod = z
-  .object({
-    /** The first day, `YYYY-MM-DD`. */
-    from: CalendarDay,
-    /** The last day, `YYYY-MM-DD`. */
-    to: CalendarDay,
-  })
-  .refine(isRegisterPeriod, { message: `from 1 to ${REGISTER_DAYS_MAX} days, the last not before the first` })
-export type RegisterPeriod = z.infer<typeof RegisterPeriod>
 
 /** Why stock moved. */
 export const STOCK_MOVEMENT_KINDS = [

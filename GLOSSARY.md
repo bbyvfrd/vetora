@@ -72,4 +72,6 @@ _Avoid_: email, login (the pair, not the part)
 
 2026-12-27 (tickets #109 to #111, client and pet import): no new model terms. The design system glossary (artifact version 54) gained Import (İdxal, Импорт) for bringing in a clinic's own list, Undo for one (Geri qaytar, Отменить импорт), Close import, Not imported and Not on the list; an opening balance now reads Opening debt in English, as it does in the other two; Other debt (Digər borc, Остальной долг) stands where the payment dialog said earlier invoices. Claude's drafts, for jeff to look over.
 
+2026-12-27 (tickets #114 and #115, owner daily view): no new model terms. **Revenue** (Gəlir, Выручка) is what was invoiced, less corrections, and never what was paid (ADR 0022). The design system glossary (artifact version 55) gained it with Dashboard (Əsas səhifə, Главная), Client debt (Müştərilərin borcu, Долг клиентов), Stock at cost (Anbarın maya dəyəri, Себестоимость склада) and the four periods. Claude's drafts, for jeff to look over.
+
 Last fold: 2026-10-22, from the `/grill-with-docs` session; see domain.md's change log, `docs/adr/0001-administration-belongs-to-dispensing.md`, and `docs/research/2026-10-22-grilling-domain-terms.md` for the spec and scope edits it implies.
