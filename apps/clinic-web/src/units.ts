@@ -29,6 +29,9 @@ const substanceWords = { mcg: 'unit.mcg', mg: 'unit.mg', g: 'unit.g', iu: 'unit.
   string
 >
 
+/** What an active substance is measured in: "mg". */
+export const substanceUnitIn = (t: TFunction, unit: SubstanceUnit) => t(substanceWords[unit])
+
 /** What a dose per kg is measured in: "mg/kg". */
 export const perKgUnit = (t: TFunction, unit: SubstanceUnit) => `${t(substanceWords[unit])}/${t('unit.kg')}`
 

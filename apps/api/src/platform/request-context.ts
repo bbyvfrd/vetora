@@ -14,7 +14,7 @@ export type PracticeContext = {
   practice: { id: string; slug: string }
   /** The location the request acts at, one of the practice's active locations (IN-5). */
   location: { id: string }
-  /** Who acts (IN-1): the session's person today, whoever unlocked with their PIN from feature 15. */
+  /** Who acts (IN-1): the session's person, or whoever opened the computer with their PIN since (#103). */
   actor: { id: string; roles: readonly StaffRole[] }
   /** The request's transaction, switched to the practice's role and schema with app.actor_id set. */
   db: PracticeTransaction

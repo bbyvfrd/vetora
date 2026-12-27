@@ -80,7 +80,12 @@ export function meOf(overrides: Partial<Me> = {}): Me {
       code: 'alfa',
       roles: ['veterinarian'],
       timeZone: 'Asia/Baku',
+      lockAfterMinutes: 10,
     },
+    mustDo: null,
+    twoFactor: false,
+    hasPin: false,
+    signedInThemselves: true,
     locations: [{ id: '019a3f00-0000-7000-8000-0000000000b1', name: 'Nərimanov', isDefault: true }],
     ...overrides,
   }

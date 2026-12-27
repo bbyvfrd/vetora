@@ -11,28 +11,23 @@ import {
   PracticeHeaders,
   PracticePath,
 } from '@vetora/contracts'
-import type { Context, MiddlewareHandler } from 'hono'
+import type { Context } from 'hono'
 import { invoiceNumbers } from '../modules/billing/index.js'
 import { documentsOf, issueDocument, linkToDocument } from '../platform/documents.js'
+import { readLogo } from '../platform/logo.js'
 import { problem } from '../platform/problem.js'
 import { RendererUnavailable } from '../platform/renderer.js'
 import { StorageUnavailable } from '../platform/storage.js'
 import { composeDocument, type Refusal } from './document-contents.js'
 import type { Env } from './env.js'
 import { practiceRoute, refusals } from './practice-context.js'
-import { turns } from './turns.js'
+import { waitForRenderer, waitForStorage } from './turns.js'
 
 /**
  * What the clinic prints for a client (#96, #97, #98; spec #95, ADR 0018): what a document would say now, which the
  * screen shows; the document issued, a PDF that stays as it was; what was issued of an animal, a visit or an invoice;
  * and a link to one. What a document is of travels in a body: a consent form's words name what will be done to whom.
  */
-
-/** How many documents are printed at once: each holds a connection of the pool the practices share. */
-const PRINTED_AT_ONCE = 3
-const inTurn = turns(PRINTED_AT_ONCE)
-/** Waits outside the practice's transaction, which would otherwise stand open meanwhile. */
-const waitForTurn: MiddlewareHandler<Env> = (_c, next) => inTurn(next)
 
 const notThere = {
   404: { description: 'No such prescription, visit, invoice or patient (problem details)' },
@@ -41,7 +36,8 @@ const notThere = {
 export const documentContentsRoute = createRoute({
   method: 'post',
   path: '/api/p/{practiceId}/documents/contents',
-  middleware: [practiceRoute('readRecords')],
+  // The preview shows the logo, which the storage keeps.
+  middleware: [waitForStorage, practiceRoute('readRecords')],
   summary: 'What a document would say',
   description:
     'Reads a document from the record as it stands, with the language of its client: what the preview shows. It writes nothing.',
@@ -55,13 +51,14 @@ export const documentContentsRoute = createRoute({
     ...notThere,
     409: { description: 'The prescription was cancelled, or the invoice is void or cancelled (problem details)' },
     ...refusals,
+    503: { description: 'The practice is being updated, or the storage did not give the logo (problem details)' },
   },
 })
 
 export const issueDocumentRoute = createRoute({
   method: 'post',
   path: '/api/p/{practiceId}/documents',
-  middleware: [waitForTurn, practiceRoute('issueDocuments')],
+  middleware: [waitForRenderer, practiceRoute('issueDocuments')],
   summary: 'Issue a document',
   description:
     'Prints the document to PDF and keeps it as it is. What it says is read from the record now; when the same was issued before, in the same language, that document is the answer.',
@@ -131,7 +128,12 @@ export const postDocumentContents: RouteHandler<typeof documentContentsRoute, En
   const document = await composeDocument(c.req.valid('json'))
   if (typeof document === 'string') return refused(c, document)
   const { contents, language } = document
-  return c.json({ contents, language }, 200)
+  try {
+    return c.json({ contents, language, logo: await readLogo(contents.clinic.logoHash) }, 200)
+  } catch (error) {
+    if (error instanceof StorageUnavailable) return problem(c, 503, 'The logo could not be read')
+    throw error
+  }
 }
 
 export const postDocument: RouteHandler<typeof issueDocumentRoute, Env> = async (c) => {

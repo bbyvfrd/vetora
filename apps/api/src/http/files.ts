@@ -19,7 +19,7 @@ import { problem } from '../platform/problem.js'
 import { StorageUnavailable } from '../platform/storage.js'
 import type { Env } from './env.js'
 import { admit, locationRefused, practiceRoute, refusals } from './practice-context.js'
-import { turns } from './turns.js'
+import { storing } from './turns.js'
 
 /**
  * A patient's files (#87; spec #83, stories 12 and 13; ADR 0016): attached through the API, which reads what the bytes
@@ -29,10 +29,14 @@ import { turns } from './turns.js'
 
 /** The parts of a form around the file itself: their headers, the kind and the visit. */
 const FORM_AROUND_BYTES = 64 * 1024
-/** How many files are on their way to the storage at once: each holds a connection of the pool the practices share. */
-const STORED_AT_ONCE = 3
+/** What a route takes: how large, of which types, and what it says of any other. */
+type Takes = {
+  maxBytes: number
+  tooLarge: string
+  isTaken: (sent: File) => Promise<boolean>
+  notTaken: string
+}
 const notAttachable = 'Not a PDF, a JPEG, a PNG or a WebP'
-const tooLarge = `The file is larger than ${FILE_MAX_MB} MB`
 
 /**
  * The file received before the practice's transaction opens, which would otherwise stand open for as long as a slow
@@ -40,12 +44,11 @@ const tooLarge = `The file is larger than ${FILE_MAX_MB} MB`
  * What it reads, Hono keeps, so the validation after it does not read the request again. A storage that is slow makes
  * the files wait for each other here, and nobody else for them.
  */
-function receiveFile(action: Action): MiddlewareHandler<Env> {
+export function receiveFile(action: Action, { maxBytes, tooLarge, isTaken, notTaken }: Takes): MiddlewareHandler<Env> {
   const limited = bodyLimit({
-    maxSize: FILE_MAX_BYTES + FORM_AROUND_BYTES,
+    maxSize: maxBytes + FORM_AROUND_BYTES,
     onError: (c) => problem(c, 413, tooLarge),
   })
-  const inTurn = turns(STORED_AT_ONCE)
   return async (c, next) => {
     const admitted = await admit(c, action, () => locationRefused(c))
     if (admitted instanceof Response) return admitted
@@ -55,11 +58,18 @@ function receiveFile(action: Action): MiddlewareHandler<Env> {
       if (!form) c.res = problem(c, 400, 'The form could not be read')
       // The route's validation says what is missing.
       else if (!(sent instanceof File)) await next()
-      else if (sent.size > FILE_MAX_BYTES) c.res = problem(c, 413, tooLarge)
-      else if (!(await typeOfFile(sent))) c.res = problem(c, 415, notAttachable)
-      else await inTurn(next)
+      else if (sent.size > maxBytes) c.res = problem(c, 413, tooLarge)
+      else if (!(await isTaken(sent))) c.res = problem(c, 415, notTaken)
+      else await storing(next)
     })
   }
+}
+
+const attachable: Takes = {
+  maxBytes: FILE_MAX_BYTES,
+  tooLarge: `The file is larger than ${FILE_MAX_MB} MB`,
+  isTaken: async (sent) => (await typeOfFile(sent)) !== undefined,
+  notTaken: notAttachable,
 }
 
 const filesAnswer = { description: "The patient's files", content: { 'application/json': { schema: FileList } } }
@@ -77,7 +87,7 @@ export const filesRoute = createRoute({
 export const attachFileRoute = createRoute({
   method: 'put',
   path: '/api/p/{practiceId}/patients/{patientId}/files/{fileId}',
-  middleware: [receiveFile('attachFiles'), practiceRoute('attachFiles')],
+  middleware: [receiveFile('attachFiles', attachable), practiceRoute('attachFiles')],
   summary: 'Attach a file to a patient',
   description: `Stores a PDF, a JPEG, a PNG or a WebP of ${FILE_MAX_MB} MB or less, told by its first bytes, and attaches it to the patient and to a visit of theirs when one is named. The id is a UUID v7 the client generates: the same request again changes nothing.`,
   request: {

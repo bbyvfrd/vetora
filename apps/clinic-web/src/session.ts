@@ -1,7 +1,9 @@
 import { queryOptions } from '@tanstack/react-query'
 import type { Me } from '@vetora/contracts'
 import { api } from './api/client'
+import { titleOf } from './api/refusals'
 import { forgetDraftsOf } from './drafts'
+import { noteActivity } from './idle-lock'
 
 /**
  * Who is signed in, and signing in and out (spec #18, "Web app"): `/api/me` is the app's first call after sign in and
@@ -18,11 +20,20 @@ export class SignedOut extends Error {
   }
 }
 
+/** `/api/me` said that the computer is locked: somebody with a PIN opens it (#103). */
+export class Locked extends Error {
+  constructor() {
+    super('locked')
+    this.name = 'Locked'
+  }
+}
+
 export const meQuery = queryOptions({
   queryKey: ['me'] as const,
   queryFn: async (): Promise<Me> => {
     const { data, response } = await api.GET('/api/me')
     if (response.status === 401) throw new SignedOut()
+    if (response.status === 423) throw new Locked()
     if (!data) throw new Error(`/api/me answered ${response.status}`)
     return data
   },
@@ -52,9 +63,10 @@ function rememberClinicCode(code: string): void {
 
 /**
  * How a sign in ended: in, refused (one answer whichever part was wrong, story 4), locked (five failures within 15
- * minutes lock the username, story 5; the API's 429), or no connection.
+ * minutes lock the username, story 5; the API's 429), or no connection; or not ended yet, a manager's code coming next
+ * (ADR 0019).
  */
-export type SignInResult = 'signed-in' | 'refused' | 'locked' | 'offline'
+export type SignInResult = 'signed-in' | 'code' | 'refused' | 'locked' | 'offline'
 
 /** The form a login's two names take on the wire: lower case, without stray spaces, joined as `handle@code`. */
 const normalised = (value: string) => value.trim().toLowerCase()
@@ -67,12 +79,42 @@ export async function signIn(clinicCode: string, username: string, password: str
       body: { username: `${normalised(username)}@${code}`, password },
     })
     if (response.status === 429) return 'locked'
+    if (response.status === 202) {
+      rememberClinicCode(code)
+      return 'code'
+    }
     if (response.status !== 204) return 'refused'
   } catch {
     return 'offline'
   }
   rememberClinicCode(code)
+  noteActivity()
   return 'signed-in'
+}
+
+/** How a manager's code ended: in, wrong, too late or too often wrong for this sign in, locked, or no connection. */
+export type CodeResult = 'signed-in' | 'wrong' | 'over' | 'locked' | 'offline'
+
+/** The second step of a manager's sign in: a code of the authenticator app, or a recovery code. */
+export async function giveCode(code: string): Promise<CodeResult> {
+  try {
+    const { error, response } = await api.POST('/api/auth/sign-in/code', { body: { code } })
+    if (response.status === 429) return 'locked'
+    if (response.status !== 204) return titleOf(error) === 'Sign in again' ? 'over' : 'wrong'
+  } catch {
+    return 'offline'
+  }
+  noteActivity()
+  return 'signed-in'
+}
+
+/** End the session. The drafts stay for the same person's next sign in at this computer: they are kept by person. */
+export async function endSession(): Promise<void> {
+  try {
+    await api.POST('/api/auth/sign-out')
+  } catch {
+    // no connection: the cookie stays until it ends, and the sign in page is shown all the same
+  }
 }
 
 /**
@@ -82,9 +124,5 @@ export async function signIn(clinicCode: string, username: string, password: str
  */
 export async function signOut(personId: string): Promise<void> {
   await forgetDraftsOf(personId)
-  try {
-    await api.POST('/api/auth/sign-out')
-  } catch {
-    // no connection: the cookie stays until it ends, and the sign in page is shown all the same
-  }
+  await endSession()
 }

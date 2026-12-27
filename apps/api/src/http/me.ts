@@ -1,12 +1,13 @@
 import { createRoute, type RouteHandler } from '@hono/zod-openapi'
-import { LanguageUpdate, Me, parseRoles } from '@vetora/contracts'
+import { type FirstThing, LanguageUpdate, Me, type StaffRole } from '@vetora/contracts'
 import { asc, desc, eq } from 'drizzle-orm'
-import { auth } from '../platform/auth/auth.js'
-import { member, practice, user } from '../platform/db/control-schema.js'
+import { hasPin } from '../platform/auth/pins.js'
+import { practice, user } from '../platform/db/control-schema.js'
 import { db } from '../platform/db/index.js'
 import { location, practiceSettings } from '../platform/db/platform-tables.js'
 import { inPractice } from '../platform/db/practice-transaction.js'
 import { problem } from '../platform/problem.js'
+import { type ActingSession, actingSession, memberOf, rolesNow } from './acting.js'
 import type { Env } from './env.js'
 
 /**
@@ -20,11 +21,12 @@ export const meRoute = createRoute({
   path: '/api/me',
   summary: 'Who is signed in',
   description:
-    'The signed in person, their practice with their roles, and its active locations with the default marked.',
+    'The person at the computer, who signed in or who unlocked it with a PIN since, their practice with the roles that count for them now, what they have to do before anything else, and the active locations with the default marked.',
   responses: {
     200: { description: 'The signed in person', content: { 'application/json': { schema: Me } } },
     401: { description: 'No session (problem details)' },
     403: { description: 'The login has no active practice (problem details)' },
+    423: { description: 'The computer is locked (problem details)' },
   },
 })
 
@@ -38,34 +40,46 @@ export const languageRoute = createRoute({
     204: { description: 'Saved' },
     400: { description: 'Not one of az, ru and en (problem details)' },
     401: { description: 'No session (problem details)' },
+    423: { description: 'The computer is locked (problem details)' },
   },
 })
 
+/** What comes before every page for whoever signed in themselves (ADR 0019, ADR 0020); nothing after a PIN. */
+function firstThing(
+  { signedInThemselves, twoFactor }: ActingSession,
+  { temporaryPassword, roles }: { temporaryPassword: boolean; roles: readonly StaffRole[] },
+): FirstThing | null {
+  if (!signedInThemselves) return null
+  if (temporaryPassword) return 'choosePassword'
+  return roles.includes('manager') && !twoFactor ? 'setUpTwoFactor' : null
+}
+
 export const getMe: RouteHandler<typeof meRoute, Env> = async (c) => {
-  const session = await auth().api.getSession({ headers: c.req.raw.headers })
-  if (!session) return problem(c, 401, 'Not signed in')
-  const [membership] = await db()
-    .select({
-      practiceId: practice.id,
-      code: practice.slug,
-      status: practice.status,
-      schemaName: practice.schemaName,
-      roleName: practice.roleName,
-      role: member.role,
-    })
-    .from(member)
-    .innerJoin(practice, eq(practice.id, member.organizationId))
-    .where(eq(member.userId, session.user.id))
-  // A value the membership's check would refuse is dropped by parseRoles, never trusted.
-  const roles = membership ? parseRoles(membership.role) : []
+  const session = await actingSession(c)
+  if (session instanceof Response) return session
+  const person = await memberOf(session.personId)
+  const [here] = person
+    ? await db()
+        .select({
+          id: practice.id,
+          code: practice.slug,
+          status: practice.status,
+          schemaName: practice.schemaName,
+          roleName: practice.roleName,
+        })
+        .from(practice)
+        .where(eq(practice.id, person.practiceId))
+    : []
   // Fail closed: no membership, a practice that is not active, or no role among the five.
-  if (membership?.status !== 'active' || roles.length === 0) {
-    return problem(c, 403, 'No active practice')
-  }
-  const actor = { actorId: session.user.id, requestId: c.get('requestId') }
-  const { settings, locations } = await inPractice(membership, actor, async (tx) => {
+  if (!person || person.roles.length === 0 || here?.status !== 'active') return problem(c, 403, 'No active practice')
+  const actor = { actorId: session.personId, requestId: c.get('requestId') }
+  const { settings, locations } = await inPractice(here, actor, async (tx) => {
     const [row] = await tx
-      .select({ name: practiceSettings.displayName, timeZone: practiceSettings.timeZone })
+      .select({
+        name: practiceSettings.displayName,
+        timeZone: practiceSettings.timeZone,
+        lockAfterMinutes: practiceSettings.lockAfterMinutes,
+      })
       .from(practiceSettings)
     const rows = await tx
       .select({ id: location.id, name: location.name, isDefault: location.isDefault })
@@ -75,13 +89,16 @@ export const getMe: RouteHandler<typeof meRoute, Env> = async (c) => {
     return { settings: row, locations: rows }
   })
   if (!settings) return problem(c, 403, 'No active practice')
-  const { name, timeZone } = settings
   return c.json(
     {
-      id: session.user.id,
-      displayName: session.user.name,
-      language: session.user.language as Me['language'],
-      practice: { id: membership.practiceId, name, code: membership.code, roles, timeZone },
+      id: session.personId,
+      displayName: person.name,
+      language: person.language,
+      practice: { id: here.id, code: here.code, roles: rolesNow(session, person.roles), ...settings },
+      mustDo: firstThing(session, person),
+      twoFactor: person.twoFactorEnabled,
+      hasPin: await hasPin(session.personId),
+      signedInThemselves: session.signedInThemselves,
       locations,
     },
     200,
@@ -89,9 +106,9 @@ export const getMe: RouteHandler<typeof meRoute, Env> = async (c) => {
 }
 
 export const putLanguage: RouteHandler<typeof languageRoute, Env> = async (c) => {
-  const session = await auth().api.getSession({ headers: c.req.raw.headers })
-  if (!session) return problem(c, 401, 'Not signed in')
+  const session = await actingSession(c)
+  if (session instanceof Response) return session
   const { language } = c.req.valid('json')
-  await db().update(user).set({ language, updatedAt: new Date() }).where(eq(user.id, session.user.id))
+  await db().update(user).set({ language, updatedAt: new Date() }).where(eq(user.id, session.personId))
   return c.body(null, 204)
 }

@@ -1,5 +1,5 @@
 import { APIError, createAuthMiddleware, isAPIError } from 'better-auth/api'
-import { and, eq, gte, isNull, sql } from 'drizzle-orm'
+import { and, eq, gt, gte, inArray, isNull, sql } from 'drizzle-orm'
 import { signInLock, user } from '../db/control-schema.js'
 import { db } from '../db/index.js'
 import { log } from '../log.js'
@@ -34,10 +34,18 @@ const lockLog = log.child({ source: 'sign-in-lock' })
 
 const lockWindow = sql`make_interval(mins => ${LOCK_MINUTES})`
 
-/** The username a sign in names, lower cased as the username plugin looks it up, or undefined without one. */
+/** What a person's wrong PINs are counted under, beside the usernames, none of which holds a colon. */
+const PIN_KEY = 'pin:'
+export const pinKey = (userId: string) => `${PIN_KEY}${userId}`
+const isPinKey = (key: string) => key.startsWith(PIN_KEY)
+
+/**
+ * The username a sign in names, lower cased as the username plugin looks it up, or undefined without one. What would
+ * count against a colleague's PIN is no username, and is refused like any other that nobody has.
+ */
 function typedUsername(body: unknown): string | undefined {
   const username = (body as { username?: unknown } | undefined)?.username
-  return typeof username === 'string' ? username.toLowerCase() : undefined
+  return typeof username === 'string' && !isPinKey(username.toLowerCase()) ? username.toLowerCase() : undefined
 }
 
 /**
@@ -65,8 +73,8 @@ async function countAttempt(username: string): Promise<boolean> {
   return counted.length === 1
 }
 
-/** After a failure: lock the username for 15 minutes once five attempts are counted, and log it. */
-async function lockWhenDue(username: string): Promise<void> {
+/** After a failure: lock the username for 15 minutes once five attempts are counted, and log it with whose it is. */
+async function lockWhenDue(username: string, userId?: string): Promise<void> {
   const locked = await db()
     .update(signInLock)
     .set({ lockedUntil: sql`now() + ${lockWindow}` })
@@ -75,8 +83,29 @@ async function lockWhenDue(username: string): Promise<void> {
     )
     .returning({ username: signInLock.username })
   if (locked.length === 0) return
-  const [login] = await db().select({ id: user.id }).from(user).where(eq(user.username, username))
-  lockLog.warn(login ? { userId: login.id } : {}, `sign in locked for ${LOCK_MINUTES} minutes`)
+  const [login] = userId
+    ? [{ id: userId }]
+    : await db().select({ id: user.id }).from(user).where(eq(user.username, username))
+  const what = isPinKey(username) ? 'PIN' : 'sign in'
+  lockLog.warn(login ? { userId: login.id } : {}, `${what} locked for ${LOCK_MINUTES} minutes`)
+}
+
+/**
+ * A password, or a PIN, asked for on a session (#101, #103), counted as a sign in is: `right`, `wrong`, or `locked`
+ * once five in 15 minutes were wrong, when `check` is not asked at all.
+ * @public
+ */
+export async function countedCheck(
+  { key, userId }: { key: string; userId: string },
+  check: () => Promise<boolean>,
+): Promise<'right' | 'wrong' | 'locked'> {
+  if (!(await countAttempt(key))) return 'locked'
+  if (await check()) {
+    await clearSignInLock(key)
+    return 'right'
+  }
+  await lockWhenDue(key, userId)
+  return 'wrong'
 }
 
 /**
@@ -89,6 +118,15 @@ export async function clearSignInLock(username: string): Promise<boolean> {
     .where(eq(signInLock.username, username.toLowerCase()))
     .returning({ username: signInLock.username })
   return cleared.length > 0
+}
+
+/** Until when each of the keys is locked, of those that are now. */
+export async function locksOf(keys: string[]): Promise<Map<string, Date>> {
+  const locked = await db()
+    .select({ key: signInLock.username, until: signInLock.lockedUntil })
+    .from(signInLock)
+    .where(and(inArray(signInLock.username, keys), gt(signInLock.lockedUntil, sql`now()`)))
+  return new Map(locked.flatMap(({ key, until }) => (until ? [[key, until]] : [])))
 }
 
 /** The lock as Better Auth's `hooks` (src/platform/auth/auth.ts). */

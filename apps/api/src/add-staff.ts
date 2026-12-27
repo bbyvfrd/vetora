@@ -7,8 +7,7 @@ import { readPassword } from './platform/prompt.js'
 
 /**
  * `add-staff`: gives a staff member a login and their roles at a practice (spec #18, "Commands"; story 14), through
- * the staff service (src/modules/identity-access), until feature 15's staff screen puts the same service behind a
- * page. Locally `pnpm --filter @vetora/api add-staff -- --practice alfa --handle dr.leyla --name "Leyla Həsənova"
+ * the staff service (src/modules/identity-access); a manager adds theirs on the Staff page (#102). Locally `pnpm --filter @vetora/api add-staff -- --practice alfa --handle dr.leyla --name "Leyla Həsənova"
  * --roles veterinarian`; on a server `node apps/api/dist/add-staff.js …` through `kamal app exec`. The password is
  * asked at a hidden prompt, or read from standard input when it is not a terminal, and only when the login is created
  * (src/platform/prompt.ts); never an argument. A rerun with the same handle completes what is missing and changes

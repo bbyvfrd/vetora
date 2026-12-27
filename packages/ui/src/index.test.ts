@@ -82,7 +82,10 @@ const artifactValues = [
  * its bare form for a table cell (#25), and its way back from a typed amount (#26); and the folding of the Combobox's
  * search, for a list searched on the page (#69).
  */
-const repoValues = ['formatMinorUnits', 'formatMinorUnitsPlain', 'parseMinorUnits', 'fold']
+const repoValues = ['formatMinorUnits', 'formatMinorUnitsPlain', 'parseMinorUnits', 'fold', 'CheckboxGroup']
+
+/** The types of the same. */
+const repoTypes = ['CheckboxGroupProps']
 
 const artifactTypes = [
   'IconProps',
@@ -204,8 +207,8 @@ describe('@vetora/ui, the artifact’s component index vendored (ADR 0003) and t
     expect(Object.keys(ui).sort()).toEqual([...artifactValues, ...repoValues].sort())
   })
 
-  it('exports every type the artifact’s index exports, and nothing else', () => {
-    expect(typeExports().sort()).toEqual([...artifactTypes].sort())
+  it('exports every type the artifact’s index exports and those of the repo’s additions, and nothing else', () => {
+    expect(typeExports().sort()).toEqual([...artifactTypes, ...repoTypes].sort())
   })
 
   it('exports the print components, which are compiled here and rendered to PDF only by the worker (ADR 0004)', () => {

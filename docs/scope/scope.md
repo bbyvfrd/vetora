@@ -26,7 +26,7 @@ _These are recommendations to keep your build orderly, not requirements. You dec
 | 12 | Patient chart | Slice 6 | done |
 | 13 | Vaccinations and due list | Slice 6 | done |
 | 14 | Client printouts | Slice 6 | done |
-| 15 | Practice settings | Slice 7 | planned |
+| 15 | Practice settings | Slice 7 | done |
 | 16 | Client and pet import | Slice 7 | planned |
 | 17 | Owner daily view | Slice 7 | planned |
 | 18 | Monitoring and backups | Slice 7 | planned |
@@ -143,9 +143,11 @@ _Spec #95, tickets #96 to #98, grilled on 2026-12-27 (`docs/research/2026-12-27-
 
 Everything the design partner clinic needs to switch over, and the end of the pilot release (basis: your answer, front desk to checkout with one design partner clinic).
 
-### 15. Practice settings
+### 15. Practice settings · done
 The manager adds staff with their own logins and roles (veterinarian, assistant, receptionist, groomer, manager), sets the services and price list, and enters clinic details for printouts. Role scope follows domain.md's interim answer to OPEN-4. Two factor sign in for managers and the platform admin (with recovery from a lost device) and PIN switching are designed and built here (ADR 0008); the staff, price list and product list screens sit on the services feature 5 builds and the products feature 6 loads by command (names, units, concentration, price, the species dose defaults); a manager resets passwords and unlocks logins, and each person changes their own password.
 **Done when:** every person has their own login and none are shared; changing a price never touches past invoices; prices are whole minor units in AZN (IN-4).
+
+_Spec #100, tickets #101 to #106, grilled on 2026-12-27 (`docs/research/2026-12-27-grilling-feature-15.md`, ADRs 0019 and 0020): the manager role counts only where the authenticator app's code was given; a PIN opens a shared computer as its holder, never as a manager; a branch is added with its Store and first room, and each computer says which branch it is at. Closing a branch is left for a feature of its own. The platform admin has no login, so no code either._
 
 ### 16. Client and pet import · decide first
 Bring the pilot clinic's client and pet list, plus the debts they carry, in from Excel, so go live takes a day rather than a week.

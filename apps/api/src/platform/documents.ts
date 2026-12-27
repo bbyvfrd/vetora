@@ -3,6 +3,7 @@ import { desc, eq } from 'drizzle-orm'
 import type { LangCode } from './db/domains.js'
 import { issuedDocument, location, practiceSettings, staffMember } from './db/platform-tables.js'
 import { uuidv7 } from './ids.js'
+import { readLogo } from './logo.js'
 import { printDocument } from './renderer.js'
 import { practiceContext } from './request-context.js'
 import { linkToObject, sha256Of, storeObject } from './storage.js'
@@ -43,6 +44,7 @@ export async function letterhead(locationId: string) {
       address: branch?.address ?? settings.address,
       phone: branch?.phone ?? settings.phone,
       taxId: settings.taxId,
+      logoHash: settings.logoHash,
     },
     timeZone: settings.timeZone,
     language: settings.defaultLanguage,
@@ -78,7 +80,7 @@ export async function issueDocument(of: DocumentOf, contents: DocumentContents, 
   const before = await standing()
   if (before) return before
 
-  const bytes = await printDocument(contents, language)
+  const bytes = await printDocument(contents, language, await readLogo(contents.clinic.logoHash))
   const id = uuidv7()
   const stored = { key: `${practice.id}/${id}`, bytes, sha256: await sha256Of(bytes) }
   const added = await db

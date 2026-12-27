@@ -31,6 +31,7 @@ export {
   type NewLine,
   type PrescriptionChange,
   type PrescriptionView,
+  prescribedProducts,
   readPrescription,
   removeLine,
   visitOfPrescription,

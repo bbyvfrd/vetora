@@ -2,23 +2,27 @@ import { useSuspenseQuery } from '@tanstack/react-query'
 import { createFileRoute, Outlet, redirect, useLocation, useNavigate, useRouter } from '@tanstack/react-router'
 import { type Action, can, type StaffRole } from '@vetora/contracts'
 import { AppShell, Banner, type IconName, NavRail, PageBody, Toaster } from '@vetora/ui'
-import { type MouseEvent, useEffect } from 'react'
+import { type MouseEvent, useCallback, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useLocationOf } from '../api/practice'
 import logo from '../assets/vetora-logo-horizontal-reversed.svg'
 import { setLanguage } from '../i18n'
-import { meQuery, SignedOut } from '../session'
+import { leftAlone, rememberPlace, useIdleLock, useOtherTabs } from '../idle-lock'
+import { meQuery } from '../session'
+import { requireSession } from '../session-guard'
 
 /**
  * The signed in pages: the guard asks `/api/me` before any of them loads and sends a person with no session to the
- * sign in page (spec #18, "Web app"), and the shell frames them all.
+ * sign in page (spec #18, "Web app"), or to what they have to do first (ADR 0019, ADR 0020), and locks a computer that
+ * was left alone (#103); the shell frames them all.
  */
 export const Route = createFileRoute('/_app')({
-  beforeLoad: async ({ context }) => {
-    try {
-      await context.queryClient.ensureQueryData(meQuery)
-    } catch (error) {
-      if (error instanceof SignedOut) throw redirect({ to: '/sign-in' })
-      throw error
+  beforeLoad: async ({ context, location }) => {
+    const me = await requireSession(context.queryClient)
+    if (me.mustDo) throw redirect({ to: me.mustDo === 'choosePassword' ? '/choose-password' : '/two-factor' })
+    if (leftAlone(me)) {
+      rememberPlace(me.id, location.href)
+      throw redirect({ to: '/locked' })
     }
   },
   component: AppLayout,
@@ -48,6 +52,7 @@ const places = [
     title: 'register.title',
     action: 'readRegister',
   },
+  { id: 'settings', to: '/settings', icon: 'settings', title: 'settings.title', action: 'keepStaff' },
   { id: 'status', to: '/status', icon: 'info', title: 'health.title' },
 ] as const satisfies readonly { id: string; to: string; icon: IconName; title: string; action?: Action }[]
 
@@ -67,10 +72,30 @@ function AppLayout() {
   const navigate = useNavigate()
   const pathname = useLocation({ select: (location) => location.pathname })
   const { data: me } = useSuspenseQuery(meQuery)
+  const branch = useLocationOf(me)
 
   useEffect(() => {
     if (i18n.language !== me.language) setLanguage(me.language)
   }, [i18n.language, me.language])
+
+  const router = useRouter()
+  const toLock = useCallback(
+    (heard?: true) => {
+      rememberPlace(me.id, router.state.location.href)
+      // In place of the page it hides, so that Back never leads to the lock.
+      void navigate({ to: '/locked', search: heard ? { heard } : {}, replace: true })
+    },
+    [me.id, navigate, router],
+  )
+  useIdleLock(me, toLock)
+  useOtherTabs(
+    useCallback(
+      (state) => {
+        if (state === 'locked') toLock(true)
+      },
+      [toLock],
+    ),
+  )
 
   const go = (to: string) => (event: MouseEvent) => {
     if (!isPlainClick(event)) return
@@ -96,15 +121,24 @@ function AppLayout() {
                 href: place.to,
               })),
             },
+            // Who has a PIN can leave the computer to the next person (#103).
+            ...(me.hasPin
+              ? [{ items: [{ id: 'lock', label: t('lock.action'), icon: 'lock' as const, href: '/locked' }] }]
+              : []),
           ]}
           activeId={places.find(({ to }) => to === pathname || (to !== '/' && pathname.startsWith(`${to}/`)))?.id}
           onNavigate={(id, event) => {
+            if (id === 'lock' && isPlainClick(event)) {
+              event.preventDefault()
+              toLock()
+            }
             const place = places.find((item) => item.id === id)
             if (place) go(place.to)(event)
           }}
           account={{
             name: me.displayName,
-            detail: `${roles} · ${me.practice.name}`,
+            // Where the work is: the branch, once there is more than one.
+            detail: `${roles} · ${me.locations.length > 1 ? branch?.name : me.practice.name}`,
             href: '/profile',
             onClick: go('/profile'),
           }}

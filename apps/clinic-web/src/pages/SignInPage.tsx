@@ -1,12 +1,14 @@
+import { zodResolver } from '@hookform/resolvers/zod'
 import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate, useSearch } from '@tanstack/react-router'
-import { languageNames, languages } from '@vetora/i18n'
+import { SignInCodeRequest } from '@vetora/contracts'
 import { AuthLayout, Banner, Button, TextField } from '@vetora/ui'
 import { type ChangeEvent, type FormEvent, useState } from 'react'
+import { Controller, useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
-import logo from '../assets/vetora-logo-stacked-reversed.svg'
 import { setLanguage } from '../i18n'
-import { meQuery, rememberedClinicCode, type SignInResult, signIn } from '../session'
+import { type CodeResult, giveCode, meQuery, rememberedClinicCode, type SignInResult, signIn } from '../session'
+import { Brand, LanguageChoice } from './outside'
 
 type Field = 'clinicCode' | 'username' | 'password'
 
@@ -16,10 +18,10 @@ type Field = 'clinicCode' | 'username' | 'password'
  * username and the password, one button, the line about a forgotten password, and the language choice in the three
  * languages' own names, which changes the page at once and is kept on this computer. A refusal is one message that
  * names none of the three as the wrong one, a locked username another (#20), and both clear the password; a session
- * that ended says so here.
+ * that ended says so here. A manager's code is asked for next, on the same page (#101; ADR 0019).
  */
 export function SignInPage() {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const { ended } = useSearch({ from: '/sign-in' })
@@ -29,8 +31,9 @@ export function SignInPage() {
     password: '',
   }))
   const [missing, setMissing] = useState<Field[]>([])
-  const [failure, setFailure] = useState<Exclude<SignInResult, 'signed-in'>>()
+  const [failure, setFailure] = useState<Exclude<SignInResult, 'signed-in' | 'code'> | 'codeOver'>()
   const [busy, setBusy] = useState(false)
+  const [askCode, setAskCode] = useState(false)
 
   const change = (field: Field) => (event: ChangeEvent<HTMLInputElement>) =>
     setValues((current) => ({ ...current, [field]: event.target.value }))
@@ -43,12 +46,21 @@ export function SignInPage() {
     setBusy(true)
     setFailure(undefined)
     const result = await signIn(values.clinicCode, values.username, values.password)
+    if (result === 'code') {
+      setBusy(false)
+      setAskCode(true)
+      return
+    }
     if (result !== 'signed-in') {
       setBusy(false)
       setFailure(result)
       if (result !== 'offline') setValues((current) => ({ ...current, password: '' }))
       return
     }
+    await enter()
+  }
+
+  async function enter() {
     // Nothing of an earlier person stays; the app then speaks this person's language from the first page.
     queryClient.clear()
     try {
@@ -59,42 +71,27 @@ export function SignInPage() {
     await navigate({ to: '/' })
   }
 
+  if (askCode) {
+    const startAgain = (over: boolean) => {
+      setAskCode(false)
+      setFailure(over ? 'codeOver' : undefined)
+      setValues((current) => ({ ...current, password: '' }))
+    }
+    return <CodeStep onSignedIn={enter} onStartAgain={startAgain} />
+  }
+
   const fieldError = (field: Field) => (missing.includes(field) ? t('field.required') : undefined)
 
   return (
-    <AuthLayout
-      title={t('signin.title')}
-      brand={
-        <>
-          <img src={logo} alt={t('app.name')} />
-          <p>{t('signin.brandLine')}</p>
-        </>
-      }
-      onSubmit={submit}
-      footer={
-        // Layout glue only: the three buttons in a row, without the browser's fieldset frame.
-        <fieldset
-          aria-label={t('language.label')}
-          style={{ display: 'flex', gap: 'var(--space-1)', margin: 0, padding: 0, border: 0, minWidth: 0 }}
-        >
-          {languages.map((language) => (
-            <Button
-              key={language}
-              variant="ghost"
-              size="sm"
-              lang={language}
-              aria-pressed={i18n.language === language}
-              onClick={() => setLanguage(language)}
-            >
-              {languageNames[language]}
-            </Button>
-          ))}
-        </fieldset>
-      }
-    >
+    <AuthLayout title={t('signin.title')} brand={<Brand />} onSubmit={submit} footer={<LanguageChoice />}>
       {failure === 'refused' && (
         <Banner status="danger" title={t('error.signin.title')}>
           {t('error.signin.body')}
+        </Banner>
+      )}
+      {failure === 'codeOver' && (
+        <Banner status="danger" title={t('error.codeOver.title')}>
+          {t('error.codeOver.body')}
         </Banner>
       )}
       {failure === 'locked' && (
@@ -145,6 +142,76 @@ export function SignInPage() {
         {busy ? t('signin.submitting') : t('signin.submit')}
       </Button>
       <p>{t('signin.forgot')}</p>
+    </AuthLayout>
+  )
+}
+
+/** The code of a manager's authenticator app, or a recovery code: the second step, on a page of the same shape. */
+function CodeStep({
+  onSignedIn,
+  onStartAgain,
+}: {
+  onSignedIn: () => Promise<void>
+  onStartAgain: (over: boolean) => void
+}) {
+  const { t } = useTranslation()
+  const { control, handleSubmit, resetField } = useForm<SignInCodeRequest>({
+    resolver: zodResolver(SignInCodeRequest),
+    defaultValues: { code: '' },
+  })
+  const [failure, setFailure] = useState<Exclude<CodeResult, 'signed-in' | 'over'>>()
+  const [busy, setBusy] = useState(false)
+
+  const submit = handleSubmit(async ({ code }) => {
+    setBusy(true)
+    setFailure(undefined)
+    const result = await giveCode(code)
+    if (result === 'signed-in') return onSignedIn()
+    if (result === 'over') return onStartAgain(true)
+    setBusy(false)
+    setFailure(result)
+    if (result !== 'offline') resetField('code')
+  })
+
+  return (
+    <AuthLayout brand={<Brand />} title={t('signin.codeTitle')} onSubmit={submit} footer={<LanguageChoice />}>
+      {failure === 'wrong' && (
+        <Banner status="danger" title={t('error.code.title')}>
+          {t('error.code.body')}
+        </Banner>
+      )}
+      {failure === 'locked' && (
+        <Banner status="danger" title={t('error.codeLocked.title')}>
+          {t('error.codeLocked.body')}
+        </Banner>
+      )}
+      {failure === 'offline' && (
+        <Banner status="danger" title={t('error.offline.title')}>
+          {t('error.offline.body')}
+        </Banner>
+      )}
+      <Controller
+        control={control}
+        name="code"
+        render={({ field, fieldState }) => (
+          <TextField
+            label={t('signin.code')}
+            hint={t('signin.codeHint')}
+            autoComplete="one-time-code"
+            autoCapitalize="none"
+            spellCheck={false}
+            autoFocus
+            {...field}
+            error={fieldState.error && t('field.code')}
+          />
+        )}
+      />
+      <Button variant="primary" size="lg" fullWidth type="submit" loading={busy}>
+        {busy ? t('signin.submitting') : t('signin.submit')}
+      </Button>
+      <Button variant="ghost" fullWidth onClick={() => onStartAgain(false)}>
+        {t('signin.startAgain')}
+      </Button>
     </AuthLayout>
   )
 }

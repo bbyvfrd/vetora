@@ -54,7 +54,16 @@ import {
   queueRoute,
   weighRoute,
 } from './http/arrivals.js'
-import { getSession, getSessionRoute, signIn, signInRoute, signOut, signOutRoute } from './http/auth.js'
+import {
+  getSession,
+  getSessionRoute,
+  signIn,
+  signInCode,
+  signInCodeRoute,
+  signInRoute,
+  signOut,
+  signOutRoute,
+} from './http/auth.js'
 import { clientDetailsRoute, clientRecordRoute, getClientRecord, putClientDetails } from './http/clients.js'
 import {
   controlledDrugsRoute,
@@ -122,6 +131,7 @@ import {
   servicesRoute,
   visitInvoiceRoute,
 } from './http/invoices.js'
+import { getLockPeople, lockPeopleRoute, lockRoute, postUnlock, putLock, unlockRoute } from './http/lock.js'
 import { getMe, languageRoute, meRoute, putLanguage } from './http/me.js'
 import { requestLogger } from './http/middleware.js'
 import {
@@ -132,6 +142,18 @@ import {
   recordObservationRoute,
   visitObservationsRoute,
 } from './http/observations.js'
+import {
+  confirmTwoFactorRoute,
+  passwordRoute,
+  pinRoute,
+  postConfirmTwoFactor,
+  postRemovePin,
+  postTwoFactor,
+  putPassword,
+  putPin,
+  removePinRoute,
+  twoFactorRoute,
+} from './http/own-login.js'
 import {
   addProblemRoute,
   changeProblemRoute,
@@ -188,6 +210,20 @@ import {
   takeOffRoute,
 } from './http/preventive.js'
 import {
+  addProductRoute,
+  addServiceRoute,
+  changeProductRoute,
+  changeServiceRoute,
+  getListedProducts,
+  getListedServices,
+  listedProductsRoute,
+  listedServicesRoute,
+  putProduct,
+  putProductDetails,
+  putService,
+  putServiceDetails,
+} from './http/price-list.js'
+import {
   breedRoute,
   getSpecies,
   lookUpClients,
@@ -209,6 +245,34 @@ import {
   saleRefundRoute,
   salesRoute,
 } from './http/sales.js'
+import {
+  addBranchRoute,
+  changeBranchRoute,
+  changeSettingsRoute,
+  deleteLogo,
+  getLogo,
+  getSettings,
+  logoRoute,
+  putBranch,
+  putBranchDetails,
+  putLogo,
+  putSettings,
+  removeLogoRoute,
+  setLogoRoute,
+  settingsRoute,
+} from './http/settings.js'
+import {
+  addStaffRoute,
+  changeStaffRoute,
+  getStaff,
+  loginActRoute,
+  postLoginAct,
+  postStaffPassword,
+  putStaff,
+  putStaffDetails,
+  resetStaffPasswordRoute,
+  staffRoute,
+} from './http/staff.js'
 import {
   getProductStock,
   getStock,
@@ -298,15 +362,44 @@ app.openapi(healthRoute, async (c) => {
   return c.json({ status: 'ok' as const, version, database, time: new Date().toISOString() }, 200)
 })
 
-// The three Better Auth routes the allowlist lets through (src/http/auth.ts); the rest of /api/auth is the 404 below.
+// The Better Auth routes the allowlist lets through (src/http/auth.ts); the rest of /api/auth is the 404 below.
 app.openapi(signInRoute, signIn)
+app.openapi(signInCodeRoute, signInCode)
 app.openapi(signOutRoute, signOut)
 app.openapi(getSessionRoute, getSession)
 
 app.openapi(meRoute, getMe)
 app.openapi(languageRoute, putLanguage)
+app.openapi(passwordRoute, putPassword)
+app.openapi(twoFactorRoute, postTwoFactor)
+app.openapi(confirmTwoFactorRoute, postConfirmTwoFactor)
+app.openapi(pinRoute, putPin)
+app.openapi(removePinRoute, postRemovePin)
+
+// The lock on a shared computer (src/http/lock.ts): all but signing out that answers while it is locked.
+app.openapi(lockRoute, putLock)
+app.openapi(lockPeopleRoute, getLockPeople)
+app.openapi(unlockRoute, postUnlock)
 
 // The practice routes, each behind the request context with its action (src/http/practice-context.ts).
+app.openapi(settingsRoute, getSettings)
+app.openapi(changeSettingsRoute, putSettings)
+app.openapi(logoRoute, getLogo)
+app.openapi(setLogoRoute, putLogo)
+app.openapi(removeLogoRoute, deleteLogo)
+app.openapi(addBranchRoute, putBranch)
+app.openapi(changeBranchRoute, putBranchDetails)
+app.openapi(listedServicesRoute, getListedServices)
+app.openapi(addServiceRoute, putService)
+app.openapi(changeServiceRoute, putServiceDetails)
+app.openapi(listedProductsRoute, getListedProducts)
+app.openapi(addProductRoute, putProduct)
+app.openapi(changeProductRoute, putProductDetails)
+app.openapi(staffRoute, getStaff)
+app.openapi(addStaffRoute, putStaff)
+app.openapi(changeStaffRoute, putStaffDetails)
+app.openapi(resetStaffPasswordRoute, postStaffPassword)
+app.openapi(loginActRoute, postLoginAct)
 app.openapi(speciesRoute, getSpecies)
 app.openapi(breedRoute, putBreed)
 app.openapi(lookupRoute, lookUpClients)

@@ -17,7 +17,13 @@ const render = (contents: unknown, asked: object = {}) =>
   app.request('/render', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ contents, language: 'az', templateVersion: DOCUMENT_TEMPLATE_VERSION, ...asked }),
+    body: JSON.stringify({
+      contents,
+      language: 'az',
+      templateVersion: DOCUMENT_TEMPLATE_VERSION,
+      logo: null,
+      ...asked,
+    }),
   })
 
 /** Everything written in a PDF, its streams unpacked. */
@@ -97,6 +103,7 @@ describe('the renderer', () => {
         contents: samples.consent_form,
         language: 'az',
         templateVersion: DOCUMENT_TEMPLATE_VERSION,
+        logo: null,
       }),
     })
     expect(answer.status).toBe(200)

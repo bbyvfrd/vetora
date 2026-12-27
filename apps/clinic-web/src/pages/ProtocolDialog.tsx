@@ -25,7 +25,7 @@ import { nameIn } from '../names'
 import { ChangeProblem, useChanges } from './changes'
 import type { Species } from './registration-fields'
 import { stacked } from './stacked'
-import { asTyped, typedNumber } from './typed-number'
+import { asTyped, numberOrBlank, typedNumber } from './typed-number'
 
 type Protocol = Protocols['protocols'][number]
 
@@ -38,25 +38,14 @@ type ProtocolDialogProps = {
 }
 
 const young = ProtocolInterval.shape.young.unwrap().shape
-/** A typed number, or blank for none. */
-const optional = <Bounds extends z.ZodType<number, number>>(bounds: Bounds) =>
-  z
-    .string()
-    .trim()
-    .pipe(
-      z
-        .literal('')
-        .transform(() => null)
-        .or(typedNumber.pipe(bounds)),
-    )
 const Fields = z
   .object({
     speciesId: z.uuid(),
     kind: PreventiveKind,
     name: z.string().trim().min(1).max(PROTOCOL_NAME_MAX),
     days: typedNumber.pipe(ProtocolInterval.shape.days),
-    youngUntil: optional(young.untilWeeks),
-    youngDays: optional(young.days),
+    youngUntil: numberOrBlank(young.untilWeeks),
+    youngDays: numberOrBlank(young.days),
     active: z.boolean(),
   })
   .superRefine(({ youngUntil, youngDays }, ctx) => {

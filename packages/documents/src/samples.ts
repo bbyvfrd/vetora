@@ -7,6 +7,7 @@ const clinic = {
   address: '28 May küçəsi 12, Bakı',
   phone: '+994125550101',
   taxId: '1234567891',
+  logoHash: null,
 }
 const client = {
   lastName: 'Məmmədova',

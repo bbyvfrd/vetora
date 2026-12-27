@@ -9,11 +9,13 @@ import { practiceContext } from './request-context.js'
  * only, so neither an address nor the storage's own log names a person.
  */
 
-/** The storage refused, or did not answer in time: the file does not count as stored, and may be sent again. */
+/** The storage refused, or did not answer in time: the file does not count as stored or read, and may be asked for again. */
 export class StorageUnavailable extends Error {}
 
 /** Longer than 20 MB takes inside a data centre, shorter than anyone waits for a transaction. */
 const STORE_WITHIN_MS = 20_000
+/** Far longer than half a megabyte takes; a page waits for it. */
+const READ_WITHIN_MS = 5_000
 
 let client: AwsClient | undefined
 function storage() {
@@ -63,6 +65,26 @@ export async function storeObject(
     'a file could not be stored',
   )
   throw new StorageUnavailable('the object storage did not take the file')
+}
+
+/** The bytes of an object, for what the API hands on itself (a logo on a document). */
+export async function readObject(key: string): Promise<Uint8Array<ArrayBuffer>> {
+  const { client, at } = storage()
+  const url = at(key)
+  const { headers } = await client.sign(url)
+  let failure: unknown
+  const answer = await fetch(url, { headers, signal: AbortSignal.timeout(READ_WITHIN_MS) })
+    .then(async (response) => ({ status: response.status, bytes: new Uint8Array(await response.arrayBuffer()) }))
+    .catch((error: unknown) => {
+      failure = error
+      return undefined
+    })
+  if (answer?.status === 200) return answer.bytes
+  practiceContext().log.error(
+    { status: answer?.status, cause: failure instanceof Error ? failure.name : undefined },
+    'a file could not be read',
+  )
+  throw new StorageUnavailable('the object storage did not give the file')
 }
 
 /** A link that shows the object in the browser and stops working after five minutes; no copy stays on the computer. */

@@ -1,6 +1,6 @@
 # Operator commands
 
-The commands an operator runs until a screen does the same: how each is called, and what the files they read hold. Each entry file's own comment has the file's format field by field and the exit codes (0 done, 1 refused or not completed). They write as the migrator, audited as `migration:<command>`, and log ids and counts, never a name, a handle or a password ([AGENTS.md](../AGENTS.md), Conventions). `migrate` is in AGENTS.md, Commands.
+The commands an operator runs, for a new clinic or where no screen reaches (its manager keeps the staff and the price list under Settings since #102 to #106): how each is called, and what the files they read hold. Each entry file's own comment has the file's format field by field and the exit codes (0 done, 1 refused or not completed). They write as the migrator, audited as `migration:<command>`, and log ids and counts, never a name, a handle or a password ([AGENTS.md](../AGENTS.md), Conventions). `migrate` is in AGENTS.md, Commands.
 
 On a server the same command is `node apps/api/dist/<command>.js …` through `kamal app exec`; locally they read `.env` when present, so they write to this checkout's `vetora`.
 
@@ -11,6 +11,7 @@ pnpm --filter @vetora/api provision-practice -- --slug alfa --name "Alfa Vet" --
 pnpm --filter @vetora/api add-staff -- --practice alfa --handle dr.leyla --name "Leyla Həsənova" --roles veterinarian   # several roles comma joined; asks the password; prints the login id; safe to rerun
 pnpm --filter @vetora/api reset-password -- --practice alfa --handle dr.leyla   # asks the new password; ends the person's sessions
 pnpm --filter @vetora/api unlock-login -- --practice alfa --handle dr.leyla
+pnpm --filter @vetora/api reset-two-factor -- --practice alfa --handle dr.aliyeva   # takes the authenticator app off a manager who lost the phone and the recovery codes and has no other manager; ends their sessions; make sure who is asking
 ```
 
 ## What a practice sells and holds

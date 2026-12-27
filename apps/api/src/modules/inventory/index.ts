@@ -11,7 +11,15 @@ export { type StockChangeOutcome, transferStock, writeOff } from './corrections.
 export { closeCount, countById, openCount, saveCounted } from './counts.js'
 export { loadInput } from './entries.js'
 export { productStock, stockList } from './on-hand.js'
-export { savePlace, stockPlaces } from './places.js'
+export { addStore, savePlace, stockPlaces } from './places.js'
+export {
+  addProduct,
+  addService,
+  changeProduct,
+  changeService,
+  listedProducts,
+  listedServices,
+} from './price-list.js'
 export {
   drugForLine,
   loadProducts,

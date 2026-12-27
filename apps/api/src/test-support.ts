@@ -1,13 +1,17 @@
 import { spawn } from 'node:child_process'
+import { createHmac } from 'node:crypto'
 import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { LOCATION_HEADER, type RenderRequest, type StaffRole } from '@vetora/contracts'
+import { eq } from 'drizzle-orm'
 import { app } from './app.js'
 import { addStaff } from './modules/identity-access/index.js'
 import { receiveStock } from './modules/inventory/index.js'
+import { session } from './platform/db/control-schema.js'
+import { db } from './platform/db/index.js'
 import {
   connectTestClient,
   escapeIdentifier,
@@ -106,6 +110,36 @@ export async function signedIn(practiceCode: string, handle: string, password: s
   return { userId, handle, password, cookie: sessionCookie(response) }
 }
 
+/**
+ * Let a manager's sessions count as signed in to with a code, as they do once an authenticator app is set up (ADR 0019),
+ * for the tests that need a manager and not the code; `http/own-login.test.ts` walks through the real one.
+ */
+export async function asIfWithCode(manager: Login): Promise<Login> {
+  await db().update(session).set({ twoFactor: true }).where(eq(session.userId, manager.userId))
+  return manager
+}
+
+/** The cookie a sign in waits for its code with, as a browser sends it back. */
+export const waitingCookie = (response: Response) =>
+  response.headers
+    .getSetCookie()
+    .filter((cookie) => !/=;|Max-Age=0/i.test(cookie))
+    .map((cookie) => cookie.split(';')[0])
+    .join('; ')
+
+/** The six digits an authenticator app shows for a key, now or `steps` half minutes from now (RFC 6238). */
+export function codeOf(key: string, steps = 0): string {
+  const bits = [...key.replace(/=+$/, '')]
+    .map((letter) => 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'.indexOf(letter).toString(2).padStart(5, '0'))
+    .join('')
+  const secret = Buffer.from((bits.match(/.{8}/g) ?? []).map((byte) => Number.parseInt(byte, 2)))
+  const counter = Buffer.alloc(8)
+  counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30_000) + steps))
+  const hash = createHmac('sha1', secret).update(counter).digest()
+  const offset = (hash.at(-1) ?? 0) & 15
+  return String((hash.readUInt32BE(offset) & 0x7fffffff) % 1_000_000).padStart(6, '0')
+}
+
 export type ApiPractice = TestPractice & {
   /** The manager provisioning created, signed in. */
   manager: Login
@@ -126,7 +160,9 @@ export async function provisionApiPractice(
   options: Parameters<typeof provisionTestPractice>[1] = {},
 ): Promise<ApiPractice> {
   const practice = await provisionTestPractice(urls, options)
-  const manager = await signedIn(practice.slug, practice.managerHandle, TEST_PASSWORD, practice.managerId)
+  const manager = await asIfWithCode(
+    await signedIn(practice.slug, practice.managerHandle, TEST_PASSWORD, practice.managerId),
+  )
   const me = (await (await call('/api/me', { cookie: manager.cookie })).json()) as { locations: { id: string }[] }
   const locationId = me.locations[0]?.id
   if (!locationId) throw new Error(`${practice.slug} has no location`)
@@ -147,7 +183,8 @@ export async function provisionApiPractice(
         password: async () => TEST_PASSWORD,
       })
       if (outcome.status !== 'in-place') throw new Error(`${handle} was not added: ${outcome.status}`)
-      return signedIn(practice.slug, handle, TEST_PASSWORD, outcome.userId)
+      const added = await signedIn(practice.slug, handle, TEST_PASSWORD, outcome.userId)
+      return roles.includes('manager') ? asIfWithCode(added) : added
     },
   }
 }
@@ -259,6 +296,7 @@ export type Command =
   | 'add-staff'
   | 'reset-password'
   | 'unlock-login'
+  | 'reset-two-factor'
   | 'load-services'
   | 'load-products'
   | 'receive-stock'

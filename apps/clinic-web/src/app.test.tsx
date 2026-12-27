@@ -113,6 +113,35 @@ describe('the shell around the signed in pages (spec #9 seam 1, spec #18 seam 3:
     expect(links[8]).toHaveAttribute('aria-current', 'page')
   })
 
+  it('offers Settings to a manager, and the lock to who has a PIN (#102, #103)', async () => {
+    const me = meOf()
+    stubSignedIn(meOf({ practice: { ...me.practice, roles: ['manager', 'veterinarian'] }, hasPin: true }))
+    renderApp('/')
+    await screen.findByRole('heading', { level: 1, name: 'Bu gün' })
+    const rail = within(screen.getByRole('navigation', { name: 'Əsas naviqasiya' }))
+    expect(rail.getByRole('link', { name: 'Ayarlar' })).toHaveAttribute('href', '/settings')
+    expect(rail.getByRole('link', { name: 'Kilidlə' })).toHaveAttribute('href', '/locked')
+  })
+
+  it('a manager who lost the role meanwhile is asked who they are again when the API refuses them, and leaves a page no longer theirs', async () => {
+    const manager = meOf({ practice: { ...meOf().practice, roles: ['manager', 'veterinarian'] } })
+    const state = { me: manager }
+    const asked = stubApi(fetchMock, {
+      ...quietSchedule(manager),
+      'GET /api/me': () => Response.json(state.me),
+      [`GET /api/p/${manager.practice.id}/staff`]: () => {
+        state.me = meOf()
+        return problemAnswer(403, 'Not permitted for these roles')
+      },
+    })
+    const { router } = renderApp('/settings/staff')
+
+    await waitFor(() => expect(router.state.location.pathname).toBe('/'))
+    expect(await screen.findByRole('heading', { level: 1, name: 'Bu gün' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Ayarlar' })).toBeNull()
+    expect(asked.filter(({ path }) => path === '/api/me').length).toBeLessThan(4)
+  })
+
   it('offers the controlled drugs only to those who may read their register, and sends anyone else home from its address (RX-4, #56)', async () => {
     const me = meOf()
     stubSignedIn(meOf({ practice: { ...me.practice, roles: ['assistant', 'receptionist'] } }))

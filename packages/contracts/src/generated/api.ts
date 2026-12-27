@@ -87,6 +87,13 @@ export interface paths {
                 };
             };
             responses: {
+                /** @description The password is right, and the code of the authenticator app is still needed: there is no session yet, and a cookie names the sign in for 10 minutes */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
                 /** @description Signed in: the session cookie is set */
                 204: {
                     headers: {
@@ -109,6 +116,70 @@ export interface paths {
                     content?: never;
                 };
                 /** @description The username is locked (title "Login locked"), or this client sent too many sign ins for now (problem details) */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/sign-in/code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Finish signing in with a code
+         * @description The second step of a sign in answered 202: the six digits the authenticator app shows, or one of the recovery codes, each good once. Five wrong codes end the sign in, and ten in a row lock the codes of the login for 15 minutes.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        code: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Signed in: the session cookie is set */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The code is not right (title "Wrong code"), or the sign in is over and starts again with the password (title "Sign in again") (problem details) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The request does not come from the app's own origin (problem details) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Too many wrong codes, or too many requests from this client for now (problem details) */
                 429: {
                     headers: {
                         [name: string]: unknown;
@@ -220,6 +291,13 @@ export interface paths {
                         } | null;
                     };
                 };
+                /** @description The computer is locked (problem details) */
+                423: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
                 /** @description Too many requests from this client for now (problem details) */
                 429: {
                     headers: {
@@ -246,7 +324,7 @@ export interface paths {
         };
         /**
          * Who is signed in
-         * @description The signed in person, their practice with their roles, and its active locations with the default marked.
+         * @description The person at the computer, who signed in or who unlocked it with a PIN since, their practice with the roles that count for them now, what they have to do before anything else, and the active locations with the default marked.
          */
         get: {
             parameters: {
@@ -276,7 +354,13 @@ export interface paths {
                                 code: string;
                                 roles: ("manager" | "veterinarian" | "assistant" | "receptionist" | "groomer")[];
                                 timeZone: string;
+                                lockAfterMinutes: number;
                             };
+                            /** @enum {string|null} */
+                            mustDo: "choosePassword" | "setUpTwoFactor" | null;
+                            twoFactor: boolean;
+                            hasPin: boolean;
+                            signedInThemselves: boolean;
                             locations: {
                                 /** Format: uuid */
                                 id: string;
@@ -295,6 +379,13 @@ export interface paths {
                 };
                 /** @description The login has no active practice (problem details) */
                 403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -359,9 +450,2562 @@ export interface paths {
                     };
                     content?: never;
                 };
+                /** @description The computer is locked (problem details) */
+                423: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
             };
         };
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change your password
+         * @description Replaces the password of the person at the computer with another they chose, and ends every other session of theirs.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        current: string;
+                        password: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Changed */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Validation failed (problem details) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No session (problem details) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The password is not right (problem details, title "Wrong password") */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Five wrong passwords in 15 minutes: the username is locked (problem details, title "Login locked") */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/two-factor": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Set up an authenticator app
+         * @description Starts setting up an authenticator app, and answers with what the app needs and the recovery codes. It counts, in place of an earlier one, once a code of it is confirmed. Only in a session the person signed in to themselves, with a code when they have an app already.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        password: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description What to set the app up with, answered once */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            uri: string;
+                            key: string;
+                            recoveryCodes: string[];
+                        };
+                    };
+                };
+                /** @description Validation failed (problem details) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No session (problem details) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The password is not right (problem details, title "Wrong password") */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer was unlocked with a PIN, so sign in to do this; or the password is still one somebody else made (problem details) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Five wrong passwords in 15 minutes: the username is locked (problem details, title "Login locked") */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/two-factor/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm the authenticator app
+         * @description Turns the app on with the first code it shows, and an earlier one off. The session becomes one that was signed in to with a code, and every other session of the person ends.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        code: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description On */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not the code the app shows now, or no set up was started (problem details) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No session (problem details) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/pin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set your PIN
+         * @description Sets the PIN the person unlocks a computer of the practice with, in place of the one they had.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        password: string;
+                        pin: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Set */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Validation failed (problem details) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No session (problem details) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The password is not right (problem details, title "Wrong password") */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The person is only a manager, which a PIN never makes anybody; or the password is still one somebody else made (problem details) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Five wrong passwords in 15 minutes: the username is locked (problem details, title "Login locked") */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/pin/remove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Remove your PIN */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        password: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Removed, or there was none */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Validation failed (problem details) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No session (problem details) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The password is not right (problem details, title "Wrong password") */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Five wrong passwords in 15 minutes: the username is locked (problem details, title "Login locked") */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/lock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Lock this computer
+         * @description Every route but these and signing out answers 423 until somebody of the practice gives their PIN.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Locked */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No session (problem details) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/lock/people": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Who can open this computer
+         * @description The people of the practice who have a PIN; somebody whose only role is manager is never one.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The people */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            clinic: string;
+                            people: {
+                                /** Format: uuid */
+                                id: string;
+                                displayName: string;
+                                roles: ("manager" | "veterinarian" | "assistant" | "receptionist" | "groomer")[];
+                            }[];
+                        };
+                    };
+                };
+                /** @description No session (problem details) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/lock/open": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Open this computer with a PIN
+         * @description The person goes on as themselves: from here on their name is on what is written, with their roles but the manager role. Five wrong PINs in 15 minutes lock that PIN for 15 minutes.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        personId: string;
+                        pin: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Open */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Validation failed (problem details) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No session (problem details) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not the PIN of that person (problem details) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description That PIN is locked (problem details) */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/p/{practiceId}/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The clinic and its branches */
+        get: {
+            parameters: {
+                query?: never;
+                header: {
+                    "vetora-location": string;
+                };
+                path: {
+                    practiceId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The clinic as it stands */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            displayName: string;
+                            legalName: string;
+                            address: string | null;
+                            phone: string | null;
+                            taxId: string | null;
+                            lockAfterMinutes: number;
+                            version: number;
+                            logoHash: string | null;
+                            branches: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                address: string | null;
+                                phone: string | null;
+                                isDefault: boolean;
+                                version: number;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Validation failed, or no location header or one not of this practice (problem details) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No session (problem details) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The practice is being updated (problem details) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        /**
+         * Change the clinic's details
+         * @description What is printed from now on, and after how many minutes a shared computer locks.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header: {
+                    "vetora-location": string;
+                    "if-match": string;
+                };
+                path: {
+                    practiceId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        displayName: string;
+                        legalName: string;
+                        address: string | null;
+                        phone: string | null;
+                        taxId: string | null;
+                        lockAfterMinutes: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description The clinic as it stands */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            displayName: string;
+                            legalName: string;
+                            address: string | null;
+                            phone: string | null;
+                            taxId: string | null;
+                            lockAfterMinutes: number;
+                            version: number;
+                            logoHash: string | null;
+                            branches: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                address: string | null;
+                                phone: string | null;
+                                isDefault: boolean;
+                                version: number;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Validation failed, or no location header or one not of this practice (problem details) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No session (problem details) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Somebody changed it since: read it again (problem details) */
+                412: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The practice is being updated (problem details) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/p/{practiceId}/settings/logo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The clinic's logo
+         * @description The image itself, in a `data:` address.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header: {
+                    "vetora-location": string;
+                };
+                path: {
+                    practiceId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The logo */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            logo: string | null;
+                        };
+                    };
+                };
+                /** @description Validation failed, or no location header or one not of this practice (problem details) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No session (problem details) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The practice is being updated, or the storage did not answer (problem details) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        /**
+         * Set the logo
+         * @description A PNG or a JPEG of 500 KB or less, told by its first bytes, in place of any other.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header: {
+                    "vetora-location": string;
+                };
+                path: {
+                    practiceId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "multipart/form-data": {
+                        /** Format: binary */
+                        file: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The clinic as it stands */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            displayName: string;
+                            legalName: string;
+                            address: string | null;
+                            phone: string | null;
+                            taxId: string | null;
+                            lockAfterMinutes: number;
+                            version: number;
+                            logoHash: string | null;
+                            branches: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                address: string | null;
+                                phone: string | null;
+                                isDefault: boolean;
+                                version: number;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Validation failed, or no location header or one not of this practice (problem details) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No session (problem details) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The logo is larger than 500 KB (problem details) */
+                413: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not a PNG or a JPEG (problem details) */
+                415: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The practice is being updated, or the storage did not answer (problem details) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        /**
+         * Remove the logo
+         * @description Documents have the name alone from now on; the image stays for those already issued.
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header: {
+                    "vetora-location": string;
+                };
+                path: {
+                    practiceId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The clinic as it stands */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            displayName: string;
+                            legalName: string;
+                            address: string | null;
+                            phone: string | null;
+                            taxId: string | null;
+                            lockAfterMinutes: number;
+                            version: number;
+                            logoHash: string | null;
+                            branches: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                address: string | null;
+                                phone: string | null;
+                                isDefault: boolean;
+                                version: number;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Validation failed, or no location header or one not of this practice (problem details) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No session (problem details) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The practice is being updated (problem details) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/p/{practiceId}/locations/{locationId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Add a branch
+         * @description With its Store and its first room, as the first branch has. The id is a UUID v7 the client generates: the same again changes nothing.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header: {
+                    "vetora-location": string;
+                };
+                path: {
+                    practiceId: string;
+                    locationId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        name: string;
+                        address: string | null;
+                        phone: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description The clinic as it stands */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            displayName: string;
+                            legalName: string;
+                            address: string | null;
+                            phone: string | null;
+                            taxId: string | null;
+                            lockAfterMinutes: number;
+                            version: number;
+                            logoHash: string | null;
+                            branches: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                address: string | null;
+                                phone: string | null;
+                                isDefault: boolean;
+                                version: number;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Validation failed, or no location header or one not of this practice (problem details) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No session (problem details) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The practice has a branch of this name (`name_taken`), or the id is another branch (problem details) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The practice is being updated (problem details) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/p/{practiceId}/locations/{locationId}/details": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change a branch */
+        put: {
+            parameters: {
+                query?: never;
+                header: {
+                    "vetora-location": string;
+                    "if-match": string;
+                };
+                path: {
+                    practiceId: string;
+                    locationId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        name: string;
+                        address: string | null;
+                        phone: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description The clinic as it stands */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            displayName: string;
+                            legalName: string;
+                            address: string | null;
+                            phone: string | null;
+                            taxId: string | null;
+                            lockAfterMinutes: number;
+                            version: number;
+                            logoHash: string | null;
+                            branches: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                address: string | null;
+                                phone: string | null;
+                                isDefault: boolean;
+                                version: number;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Validation failed, or no location header or one not of this practice (problem details) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No session (problem details) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No such branch (problem details) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The practice has a branch of this name (`name_taken`) (problem details) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Somebody changed it since: read it again (problem details) */
+                412: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The practice is being updated (problem details) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/p/{practiceId}/price-list/services": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The services of the price list
+         * @description Every service, those taken off the list too.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header: {
+                    "vetora-location": string;
+                };
+                path: {
+                    practiceId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Every service */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            services: {
+                                names: {
+                                    az: string | null;
+                                    ru: string | null;
+                                    en: string | null;
+                                };
+                                /** @enum {string} */
+                                category: "consultation" | "procedure" | "lab" | "grooming" | "boarding" | "other";
+                                priceMinor: number;
+                                /** Format: uuid */
+                                id: string;
+                                active: boolean;
+                                /** @enum {string} */
+                                currency: "AZN";
+                                version: number;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Validation failed, or no location header or one not of this practice (problem details) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No session (problem details) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The practice is being updated (problem details) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/p/{practiceId}/price-list/services/{serviceId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Add a service
+         * @description In the practice's currency. The id is a UUID v7 the client generates: the same again changes nothing.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header: {
+                    "vetora-location": string;
+                };
+                path: {
+                    practiceId: string;
+                    serviceId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        names: {
+                            az: string | null;
+                            ru: string | null;
+                            en: string | null;
+                        };
+                        /** @enum {string} */
+                        category: "consultation" | "procedure" | "lab" | "grooming" | "boarding" | "other";
+                        priceMinor: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Every service */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            services: {
+                                names: {
+                                    az: string | null;
+                                    ru: string | null;
+                                    en: string | null;
+                                };
+                                /** @enum {string} */
+                                category: "consultation" | "procedure" | "lab" | "grooming" | "boarding" | "other";
+                                priceMinor: number;
+                                /** Format: uuid */
+                                id: string;
+                                active: boolean;
+                                /** @enum {string} */
+                                currency: "AZN";
+                                version: number;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Validation failed, or no location header or one not of this practice (problem details) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No session (problem details) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Another entry has the name (`name_taken`, with its language in `errors`), or the id is another entry (problem details) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The practice is being updated (problem details) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/p/{practiceId}/price-list/services/{serviceId}/details": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change a service
+         * @description Its names, category and price, and whether it is on the list. A line of an invoice keeps the name and the price it was added with (IN-4).
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header: {
+                    "vetora-location": string;
+                    "if-match": string;
+                };
+                path: {
+                    practiceId: string;
+                    serviceId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        names: {
+                            az: string | null;
+                            ru: string | null;
+                            en: string | null;
+                        };
+                        /** @enum {string} */
+                        category: "consultation" | "procedure" | "lab" | "grooming" | "boarding" | "other";
+                        priceMinor: number;
+                        active: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description Every service */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            services: {
+                                names: {
+                                    az: string | null;
+                                    ru: string | null;
+                                    en: string | null;
+                                };
+                                /** @enum {string} */
+                                category: "consultation" | "procedure" | "lab" | "grooming" | "boarding" | "other";
+                                priceMinor: number;
+                                /** Format: uuid */
+                                id: string;
+                                active: boolean;
+                                /** @enum {string} */
+                                currency: "AZN";
+                                version: number;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Validation failed, or no location header or one not of this practice (problem details) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No session (problem details) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No such entry (problem details) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Another entry has the name (`name_taken`, with its language in `errors`) (problem details) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Somebody changed it since: read it again (problem details) */
+                412: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The practice is being updated (problem details) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/p/{practiceId}/price-list/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The products of the price list
+         * @description Every product with its doses, those taken off the list too.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header: {
+                    "vetora-location": string;
+                };
+                path: {
+                    practiceId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Every product */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            products: {
+                                names: {
+                                    az: string | null;
+                                    ru: string | null;
+                                    en: string | null;
+                                };
+                                /** @enum {string} */
+                                kind: "drug" | "consumable" | "retail";
+                                /** @enum {string} */
+                                stockUnit: "ml" | "tablet" | "piece" | "gram" | "ampoule";
+                                packSize: number | null;
+                                strength: string | null;
+                                concentration: {
+                                    amount: number;
+                                    /** @enum {string} */
+                                    unit: "mcg" | "mg" | "g" | "iu";
+                                } | null;
+                                isControlled: boolean;
+                                requiresPrescription: boolean;
+                                priceMinor: number;
+                                minStock: number | null;
+                                doses: {
+                                    /** Format: uuid */
+                                    speciesId: string;
+                                    /** @enum {string|null} */
+                                    route: "oral" | "subcutaneous" | "intramuscular" | "intravenous" | "topical" | "eye" | "ear" | null;
+                                    usualPerKg: number;
+                                    maxPerKg: number | null;
+                                    /** @enum {string} */
+                                    unit: "mcg" | "mg" | "g" | "iu";
+                                }[];
+                                /** Format: uuid */
+                                id: string;
+                                active: boolean;
+                                /** @enum {string} */
+                                currency: "AZN";
+                                version: number;
+                                inUse: boolean;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Validation failed, or no location header or one not of this practice (problem details) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No session (problem details) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The practice is being updated (problem details) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/p/{practiceId}/price-list/products/{productId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Add a product
+         * @description With its doses, in the practice's currency. The id is a UUID v7 the client generates: the same again changes nothing.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header: {
+                    "vetora-location": string;
+                };
+                path: {
+                    practiceId: string;
+                    productId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        names: {
+                            az: string | null;
+                            ru: string | null;
+                            en: string | null;
+                        };
+                        /** @enum {string} */
+                        kind: "drug" | "consumable" | "retail";
+                        /** @enum {string} */
+                        stockUnit: "ml" | "tablet" | "piece" | "gram" | "ampoule";
+                        packSize: number | null;
+                        strength: string | null;
+                        concentration: {
+                            amount: number;
+                            /** @enum {string} */
+                            unit: "mcg" | "mg" | "g" | "iu";
+                        } | null;
+                        isControlled: boolean;
+                        requiresPrescription: boolean;
+                        priceMinor: number;
+                        minStock: number | null;
+                        doses: {
+                            /** Format: uuid */
+                            speciesId: string;
+                            /** @enum {string|null} */
+                            route: "oral" | "subcutaneous" | "intramuscular" | "intravenous" | "topical" | "eye" | "ear" | null;
+                            usualPerKg: number;
+                            maxPerKg: number | null;
+                            /** @enum {string} */
+                            unit: "mcg" | "mg" | "g" | "iu";
+                        }[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Every product */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            products: {
+                                names: {
+                                    az: string | null;
+                                    ru: string | null;
+                                    en: string | null;
+                                };
+                                /** @enum {string} */
+                                kind: "drug" | "consumable" | "retail";
+                                /** @enum {string} */
+                                stockUnit: "ml" | "tablet" | "piece" | "gram" | "ampoule";
+                                packSize: number | null;
+                                strength: string | null;
+                                concentration: {
+                                    amount: number;
+                                    /** @enum {string} */
+                                    unit: "mcg" | "mg" | "g" | "iu";
+                                } | null;
+                                isControlled: boolean;
+                                requiresPrescription: boolean;
+                                priceMinor: number;
+                                minStock: number | null;
+                                doses: {
+                                    /** Format: uuid */
+                                    speciesId: string;
+                                    /** @enum {string|null} */
+                                    route: "oral" | "subcutaneous" | "intramuscular" | "intravenous" | "topical" | "eye" | "ear" | null;
+                                    usualPerKg: number;
+                                    maxPerKg: number | null;
+                                    /** @enum {string} */
+                                    unit: "mcg" | "mg" | "g" | "iu";
+                                }[];
+                                /** Format: uuid */
+                                id: string;
+                                active: boolean;
+                                /** @enum {string} */
+                                currency: "AZN";
+                                version: number;
+                                inUse: boolean;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Validation failed, or no location header or one not of this practice (problem details) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No session (problem details) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No such product, or a dose for a species the practice does not have (problem details) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Another entry has the name (`name_taken`, with its language in `errors`), or the id is another entry (problem details) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The practice is being updated (problem details) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/p/{practiceId}/price-list/products/{productId}/details": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change a product
+         * @description All of it, its doses too: one left out is taken off. Of a product in use the stock unit, and whether it is controlled, do not change (`vetora.frozen_record`).
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header: {
+                    "vetora-location": string;
+                    "if-match": string;
+                };
+                path: {
+                    practiceId: string;
+                    productId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        names: {
+                            az: string | null;
+                            ru: string | null;
+                            en: string | null;
+                        };
+                        /** @enum {string} */
+                        kind: "drug" | "consumable" | "retail";
+                        /** @enum {string} */
+                        stockUnit: "ml" | "tablet" | "piece" | "gram" | "ampoule";
+                        packSize: number | null;
+                        strength: string | null;
+                        concentration: {
+                            amount: number;
+                            /** @enum {string} */
+                            unit: "mcg" | "mg" | "g" | "iu";
+                        } | null;
+                        isControlled: boolean;
+                        requiresPrescription: boolean;
+                        priceMinor: number;
+                        minStock: number | null;
+                        doses: {
+                            /** Format: uuid */
+                            speciesId: string;
+                            /** @enum {string|null} */
+                            route: "oral" | "subcutaneous" | "intramuscular" | "intravenous" | "topical" | "eye" | "ear" | null;
+                            usualPerKg: number;
+                            maxPerKg: number | null;
+                            /** @enum {string} */
+                            unit: "mcg" | "mg" | "g" | "iu";
+                        }[];
+                        active: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description Every product */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            products: {
+                                names: {
+                                    az: string | null;
+                                    ru: string | null;
+                                    en: string | null;
+                                };
+                                /** @enum {string} */
+                                kind: "drug" | "consumable" | "retail";
+                                /** @enum {string} */
+                                stockUnit: "ml" | "tablet" | "piece" | "gram" | "ampoule";
+                                packSize: number | null;
+                                strength: string | null;
+                                concentration: {
+                                    amount: number;
+                                    /** @enum {string} */
+                                    unit: "mcg" | "mg" | "g" | "iu";
+                                } | null;
+                                isControlled: boolean;
+                                requiresPrescription: boolean;
+                                priceMinor: number;
+                                minStock: number | null;
+                                doses: {
+                                    /** Format: uuid */
+                                    speciesId: string;
+                                    /** @enum {string|null} */
+                                    route: "oral" | "subcutaneous" | "intramuscular" | "intravenous" | "topical" | "eye" | "ear" | null;
+                                    usualPerKg: number;
+                                    maxPerKg: number | null;
+                                    /** @enum {string} */
+                                    unit: "mcg" | "mg" | "g" | "iu";
+                                }[];
+                                /** Format: uuid */
+                                id: string;
+                                active: boolean;
+                                /** @enum {string} */
+                                currency: "AZN";
+                                version: number;
+                                inUse: boolean;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Validation failed, or no location header or one not of this practice (problem details) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No session (problem details) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No such product, or a dose for a species the practice does not have (problem details) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Another entry has the name (`name_taken`, with its language in `errors`) (problem details) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Somebody changed it since: read it again (problem details) */
+                412: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The practice is being updated (problem details) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/p/{practiceId}/staff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The staff and their logins
+         * @description Everybody with a login at the practice, closed ones too.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header: {
+                    "vetora-location": string;
+                };
+                path: {
+                    practiceId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The staff */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            staff: {
+                                /** Format: uuid */
+                                id: string;
+                                handle: string;
+                                displayName: string;
+                                roles: ("manager" | "veterinarian" | "assistant" | "receptionist" | "groomer")[];
+                                active: boolean;
+                                /** Format: date-time */
+                                lockedUntil: string | null;
+                                temporaryPassword: boolean;
+                                twoFactor: boolean;
+                                hasPin: boolean;
+                                version: number;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Validation failed, or no location header or one not of this practice (problem details) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No session (problem details) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The practice is being updated (problem details) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/p/{practiceId}/staff/{staffId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Add a colleague
+         * @description Makes a login at the practice and answers with its first password, which its person replaces before anything else.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header: {
+                    "vetora-location": string;
+                };
+                path: {
+                    practiceId: string;
+                    staffId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        handle: string;
+                        displayName: string;
+                        roles: ("manager" | "veterinarian" | "assistant" | "receptionist" | "groomer")[];
+                    };
+                };
+            };
+            responses: {
+                /** @description The password they sign in with first, answered once */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            password: string;
+                        };
+                    };
+                };
+                /** @description Validation failed, or no location header or one not of this practice (problem details) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No session (problem details) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The username is taken at this practice, or the id is (problem details) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The practice is being updated (problem details) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/p/{practiceId}/staff/{staffId}/details": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change a colleague's name and roles */
+        put: {
+            parameters: {
+                query?: never;
+                header: {
+                    "vetora-location": string;
+                    "if-match": string;
+                };
+                path: {
+                    practiceId: string;
+                    staffId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        displayName: string;
+                        roles: ("manager" | "veterinarian" | "assistant" | "receptionist" | "groomer")[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Saved; the roles hold from their next request */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Validation failed, or no location header or one not of this practice (problem details) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No session (problem details) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No staff member of the practice has this id (problem details) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description A manager does not take the role from themselves (problem details) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Somebody changed them since: read them again (problem details) */
+                412: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The practice is being updated (problem details) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/p/{practiceId}/staff/{staffId}/password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reset a colleague's password
+         * @description Makes them a new first password, ends their sessions and removes their PIN.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "vetora-location": string;
+                };
+                path: {
+                    practiceId: string;
+                    staffId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The password they sign in with first, answered once */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            password: string;
+                        };
+                    };
+                };
+                /** @description Validation failed, or no location header or one not of this practice (problem details) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No session (problem details) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No staff member of the practice has this id (problem details) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description It is your own login: change it on your profile (problem details, title "Your own login") */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The practice is being updated (problem details) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/p/{practiceId}/staff/{staffId}/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Close, open or unlock a colleague's login
+         * @description Closes a login, which ends its sessions and signs in nowhere, or opens it again; unlocks one that wrong passwords locked; or takes a lost authenticator app off it.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "vetora-location": string;
+                };
+                path: {
+                    practiceId: string;
+                    staffId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        act: "close" | "open" | "unlock" | "removeApp";
+                    };
+                };
+            };
+            responses: {
+                /** @description Done */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Validation failed, or no location header or one not of this practice (problem details) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No session (problem details) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No staff member of the practice has this id (problem details) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description It is your own login: change it on your profile (problem details, title "Your own login") */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The practice is being updated (problem details) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -436,8 +3080,15 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
                 403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -548,7 +3199,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -564,6 +3215,13 @@ export interface paths {
                 };
                 /** @description The species has a breed of this name (problem details) */
                 409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -664,8 +3322,15 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
                 403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -787,7 +3452,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -803,6 +3468,13 @@ export interface paths {
                 };
                 /** @description The microchip is another patient's, or the patient is not this client's (problem details) */
                 409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -961,7 +3633,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -970,6 +3642,13 @@ export interface paths {
                 };
                 /** @description No such visit, or a cancelled one (problem details) */
                 404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -1093,7 +3772,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -1109,6 +3788,13 @@ export interface paths {
                 };
                 /** @description Nobody is waiting under the arrival, the appointment is not a house call that is still to come, the microchip is another patient's, the patient is not this client's, or the visit id is another visit (problem details) */
                 409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -1193,7 +3879,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -1216,6 +3902,13 @@ export interface paths {
                 };
                 /** @description Another change came first: the version is stale (problem details) */
                 412: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -1290,7 +3983,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -1313,6 +4006,13 @@ export interface paths {
                 };
                 /** @description Another change came first: the version is stale (problem details) */
                 412: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -1386,7 +4086,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -1409,6 +4109,13 @@ export interface paths {
                 };
                 /** @description Another change came first: the version is stale (problem details) */
                 412: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -1506,8 +4213,15 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
                 403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -1600,7 +4314,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -1616,6 +4330,13 @@ export interface paths {
                 };
                 /** @description The visit is completed, or an id is another diagnosis or problem, or a diagnosis taken off since (problem details) */
                 409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -1698,7 +4419,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -1714,6 +4435,13 @@ export interface paths {
                 };
                 /** @description The visit is completed (problem details naming the rule) */
                 409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -1811,7 +4539,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -1827,6 +4555,13 @@ export interface paths {
                 };
                 /** @description The section was amended since it was read, the visit is a draft, or the id is another amendment (problem details) */
                 409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -1923,6 +4658,7 @@ export interface paths {
                                     address: string | null;
                                     phone: string | null;
                                     taxId: string | null;
+                                    logoHash: string | null;
                                 };
                                 isDraft: boolean;
                                 /** Format: date */
@@ -1987,6 +4723,7 @@ export interface paths {
                                     address: string | null;
                                     phone: string | null;
                                     taxId: string | null;
+                                    logoHash: string | null;
                                 };
                                 isDraft: boolean;
                                 /** Format: date */
@@ -2072,6 +4809,7 @@ export interface paths {
                                     address: string | null;
                                     phone: string | null;
                                     taxId: string | null;
+                                    logoHash: string | null;
                                 };
                                 isDraft: boolean;
                                 number: string | null;
@@ -2146,6 +4884,7 @@ export interface paths {
                                     address: string | null;
                                     phone: string | null;
                                     taxId: string | null;
+                                    logoHash: string | null;
                                 };
                                 isDraft: boolean;
                                 /** Format: date */
@@ -2207,6 +4946,7 @@ export interface paths {
                                     address: string | null;
                                     phone: string | null;
                                     taxId: string | null;
+                                    logoHash: string | null;
                                 };
                                 isDraft: boolean;
                                 /** Format: date */
@@ -2246,6 +4986,7 @@ export interface paths {
                             };
                             /** @enum {string} */
                             language: "az" | "ru" | "en";
+                            logo: string | null;
                         };
                     };
                 };
@@ -2263,7 +5004,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -2284,7 +5025,14 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description The practice is being updated (problem details) */
+                /** @description The computer is locked (problem details) */
+                423: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The practice is being updated, or the storage did not give the logo (problem details) */
                 503: {
                     headers: {
                         [name: string]: unknown;
@@ -2369,8 +5117,15 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
                 403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -2481,7 +5236,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -2497,6 +5252,13 @@ export interface paths {
                 };
                 /** @description It is a draft, was cancelled or is void, or the patient has no vaccination (problem details) */
                 409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -2570,7 +5332,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -2579,6 +5341,13 @@ export interface paths {
                 };
                 /** @description No such document (problem details) */
                 404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -2669,7 +5438,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -2678,6 +5447,13 @@ export interface paths {
                 };
                 /** @description No such patient (problem details) */
                 404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -2781,7 +5557,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -2811,6 +5587,13 @@ export interface paths {
                 };
                 /** @description The file is none of the types that may be attached (problem details) */
                 415: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -2886,7 +5669,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -2895,6 +5678,13 @@ export interface paths {
                 };
                 /** @description No such file of the patient, or it was taken off (problem details) */
                 404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -2988,7 +5778,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -2997,6 +5787,13 @@ export interface paths {
                 };
                 /** @description No such file of the patient (problem details) */
                 404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -3090,7 +5887,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -3106,6 +5903,13 @@ export interface paths {
                 };
                 /** @description The visit is completed (problem details naming vetora.frozen_record), or the reading id is another visit's reading */
                 409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -3191,7 +5995,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -3200,6 +6004,13 @@ export interface paths {
                 };
                 /** @description No such visit, or a cancelled one (problem details) */
                 404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -3288,8 +6099,15 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
                 403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -3385,8 +6203,15 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
                 403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -3468,7 +6293,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -3477,6 +6302,13 @@ export interface paths {
                 };
                 /** @description The location has a room of this name (`name_taken`), or the id is something else (`taken`) */
                 409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -3558,7 +6390,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -3574,6 +6406,13 @@ export interface paths {
                 };
                 /** @description A house call takes no room (problem details) */
                 409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -3691,8 +6530,15 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
                 403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -3830,7 +6676,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -3839,6 +6685,13 @@ export interface paths {
                 };
                 /** @description No such appointment at the location (problem details) */
                 404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -3921,7 +6774,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -3930,6 +6783,13 @@ export interface paths {
                 };
                 /** @description The vet or the room is booked at that time (`taken`), no room is free (`none_free`), the day is over (`past`), or the type, the vet or the room is not offered (`not_offered`), each beside its field; the patient is not the client's, or the due item is not the patient's, or the id is another appointment, or this one asked for otherwise */
                 409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -4022,7 +6882,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -4045,6 +6905,13 @@ export interface paths {
                 };
                 /** @description Another change came first: the version is stale (problem details) */
                 412: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -4121,7 +6988,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -4144,6 +7011,13 @@ export interface paths {
                 };
                 /** @description Another change came first: the version is stale (problem details) */
                 412: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -4219,7 +7093,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -4242,6 +7116,13 @@ export interface paths {
                 };
                 /** @description Another change came first: the version is stale (problem details) */
                 412: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -4317,7 +7198,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -4340,6 +7221,13 @@ export interface paths {
                 };
                 /** @description Another change came first: the version is stale (problem details) */
                 412: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -4453,8 +7341,15 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
                 403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -4585,7 +7480,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -4601,6 +7496,13 @@ export interface paths {
                 };
                 /** @description The appointment is a house call, over, or somebody arrived for it already; the microchip is another patient's; the patient is not this client's; or the id is another arrival (problem details) */
                 409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -4675,7 +7577,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -4691,6 +7593,13 @@ export interface paths {
                 };
                 /** @description They are with the vet, or were seen (problem details) */
                 409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -4784,7 +7693,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -4800,6 +7709,13 @@ export interface paths {
                 };
                 /** @description The reading id is another reading (problem details) */
                 409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -4859,7 +7775,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -4945,8 +7861,15 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
                 403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -5085,8 +8008,15 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
                 403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -5223,7 +8153,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -5232,6 +8162,13 @@ export interface paths {
                 };
                 /** @description No such invoice (problem details) */
                 404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -5388,7 +8325,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -5404,6 +8341,13 @@ export interface paths {
                 };
                 /** @description The patient or client is not the visit's, the visit already has an invoice, an id is another invoice's or line's, or the product is dispensed under a prescription (problem details) */
                 409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -5554,7 +8498,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -5577,6 +8521,13 @@ export interface paths {
                 };
                 /** @description Another change came first: the version is stale (problem details) */
                 412: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -5721,7 +8672,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -5744,6 +8695,13 @@ export interface paths {
                 };
                 /** @description Another change came first: the version is stale (problem details) */
                 412: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -5898,7 +8856,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -5921,6 +8879,13 @@ export interface paths {
                 };
                 /** @description Another change came first: the version is stale (problem details) */
                 412: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -6074,7 +9039,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -6097,6 +9062,13 @@ export interface paths {
                 };
                 /** @description Another change came first: the version is stale (problem details) */
                 412: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -6236,7 +9208,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -6259,6 +9231,13 @@ export interface paths {
                 };
                 /** @description Another change came first: the version is stale (problem details) */
                 412: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -6396,7 +9375,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -6419,6 +9398,13 @@ export interface paths {
                 };
                 /** @description Another change came first: the version is stale (problem details) */
                 412: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -6562,7 +9548,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -6585,6 +9571,13 @@ export interface paths {
                 };
                 /** @description Another change came first: the version is stale (problem details) */
                 412: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -6671,8 +9664,15 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
                 403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -6777,8 +9777,15 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
                 403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -6869,8 +9876,15 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
                 403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -7018,7 +10032,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -7034,6 +10048,13 @@ export interface paths {
                 };
                 /** @description More than what is held for it (problem details naming `amountMinor` in `errors`), it is not such a draft, or the refund id is another payment */
                 409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -7104,7 +10125,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -7127,6 +10148,13 @@ export interface paths {
                 };
                 /** @description Another change came first: the version is stale (problem details) */
                 412: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -7272,7 +10300,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -7295,6 +10323,13 @@ export interface paths {
                 };
                 /** @description Another change came first: the version is stale (problem details) */
                 412: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -7382,8 +10417,15 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
                 403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -7534,7 +10576,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -7557,6 +10599,13 @@ export interface paths {
                 };
                 /** @description Another change came first: the version is stale (problem details) */
                 412: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -7648,8 +10697,15 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
                 403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -7746,7 +10802,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -7755,6 +10811,13 @@ export interface paths {
                 };
                 /** @description No such client (problem details) */
                 404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -7866,7 +10929,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -7882,6 +10945,13 @@ export interface paths {
                 };
                 /** @description The client changed since they were read (problem details) */
                 412: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -7989,8 +11059,15 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
                 403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -8182,7 +11259,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -8191,6 +11268,13 @@ export interface paths {
                 };
                 /** @description No such patient (problem details) */
                 404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -8289,7 +11373,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -8312,6 +11396,13 @@ export interface paths {
                 };
                 /** @description The patient changed since it was read (problem details) */
                 412: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -8394,7 +11485,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -8410,6 +11501,13 @@ export interface paths {
                 };
                 /** @description The patient changed since it was read (problem details) */
                 412: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -8588,7 +11686,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -8597,6 +11695,13 @@ export interface paths {
                 };
                 /** @description No such patient (problem details) */
                 404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -8791,7 +11896,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -8807,6 +11912,13 @@ export interface paths {
                 };
                 /** @description The id is another record (problem details) */
                 409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -8988,7 +12100,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -8997,6 +12109,13 @@ export interface paths {
                 };
                 /** @description No such record of the patient (problem details) */
                 404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -9127,8 +12246,15 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
                 403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -9213,7 +12339,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -9236,6 +12362,13 @@ export interface paths {
                 };
                 /** @description The item changed since it was read (problem details) */
                 412: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -9347,7 +12480,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -9356,6 +12489,13 @@ export interface paths {
                 };
                 /** @description No such visit, or a cancelled one (problem details) */
                 404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -9464,7 +12604,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -9487,6 +12627,13 @@ export interface paths {
                 };
                 /** @description The recheck changed since it was read (problem details) */
                 412: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -9578,8 +12725,15 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
                 403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -9695,7 +12849,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -9711,6 +12865,13 @@ export interface paths {
                 };
                 /** @description The id is another protocol (problem details) */
                 409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -9823,7 +12984,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -9839,6 +13000,13 @@ export interface paths {
                 };
                 /** @description The protocol changed since it was read (problem details) */
                 412: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -9938,7 +13106,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -9954,6 +13122,13 @@ export interface paths {
                 };
                 /** @description The client owns the patient already, somebody else does than the person read, or an id is another period or another client (problem details) */
                 409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -10052,7 +13227,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -10068,6 +13243,13 @@ export interface paths {
                 };
                 /** @description The id is another problem (problem details) */
                 409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -10169,7 +13351,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -10185,6 +13367,13 @@ export interface paths {
                 };
                 /** @description The problem changed since it was read (problem details) */
                 412: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -10272,7 +13461,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -10288,6 +13477,13 @@ export interface paths {
                 };
                 /** @description The id is another alert (problem details) */
                 409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -10368,7 +13564,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -10377,6 +13573,13 @@ export interface paths {
                 };
                 /** @description No such alert of the patient (problem details) */
                 404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -10516,7 +13719,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -10525,6 +13728,13 @@ export interface paths {
                 };
                 /** @description No such client (problem details) */
                 404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -10679,7 +13889,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -10695,6 +13905,13 @@ export interface paths {
                 };
                 /** @description The client no longer owes what the person read (problem details naming `owedMinor` in `errors`), or the payment id is another payment (naming `paymentId`) */
                 409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -10778,7 +13995,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -10794,6 +14011,13 @@ export interface paths {
                 };
                 /** @description Another number was recorded since the person read it (problem details naming `replacesId` in `errors`), or the receipt id is another receipt */
                 409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -10945,7 +14169,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -10961,6 +14185,13 @@ export interface paths {
                 };
                 /** @description More than what is left of the payment (problem details naming `amountMinor` in `errors`), or the refund id is another payment */
                 409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -11079,8 +14310,15 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
                 403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -11210,7 +14448,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -11219,6 +14457,13 @@ export interface paths {
                 };
                 /** @description The day's cash changed since it was read, or the day is closed already or has not come (problem details naming the field in `errors`), or the close id is another close */
                 409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -11313,8 +14558,15 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
                 403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -11451,7 +14703,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -11460,6 +14712,13 @@ export interface paths {
                 };
                 /** @description No such product (problem details) */
                 404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -11545,8 +14804,15 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
                 403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -11640,7 +14906,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -11649,6 +14915,13 @@ export interface paths {
                 };
                 /** @description The supplier's document was received before (`already_received`), the place is not in use (`no_place`), or lines are refused, each named in `errors` with why; or the id is another delivery (`taken`) */
                 409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -11730,7 +15003,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -11739,6 +15012,13 @@ export interface paths {
                 };
                 /** @description The location has a place of this name (`name_taken`), or the id is a place that is not in use there (`taken`) */
                 409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -11820,7 +15100,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -11836,6 +15116,13 @@ export interface paths {
                 };
                 /** @description The batch holds less (`more_than_on_hand`), or the id is another movement (`taken`) */
                 409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -11918,7 +15205,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -11934,6 +15221,13 @@ export interface paths {
                 };
                 /** @description The batch holds less (`more_than_on_hand`), the place is not in use (`no_place`) or is where the batch is (`same_place`), a batch is set aside (`quarantined`) or has another expiry date there (`expiry_differs`), each named in `errors`; or the id is another transfer (`taken`) */
                 409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -12053,7 +15347,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -12062,6 +15356,13 @@ export interface paths {
                 };
                 /** @description No such count (problem details) */
                 404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -12127,7 +15428,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -12136,6 +15437,13 @@ export interface paths {
                 };
                 /** @description The place is being counted already (`already_open`) or is not in use (`no_place`), or the id is another count (`taken`) */
                 409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -12216,7 +15524,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -12232,6 +15540,13 @@ export interface paths {
                 };
                 /** @description The count is closed (`closed`) */
                 409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -12312,7 +15627,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -12328,6 +15643,13 @@ export interface paths {
                 };
                 /** @description Something differs and no reason is given (`reason_required`), or batches hold less by now than their difference takes, each named in `errors` by its id (`count_again`), or a colleague closed it (`closed`) */
                 409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -12412,8 +15734,15 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
                 403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -12506,7 +15835,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -12515,6 +15844,13 @@ export interface paths {
                 };
                 /** @description No such visit, or a cancelled one; or no such active drug (problem details) */
                 404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -12642,8 +15978,15 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
                 403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -12798,7 +16141,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -12814,6 +16157,13 @@ export interface paths {
                 };
                 /** @description The visit already has a draft prescription, or an id is another visit's prescription, or a line written otherwise or elsewhere; or the dose cannot be worked out as asked (problem details) */
                 409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -12963,7 +16313,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -12986,6 +16336,13 @@ export interface paths {
                 };
                 /** @description Another change came first: the version is stale (problem details) */
                 412: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -13133,7 +16490,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -13156,6 +16513,13 @@ export interface paths {
                 };
                 /** @description Another change came first: the version is stale (problem details) */
                 412: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -13284,7 +16648,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -13307,6 +16671,13 @@ export interface paths {
                 };
                 /** @description Another change came first: the version is stale (problem details) */
                 412: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -13433,7 +16804,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -13456,6 +16827,13 @@ export interface paths {
                 };
                 /** @description Another change came first: the version is stale (problem details) */
                 412: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -13588,7 +16966,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -13611,6 +16989,13 @@ export interface paths {
                 };
                 /** @description Another change came first: the version is stale (problem details) */
                 412: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -13689,8 +17074,15 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
                 403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -13827,7 +17219,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -13843,6 +17235,13 @@ export interface paths {
                 };
                 /** @description Refused by a rule of the record: the prescription not issued, the line to buy at a pharmacy, more than is left of it, a lot that is expired, put aside, elsewhere or of another product, more than the lot holds, or the visit's invoice issued (problem details naming the rule); or the dispense id is another dispense's (problem details) */
                 409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -13972,8 +17371,15 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
                 403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -14133,7 +17539,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -14149,6 +17555,13 @@ export interface paths {
                 };
                 /** @description Refused by a rule of the record: a lot that is expired, put aside, elsewhere or of another product, more than the lot holds, or the visit's invoice issued (problem details naming the rule); or the id is of something else given, or the dose cannot be worked out or comes out otherwise than it was shown (problem details) */
                 409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -14289,7 +17702,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -14305,6 +17718,13 @@ export interface paths {
                 };
                 /** @description It is recorded otherwise already (problem details) */
                 409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -14387,8 +17807,15 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
                 403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -14506,7 +17933,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -14515,6 +17942,13 @@ export interface paths {
                 };
                 /** @description No such controlled drug (problem details) */
                 404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
                     headers: {
                         [name: string]: unknown;
                     };

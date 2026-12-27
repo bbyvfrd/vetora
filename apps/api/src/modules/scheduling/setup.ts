@@ -1,5 +1,6 @@
 import { and, asc, eq, sql } from 'drizzle-orm'
 import { violatedKeyOf } from '../../platform/db/errors.js'
+import { FIRST_ROOM } from '../../platform/db/new-location.js'
 import { staffMember } from '../../platform/db/platform-tables.js'
 import { practiceContext } from '../../platform/request-context.js'
 import { appointmentType, RESOURCE_ROOM_NAME, resource } from './schema.js'
@@ -88,4 +89,9 @@ export async function changeType(input: { id: string; durationMinutes: number; n
     })
     .where(eq(appointmentType.id, input.id))
   return 'saved' as const
+}
+
+/** The room a new location starts with, so that an appointment that takes one can be booked. */
+export async function addFirstRoom(locationId: string): Promise<void> {
+  await practiceContext().db.insert(resource).values({ locationId, kind: 'room', name: FIRST_ROOM })
 }

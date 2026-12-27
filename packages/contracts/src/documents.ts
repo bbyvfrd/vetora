@@ -5,6 +5,7 @@ import { Language } from './me.js'
 import { BreedNames, Names, Sex } from './patients.js'
 import { PracticePath } from './practice.js'
 import { Prescription } from './prescriptions.js'
+import { LogoImage } from './settings.js'
 import { ClientName, StaffName } from './visit-parts.js'
 import { VisitDiagnosis } from './visit-record.js'
 
@@ -15,7 +16,7 @@ import { VisitDiagnosis } from './visit-record.js'
  */
 
 /** Raised when a sheet or its words change, so that an issued document says which it was printed from (packages/documents holds it to that). */
-export const DOCUMENT_TEMPLATE_VERSION = 1
+export const DOCUMENT_TEMPLATE_VERSION = 2
 
 export const DOCUMENT_KINDS = [
   'prescription',
@@ -65,6 +66,8 @@ const Clinic = z.object({
   address: z.string().nullable(),
   phone: z.string().nullable(),
   taxId: z.string().nullable(),
+  /** The logo beside the name, by the hash of its bytes, so that a new one makes a new document (ADR 0020); null for none. */
+  logoHash: z.string().nullable(),
 })
 
 /** The client a document is for. */
@@ -247,6 +250,8 @@ export const DocumentPreview = z.object({
   contents: DocumentContents,
   /** The client's own, or the practice's for a sale to nobody: what the document starts in. */
   language: Language,
+  /** The logo `clinic.logoHash` names. */
+  logo: LogoImage.nullable(),
 })
 export type DocumentPreview = z.infer<typeof DocumentPreview>
 
@@ -259,6 +264,8 @@ export const RenderRequest = z.object({
   contents: DocumentContents,
   language: Language,
   templateVersion: z.number().int().positive(),
+  /** The logo `clinic.logoHash` names, since the renderer reaches no storage. */
+  logo: LogoImage.nullable(),
 })
 export type RenderRequest = z.infer<typeof RenderRequest>
 

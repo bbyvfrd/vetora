@@ -25,7 +25,7 @@ async function stylesheet(): Promise<string> {
 }
 let style: Promise<string> | undefined
 
-async function pageOf({ contents, language }: RenderRequest): Promise<string> {
+async function pageOf({ contents, language, logo }: RenderRequest): Promise<string> {
   style ??= stylesheet()
   return `<!doctype html>${renderToStaticMarkup(
     <html lang={language}>
@@ -36,7 +36,7 @@ async function pageOf({ contents, language }: RenderRequest): Promise<string> {
         <style dangerouslySetInnerHTML={{ __html: await style }} />
       </head>
       <body>
-        <DocumentSheet contents={contents} language={language} />
+        <DocumentSheet contents={contents} language={language} logo={logo} />
       </body>
     </html>,
   )}`

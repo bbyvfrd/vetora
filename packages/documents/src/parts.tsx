@@ -22,15 +22,20 @@ import { amountIn, fullName, nameIn, nameOf, weightIn } from './words.js'
 /** The words of the document's language, and the language its numbers and dates are written in. */
 export type Say = { t: TFunction; language: Language }
 
+/** The clinic's logo, for the letterhead. */
+export type Logoed = Say & { logo: string | null }
+
 /** What each document is given. */
-export type SheetProps<K extends DocumentContents['kind']> = Say & { contents: Extract<DocumentContents, { kind: K }> }
+export type SheetProps<K extends DocumentContents['kind']> = Logoed & {
+  contents: Extract<DocumentContents, { kind: K }>
+}
 
 type Client = NonNullable<DocumentContents['client']>
 type Patient = NonNullable<DocumentContents['patient']>
 
 export const dateIn = (day: string, language: Language) => formatDate(day, { locale: language })
 
-type HeadProps = Say & {
+type HeadProps = Logoed & {
   contents: DocumentContents
   number?: string | null
   /** The facts under the title; one with no value yet is left out. */
@@ -38,9 +43,10 @@ type HeadProps = Say & {
 }
 
 /** The clinic, what the document is, and its dates. */
-export function Head({ t, contents: { clinic, kind }, number, facts }: HeadProps) {
+export function Head({ t, logo, contents: { clinic, kind }, number, facts }: HeadProps) {
   return (
     <Letterhead
+      logo={logo ?? undefined}
       clinic={clinic.name}
       details={[
         clinic.address,

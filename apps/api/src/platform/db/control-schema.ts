@@ -51,8 +51,8 @@ export const practice = control.table(
  * ids and timestamps without a time zone (docs/research/2026-10-26-better-auth-spike.md, finding 4): uuid ids from
  * the app's UUID v7 (src/platform/auth/auth.ts) and foreign keys, timestamptz instants, snake_case columns under the
  * field names Better Auth uses as the TypeScript keys, which are also the model names the adapter looks up. `auth check
- * schema` (CI, beside db:check) proves they hold what Better Auth writes. The two factor table arrives with feature 15
- * (ADR 0008). The sign in lock beside them is vetora's own (#20).
+ * schema` (CI, beside db:check) proves they hold what Better Auth writes, the two factor plugin's included (#101). The
+ * sign in lock beside them is vetora's own (#20), and so is the PIN (#103).
  */
 
 const instant = (name: string) => timestamp(name, { withTimezone: true })
@@ -80,6 +80,10 @@ export const user = control.table(
     banExpires: instant('ban_expires'),
     /** The person's interface language, which follows them to any computer once they sign in. */
     language: text('language', { enum: LANG_CODES }).notNull(),
+    /** The two factor plugin's: an authenticator app was set up, so the next sign in asks for its code. */
+    twoFactorEnabled: boolean('two_factor_enabled').notNull().default(false),
+    /** Somebody else made the password: the person chooses their own before anything else (ADR 0020). */
+    temporaryPassword: boolean('temporary_password').notNull().default(false),
   },
   (table) => [check('user_language_check', sql`${table.language} in (${sqlList(LANG_CODES)})`)],
 )
@@ -102,8 +106,17 @@ export const session = control.table(
     impersonatedBy: uuid('impersonated_by'),
     /** The organization plugin's choice per session; vetora never relies on it (the practice comes from the path). */
     activeOrganizationId: uuid('active_organization_id'),
+    /** The code of an authenticator app, or a recovery code, made this session: only then does the manager role count (ADR 0019). */
+    twoFactor: boolean('two_factor').notNull().default(false),
+    /** Who unlocked the computer with a PIN and acts since; null while it is the person who signed in. */
+    actingUserId: uuid('acting_user_id').references(() => user.id, { onDelete: 'cascade' }),
+    /** The computer is locked since then: a PIN opens it. */
+    lockedAt: instant('locked_at'),
   },
-  (table) => [index('session_user_id_idx').on(table.userId)],
+  (table) => [
+    index('session_user_id_idx').on(table.userId),
+    index('session_acting_user_id_idx').on(table.actingUserId),
+  ],
 )
 
 /** A login's credential: the scrypt hash of its password (provider `credential`, account id = the user id). */
@@ -225,11 +238,44 @@ export const rateLimit = control.table('rate_limit', {
  * so the lock never tells whether a login exists; a success or `unlock-login` deletes the row.
  */
 export const signInLock = control.table('sign_in_lock', {
-  /** The username as Better Auth looks it up: as typed, lower cased. */
+  /** The username as Better Auth looks it up: as typed, lower cased; or `pin:` and a login's id, for its PIN (#103). */
   username: text('username').primaryKey(),
   /** The attempts since the first failure that have not succeeded, each counted from the moment it starts. */
   failures: integer('failures').notNull(),
   firstFailedAt: instant('first_failed_at').notNull(),
   /** Set by the fifth failure within 15 minutes of the first: no sign in until then. */
   lockedUntil: instant('locked_until'),
+})
+
+/**
+ * The two factor plugin's: a login's authenticator app, its secret and recovery codes encrypted with the API's own
+ * secret. `verified` once a code of it was given; ten wrong codes at sign in lock it for 15 minutes.
+ */
+export const twoFactor = control.table(
+  'two_factor',
+  {
+    id: uuid('id').primaryKey(),
+    secret: text('secret').notNull(),
+    backupCodes: text('backup_codes').notNull(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    verified: boolean('verified').notNull().default(true),
+    failedVerificationCount: integer('failed_verification_count').notNull().default(0),
+    lockedUntil: instant('locked_until'),
+  },
+  (table) => [uniqueIndex('two_factor_user_id_uidx').on(table.userId)],
+)
+
+/**
+ * A person's PIN (ADR 0019), as a hash like their password's: it unlocks a computer somebody of their practice is
+ * signed in on, and signs in nowhere. Wrong ones are counted in `sign_in_lock`.
+ */
+export const staffPin = control.table('staff_pin', {
+  userId: uuid('user_id')
+    .primaryKey()
+    .references(() => user.id, { onDelete: 'cascade' }),
+  hash: text('hash').notNull(),
+  createdAt: instant('created_at').notNull().defaultNow(),
+  updatedAt: instant('updated_at').notNull().defaultNow(),
 })

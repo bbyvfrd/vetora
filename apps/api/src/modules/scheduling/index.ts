@@ -32,4 +32,4 @@ export {
   waitingArrival,
   walkStraightIn,
 } from './arrivals.js'
-export { changeType, saveRoom, scheduleSetup } from './setup.js'
+export { addFirstRoom, changeType, saveRoom, scheduleSetup } from './setup.js'

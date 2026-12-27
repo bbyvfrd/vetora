@@ -75,7 +75,12 @@ describe.skipIf(!databaseTestsEnabled())('who is signed in: /api/me and the lang
         code: practice.slug,
         roles: ['veterinarian'],
         timeZone: 'Asia/Baku',
+        lockAfterMinutes: 10,
       },
+      mustDo: null,
+      twoFactor: false,
+      hasPin: false,
+      signedInThemselves: true,
       locations: [
         { id: expect.any(String), name: 'Nərimanov', isDefault: true },
         { id: expect.any(String), name: 'Yasamal', isDefault: false },

@@ -74,7 +74,7 @@ type Stub = {
 
 function stub({
   contents = samples.vaccination_certificate,
-  preview = () => Response.json({ contents, language: 'ru' } satisfies DocumentPreview),
+  preview = () => Response.json({ contents, language: 'ru', logo: null } satisfies DocumentPreview),
   issue = () => Response.json(certificate),
   given = records,
   documents = [],

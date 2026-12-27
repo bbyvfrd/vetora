@@ -46,7 +46,7 @@ export const CONSENT_SCOPES = ['surgery', 'anaesthesia', 'euthanasia', 'procedur
 
 /**
  * A service on the price list (docs/domain.md §7.3: Service), mutable: the clinic edits it and retires it with
- * `active`, never deleting it (IN-6). Loaded by `load-services` until feature 15's screen. Its price is integer minor
+ * `active`, never deleting it (IN-6). Loaded by `load-services` and kept under Settings (#105). Its price is integer minor
  * units with its currency (IN-4); an invoice line snapshots the names and the price when it is added, so a later price
  * change touches no line (spec 0002, "Value sourcing": Add an invoice line).
  */
@@ -83,7 +83,7 @@ export const PRODUCT_KINDS = ['drug', 'consumable', 'retail'] as const
 
 /**
  * Something the clinic uses or sells from stock (docs/domain.md §7.3: Product), mutable: retired with `active`, never
- * deleted (IN-6). Loaded by `load-products` until feature 15's screen. Its price is per stock unit, in integer minor
+ * deleted (IN-6). Loaded by `load-products` and kept under Settings (#106). Its price is per stock unit, in integer minor
  * units with its currency (IN-4), and an invoice line snapshots it, so a later change touches no line. `concentration`
  * is the active substance in one stock unit (0.5 mg in a millilitre, 50 mg in a tablet), which the dose calculator
  * divides by (RX-5). A controlled product needs a prescription, and every movement of it enters its register
@@ -149,6 +149,8 @@ export const productSpeciesDose = pgTable(
     maxDosePerKg: numeric('max_dose_per_kg', { mode: 'number' }),
     doseUnit: text('dose_unit', { enum: SUBSTANCE_UNITS }).notNull(),
     note: text('note'),
+    /** False once the clinic took it off the product (#106): the calculator starts from it no more. */
+    active: boolean('active').notNull().default(true),
     ...standardColumns(),
   },
   (table) => [

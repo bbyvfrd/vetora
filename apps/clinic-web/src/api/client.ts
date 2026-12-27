@@ -8,6 +8,8 @@ import createClient from 'openapi-fetch'
 export const api = createClient<paths>({ baseUrl: window.location.origin })
 
 let unauthorized: (() => void) | undefined
+let locked: (() => void) | undefined
+let refused: (() => void) | undefined
 
 /**
  * Hear every 401 a vetora route answers (spec #18: any 401 from the API leads to the sign in page); Better Auth's own
@@ -17,9 +19,22 @@ export function whenUnauthorized(listener: () => void): void {
   unauthorized = listener
 }
 
+/** Hear every 423: the computer was locked, here or in another tab (#103). One listener at a time, the router's. */
+export function whenLocked(listener: () => void): void {
+  locked = listener
+}
+
+/** Hear every 403 a practice route answers: the person's roles are not what the page thinks. One listener, the router's. */
+export function whenRefused(listener: () => void): void {
+  refused = listener
+}
+
 api.use({
   onResponse({ request, response }) {
-    if (response.status === 401 && !new URL(request.url).pathname.startsWith('/api/auth/')) unauthorized?.()
+    const { pathname } = new URL(request.url)
+    if (response.status === 401 && !pathname.startsWith('/api/auth/')) unauthorized?.()
+    if (response.status === 403 && pathname.startsWith('/api/p/')) refused?.()
+    if (response.status === 423) locked?.()
     return undefined
   },
 })

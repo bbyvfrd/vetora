@@ -20,9 +20,9 @@ Each file's own comments say what it owns and why; this index finds the file.
 |---|---|
 | `src/index.ts` | Startup: Sentry first (`instrument.ts`), the config, the server, a clean stop |
 | `src/app.ts` | The `OpenAPIHono` app: middleware, every route, the 404 and 500 handlers |
-| `src/http/` | Routes and middleware: `auth.ts` the three Better Auth routes (the allowlist), `me.ts` `/api/me`, `practice-context.ts` the request context, then a file per ticket's routes (`registration.ts` to `events.ts`, the live updates; `walk.test.ts` the whole visit) |
+| `src/http/` | Routes and middleware: `auth.ts` the four Better Auth routes (the allowlist), `me.ts` `/api/me`, `practice-context.ts` the request context, then a file per ticket's routes (`registration.ts` to `events.ts`, the live updates; `walk.test.ts` the whole visit) |
 | `src/openapi.ts` | Writes `packages/contracts/openapi.json` (`pnpm openapi` at the root) |
-| `src/migrate.ts`, `provision-practice.ts`, `add-staff.ts`, `reset-password.ts`, `unlock-login.ts`, `load-services.ts`, `load-products.ts`, `receive-stock.ts` | The operator commands (`docs/commands.md`): arguments and exit codes over their engines; `file-command.ts` is what the three that read a file share |
+| `src/migrate.ts`, `provision-practice.ts`, `add-staff.ts`, `reset-password.ts`, `unlock-login.ts`, `reset-two-factor.ts`, `load-services.ts`, `load-products.ts`, `receive-stock.ts` | The operator commands (`docs/commands.md`): arguments and exit codes over their engines; `file-command.ts` is what the three that read a file share |
 | `src/check-migrations.ts`, `src/platform/db/migration-order.ts` | The order half of `db:check` and its check (ADR 0002) |
 | `src/modules/` | One folder per bounded context (`README.md`); `identity-access/` holds the staff service, `client/` and `patient/` registration, `scheduling/` appointments and arrivals, `clinical-record/` the visit and its vital signs, `inventory/` prices, products, stock and the controlled drug register, `prescription-dispensing/` prescriptions, doses and what is given, `preventive-care/` what is due, `billing/` invoices and payments |
 | `src/platform/live.ts` | `subscribe()`: which topics change in a practice, heard from the database |
@@ -54,7 +54,7 @@ pnpm openapi                          # at the root: builds, writes openapi.json
 pnpm --filter @vetora/api migrate     # reads .env when present; the control set, then every practice schema in registry order, the grants pass inside each schema's transaction; --dry-run lists and changes nothing, --practice <slug> limits the loop
 pnpm --filter @vetora/api auth:check  # auth check schema: Better Auth's configuration against the control tables, no database needed; CI runs it beside db:check
 pnpm --filter @vetora/api db:check    # the migration sets in order; db:generate, psql and a run against vetora_test are in docs/database.md, Commands
-pnpm --filter @vetora/api provision-practice -- …   # and add-staff, reset-password, unlock-login, load-services, load-products, receive-stock: docs/commands.md
+pnpm --filter @vetora/api provision-practice -- …   # and docs/commands.md lists the others
 kamal deploy -c apps/api/config/deploy.yml -d staging   # at the root; a destination is always required
 ```
 
@@ -65,7 +65,7 @@ kamal deploy -c apps/api/config/deploy.yml -d staging   # at the root; a destina
 - Modules reach each other only through their public interface or domain events, never through each other's tables; only `src/platform/` may import a database client (spec 0001, "Repository layout"). Biome enforces both (`noRestrictedImports`; `noPrivateImports` inside `src/modules/`, where a module's `index.ts` is its interface and a platform export it imports is tagged `@public`); [src/modules/README.md](src/modules/README.md), "The boundary", has the rest, foreign keys across modules included.
 - Database work follows [docs/database.md](docs/database.md): a migration, a table and its registry entry, a trigger or a deferred check, a hand write in psql, or a database test; read it before the first such change in a ticket, and `CODING_STANDARDS.md` holds the change to it at review.
 - A route under `/api/p/:practiceId` follows [docs/practice-routes.md](docs/practice-routes.md): its action, the request context it reads, what it answers before the handler, its tests.
-- Sign in and staff work follows [docs/auth.md](docs/auth.md): Better Auth's three routes, its server side API, the staff service and commands, passwords; read it before the first such change in a ticket. Its last section is signing in locally.
+- Sign in and staff work follows [docs/auth.md](docs/auth.md): Better Auth's four routes, its server side API, the staff service and commands, passwords; read it before the first such change in a ticket. Its last section is signing in locally.
 - Request code runs through the pooler in transaction mode: no session state beyond `SET LOCAL`, no named prepared statements, no advisory locks. `direct()` is for LISTEN and the worker; the commands open their own `pg.Client` on `DATABASE_URL_MIGRATOR`.
 - The commands log ids, slugs, schema and role names, counts, and durations: never a practice's name, address, phone, or tax id, which spec 0002 lists as personal data, and never a staff member's name, handle or password.
 - One JSON log line per request (method, path, status, duration, request id), never a body or a query string; `/up` is not logged.
