@@ -311,6 +311,7 @@ describe.skipIf(!databaseTestsEnabled())('the Drizzle declarations match the mig
       'column "fiscal_receipt.version" is in the schema but not declared',
       'column "goods_receipt.version" is in the schema but not declared',
       'column "goods_receipt_line.version" is in the schema but not declared',
+      'column "import_batch.version" is in the schema but not declared',
       'column "invoice.version" is in the schema but not declared',
       'column "invoice_line.version" is in the schema but not declared',
       'column "invoice_number_seq.version" is in the schema but not declared',

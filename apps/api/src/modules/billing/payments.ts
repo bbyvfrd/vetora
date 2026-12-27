@@ -188,7 +188,7 @@ export async function takePayment(input: {
   // A refusal rolls that issue back with the request.
   if (!(await owesAsRead(clientId, input.payment.owedMinor))) return { status: 'debt-changed' }
   if (!(await recordPayment(input.payment, clientId, row.currency))) return { status: 'taken' }
-  await settle(clientId, input.invoiceId)
+  await settle(clientId, { firstInvoiceId: input.invoiceId })
   return { status: 'paid', invoice: await written(input.invoiceId) }
 }
 

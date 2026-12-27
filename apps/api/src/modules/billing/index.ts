@@ -6,7 +6,7 @@
  * all, which a payment settles, and what they paid ahead, which the next invoice takes (#61). The line of a
  * medicine dispensed (#45) or given (#46), on the visit's draft. A discount on a line or the whole invoice (#60). A payment given
  * back, and an issued invoice corrected (#63). A day of the till, and its close (#64). A sale over the counter, which is an
- * invoice with no visit (#76, #77). Every function runs in the request's transaction.
+ * invoice with no visit (#76, #77). The debts of a clinic's own list (#111). Every function runs in the request's transaction.
  */
 export {
   type Account,
@@ -47,6 +47,7 @@ export {
   setQuantity,
   visitInvoice,
 } from './invoices.js'
+export { bringOpeningDebts, clientsWithOpeningDebt, withoutOpeningDebts } from './opening-debts.js'
 export {
   type PaymentInput,
   type PaymentMethod,

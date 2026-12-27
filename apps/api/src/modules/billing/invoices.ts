@@ -657,7 +657,7 @@ export async function issueLocked(id: string): Promise<IssueRefusal | undefined>
   const above = standingInAll(paid) - totalMinor
   if (!issued.clientId) return above > 0n ? { status: 'overpaid' } : undefined
   await release(paid, above)
-  await settle(issued.clientId, id)
+  await settle(issued.clientId, { firstInvoiceId: id })
 }
 
 /** The numbers of invoices by id, those that were issued. */

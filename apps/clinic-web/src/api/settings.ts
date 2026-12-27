@@ -1,5 +1,5 @@
 import { queryOptions } from '@tanstack/react-query'
-import type { ClinicSettings, ListedProducts, ListedServices, Me, Staff } from '@vetora/contracts'
+import type { ClinicSettings, Imports, ListedProducts, ListedServices, Me, Staff } from '@vetora/contracts'
 import { api } from './client'
 import { practiceParams } from './practice'
 
@@ -78,6 +78,18 @@ export const listedProductsQuery = (me: Me) =>
         params: practiceParams(me),
       })
       if (!data) throw new Error(`the products answered ${response.status}`)
+      return data
+    },
+    staleTime: 0,
+  })
+
+/** The clinic's own lists brought in (#109), and whether more may be. */
+export const importsQuery = (me: Me) =>
+  queryOptions({
+    queryKey: [...settingsKey(me), 'imports'] as const,
+    queryFn: async (): Promise<Imports> => {
+      const { data, response } = await api.GET('/api/p/{practiceId}/imports', { params: practiceParams(me) })
+      if (!data) throw new Error(`the imports answered ${response.status}`)
       return data
     },
     staleTime: 0,

@@ -2527,6 +2527,883 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/p/{practiceId}/imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The clinic's own lists brought in */
+        get: {
+            parameters: {
+                query?: never;
+                header: {
+                    "vetora-location": string;
+                };
+                path: {
+                    practiceId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Every import, the latest first */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: date-time */
+                            closedAt: string | null;
+                            imports: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                kind: "clients_pets" | "debts";
+                                fileName: string;
+                                /** Format: date-time */
+                                importedAt: string;
+                                importedBy: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    displayName: string;
+                                };
+                                reverted: {
+                                    /** Format: date-time */
+                                    at: string;
+                                    by: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        displayName: string;
+                                    };
+                                } | null;
+                                clients: number;
+                                patients: number;
+                                breeds: number;
+                                debtMinor: number;
+                                /** @enum {string} */
+                                currency: "AZN";
+                            }[];
+                        };
+                    };
+                };
+                /** @description Validation failed, or no location header or one not of this practice (problem details) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No session (problem details) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The practice is being updated (problem details) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/p/{practiceId}/imports/clients/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * What a list of clients and animals would do
+         * @description Row by row; nothing is written.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "vetora-location": string;
+                };
+                path: {
+                    practiceId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        language: "az" | "ru" | "en";
+                        rows: {
+                            ownerName?: string;
+                            lastName?: string;
+                            firstName?: string;
+                            patronymic?: string;
+                            phone?: string;
+                            petName?: string;
+                            species?: string;
+                            breed?: string;
+                            sex?: string;
+                            neutered?: string;
+                            birthDate?: string;
+                            colour?: string;
+                            microchip?: string;
+                        }[];
+                    };
+                };
+            };
+            responses: {
+                /** @description What would become of each row */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            key: string;
+                            rows: {
+                                /** @enum {string|null} */
+                                owner: "new" | "known" | "repeated" | null;
+                                /** @enum {string|null} */
+                                patient: "new" | "known" | "repeated" | null;
+                                problems: {
+                                    /** @enum {string} */
+                                    field: "ownerName" | "lastName" | "firstName" | "patronymic" | "phone" | "petName" | "species" | "breed" | "sex" | "neutered" | "birthDate" | "colour" | "microchip";
+                                    /** @enum {string} */
+                                    code: "missing" | "unreadable" | "too_long" | "in_future" | "taken" | "repeated" | "not_found" | "several" | "has_debt" | "below_zero" | "no_phone" | "phone_shared" | "name_shared" | "new_breed" | "other_name";
+                                }[];
+                            }[];
+                            clients: number;
+                            patients: number;
+                            breeds: number;
+                        };
+                    };
+                };
+                /** @description Validation failed, or no location header or one not of this practice (problem details) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No session (problem details) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The list is too long (problem details) */
+                413: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The practice is being updated (problem details) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/p/{practiceId}/imports/debts/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * What a list of debts would do
+         * @description Row by row; nothing is written.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "vetora-location": string;
+                };
+                path: {
+                    practiceId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        rows: {
+                            ownerName?: string;
+                            lastName?: string;
+                            firstName?: string;
+                            patronymic?: string;
+                            phone?: string;
+                            amount?: string;
+                        }[];
+                    };
+                };
+            };
+            responses: {
+                /** @description What would become of each row */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            key: string;
+                            rows: {
+                                /** @enum {string|null} */
+                                debt: "new" | "repeated" | null;
+                                client: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    firstName: string | null;
+                                    lastName: string | null;
+                                    patronymic: string | null;
+                                } | null;
+                                problems: {
+                                    /** @enum {string} */
+                                    field: "ownerName" | "lastName" | "firstName" | "patronymic" | "phone" | "amount";
+                                    /** @enum {string} */
+                                    code: "missing" | "unreadable" | "too_long" | "in_future" | "taken" | "repeated" | "not_found" | "several" | "has_debt" | "below_zero" | "no_phone" | "phone_shared" | "name_shared" | "new_breed" | "other_name";
+                                }[];
+                            }[];
+                            clients: number;
+                            totalMinor: number;
+                            /** @enum {string} */
+                            currency: "AZN";
+                        };
+                    };
+                };
+                /** @description Validation failed, or no location header or one not of this practice (problem details) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No session (problem details) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The list is too long (problem details) */
+                413: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The practice is being updated (problem details) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/p/{practiceId}/imports/{importId}/clients": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Bring in clients and their animals
+         * @description The rows as they were previewed, all of them at once. The same import again changes nothing.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header: {
+                    "vetora-location": string;
+                };
+                path: {
+                    practiceId: string;
+                    importId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        language: "az" | "ru" | "en";
+                        rows: {
+                            ownerName?: string;
+                            lastName?: string;
+                            firstName?: string;
+                            patronymic?: string;
+                            phone?: string;
+                            petName?: string;
+                            species?: string;
+                            breed?: string;
+                            sex?: string;
+                            neutered?: string;
+                            birthDate?: string;
+                            colour?: string;
+                            microchip?: string;
+                        }[];
+                        fileName: string;
+                        key: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Every import, the latest first */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: date-time */
+                            closedAt: string | null;
+                            imports: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                kind: "clients_pets" | "debts";
+                                fileName: string;
+                                /** Format: date-time */
+                                importedAt: string;
+                                importedBy: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    displayName: string;
+                                };
+                                reverted: {
+                                    /** Format: date-time */
+                                    at: string;
+                                    by: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        displayName: string;
+                                    };
+                                } | null;
+                                clients: number;
+                                patients: number;
+                                breeds: number;
+                                debtMinor: number;
+                                /** @enum {string} */
+                                currency: "AZN";
+                            }[];
+                        };
+                    };
+                };
+                /** @description Validation failed, or no location header or one not of this practice (problem details) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No session (problem details) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The clinic or the list changed since the preview (`changed`), the id is another import, or the import is closed (`vetora.import_closed`) (problem details) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The list is too long (problem details) */
+                413: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The practice is being updated (problem details) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/p/{practiceId}/imports/{importId}/debts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Bring in clients' old debts
+         * @description The rows as they were previewed, all of them at once, when they come to the total of the clinic’s own books. The same import again changes nothing.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header: {
+                    "vetora-location": string;
+                };
+                path: {
+                    practiceId: string;
+                    importId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        rows: {
+                            ownerName?: string;
+                            lastName?: string;
+                            firstName?: string;
+                            patronymic?: string;
+                            phone?: string;
+                            amount?: string;
+                        }[];
+                        fileName: string;
+                        key: string;
+                        totalMinor: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Every import, the latest first */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: date-time */
+                            closedAt: string | null;
+                            imports: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                kind: "clients_pets" | "debts";
+                                fileName: string;
+                                /** Format: date-time */
+                                importedAt: string;
+                                importedBy: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    displayName: string;
+                                };
+                                reverted: {
+                                    /** Format: date-time */
+                                    at: string;
+                                    by: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        displayName: string;
+                                    };
+                                } | null;
+                                clients: number;
+                                patients: number;
+                                breeds: number;
+                                debtMinor: number;
+                                /** @enum {string} */
+                                currency: "AZN";
+                            }[];
+                        };
+                    };
+                };
+                /** @description Validation failed, or no location header or one not of this practice (problem details) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No session (problem details) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The list comes to another total (`other_total`). The clinic or the list changed since the preview (`changed`), the id is another import, or the import is closed (`vetora.import_closed`) (problem details) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The list is too long (problem details) */
+                413: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The practice is being updated (problem details) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/p/{practiceId}/imports/{importId}/revert": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take an import back
+         * @description Everything it brought in is deleted, and nothing else.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "vetora-location": string;
+                };
+                path: {
+                    practiceId: string;
+                    importId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Every import, the latest first */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: date-time */
+                            closedAt: string | null;
+                            imports: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                kind: "clients_pets" | "debts";
+                                fileName: string;
+                                /** Format: date-time */
+                                importedAt: string;
+                                importedBy: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    displayName: string;
+                                };
+                                reverted: {
+                                    /** Format: date-time */
+                                    at: string;
+                                    by: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        displayName: string;
+                                    };
+                                } | null;
+                                clients: number;
+                                patients: number;
+                                breeds: number;
+                                debtMinor: number;
+                                /** @enum {string} */
+                                currency: "AZN";
+                            }[];
+                        };
+                    };
+                };
+                /** @description Validation failed, or no location header or one not of this practice (problem details) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No session (problem details) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No such import (problem details) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Something else names what it brought in (`vetora.import_in_use`), or the import is closed (`vetora.import_closed`) (problem details) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The practice is being updated (problem details) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/p/{practiceId}/imports/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Close the import
+         * @description The clinic has started: nothing more is brought in or taken back. It cannot be opened again.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "vetora-location": string;
+                };
+                path: {
+                    practiceId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Every import, the latest first */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: date-time */
+                            closedAt: string | null;
+                            imports: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                kind: "clients_pets" | "debts";
+                                fileName: string;
+                                /** Format: date-time */
+                                importedAt: string;
+                                importedBy: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    displayName: string;
+                                };
+                                reverted: {
+                                    /** Format: date-time */
+                                    at: string;
+                                    by: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        displayName: string;
+                                    };
+                                } | null;
+                                clients: number;
+                                patients: number;
+                                breeds: number;
+                                debtMinor: number;
+                                /** @enum {string} */
+                                currency: "AZN";
+                            }[];
+                        };
+                    };
+                };
+                /** @description Validation failed, or no location header or one not of this practice (problem details) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No session (problem details) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The computer is locked (problem details) */
+                423: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The practice is being updated (problem details) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/p/{practiceId}/staff": {
         parameters: {
             query?: never;
@@ -10384,10 +11261,10 @@ export interface paths {
                         "application/json": {
                             unpaid: {
                                 /** Format: uuid */
-                                invoiceId: string;
+                                invoiceId: string | null;
                                 /** Format: uuid */
                                 visitId: string | null;
-                                number: string;
+                                number: string | null;
                                 /** Format: date-time */
                                 issuedAt: string;
                                 remainderMinor: number;
@@ -13644,10 +14521,10 @@ export interface paths {
                             debt: {
                                 unpaid: {
                                     /** Format: uuid */
-                                    invoiceId: string;
+                                    invoiceId: string | null;
                                     /** Format: uuid */
                                     visitId: string | null;
-                                    number: string;
+                                    number: string | null;
                                     /** Format: date-time */
                                     issuedAt: string;
                                     remainderMinor: number;
@@ -13695,7 +14572,7 @@ export interface paths {
                                     unusedMinor: number;
                                     settled: {
                                         /** Format: uuid */
-                                        invoiceId: string;
+                                        invoiceId: string | null;
                                         number: string | null;
                                         remainderMinor: number;
                                     }[];
@@ -13814,10 +14691,10 @@ export interface paths {
                             debt: {
                                 unpaid: {
                                     /** Format: uuid */
-                                    invoiceId: string;
+                                    invoiceId: string | null;
                                     /** Format: uuid */
                                     visitId: string | null;
-                                    number: string;
+                                    number: string | null;
                                     /** Format: date-time */
                                     issuedAt: string;
                                     remainderMinor: number;
@@ -13865,7 +14742,7 @@ export interface paths {
                                     unusedMinor: number;
                                     settled: {
                                         /** Format: uuid */
-                                        invoiceId: string;
+                                        invoiceId: string | null;
                                         number: string | null;
                                         remainderMinor: number;
                                     }[];
@@ -14094,10 +14971,10 @@ export interface paths {
                             debt: {
                                 unpaid: {
                                     /** Format: uuid */
-                                    invoiceId: string;
+                                    invoiceId: string | null;
                                     /** Format: uuid */
                                     visitId: string | null;
-                                    number: string;
+                                    number: string | null;
                                     /** Format: date-time */
                                     issuedAt: string;
                                     remainderMinor: number;
@@ -14145,7 +15022,7 @@ export interface paths {
                                     unusedMinor: number;
                                     settled: {
                                         /** Format: uuid */
-                                        invoiceId: string;
+                                        invoiceId: string | null;
                                         number: string | null;
                                         remainderMinor: number;
                                     }[];

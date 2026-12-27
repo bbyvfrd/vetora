@@ -43,10 +43,12 @@ export const PhoneLookupResult = z.object({
 })
 export type PhoneLookupResult = z.infer<typeof PhoneLookupResult>
 
+/** The longest name of a person, a patient, a breed or a colour. */
+export const NAME_MAX = 100
 /** A person's or a patient's name: required, trimmed. */
-const Name = z.string().trim().min(1).max(100)
+const Name = z.string().trim().min(1).max(NAME_MAX)
 /** An optional line of text; blank is the same as none. */
-const OptionalText = z.string().trim().max(100).nullish()
+const OptionalText = z.string().trim().max(NAME_MAX).nullish()
 
 /** A client or a patient already registered, by its id. */
 export const Existing = z.object({ type: z.literal('existing'), id: z.uuid() })

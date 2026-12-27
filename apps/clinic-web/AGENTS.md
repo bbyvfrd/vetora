@@ -19,12 +19,12 @@ Each file's own comments say what it owns and why; this index finds the file.
 | File | Owns |
 |---|---|
 | `src/main.tsx` | Mounts the app: the query client, the router, i18n, error reporting |
-| `src/router.ts` | `createAppRouter()`: the route tree, and the one place a 401 ends the session |
+| `src/router.ts` | The route tree, and the one place a 401 ends the session |
 | `src/session.ts` | `meQuery` (`/api/me`), `signIn()`, `signOut()`, the remembered clinic code |
 | `src/routes/` | The file routes: `__root.tsx`, `_app.tsx` (the signed in shell, the rail's `places`), the pages behind it in `_app/`; outside it `sign-in.tsx`, `locked.tsx` and what a login must do first, each guarded by `session-guard.ts` |
-| `src/pages/` | The page each route mounts, its test beside it |
+| `src/pages/` | The page of each route, its test beside it |
 | `src/app.test.tsx` | The shell's DOM test: the real route tree, axe |
-| `src/test-support.tsx`, `src/test-setup.ts` | The DOM tests' helpers (`stubApi()`, `renderApp()`); the browser parts jsdom lacks |
+| `src/test-support.tsx`, `src/test-setup.ts` | The DOM tests' helpers; the browser parts jsdom lacks |
 | `src/api/client.ts` | `api`, the typed client on the page's origin |
 | `src/api/practice.ts`, `src/ids.ts` | `practiceParams(me)`, the practice id and location header every practice request sends, and which branch this computer is at; `uuidv7()`, a create's ids |
 | `src/api/` | The queries pages share, a file per subject: `visits.ts`, `schedule.ts`, `observations.ts`, … |
@@ -35,8 +35,9 @@ Each file's own comments say what it owns and why; this index finds the file.
 | `src/drafts.ts` | The draft note's copy on this computer (IndexedDB, keyed by person and visit, deleted at sign out); `useNote` in `src/pages/VisitPage.tsx` owns the save rhythm over it |
 | `src/time.ts`, `src/names.ts`, `src/units.ts` | The time zone boundary: `wallClock()` and `practiceToday()` in `me.practice.timeZone`; names; stock units |
 | `src/idle-lock.ts` | When a computer left alone locks (ADR 0019) |
+| `src/lists/` | A clinic's Excel or CSV read, columns known by heading (ADR 0021) |
 | `src/i18n.ts`, `src/i18next.d.ts` | i18next and the per browser language; the typed translation keys |
-| `src/sentry.ts` | Sentry from `/config.json`, every collection option off |
+| `src/sentry.ts` | Sentry from `/config.json`, every option off |
 | `src/assets/`, `index.html`, `public/` | The logos, the favicon set and the manifest from the artifact; `public/config.json`, the local runtime config |
 | `vite.config.ts` | The router plugin, the dev port and `/api` proxy from the root `.env`, source maps in CI, the `test` block |
 | `docker/` | nginx (`/up`, caching, 404 for `.map`, `index.html` for every route) and `/config.json` written at container start |

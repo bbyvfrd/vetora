@@ -19,7 +19,16 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core'
-import { currencyCode, DOCUMENT_KINDS, FILE_KINDS, FILE_TYPES, langCode, sqlList } from './domains.js'
+import {
+  currencyCode,
+  DOCUMENT_KINDS,
+  FILE_KINDS,
+  FILE_TYPES,
+  IMPORT_KINDS,
+  langCode,
+  minorUnits,
+  sqlList,
+} from './domains.js'
 
 /**
  * The platform tables of a practice schema (spec 0002, "Data model sketch": Platform and settings): declared without a
@@ -310,3 +319,48 @@ export const auditEvent = pgTable(
     index('audit_event_actor_idx').on(table.actorId, table.occurredAt),
   ],
 )
+
+/**
+ * A list of the clinic's own brought in (spec 0002, "Platform and settings", as ADR 0021 amends it): what it was
+ * called and what it added, never the list itself. The rows it wrote name it. Written once by the practice; only
+ * `revert_import()`, which the practice's role may call, says when it was taken back.
+ * @public
+ */
+export const importBatch = pgTable(
+  'import_batch',
+  {
+    id: uuid('id').primaryKey().default(sql`uuidv7()`),
+    kind: text('kind', { enum: IMPORT_KINDS }).notNull(),
+    fileName: text('file_name').notNull(),
+    /** What it added; for debts, the clients who owed. */
+    clients: integer('clients').notNull(),
+    patients: integer('patients').notNull().default(0),
+    breeds: integer('breeds').notNull().default(0),
+    debtMinor: minorUnits('debt_minor').notNull().default(sql`0`),
+    /** The preview it was brought in by: the same rows with the same answer. */
+    previewKey: text('preview_key').notNull(),
+    appliedAt: timestamp('applied_at', { withTimezone: true }).notNull().defaultNow(),
+    appliedBy: uuid('applied_by')
+      .notNull()
+      .references(() => staffMember.id),
+    revertedAt: timestamp('reverted_at', { withTimezone: true }),
+    revertedBy: uuid('reverted_by').references(() => staffMember.id),
+    ...standardColumns(),
+  },
+  (table) => [
+    check('import_batch_kind_check', sql`${table.kind} in (${sqlList(IMPORT_KINDS)})`),
+    check(
+      'import_batch_counts_check',
+      sql`${table.clients} >= 0 and ${table.patients} >= 0 and ${table.breeds} >= 0 and ${table.debtMinor} >= 0`,
+    ),
+    check('import_batch_reverted_check', sql`(${table.revertedAt} is null) = (${table.revertedBy} is null)`),
+    index('import_batch_applied_by_idx').on(table.appliedBy),
+    index('import_batch_reverted_by_idx').on(table.revertedBy),
+  ],
+)
+
+/**
+ * The import that wrote a row, null for one written on screen: what `revert_import()` deletes by (ADR 0021).
+ * @public
+ */
+export const importBatchId = () => uuid('import_batch_id').references(() => importBatch.id)

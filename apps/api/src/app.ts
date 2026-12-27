@@ -106,6 +106,22 @@ import {
 } from './http/files.js'
 import { healthRoute } from './http/health.js'
 import {
+  closeImportsRoute,
+  getImports,
+  importClientsRoute,
+  importDebtsRoute,
+  importsRoute,
+  postClientPreview,
+  postCloseImports,
+  postDebtPreview,
+  postRevertImport,
+  previewClientsRoute,
+  previewDebtsRoute,
+  putClientImport,
+  putDebtImport,
+  revertImportRoute,
+} from './http/imports.js'
+import {
   addLineRoute,
   clientRoute,
   correctRoute,
@@ -395,6 +411,13 @@ app.openapi(changeServiceRoute, putServiceDetails)
 app.openapi(listedProductsRoute, getListedProducts)
 app.openapi(addProductRoute, putProduct)
 app.openapi(changeProductRoute, putProductDetails)
+app.openapi(importsRoute, getImports)
+app.openapi(previewClientsRoute, postClientPreview)
+app.openapi(previewDebtsRoute, postDebtPreview)
+app.openapi(importClientsRoute, putClientImport)
+app.openapi(importDebtsRoute, putDebtImport)
+app.openapi(revertImportRoute, postRevertImport)
+app.openapi(closeImportsRoute, postCloseImports)
 app.openapi(staffRoute, getStaff)
 app.openapi(addStaffRoute, putStaff)
 app.openapi(changeStaffRoute, putStaffDetails)

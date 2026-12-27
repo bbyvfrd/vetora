@@ -149,9 +149,11 @@ The manager adds staff with their own logins and roles (veterinarian, assistant,
 
 _Spec #100, tickets #101 to #106, grilled on 2026-12-27 (`docs/research/2026-12-27-grilling-feature-15.md`, ADRs 0019 and 0020): the manager role counts only where the authenticator app's code was given; a PIN opens a shared computer as its holder, never as a manager; a branch is added with its Store and first room, and each computer says which branch it is at. Closing a branch is left for a feature of its own. The platform admin has no login, so no code either._
 
-### 16. Client and pet import · decide first
+### 16. Client and pet import · done
 Bring the pilot clinic's client and pet list, plus the debts they carry, in from Excel, so go live takes a day rather than a week.
 **Done when:** a preview shows matches, duplicates, and errors before anything is saved; imported debts become opening ledger entries that match the clinic's own total; a bad import can be reversed as a whole before go live.
+
+_Spec #108, tickets #109 to #111, grilled on 2026-12-27 (`docs/research/2026-12-27-grilling-feature-16.md`, ADR 0021): a tab of Settings; the browser reads the workbook and sends its rows, so no file is kept; the manager takes an import back, and closes the import for good when the clinic goes live. Past visits, vaccinations, products and prices are not brought in, nor money a client paid ahead._
 
 ### 17. Owner daily view
 One screen for the manager, usually the clinic's owner: today's revenue by line (visits, medicines, retail), payments by method, total client debt, stock value, and lots expiring soon.

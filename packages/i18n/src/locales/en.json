@@ -229,6 +229,22 @@
     "weekUntil": {
       "one": "week",
       "other": "weeks"
+    },
+    "client": {
+      "one": "client",
+      "other": "clients"
+    },
+    "patient": {
+      "one": "patient",
+      "other": "patients"
+    },
+    "breed": {
+      "one": "breed",
+      "other": "breeds"
+    },
+    "row": {
+      "one": "row",
+      "other": "rows"
     }
   },
   "invoice": {
@@ -266,9 +282,9 @@
     "transfer": "Bank transfer",
     "received": "Cash received, AZN",
     "change": "Change: {{amount}}",
-    "earlier": "Owed on earlier invoices: {{amount}}",
+    "earlier": "Other debt: {{amount}}",
     "all": "Pay all that is owed: {{amount}}",
-    "toEarlier": "Goes to earlier invoices: {{amount}}",
+    "toEarlier": "Goes to the other debt: {{amount}}",
     "toPrepayment": "Stays as a prepayment: {{amount}}",
     "covered": "The prepayment covers this invoice in full. Issuing it is enough."
   },
@@ -332,6 +348,16 @@
       "button": "Remove record",
       "back": "Keep record",
       "elsewhere": "“{{name}}”, {{date}}. For a record made by mistake."
+    },
+    "importUndo": {
+      "title": "Undo this import?",
+      "body": "Everything it added will be deleted: {{what}}. You can import the list again afterwards.",
+      "back": "Keep it"
+    },
+    "importClose": {
+      "title": "Close the import?",
+      "body": "Close it when the clinic starts working in vetora. After that no list can be imported or undone. The import cannot be opened again.",
+      "back": "Keep it open"
     }
   },
   "empty": {
@@ -462,6 +488,9 @@
     },
     "services": {
       "title": "No services yet"
+    },
+    "imports": {
+      "title": "No list has been imported yet"
     }
   },
   "error": {
@@ -634,6 +663,36 @@
     "staffTaken": {
       "title": "The earlier try was saved",
       "body": "Check the list of staff before you add them again."
+    },
+    "list": {
+      "oldWorkbook": {
+        "title": "This is an old Excel file",
+        "body": "Open it in Excel, save it as .xlsx and choose it again."
+      },
+      "encoding": {
+        "title": "The letters in this CSV file cannot be read",
+        "body": "Save the list in Excel as .xlsx or CSV UTF-8."
+      },
+      "empty": {
+        "title": "This list is empty",
+        "body": "The first sheet needs the column headings and at least one row under them."
+      },
+      "notList": {
+        "title": "This file is not a list",
+        "body": "Choose an Excel (.xlsx) or CSV file."
+      },
+      "tooMany": {
+        "title": "This list is too long",
+        "body": "Split it into parts of up to {{rows}} each."
+      }
+    },
+    "importChanged": {
+      "title": "Something changed in the clinic since the check",
+      "body": "Nothing was written. Check the list again."
+    },
+    "importUsed": {
+      "title": "This import cannot be undone",
+      "body": "Its clients or patients are in use already: there is a visit, a payment, a debt or a new patient. If a list of debts was imported later, undo that one first."
     }
   },
   "notice": {
@@ -759,7 +818,10 @@
     "address": "Shorten the address",
     "strength": "Shorten the strength",
     "substanceUnit": "Choose the substance unit",
-    "samePassword": "Choose a password other than the current one"
+    "samePassword": "Choose a password other than the current one",
+    "listOwner": "Choose the column with the owner's name",
+    "listAmount": "Choose the column with the debt",
+    "listTotal": "The list comes to {{amount}}. Correct the list or the total"
   },
   "unit": {
     "kg": "kg",
@@ -981,6 +1043,11 @@
     "priceList": {
       "service": "Service saved",
       "product": "Product saved"
+    },
+    "import": {
+      "done": "The list is imported",
+      "undone": "The import is undone",
+      "closed": "The import is closed"
     }
   },
   "warning": {
@@ -1055,7 +1122,7 @@
       "payment": "Payment",
       "refund": "Refund",
       "adjustment": "Adjustment",
-      "opening_balance": "Opening balance",
+      "opening_balance": "Opening debt",
       "write_off": "Write-off"
     }
   },
@@ -1074,7 +1141,8 @@
     "fromPrepayment": "Taken from the prepayment: {{amount}}",
     "fromInvoice": "Owed again, invoice No. {{number}}: {{amount}}",
     "after": "After the refund",
-    "fromHeld": "Taken from what is held for the invoice being corrected: {{amount}}"
+    "fromHeld": "Taken from what is held for the invoice being corrected: {{amount}}",
+    "fromOpening": "Owed again, opening debt: {{amount}}"
   },
   "correction": {
     "open": "Correct invoice",
@@ -1518,7 +1586,8 @@
     "clinic": "Clinic",
     "staff": "Staff",
     "prices": "Price list",
-    "products": "Products"
+    "products": "Products",
+    "import": "Import"
   },
   "staff": {
     "add": "Add a staff member",
@@ -1647,5 +1716,112 @@
     "selling": "Price and stock",
     "medicine": "As a medication",
     "controlledHint": "Every movement enters the register, and it needs a prescription"
+  },
+  "import": {
+    "new": "Import a list",
+    "newNote": "The file itself is not kept: only the clients, patients and debts in it are imported.",
+    "kind": "What is on the list",
+    "kinds": {
+      "clients_pets": "Clients and patients",
+      "debts": "Opening debts"
+    },
+    "debtsNote": "Import the clients first: a debt finds its client by phone and name.",
+    "choose": "Choose a file",
+    "chooseOther": "Choose another file",
+    "fileNote": "Excel (.xlsx) or CSV, up to {{rows}}. One patient and its owner in each row.",
+    "debtsFileNote": "Excel (.xlsx) or CSV, up to {{rows}}. One client and their debt in each row.",
+    "blank": "Download a blank list",
+    "blankName": "list.csv",
+    "chosen": "{{name}}: {{rows}}",
+    "language": "Clients' preferred language",
+    "languageNote": "For documents and messages. It can be changed for each client later.",
+    "columns": "What is in which column",
+    "columnsNote": "The columns we know are chosen already. Choose the others yourself.",
+    "noColumn": "Not on the list",
+    "column": "Column {{number}}",
+    "unused": "Columns that will not be imported: {{columns}}",
+    "field": {
+      "ownerName": "Owner's full name",
+      "lastName": "Owner's last name",
+      "firstName": "Owner's first name",
+      "patronymic": "Owner's patronymic",
+      "phone": "Phone",
+      "petName": "Patient's name",
+      "species": "Species",
+      "breed": "Breed",
+      "sex": "Sex",
+      "neutered": "Neutered",
+      "birthDate": "Date of birth",
+      "colour": "Colour",
+      "microchip": "Microchip number",
+      "amount": "Debt"
+    },
+    "fullNameNote": "If the name is in one column: last name, first name, patronymic",
+    "check": "Check the list",
+    "preview": "What will be imported",
+    "previewNote": "Nothing is written yet.",
+    "adds": "Will be added: {{what}}",
+    "addsNothing": "There is nothing to add",
+    "already": "Already in the clinic: {{rows}}",
+    "leftOut": "Will not be imported: {{rows}}",
+    "leftOutNote": "You can correct the list and choose it again: whoever is there already is not repeated.",
+    "show": "Show",
+    "shown": {
+      "problems": "Rows to look at",
+      "all": "All rows",
+      "out": "Rows that will not be imported"
+    },
+    "noProblems": "There are no such rows",
+    "row": "Row",
+    "owner": "Owner",
+    "patient": "Patient",
+    "client": "Client",
+    "result": "Result",
+    "fate": {
+      "new": "New",
+      "known": "Already there",
+      "repeated": "Repeated on the list",
+      "out": "Not imported",
+      "nothing": "Nothing owed",
+      "debt": "Debt will be recorded",
+      "added": "Added to the debt"
+    },
+    "problem": {
+      "missing": "is blank",
+      "unreadable": "cannot be read",
+      "too_long": "is too long",
+      "in_future": "is in the future",
+      "taken": "is recorded for another patient of the clinic",
+      "repeated": "is on another patient of the list too",
+      "not_found": "the clinic has no such client",
+      "several": "there is more than one such client",
+      "has_debt": "the opening debt is recorded already",
+      "below_zero": "is below zero: a prepayment is not imported",
+      "no_phone": "is blank",
+      "phone_shared": "another client has it too",
+      "name_shared": "there is another client of this name",
+      "new_breed": "will be added to the breeds",
+      "other_name": "the phone is the same, the clinic knows them as {{name}}"
+    },
+    "total": "Total debt by your own books",
+    "bring": "Import",
+    "made": "Imported lists",
+    "file": "List",
+    "when": "When",
+    "what": "What was added",
+    "owed": "{{clients}}, {{amount}}",
+    "undo": "Undo",
+    "undone": "Undone: {{who}}, {{when}}",
+    "close": "Close import",
+    "closed": "The import was closed on {{date}}",
+    "closedNote": "A new list cannot be imported, nor an earlier one undone.",
+    "example": "For example: {{value}}",
+    "toLookAt": "Worth a look: {{rows}}"
+  },
+  "pages": {
+    "label": "Pages",
+    "previous": "Previous page",
+    "next": "Next page",
+    "page": "Page {{number}}"
   }
 }

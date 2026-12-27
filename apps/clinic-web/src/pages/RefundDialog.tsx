@@ -58,9 +58,10 @@ export function RefundDialog({ me, account, payment, onClose }: RefundDialogProp
   const { released: taken, aboveMinor } = splitRefund(Math.max(0, typed), payment.unusedMinor, payment.settled)
   const numberOf = (invoiceId: string) => payment.settled.find((item) => item.invoiceId === invoiceId)?.number ?? null
   // Of what is held for a draft that corrects an invoice nothing is owed again: it is not issued yet.
-  const released = taken.filter(({ invoiceId }) => numberOf(invoiceId) !== null)
+  const isHeld = (invoiceId: string | null) => invoiceId !== null && numberOf(invoiceId) === null
+  const released = taken.filter(({ invoiceId }) => !isHeld(invoiceId))
   const fromHeldMinor = taken.reduce(
-    (sum, { invoiceId, amountMinor }) => sum + (numberOf(invoiceId) === null ? amountMinor : 0),
+    (sum, { invoiceId, amountMinor }) => sum + (isHeld(invoiceId) ? amountMinor : 0),
     0,
   )
   // As their page says it: beside what stays held.
@@ -138,7 +139,9 @@ export function RefundDialog({ me, account, payment, onClose }: RefundDialogProp
                 {fromHeldMinor > 0 ? <p>{t('refund.fromHeld', { amount: money(fromHeldMinor) })}</p> : null}
                 {owedAgain.map(({ invoiceId, remainderMinor }) => (
                   <p key={invoiceId}>
-                    {t('refund.fromInvoice', { number: numberOf(invoiceId) ?? '', amount: money(remainderMinor) })}
+                    {invoiceId === null
+                      ? t('refund.fromOpening', { amount: money(remainderMinor) })
+                      : t('refund.fromInvoice', { number: numberOf(invoiceId) ?? '', amount: money(remainderMinor) })}
                   </p>
                 ))}
                 <p>

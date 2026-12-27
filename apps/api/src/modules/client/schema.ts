@@ -1,12 +1,12 @@
 import { sql } from 'drizzle-orm'
 import { boolean, check, index, pgTable, text, uniqueIndex, uuid } from 'drizzle-orm/pg-core'
 import { langCode, sqlList } from '../../platform/db/domains.js'
-import { standardColumns } from '../../platform/db/platform-tables.js'
+import { importBatchId, standardColumns } from '../../platform/db/platform-tables.js'
 
 /**
  * The Client tables (spec 0002, "Data model sketch": Client): `client`, `client_contact` (slice 1, #21),
  * `consent_record` (slice 8). `ownership`, the shared kernel the two contexts co-own, is declared by the Patient
- * module. The `import_batch_id` forward column arrives with `import_batch` (slice 7). Every name and contact value is
+ * module. A client an import brought in names it (ADR 0021). Every name and contact value is
  * personal data (spec 0002, "Security model"): it never reaches a URL, a log or Sentry.
  */
 
@@ -31,6 +31,7 @@ export const client = pgTable(
     preferredLanguage: langCode('preferred_language').notNull(),
     notes: text('notes'),
     status: text('status', { enum: CLIENT_STATUSES }).notNull().default('active'),
+    importBatchId: importBatchId(),
     ...standardColumns(),
   },
   (table) => [
@@ -41,6 +42,7 @@ export const client = pgTable(
       'client_name_check',
       sql`(${table.kind} = 'person' and ${table.lastName} is not null) or (${table.kind} = 'organisation' and ${table.organisationName} is not null)`,
     ),
+    index('client_import_batch_idx').on(table.importBatchId),
   ],
 )
 
@@ -62,11 +64,13 @@ export const clientContact = pgTable(
     label: text('label'),
     isPrimary: boolean('is_primary').notNull().default(false),
     messagingAllowed: boolean('messaging_allowed').notNull().default(false),
+    importBatchId: importBatchId(),
     ...standardColumns(),
   },
   (table) => [
     check('client_contact_kind_check', sql`${table.kind} in (${sqlList(CONTACT_KINDS)})`),
     index('client_contact_client_idx').on(table.clientId),
+    index('client_contact_import_batch_idx').on(table.importBatchId),
     /** The phone lookup; not unique, since a family shares a number. */
     index('client_contact_value_normalised_idx').on(table.valueNormalised),
     /** One primary contact per client. */

@@ -33,6 +33,7 @@ import { Route as AppScheduleNewRouteImport } from './routes/_app/schedule/new'
 import { Route as AppScheduleSetupRouteImport } from './routes/_app/schedule/setup'
 import { Route as AppSettingsIndexRouteImport } from './routes/_app/settings/index'
 import { Route as AppSettingsClinicRouteImport } from './routes/_app/settings/clinic'
+import { Route as AppSettingsImportRouteImport } from './routes/_app/settings/import'
 import { Route as AppSettingsPricesRouteImport } from './routes/_app/settings/prices'
 import { Route as AppSettingsProductsRouteImport } from './routes/_app/settings/products'
 import { Route as AppSettingsStaffRouteImport } from './routes/_app/settings/staff'
@@ -163,6 +164,11 @@ const AppSettingsClinicRoute = AppSettingsClinicRouteImport.update({
   path: '/clinic',
   getParentRoute: () => AppSettingsRouteRoute,
 } as any)
+const AppSettingsImportRoute = AppSettingsImportRouteImport.update({
+  id: '/import',
+  path: '/import',
+  getParentRoute: () => AppSettingsRouteRoute,
+} as any)
 const AppSettingsPricesRoute = AppSettingsPricesRouteImport.update({
   id: '/prices',
   path: '/prices',
@@ -232,6 +238,7 @@ export interface FileRoutesByFullPath {
   '/schedule/new': typeof AppScheduleNewRoute
   '/schedule/setup': typeof AppScheduleSetupRoute
   '/settings/clinic': typeof AppSettingsClinicRoute
+  '/settings/import': typeof AppSettingsImportRoute
   '/settings/prices': typeof AppSettingsPricesRoute
   '/settings/products': typeof AppSettingsProductsRoute
   '/settings/staff': typeof AppSettingsStaffRoute
@@ -266,6 +273,7 @@ export interface FileRoutesByTo {
   '/schedule/new': typeof AppScheduleNewRoute
   '/schedule/setup': typeof AppScheduleSetupRoute
   '/settings/clinic': typeof AppSettingsClinicRoute
+  '/settings/import': typeof AppSettingsImportRoute
   '/settings/prices': typeof AppSettingsPricesRoute
   '/settings/products': typeof AppSettingsProductsRoute
   '/settings/staff': typeof AppSettingsStaffRoute
@@ -303,6 +311,7 @@ export interface FileRoutesById {
   '/_app/schedule/new': typeof AppScheduleNewRoute
   '/_app/schedule/setup': typeof AppScheduleSetupRoute
   '/_app/settings/clinic': typeof AppSettingsClinicRoute
+  '/_app/settings/import': typeof AppSettingsImportRoute
   '/_app/settings/prices': typeof AppSettingsPricesRoute
   '/_app/settings/products': typeof AppSettingsProductsRoute
   '/_app/settings/staff': typeof AppSettingsStaffRoute
@@ -340,6 +349,7 @@ export interface FileRouteTypes {
     | '/schedule/new'
     | '/schedule/setup'
     | '/settings/clinic'
+    | '/settings/import'
     | '/settings/prices'
     | '/settings/products'
     | '/settings/staff'
@@ -374,6 +384,7 @@ export interface FileRouteTypes {
     | '/schedule/new'
     | '/schedule/setup'
     | '/settings/clinic'
+    | '/settings/import'
     | '/settings/prices'
     | '/settings/products'
     | '/settings/staff'
@@ -410,6 +421,7 @@ export interface FileRouteTypes {
     | '/_app/schedule/new'
     | '/_app/schedule/setup'
     | '/_app/settings/clinic'
+    | '/_app/settings/import'
     | '/_app/settings/prices'
     | '/_app/settings/products'
     | '/_app/settings/staff'
@@ -606,6 +618,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSettingsClinicRouteImport
       parentRoute: typeof AppSettingsRouteRoute
     }
+    '/_app/settings/import': {
+      id: '/_app/settings/import'
+      path: '/import'
+      fullPath: '/settings/import'
+      preLoaderRoute: typeof AppSettingsImportRouteImport
+      parentRoute: typeof AppSettingsRouteRoute
+    }
     '/_app/settings/prices': {
       id: '/_app/settings/prices'
       path: '/prices'
@@ -681,6 +700,7 @@ declare module '@tanstack/react-router' {
 
 interface AppSettingsRouteRouteChildren {
   AppSettingsClinicRoute: typeof AppSettingsClinicRoute
+  AppSettingsImportRoute: typeof AppSettingsImportRoute
   AppSettingsPricesRoute: typeof AppSettingsPricesRoute
   AppSettingsProductsRoute: typeof AppSettingsProductsRoute
   AppSettingsStaffRoute: typeof AppSettingsStaffRoute
@@ -689,6 +709,7 @@ interface AppSettingsRouteRouteChildren {
 
 const AppSettingsRouteRouteChildren: AppSettingsRouteRouteChildren = {
   AppSettingsClinicRoute: AppSettingsClinicRoute,
+  AppSettingsImportRoute: AppSettingsImportRoute,
   AppSettingsPricesRoute: AppSettingsPricesRoute,
   AppSettingsProductsRoute: AppSettingsProductsRoute,
   AppSettingsStaffRoute: AppSettingsStaffRoute,

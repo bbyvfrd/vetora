@@ -515,7 +515,7 @@ describe.skipIf(!databaseTestsEnabled())(
             audit_event: { class: 'function_written', privileges: ['SELECT'] },
           },
           views: ['client_balance'],
-          functions: ['next_invoice_number'],
+          functions: ['next_invoice_number', 'revert_import'],
         })
       })
     })

@@ -66,7 +66,7 @@ async function found(text: string): Promise<{ card: ClientCard; balance: ClientB
   }
   const owing = await debtors(asked)
   const cards = await clientCards([...owing.keys()])
-  // The key holds the client, who is never deleted (IN-6).
+  // The key holds the client, whom only an import taken back deletes (ADR 0021).
   return [...owing].flatMap(([id, balance]) => {
     const card = cards.get(id)
     return card ? [{ card, balance }] : []

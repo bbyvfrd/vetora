@@ -224,6 +224,18 @@
     },
     "weekUntil": {
       "other": "həftəyədək"
+    },
+    "client": {
+      "other": "müştəri"
+    },
+    "patient": {
+      "other": "pasiyent"
+    },
+    "breed": {
+      "other": "cins"
+    },
+    "row": {
+      "other": "sətir"
     }
   },
   "invoice": {
@@ -261,9 +273,9 @@
     "transfer": "Köçürmə",
     "received": "Alınan nağd pul, ₼",
     "change": "Qaytarılan məbləğ: {{amount}}",
-    "earlier": "Əvvəlki hesab-fakturalar üzrə borc: {{amount}}",
+    "earlier": "Digər borc: {{amount}}",
     "all": "Bütün borcu ödə: {{amount}}",
-    "toEarlier": "Əvvəlki hesab-fakturalara gedəcək: {{amount}}",
+    "toEarlier": "Digər borca gedəcək: {{amount}}",
     "toPrepayment": "Avans kimi qalacaq: {{amount}}",
     "covered": "Avans bu hesab-fakturanı tam ödəyir. Onu rəsmiləşdirmək kifayətdir."
   },
@@ -327,6 +339,16 @@
       "button": "Qeydi çıxar",
       "back": "Saxla",
       "elsewhere": "“{{name}}”, {{date}}. Səhvən əlavə edilibsə, bunu edin."
+    },
+    "importUndo": {
+      "title": "Bu idxal geri qaytarılsın?",
+      "body": "Onun əlavə etdiyi hər şey silinəcək: {{what}}. Sonradan bu siyahını yenidən idxal edə bilərsiniz.",
+      "back": "Saxla"
+    },
+    "importClose": {
+      "title": "İdxal bağlansın?",
+      "body": "Klinika vetora ilə işə başlayanda bağlayın. Bundan sonra siyahı idxal etmək və ya geri qaytarmaq olmayacaq. İdxalı yenidən açmaq mümkün deyil.",
+      "back": "Açıq saxla"
     }
   },
   "empty": {
@@ -457,6 +479,9 @@
     },
     "services": {
       "title": "Hələ xidmət yoxdur"
+    },
+    "imports": {
+      "title": "Hələ heç bir siyahı idxal olunmayıb"
     }
   },
   "error": {
@@ -629,6 +654,36 @@
     "staffTaken": {
       "title": "Əvvəlki cəhd yadda saxlanılıb",
       "body": "Yenidən əlavə etməzdən əvvəl əməkdaşların siyahısını yoxlayın."
+    },
+    "list": {
+      "oldWorkbook": {
+        "title": "Bu, köhnə formatlı Excel faylıdır",
+        "body": "Onu Excel-də açın, .xlsx formatında yadda saxlayın və yenidən seçin."
+      },
+      "encoding": {
+        "title": "Bu CSV faylının hərfləri oxunmur",
+        "body": "Siyahını Excel-də .xlsx və ya CSV UTF-8 formatında yadda saxlayın."
+      },
+      "empty": {
+        "title": "Bu siyahı boşdur",
+        "body": "Birinci vərəqdə sütun başlıqları və onların altında ən azı bir sətir olmalıdır."
+      },
+      "notList": {
+        "title": "Bu fayl siyahı deyil",
+        "body": "Excel (.xlsx) və ya CSV faylı seçin."
+      },
+      "tooMany": {
+        "title": "Bu siyahı çox uzundur",
+        "body": "Onu hissələrə bölün: hər birində {{rows}} qədər."
+      }
+    },
+    "importChanged": {
+      "title": "Yoxlamadan sonra klinikada nəsə dəyişib",
+      "body": "Heç nə yazılmadı. Siyahını yenidən yoxlayın."
+    },
+    "importUsed": {
+      "title": "Bu idxalı geri qaytarmaq olmur",
+      "body": "Onun müştəriləri və ya pasiyentləri ilə artıq işlənib: qəbul, ödəniş, borc və ya yeni pasiyent var. Borc siyahısı sonra idxal olunubsa, əvvəlcə onu geri qaytarın."
     }
   },
   "notice": {
@@ -754,7 +809,10 @@
     "address": "Ünvanı qısaldın",
     "strength": "Gücü qısaldın",
     "substanceUnit": "Maddənin vahidini seçin",
-    "samePassword": "Hazırkı şifrədən fərqli şifrə seçin"
+    "samePassword": "Hazırkı şifrədən fərqli şifrə seçin",
+    "listOwner": "Sahibin adı olan sütunu seçin",
+    "listAmount": "Borc olan sütunu seçin",
+    "listTotal": "Siyahının cəmi: {{amount}}. Siyahını və ya cəmi düzəldin"
   },
   "unit": {
     "kg": "kq",
@@ -976,6 +1034,11 @@
     "priceList": {
       "service": "Xidmət yadda saxlanıldı",
       "product": "Məhsul yadda saxlanıldı"
+    },
+    "import": {
+      "done": "Siyahı idxal olundu",
+      "undone": "İdxal geri qaytarıldı",
+      "closed": "İdxal bağlandı"
     }
   },
   "warning": {
@@ -1069,7 +1132,8 @@
     "fromPrepayment": "Avansdan qaytarılır: {{amount}}",
     "fromInvoice": "Yenidən borc olur, hesab-faktura № {{number}}: {{amount}}",
     "after": "Geri qaytarmadan sonra",
-    "fromHeld": "Düzəldilən hesab-faktura üçün saxlanılandan qaytarılır: {{amount}}"
+    "fromHeld": "Düzəldilən hesab-faktura üçün saxlanılandan qaytarılır: {{amount}}",
+    "fromOpening": "Yenidən borc olur, əvvəlki borc: {{amount}}"
   },
   "correction": {
     "open": "Hesab-fakturanı düzəlt",
@@ -1513,7 +1577,8 @@
     "clinic": "Klinika",
     "staff": "Əməkdaşlar",
     "prices": "Qiymət siyahısı",
-    "products": "Məhsullar"
+    "products": "Məhsullar",
+    "import": "İdxal"
   },
   "staff": {
     "add": "Əməkdaş əlavə et",
@@ -1642,5 +1707,112 @@
     "selling": "Qiymət və anbar",
     "medicine": "Dərman kimi",
     "controlledHint": "Hər hərəkəti jurnala yazılır və resept tələb olunur"
+  },
+  "import": {
+    "new": "Siyahı idxal et",
+    "newNote": "Faylın özü saxlanılmır: yalnız ondakı müştərilər, pasiyentlər və borclar idxal olunur.",
+    "kind": "Siyahıda nə var",
+    "kinds": {
+      "clients_pets": "Müştərilər və pasiyentlər",
+      "debts": "Əvvəlki borclar"
+    },
+    "debtsNote": "Əvvəlcə müştəriləri idxal edin: borc müştərinin telefonu və adı ilə tapılır.",
+    "choose": "Fayl seç",
+    "chooseOther": "Başqa fayl seç",
+    "fileNote": "Excel (.xlsx) və ya CSV, {{rows}} qədər. Hər sətirdə bir pasiyent və onun sahibi.",
+    "debtsFileNote": "Excel (.xlsx) və ya CSV, {{rows}} qədər. Hər sətirdə bir müştəri və borcu.",
+    "blank": "Boş siyahını yüklə",
+    "blankName": "siyahi.csv",
+    "chosen": "{{name}}: {{rows}}",
+    "language": "Müştərilərin ünsiyyət dili",
+    "languageNote": "Sənədlər və mesajlar üçün. Hər müştəridə sonra dəyişmək olar.",
+    "columns": "Hansı sütunda nə var",
+    "columnsNote": "Tanıdığımız sütunlar artıq seçilib. Qalanlarını özünüz seçin.",
+    "noColumn": "Siyahıda yoxdur",
+    "column": "Sütun {{number}}",
+    "unused": "İdxal olunmayacaq sütunlar: {{columns}}",
+    "field": {
+      "ownerName": "Sahibin tam adı",
+      "lastName": "Sahibin soyadı",
+      "firstName": "Sahibin adı",
+      "patronymic": "Sahibin ata adı",
+      "phone": "Telefon",
+      "petName": "Pasiyentin adı",
+      "species": "Növ",
+      "breed": "Cins",
+      "sex": "Cinsiyyət",
+      "neutered": "Qısırlaşdırılıb",
+      "birthDate": "Doğum tarixi",
+      "colour": "Rəng",
+      "microchip": "Mikroçip nömrəsi",
+      "amount": "Borc"
+    },
+    "fullNameNote": "Ad bir sütundadırsa: soyad, ad, ata adı",
+    "check": "Siyahını yoxla",
+    "preview": "Nə idxal olunacaq",
+    "previewNote": "Hələ heç nə yazılmayıb.",
+    "adds": "Əlavə olunacaq: {{what}}",
+    "addsNothing": "Əlavə olunacaq bir şey yoxdur",
+    "already": "Klinikada artıq var: {{rows}}",
+    "leftOut": "İdxal olunmayacaq: {{rows}}",
+    "leftOutNote": "Siyahını düzəldib yenidən seçə bilərsiniz: artıq olanlar təkrarlanmayacaq.",
+    "show": "Göstər",
+    "shown": {
+      "problems": "Diqqət tələb edən sətirlər",
+      "all": "Bütün sətirlər",
+      "out": "İdxal olunmayacaq sətirlər"
+    },
+    "noProblems": "Belə sətir yoxdur",
+    "row": "Sətir",
+    "owner": "Sahib",
+    "patient": "Pasiyent",
+    "client": "Müştəri",
+    "result": "Nəticə",
+    "fate": {
+      "new": "Yeni",
+      "known": "Artıq var",
+      "repeated": "Siyahıda təkrar",
+      "out": "İdxal olunmur",
+      "nothing": "Borc yoxdur",
+      "debt": "Borc yazılacaq",
+      "added": "Borca əlavə olunacaq"
+    },
+    "problem": {
+      "missing": "yazılmayıb",
+      "unreadable": "oxunmur",
+      "too_long": "çox uzundur",
+      "in_future": "hələ gəlməyib",
+      "taken": "klinikada başqa pasiyentdə qeyd olunub",
+      "repeated": "siyahıda başqa pasiyentdə də var",
+      "not_found": "klinikada belə müştəri yoxdur",
+      "several": "bir neçə belə müştəri var",
+      "has_debt": "əvvəlki borcu artıq yazılıb",
+      "below_zero": "sıfırdan azdır: avans idxal olunmur",
+      "no_phone": "yazılmayıb",
+      "phone_shared": "başqa müştəridə də var",
+      "name_shared": "eyniadlı başqa müştəri var",
+      "new_breed": "cinslərə əlavə olunacaq",
+      "other_name": "telefon eynidir, klinikada adı: {{name}}"
+    },
+    "total": "Öz hesabınıza görə borcların cəmi",
+    "bring": "İdxal et",
+    "made": "İdxal olunmuş siyahılar",
+    "file": "Siyahı",
+    "when": "Nə vaxt",
+    "what": "Nə əlavə olunub",
+    "owed": "{{clients}}, {{amount}}",
+    "undo": "Geri qaytar",
+    "undone": "Geri qaytarılıb: {{who}}, {{when}}",
+    "close": "İdxalı bağla",
+    "closed": "İdxal {{date}} tarixində bağlanıb",
+    "closedNote": "Yeni siyahı idxal etmək və ya əvvəlkini geri qaytarmaq olmaz.",
+    "example": "Məsələn: {{value}}",
+    "toLookAt": "Diqqət tələb edir: {{rows}}"
+  },
+  "pages": {
+    "label": "Səhifələr",
+    "previous": "Əvvəlki səhifə",
+    "next": "Növbəti səhifə",
+    "page": "Səhifə {{number}}"
   }
 }

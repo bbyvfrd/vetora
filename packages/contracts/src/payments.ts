@@ -64,13 +64,14 @@ export type ClientPath = z.infer<typeof ClientPath>
 
 /** GET /api/p/{practiceId}/clients/{clientId}/debt response: what a payment would settle. */
 export const ClientDebt = z.object({
-  /** Their issued invoices that are not paid in full, the oldest first. */
+  /** Their opening debt (ADR 0021), then their issued invoices, that are not paid in full, the oldest first. */
   unpaid: z.array(
     z.object({
-      invoiceId: z.uuid(),
+      /** Null for the opening debt, and its number with it. */
+      invoiceId: z.uuid().nullable(),
       /** The visit it charges; null for a sale at the counter. */
       visitId: z.uuid().nullable(),
-      number: z.string(),
+      number: z.string().nullable(),
       /** UTC instant, shown in the practice's time zone. */
       issuedAt: z.iso.datetime(),
       /** What is still owed of it. */

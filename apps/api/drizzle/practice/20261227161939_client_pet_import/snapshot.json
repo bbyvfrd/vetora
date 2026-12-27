@@ -1,0 +1,1805 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "b5a7b36a-5ca6-490c-81ff-5900b96f6c01",
+  "prevIds": [
+    "8cde59c9-2269-47f4-8fb0-1a7bf7372c9f"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "import_batch"
+      ],
+      "writes": [
+        "s|tbl|public.import_batch",
+        "n|tbl|public.import_batch",
+        "e|tbl|public.import_batch",
+        "n|rel|public.import_batch",
+        "n|type|public.import_batch",
+        "n|rel|public.import_batch_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "ledger_entry",
+        "import_batch_id"
+      ],
+      "writes": [
+        "s|col|public.ledger_entry.import_batch_id",
+        "n|col|public.ledger_entry.import_batch_id",
+        "e|col|public.ledger_entry.import_batch_id"
+      ],
+      "reads": [
+        "n|tbl|public.ledger_entry",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "payment_allocation",
+        "opening_entry_id"
+      ],
+      "writes": [
+        "s|col|public.payment_allocation.opening_entry_id",
+        "n|col|public.payment_allocation.opening_entry_id",
+        "e|col|public.payment_allocation.opening_entry_id"
+      ],
+      "reads": [
+        "n|tbl|public.payment_allocation",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "payment_allocation",
+        "import_batch_id"
+      ],
+      "writes": [
+        "s|col|public.payment_allocation.import_batch_id",
+        "n|col|public.payment_allocation.import_batch_id",
+        "e|col|public.payment_allocation.import_batch_id"
+      ],
+      "reads": [
+        "n|tbl|public.payment_allocation",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "client",
+        "import_batch_id"
+      ],
+      "writes": [
+        "s|col|public.client.import_batch_id",
+        "n|col|public.client.import_batch_id",
+        "e|col|public.client.import_batch_id"
+      ],
+      "reads": [
+        "n|tbl|public.client",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "client_contact",
+        "import_batch_id"
+      ],
+      "writes": [
+        "s|col|public.client_contact.import_batch_id",
+        "n|col|public.client_contact.import_batch_id",
+        "e|col|public.client_contact.import_batch_id"
+      ],
+      "reads": [
+        "n|tbl|public.client_contact",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "breed",
+        "import_batch_id"
+      ],
+      "writes": [
+        "s|col|public.breed.import_batch_id",
+        "n|col|public.breed.import_batch_id",
+        "e|col|public.breed.import_batch_id"
+      ],
+      "reads": [
+        "n|tbl|public.breed",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "ownership",
+        "import_batch_id"
+      ],
+      "writes": [
+        "s|col|public.ownership.import_batch_id",
+        "n|col|public.ownership.import_batch_id",
+        "e|col|public.ownership.import_batch_id"
+      ],
+      "reads": [
+        "n|tbl|public.ownership",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "patient",
+        "import_batch_id"
+      ],
+      "writes": [
+        "s|col|public.patient.import_batch_id",
+        "n|col|public.patient.import_batch_id",
+        "e|col|public.patient.import_batch_id"
+      ],
+      "reads": [
+        "n|tbl|public.patient",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "payment_allocation",
+        "invoice_id"
+      ],
+      "writes": [
+        "s|colprop|public.payment_allocation.invoice_id.notNull"
+      ],
+      "reads": [
+        "n|tbl|public.payment_allocation",
+        "n|sch|public",
+        "n|col|public.payment_allocation.invoice_id"
+      ],
+      "sqlHash": "2e8c71e379482ba1"
+    },
+    {
+      "statementType": "add_unique",
+      "statementTarget": [
+        "table",
+        "public",
+        "payment_allocation"
+      ],
+      "writes": [
+        "s|uq|public.payment_allocation.payment_allocation_payment_opening_key",
+        "n|uq|public.payment_allocation.payment_allocation_payment_opening_key",
+        "e|uq|public.payment_allocation.payment_allocation_payment_opening_key",
+        "n|con|public.payment_allocation.payment_allocation_payment_opening_key",
+        "n|rel|public.payment_allocation_payment_opening_key"
+      ],
+      "reads": [
+        "n|tbl|public.payment_allocation",
+        "n|sch|public",
+        "n|col|public.payment_allocation.id",
+        "n|col|public.payment_allocation.payment_id",
+        "n|col|public.payment_allocation.opening_entry_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "ledger_entry",
+        "ledger_entry_import_batch_idx"
+      ],
+      "writes": [
+        "s|idx|public.ledger_entry_import_batch_idx",
+        "n|idx|public.ledger_entry_import_batch_idx",
+        "e|idx|public.ledger_entry_import_batch_idx",
+        "n|rel|public.ledger_entry_import_batch_idx"
+      ],
+      "reads": [
+        "n|tbl|public.ledger_entry",
+        "n|sch|public",
+        "n|col|public.ledger_entry.import_batch_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "ledger_entry",
+        "ledger_entry_opening_balance_idx"
+      ],
+      "writes": [
+        "s|idx|public.ledger_entry_opening_balance_idx",
+        "n|idx|public.ledger_entry_opening_balance_idx",
+        "e|idx|public.ledger_entry_opening_balance_idx",
+        "n|rel|public.ledger_entry_opening_balance_idx"
+      ],
+      "reads": [
+        "n|tbl|public.ledger_entry",
+        "n|sch|public",
+        "n|col|public.ledger_entry.client_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "payment_allocation",
+        "payment_allocation_import_batch_idx"
+      ],
+      "writes": [
+        "s|idx|public.payment_allocation_import_batch_idx",
+        "n|idx|public.payment_allocation_import_batch_idx",
+        "e|idx|public.payment_allocation_import_batch_idx",
+        "n|rel|public.payment_allocation_import_batch_idx"
+      ],
+      "reads": [
+        "n|tbl|public.payment_allocation",
+        "n|sch|public",
+        "n|col|public.payment_allocation.import_batch_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "payment_allocation",
+        "payment_allocation_opening_entry_idx"
+      ],
+      "writes": [
+        "s|idx|public.payment_allocation_opening_entry_idx",
+        "n|idx|public.payment_allocation_opening_entry_idx",
+        "e|idx|public.payment_allocation_opening_entry_idx",
+        "n|rel|public.payment_allocation_opening_entry_idx"
+      ],
+      "reads": [
+        "n|tbl|public.payment_allocation",
+        "n|sch|public",
+        "n|col|public.payment_allocation.opening_entry_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "client",
+        "client_import_batch_idx"
+      ],
+      "writes": [
+        "s|idx|public.client_import_batch_idx",
+        "n|idx|public.client_import_batch_idx",
+        "e|idx|public.client_import_batch_idx",
+        "n|rel|public.client_import_batch_idx"
+      ],
+      "reads": [
+        "n|tbl|public.client",
+        "n|sch|public",
+        "n|col|public.client.import_batch_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "client_contact",
+        "client_contact_import_batch_idx"
+      ],
+      "writes": [
+        "s|idx|public.client_contact_import_batch_idx",
+        "n|idx|public.client_contact_import_batch_idx",
+        "e|idx|public.client_contact_import_batch_idx",
+        "n|rel|public.client_contact_import_batch_idx"
+      ],
+      "reads": [
+        "n|tbl|public.client_contact",
+        "n|sch|public",
+        "n|col|public.client_contact.import_batch_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "breed",
+        "breed_import_batch_idx"
+      ],
+      "writes": [
+        "s|idx|public.breed_import_batch_idx",
+        "n|idx|public.breed_import_batch_idx",
+        "e|idx|public.breed_import_batch_idx",
+        "n|rel|public.breed_import_batch_idx"
+      ],
+      "reads": [
+        "n|tbl|public.breed",
+        "n|sch|public",
+        "n|col|public.breed.import_batch_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "ownership",
+        "ownership_import_batch_idx"
+      ],
+      "writes": [
+        "s|idx|public.ownership_import_batch_idx",
+        "n|idx|public.ownership_import_batch_idx",
+        "e|idx|public.ownership_import_batch_idx",
+        "n|rel|public.ownership_import_batch_idx"
+      ],
+      "reads": [
+        "n|tbl|public.ownership",
+        "n|sch|public",
+        "n|col|public.ownership.import_batch_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "patient",
+        "patient_import_batch_idx"
+      ],
+      "writes": [
+        "s|idx|public.patient_import_batch_idx",
+        "n|idx|public.patient_import_batch_idx",
+        "e|idx|public.patient_import_batch_idx",
+        "n|rel|public.patient_import_batch_idx"
+      ],
+      "reads": [
+        "n|tbl|public.patient",
+        "n|sch|public",
+        "n|col|public.patient.import_batch_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "import_batch",
+        "import_batch_applied_by_idx"
+      ],
+      "writes": [
+        "s|idx|public.import_batch_applied_by_idx",
+        "n|idx|public.import_batch_applied_by_idx",
+        "e|idx|public.import_batch_applied_by_idx",
+        "n|rel|public.import_batch_applied_by_idx"
+      ],
+      "reads": [
+        "n|tbl|public.import_batch",
+        "n|sch|public",
+        "n|col|public.import_batch.applied_by"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "import_batch",
+        "import_batch_reverted_by_idx"
+      ],
+      "writes": [
+        "s|idx|public.import_batch_reverted_by_idx",
+        "n|idx|public.import_batch_reverted_by_idx",
+        "e|idx|public.import_batch_reverted_by_idx",
+        "n|rel|public.import_batch_reverted_by_idx"
+      ],
+      "reads": [
+        "n|tbl|public.import_batch",
+        "n|sch|public",
+        "n|col|public.import_batch.reverted_by"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "ledger_entry"
+      ],
+      "writes": [
+        "s|fk|public.ledger_entry.ledger_entry_import_batch_id_import_batch_id_fkey",
+        "n|fk|public.ledger_entry.ledger_entry_import_batch_id_import_batch_id_fkey",
+        "e|fk|public.ledger_entry.ledger_entry_import_batch_id_import_batch_id_fkey",
+        "n|con|public.ledger_entry.ledger_entry_import_batch_id_import_batch_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.ledger_entry",
+        "n|sch|public",
+        "n|tbl|public.import_batch",
+        "n|sch|public",
+        "n|col|public.ledger_entry.import_batch_id",
+        "n|col|public.import_batch.id",
+        "e|uniqueness|public.import_batch.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "payment_allocation"
+      ],
+      "writes": [
+        "s|fk|public.payment_allocation.payment_allocation_opening_entry_id_ledger_entry_id_fkey",
+        "n|fk|public.payment_allocation.payment_allocation_opening_entry_id_ledger_entry_id_fkey",
+        "e|fk|public.payment_allocation.payment_allocation_opening_entry_id_ledger_entry_id_fkey",
+        "n|con|public.payment_allocation.payment_allocation_opening_entry_id_ledger_entry_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.payment_allocation",
+        "n|sch|public",
+        "n|tbl|public.ledger_entry",
+        "n|sch|public",
+        "n|col|public.payment_allocation.opening_entry_id",
+        "n|col|public.ledger_entry.id",
+        "e|uniqueness|public.ledger_entry.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "payment_allocation"
+      ],
+      "writes": [
+        "s|fk|public.payment_allocation.payment_allocation_import_batch_id_import_batch_id_fkey",
+        "n|fk|public.payment_allocation.payment_allocation_import_batch_id_import_batch_id_fkey",
+        "e|fk|public.payment_allocation.payment_allocation_import_batch_id_import_batch_id_fkey",
+        "n|con|public.payment_allocation.payment_allocation_import_batch_id_import_batch_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.payment_allocation",
+        "n|sch|public",
+        "n|tbl|public.import_batch",
+        "n|sch|public",
+        "n|col|public.payment_allocation.import_batch_id",
+        "n|col|public.import_batch.id",
+        "e|uniqueness|public.import_batch.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "payment_allocation"
+      ],
+      "writes": [
+        "s|fk|public.payment_allocation.payment_allocation_reverses_opening_fkey",
+        "n|fk|public.payment_allocation.payment_allocation_reverses_opening_fkey",
+        "e|fk|public.payment_allocation.payment_allocation_reverses_opening_fkey",
+        "n|con|public.payment_allocation.payment_allocation_reverses_opening_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.payment_allocation",
+        "n|sch|public",
+        "n|tbl|public.payment_allocation",
+        "n|sch|public",
+        "n|col|public.payment_allocation.reverses_allocation_id",
+        "n|col|public.payment_allocation.payment_id",
+        "n|col|public.payment_allocation.opening_entry_id",
+        "n|col|public.payment_allocation.id",
+        "n|col|public.payment_allocation.payment_id",
+        "n|col|public.payment_allocation.opening_entry_id",
+        "e|uniqueness|public.payment_allocation.id.opening_entry_id.payment_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "client"
+      ],
+      "writes": [
+        "s|fk|public.client.client_import_batch_id_import_batch_id_fkey",
+        "n|fk|public.client.client_import_batch_id_import_batch_id_fkey",
+        "e|fk|public.client.client_import_batch_id_import_batch_id_fkey",
+        "n|con|public.client.client_import_batch_id_import_batch_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.client",
+        "n|sch|public",
+        "n|tbl|public.import_batch",
+        "n|sch|public",
+        "n|col|public.client.import_batch_id",
+        "n|col|public.import_batch.id",
+        "e|uniqueness|public.import_batch.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "client_contact"
+      ],
+      "writes": [
+        "s|fk|public.client_contact.client_contact_import_batch_id_import_batch_id_fkey",
+        "n|fk|public.client_contact.client_contact_import_batch_id_import_batch_id_fkey",
+        "e|fk|public.client_contact.client_contact_import_batch_id_import_batch_id_fkey",
+        "n|con|public.client_contact.client_contact_import_batch_id_import_batch_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.client_contact",
+        "n|sch|public",
+        "n|tbl|public.import_batch",
+        "n|sch|public",
+        "n|col|public.client_contact.import_batch_id",
+        "n|col|public.import_batch.id",
+        "e|uniqueness|public.import_batch.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "breed"
+      ],
+      "writes": [
+        "s|fk|public.breed.breed_import_batch_id_import_batch_id_fkey",
+        "n|fk|public.breed.breed_import_batch_id_import_batch_id_fkey",
+        "e|fk|public.breed.breed_import_batch_id_import_batch_id_fkey",
+        "n|con|public.breed.breed_import_batch_id_import_batch_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.breed",
+        "n|sch|public",
+        "n|tbl|public.import_batch",
+        "n|sch|public",
+        "n|col|public.breed.import_batch_id",
+        "n|col|public.import_batch.id",
+        "e|uniqueness|public.import_batch.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "ownership"
+      ],
+      "writes": [
+        "s|fk|public.ownership.ownership_import_batch_id_import_batch_id_fkey",
+        "n|fk|public.ownership.ownership_import_batch_id_import_batch_id_fkey",
+        "e|fk|public.ownership.ownership_import_batch_id_import_batch_id_fkey",
+        "n|con|public.ownership.ownership_import_batch_id_import_batch_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.ownership",
+        "n|sch|public",
+        "n|tbl|public.import_batch",
+        "n|sch|public",
+        "n|col|public.ownership.import_batch_id",
+        "n|col|public.import_batch.id",
+        "e|uniqueness|public.import_batch.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "patient"
+      ],
+      "writes": [
+        "s|fk|public.patient.patient_import_batch_id_import_batch_id_fkey",
+        "n|fk|public.patient.patient_import_batch_id_import_batch_id_fkey",
+        "e|fk|public.patient.patient_import_batch_id_import_batch_id_fkey",
+        "n|con|public.patient.patient_import_batch_id_import_batch_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.patient",
+        "n|sch|public",
+        "n|tbl|public.import_batch",
+        "n|sch|public",
+        "n|col|public.patient.import_batch_id",
+        "n|col|public.import_batch.id",
+        "e|uniqueness|public.import_batch.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "import_batch"
+      ],
+      "writes": [
+        "s|fk|public.import_batch.import_batch_applied_by_staff_member_id_fkey",
+        "n|fk|public.import_batch.import_batch_applied_by_staff_member_id_fkey",
+        "e|fk|public.import_batch.import_batch_applied_by_staff_member_id_fkey",
+        "n|con|public.import_batch.import_batch_applied_by_staff_member_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.import_batch",
+        "n|sch|public",
+        "n|tbl|public.staff_member",
+        "n|sch|public",
+        "n|col|public.import_batch.applied_by",
+        "n|col|public.staff_member.id",
+        "e|uniqueness|public.staff_member.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "import_batch"
+      ],
+      "writes": [
+        "s|fk|public.import_batch.import_batch_reverted_by_staff_member_id_fkey",
+        "n|fk|public.import_batch.import_batch_reverted_by_staff_member_id_fkey",
+        "e|fk|public.import_batch.import_batch_reverted_by_staff_member_id_fkey",
+        "n|con|public.import_batch.import_batch_reverted_by_staff_member_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.import_batch",
+        "n|sch|public",
+        "n|tbl|public.staff_member",
+        "n|sch|public",
+        "n|col|public.import_batch.reverted_by",
+        "n|col|public.staff_member.id",
+        "e|uniqueness|public.staff_member.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "import_batch"
+      ],
+      "writes": [
+        "s|fk|public.import_batch.import_batch_created_by_staff_member_id_fkey",
+        "n|fk|public.import_batch.import_batch_created_by_staff_member_id_fkey",
+        "e|fk|public.import_batch.import_batch_created_by_staff_member_id_fkey",
+        "n|con|public.import_batch.import_batch_created_by_staff_member_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.import_batch",
+        "n|sch|public",
+        "n|tbl|public.staff_member",
+        "n|sch|public",
+        "n|col|public.import_batch.created_by",
+        "n|col|public.staff_member.id",
+        "e|uniqueness|public.staff_member.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "import_batch"
+      ],
+      "writes": [
+        "s|fk|public.import_batch.import_batch_updated_by_staff_member_id_fkey",
+        "n|fk|public.import_batch.import_batch_updated_by_staff_member_id_fkey",
+        "e|fk|public.import_batch.import_batch_updated_by_staff_member_id_fkey",
+        "n|con|public.import_batch.import_batch_updated_by_staff_member_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.import_batch",
+        "n|sch|public",
+        "n|tbl|public.staff_member",
+        "n|sch|public",
+        "n|col|public.import_batch.updated_by",
+        "n|col|public.staff_member.id",
+        "e|uniqueness|public.staff_member.id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "ledger_entry"
+      ],
+      "writes": [
+        "s|ck|public.ledger_entry.ledger_entry_opening_balance_check",
+        "n|ck|public.ledger_entry.ledger_entry_opening_balance_check",
+        "e|ck|public.ledger_entry.ledger_entry_opening_balance_check",
+        "n|con|public.ledger_entry.ledger_entry_opening_balance_check"
+      ],
+      "reads": [
+        "n|tbl|public.ledger_entry",
+        "n|sch|public",
+        "n|col|public.ledger_entry.kind",
+        "n|col|public.ledger_entry.import_batch_id",
+        "n|col|public.ledger_entry.client_id",
+        "n|col|public.ledger_entry.invoice_id",
+        "n|col|public.ledger_entry.amount_minor"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "payment_allocation"
+      ],
+      "writes": [
+        "s|ck|public.payment_allocation.payment_allocation_of_check",
+        "n|ck|public.payment_allocation.payment_allocation_of_check",
+        "e|ck|public.payment_allocation.payment_allocation_of_check",
+        "n|con|public.payment_allocation.payment_allocation_of_check"
+      ],
+      "reads": [
+        "n|tbl|public.payment_allocation",
+        "n|sch|public",
+        "n|col|public.payment_allocation.invoice_id",
+        "n|col|public.payment_allocation.opening_entry_id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "import_batch",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ledger_entry",
+        "name": "import_batch_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payment_allocation",
+        "name": "opening_entry_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payment_allocation",
+        "name": "import_batch_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "client",
+        "name": "import_batch_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "client_contact",
+        "name": "import_batch_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "breed",
+        "name": "import_batch_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ownership",
+        "name": "import_batch_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "patient",
+        "name": "import_batch_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "import_batch",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "import_batch",
+        "name": "kind",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "import_batch",
+        "name": "file_name",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "import_batch",
+        "name": "clients",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "import_batch",
+        "name": "patients",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "import_batch",
+        "name": "breeds",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "import_batch",
+        "name": "debt_minor",
+        "type": "minor_units",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "import_batch",
+        "name": "preview_key",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "import_batch",
+        "name": "applied_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "import_batch",
+        "name": "applied_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "import_batch",
+        "name": "reverted_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "import_batch",
+        "name": "reverted_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "import_batch",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "import_batch",
+        "name": "created_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "import_batch",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "import_batch",
+        "name": "updated_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "import_batch",
+        "name": "version",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "1",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ledger_entry",
+        "name": "ledger_entry_import_batch_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "import_batch_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ledger_entry",
+        "name": "ledger_entry_opening_balance_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "client_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "\"kind\" = 'opening_balance'",
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payment_allocation",
+        "name": "payment_allocation_import_batch_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "import_batch_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payment_allocation",
+        "name": "payment_allocation_opening_entry_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "opening_entry_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "client",
+        "name": "client_import_batch_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "import_batch_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "client_contact",
+        "name": "client_contact_import_batch_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "import_batch_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "breed",
+        "name": "breed_import_batch_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "import_batch_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ownership",
+        "name": "ownership_import_batch_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "import_batch_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "patient",
+        "name": "patient_import_batch_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "import_batch_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "import_batch",
+        "name": "import_batch_applied_by_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "applied_by",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "import_batch",
+        "name": "import_batch_reverted_by_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "reverted_by",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ledger_entry",
+        "name": "ledger_entry_import_batch_id_import_batch_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "import_batch_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "import_batch",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payment_allocation",
+        "name": "payment_allocation_opening_entry_id_ledger_entry_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "opening_entry_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "ledger_entry",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payment_allocation",
+        "name": "payment_allocation_import_batch_id_import_batch_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "import_batch_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "import_batch",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payment_allocation",
+        "name": "payment_allocation_reverses_opening_fkey",
+        "nameExplicit": true,
+        "columns": [
+          "reverses_allocation_id",
+          "payment_id",
+          "opening_entry_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "payment_allocation",
+        "columnsTo": [
+          "id",
+          "payment_id",
+          "opening_entry_id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "client",
+        "name": "client_import_batch_id_import_batch_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "import_batch_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "import_batch",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "client_contact",
+        "name": "client_contact_import_batch_id_import_batch_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "import_batch_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "import_batch",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "breed",
+        "name": "breed_import_batch_id_import_batch_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "import_batch_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "import_batch",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ownership",
+        "name": "ownership_import_batch_id_import_batch_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "import_batch_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "import_batch",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "patient",
+        "name": "patient_import_batch_id_import_batch_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "import_batch_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "import_batch",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "import_batch",
+        "name": "import_batch_applied_by_staff_member_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "applied_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "staff_member",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "import_batch",
+        "name": "import_batch_reverted_by_staff_member_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "reverted_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "staff_member",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "import_batch",
+        "name": "import_batch_created_by_staff_member_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "created_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "staff_member",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "import_batch",
+        "name": "import_batch_updated_by_staff_member_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "updated_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "staff_member",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "import_batch",
+        "name": "import_batch_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payment_allocation",
+        "name": "payment_allocation_payment_opening_key",
+        "nameExplicit": true,
+        "columns": [
+          "id",
+          "payment_id",
+          "opening_entry_id"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ledger_entry",
+        "name": "ledger_entry_opening_balance_check",
+        "value": "(\"kind\" = 'opening_balance') = (\"import_batch_id\" is not null) and (\"kind\" <> 'opening_balance' or (\"client_id\" is not null and \"invoice_id\" is null and \"amount_minor\" > 0))",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payment_allocation",
+        "name": "payment_allocation_of_check",
+        "value": "num_nonnulls(\"invoice_id\", \"opening_entry_id\") = 1",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "import_batch",
+        "name": "import_batch_kind_check",
+        "value": "\"kind\" in ('clients_pets', 'debts')",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "import_batch",
+        "name": "import_batch_counts_check",
+        "value": "\"clients\" >= 0 and \"patients\" >= 0 and \"breeds\" >= 0 and \"debt_minor\" >= 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "import_batch",
+        "name": "import_batch_reverted_check",
+        "value": "(\"reverted_at\" is null) = (\"reverted_by\" is null)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"payment_allocation\",\"invoice_id\"]",
+      "set": {
+        "notNull": false
+      }
+    }
+  ]
+}

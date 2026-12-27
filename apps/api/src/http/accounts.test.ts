@@ -269,6 +269,47 @@ describe.skipIf(!databaseTestsEnabled())("a client's account (#62, seam 2)", () 
       method: 'PUT',
       body: { amountMinor, method, reason },
     })
+  it('BL-5: a payment settles the invoice it is for, then the debt they came with, then the others; a refund the other way round (#111, ADR 0021)', async () => {
+    const client = await registered('Köhnəborc', 'Vüsal', '051 600 77 88')
+    const { clientId } = client
+    const earlier = await charged(client)
+    const rows = [{ ownerName: 'Köhnəborc Vüsal', phone: '051 600 77 88', amount: '40' }]
+    const list = async (path: string, method: 'POST' | 'PUT', body: object) =>
+      (await practice.request(practice.manager, `/imports/${path}`, { method, body })).json()
+    const { key } = (await list('debts/preview', 'POST', { rows })) as { key: string }
+    await list(`${uuidv7()}/debts`, 'PUT', { rows, key, fileName: 'borclar.csv', totalMinor: 4000 })
+    const today = await charged(client)
+    const paymentId = uuidv7()
+    const owed = async () =>
+      (await accountOf(clientId)).debt.unpaid.map(({ invoiceId, remainderMinor }) => [invoiceId, remainderMinor])
+    expect(await owed()).toEqual([
+      [null, 4000],
+      [earlier.id, 2500],
+      [today.id, 2500],
+    ])
+    const paid = await practice.request(desk, `/invoices/${today.id}/payments/${paymentId}`, {
+      method: 'PUT',
+      headers: { 'if-match': `"${today.version}"` },
+      body: { amountMinor: 7000, owedMinor: 9000, method: 'cash', receivedMinor: null, fiscalReceiptNumber: null },
+    })
+    expect(paid.status).toBe(200)
+    expect(await owed()).toEqual([[earlier.id, 2000]])
+    const settled = (await accountOf(clientId)).entries.find((entry) => entry.payment?.id === paymentId)?.payment
+      ?.settled
+    expect(settled?.map(({ invoiceId, remainderMinor }) => [invoiceId, remainderMinor])).toEqual([
+      [today.id, 2500],
+      [earlier.id, 500],
+      [null, 4000],
+    ])
+    expect((await refund(paymentId, 4000)).status).toBe(200)
+    expect(await owed()).toEqual([
+      [null, 1000],
+      [earlier.id, 2500],
+      [today.id, 2500],
+    ])
+    expect((await accountOf(clientId)).balanceMinor).toBe(6000)
+  })
+
   /** The balance the ledger's rows add up to, which every scenario ends equal to. */
   const ledgerOf = async (clientId: string) => {
     const { rows } = await migrator.query<{ sum: string }>(

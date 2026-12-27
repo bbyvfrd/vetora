@@ -206,6 +206,7 @@ describe.skipIf(!databaseTestsEnabled())(
         'fiscal_receipt',
         'goods_receipt',
         'goods_receipt_line',
+        'import_batch',
         'invoice',
         'invoice_line',
         'invoice_number_seq',

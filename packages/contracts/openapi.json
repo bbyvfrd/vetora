@@ -3776,6 +3776,1576 @@
         }
       }
     },
+    "/api/p/{practiceId}/imports": {
+      "get": {
+        "summary": "The clinic's own lists brought in",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "practiceId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "vetora-location",
+            "in": "header"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Every import, the latest first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "closedAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date-time"
+                    },
+                    "imports": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "clients_pets",
+                              "debts"
+                            ]
+                          },
+                          "fileName": {
+                            "type": "string"
+                          },
+                          "importedAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "importedBy": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "displayName": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "displayName"
+                            ]
+                          },
+                          "reverted": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "at": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "by": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "displayName": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "displayName"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "at",
+                              "by"
+                            ]
+                          },
+                          "clients": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "patients": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "breeds": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "debtMinor": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "currency": {
+                            "type": "string",
+                            "enum": [
+                              "AZN"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "kind",
+                          "fileName",
+                          "importedAt",
+                          "importedBy",
+                          "reverted",
+                          "clients",
+                          "patients",
+                          "breeds",
+                          "debtMinor",
+                          "currency"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "closedAt",
+                    "imports"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed, or no location header or one not of this practice (problem details)"
+          },
+          "401": {
+            "description": "No session (problem details)"
+          },
+          "403": {
+            "description": "Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details)"
+          },
+          "423": {
+            "description": "The computer is locked (problem details)"
+          },
+          "503": {
+            "description": "The practice is being updated (problem details)"
+          }
+        }
+      }
+    },
+    "/api/p/{practiceId}/imports/clients/preview": {
+      "post": {
+        "summary": "What a list of clients and animals would do",
+        "description": "Row by row; nothing is written.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "practiceId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "vetora-location",
+            "in": "header"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "language": {
+                    "type": "string",
+                    "enum": [
+                      "az",
+                      "ru",
+                      "en"
+                    ]
+                  },
+                  "rows": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "ownerName": {
+                          "type": "string",
+                          "maxLength": 200
+                        },
+                        "lastName": {
+                          "type": "string",
+                          "maxLength": 200
+                        },
+                        "firstName": {
+                          "type": "string",
+                          "maxLength": 200
+                        },
+                        "patronymic": {
+                          "type": "string",
+                          "maxLength": 200
+                        },
+                        "phone": {
+                          "type": "string",
+                          "maxLength": 200
+                        },
+                        "petName": {
+                          "type": "string",
+                          "maxLength": 200
+                        },
+                        "species": {
+                          "type": "string",
+                          "maxLength": 200
+                        },
+                        "breed": {
+                          "type": "string",
+                          "maxLength": 200
+                        },
+                        "sex": {
+                          "type": "string",
+                          "maxLength": 200
+                        },
+                        "neutered": {
+                          "type": "string",
+                          "maxLength": 200
+                        },
+                        "birthDate": {
+                          "type": "string",
+                          "maxLength": 200
+                        },
+                        "colour": {
+                          "type": "string",
+                          "maxLength": 200
+                        },
+                        "microchip": {
+                          "type": "string",
+                          "maxLength": 200
+                        }
+                      }
+                    },
+                    "minItems": 1,
+                    "maxItems": 5000
+                  }
+                },
+                "required": [
+                  "language",
+                  "rows"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "What would become of each row",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "key": {
+                      "type": "string",
+                      "pattern": "^[0-9a-f]{64}$"
+                    },
+                    "rows": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "owner": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "enum": [
+                              "new",
+                              "known",
+                              "repeated",
+                              null
+                            ]
+                          },
+                          "patient": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "enum": [
+                              "new",
+                              "known",
+                              "repeated",
+                              null
+                            ]
+                          },
+                          "problems": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "field": {
+                                  "type": "string",
+                                  "enum": [
+                                    "ownerName",
+                                    "lastName",
+                                    "firstName",
+                                    "patronymic",
+                                    "phone",
+                                    "petName",
+                                    "species",
+                                    "breed",
+                                    "sex",
+                                    "neutered",
+                                    "birthDate",
+                                    "colour",
+                                    "microchip"
+                                  ]
+                                },
+                                "code": {
+                                  "type": "string",
+                                  "enum": [
+                                    "missing",
+                                    "unreadable",
+                                    "too_long",
+                                    "in_future",
+                                    "taken",
+                                    "repeated",
+                                    "not_found",
+                                    "several",
+                                    "has_debt",
+                                    "below_zero",
+                                    "no_phone",
+                                    "phone_shared",
+                                    "name_shared",
+                                    "new_breed",
+                                    "other_name"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "field",
+                                "code"
+                              ]
+                            }
+                          }
+                        },
+                        "required": [
+                          "owner",
+                          "patient",
+                          "problems"
+                        ]
+                      }
+                    },
+                    "clients": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "patients": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "breeds": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "rows",
+                    "clients",
+                    "patients",
+                    "breeds"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed, or no location header or one not of this practice (problem details)"
+          },
+          "401": {
+            "description": "No session (problem details)"
+          },
+          "403": {
+            "description": "Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details)"
+          },
+          "413": {
+            "description": "The list is too long (problem details)"
+          },
+          "423": {
+            "description": "The computer is locked (problem details)"
+          },
+          "503": {
+            "description": "The practice is being updated (problem details)"
+          }
+        }
+      }
+    },
+    "/api/p/{practiceId}/imports/debts/preview": {
+      "post": {
+        "summary": "What a list of debts would do",
+        "description": "Row by row; nothing is written.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "practiceId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "vetora-location",
+            "in": "header"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "rows": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "ownerName": {
+                          "type": "string",
+                          "maxLength": 200
+                        },
+                        "lastName": {
+                          "type": "string",
+                          "maxLength": 200
+                        },
+                        "firstName": {
+                          "type": "string",
+                          "maxLength": 200
+                        },
+                        "patronymic": {
+                          "type": "string",
+                          "maxLength": 200
+                        },
+                        "phone": {
+                          "type": "string",
+                          "maxLength": 200
+                        },
+                        "amount": {
+                          "type": "string",
+                          "maxLength": 200
+                        }
+                      }
+                    },
+                    "minItems": 1,
+                    "maxItems": 5000
+                  }
+                },
+                "required": [
+                  "rows"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "What would become of each row",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "key": {
+                      "type": "string",
+                      "pattern": "^[0-9a-f]{64}$"
+                    },
+                    "rows": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "debt": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "enum": [
+                              "new",
+                              "repeated",
+                              null
+                            ]
+                          },
+                          "client": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "firstName": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "lastName": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "patronymic": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "firstName",
+                              "lastName",
+                              "patronymic"
+                            ]
+                          },
+                          "problems": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "field": {
+                                  "type": "string",
+                                  "enum": [
+                                    "ownerName",
+                                    "lastName",
+                                    "firstName",
+                                    "patronymic",
+                                    "phone",
+                                    "amount"
+                                  ]
+                                },
+                                "code": {
+                                  "type": "string",
+                                  "enum": [
+                                    "missing",
+                                    "unreadable",
+                                    "too_long",
+                                    "in_future",
+                                    "taken",
+                                    "repeated",
+                                    "not_found",
+                                    "several",
+                                    "has_debt",
+                                    "below_zero",
+                                    "no_phone",
+                                    "phone_shared",
+                                    "name_shared",
+                                    "new_breed",
+                                    "other_name"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "field",
+                                "code"
+                              ]
+                            }
+                          }
+                        },
+                        "required": [
+                          "debt",
+                          "client",
+                          "problems"
+                        ]
+                      }
+                    },
+                    "clients": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "totalMinor": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "currency": {
+                      "type": "string",
+                      "enum": [
+                        "AZN"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "rows",
+                    "clients",
+                    "totalMinor",
+                    "currency"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed, or no location header or one not of this practice (problem details)"
+          },
+          "401": {
+            "description": "No session (problem details)"
+          },
+          "403": {
+            "description": "Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details)"
+          },
+          "413": {
+            "description": "The list is too long (problem details)"
+          },
+          "423": {
+            "description": "The computer is locked (problem details)"
+          },
+          "503": {
+            "description": "The practice is being updated (problem details)"
+          }
+        }
+      }
+    },
+    "/api/p/{practiceId}/imports/{importId}/clients": {
+      "put": {
+        "summary": "Bring in clients and their animals",
+        "description": "The rows as they were previewed, all of them at once. The same import again changes nothing.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "practiceId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "importId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "vetora-location",
+            "in": "header"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "language": {
+                    "type": "string",
+                    "enum": [
+                      "az",
+                      "ru",
+                      "en"
+                    ]
+                  },
+                  "rows": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "ownerName": {
+                          "type": "string",
+                          "maxLength": 200
+                        },
+                        "lastName": {
+                          "type": "string",
+                          "maxLength": 200
+                        },
+                        "firstName": {
+                          "type": "string",
+                          "maxLength": 200
+                        },
+                        "patronymic": {
+                          "type": "string",
+                          "maxLength": 200
+                        },
+                        "phone": {
+                          "type": "string",
+                          "maxLength": 200
+                        },
+                        "petName": {
+                          "type": "string",
+                          "maxLength": 200
+                        },
+                        "species": {
+                          "type": "string",
+                          "maxLength": 200
+                        },
+                        "breed": {
+                          "type": "string",
+                          "maxLength": 200
+                        },
+                        "sex": {
+                          "type": "string",
+                          "maxLength": 200
+                        },
+                        "neutered": {
+                          "type": "string",
+                          "maxLength": 200
+                        },
+                        "birthDate": {
+                          "type": "string",
+                          "maxLength": 200
+                        },
+                        "colour": {
+                          "type": "string",
+                          "maxLength": 200
+                        },
+                        "microchip": {
+                          "type": "string",
+                          "maxLength": 200
+                        }
+                      }
+                    },
+                    "minItems": 1,
+                    "maxItems": 5000
+                  },
+                  "fileName": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "key": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$"
+                  }
+                },
+                "required": [
+                  "language",
+                  "rows",
+                  "fileName",
+                  "key"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Every import, the latest first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "closedAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date-time"
+                    },
+                    "imports": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "clients_pets",
+                              "debts"
+                            ]
+                          },
+                          "fileName": {
+                            "type": "string"
+                          },
+                          "importedAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "importedBy": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "displayName": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "displayName"
+                            ]
+                          },
+                          "reverted": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "at": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "by": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "displayName": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "displayName"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "at",
+                              "by"
+                            ]
+                          },
+                          "clients": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "patients": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "breeds": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "debtMinor": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "currency": {
+                            "type": "string",
+                            "enum": [
+                              "AZN"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "kind",
+                          "fileName",
+                          "importedAt",
+                          "importedBy",
+                          "reverted",
+                          "clients",
+                          "patients",
+                          "breeds",
+                          "debtMinor",
+                          "currency"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "closedAt",
+                    "imports"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed, or no location header or one not of this practice (problem details)"
+          },
+          "401": {
+            "description": "No session (problem details)"
+          },
+          "403": {
+            "description": "Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details)"
+          },
+          "409": {
+            "description": "The clinic or the list changed since the preview (`changed`), the id is another import, or the import is closed (`vetora.import_closed`) (problem details)"
+          },
+          "413": {
+            "description": "The list is too long (problem details)"
+          },
+          "423": {
+            "description": "The computer is locked (problem details)"
+          },
+          "503": {
+            "description": "The practice is being updated (problem details)"
+          }
+        }
+      }
+    },
+    "/api/p/{practiceId}/imports/{importId}/debts": {
+      "put": {
+        "summary": "Bring in clients' old debts",
+        "description": "The rows as they were previewed, all of them at once, when they come to the total of the clinic’s own books. The same import again changes nothing.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "practiceId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "importId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "vetora-location",
+            "in": "header"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "rows": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "ownerName": {
+                          "type": "string",
+                          "maxLength": 200
+                        },
+                        "lastName": {
+                          "type": "string",
+                          "maxLength": 200
+                        },
+                        "firstName": {
+                          "type": "string",
+                          "maxLength": 200
+                        },
+                        "patronymic": {
+                          "type": "string",
+                          "maxLength": 200
+                        },
+                        "phone": {
+                          "type": "string",
+                          "maxLength": 200
+                        },
+                        "amount": {
+                          "type": "string",
+                          "maxLength": 200
+                        }
+                      }
+                    },
+                    "minItems": 1,
+                    "maxItems": 5000
+                  },
+                  "fileName": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "key": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$"
+                  },
+                  "totalMinor": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0
+                  }
+                },
+                "required": [
+                  "rows",
+                  "fileName",
+                  "key",
+                  "totalMinor"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Every import, the latest first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "closedAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date-time"
+                    },
+                    "imports": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "clients_pets",
+                              "debts"
+                            ]
+                          },
+                          "fileName": {
+                            "type": "string"
+                          },
+                          "importedAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "importedBy": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "displayName": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "displayName"
+                            ]
+                          },
+                          "reverted": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "at": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "by": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "displayName": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "displayName"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "at",
+                              "by"
+                            ]
+                          },
+                          "clients": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "patients": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "breeds": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "debtMinor": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "currency": {
+                            "type": "string",
+                            "enum": [
+                              "AZN"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "kind",
+                          "fileName",
+                          "importedAt",
+                          "importedBy",
+                          "reverted",
+                          "clients",
+                          "patients",
+                          "breeds",
+                          "debtMinor",
+                          "currency"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "closedAt",
+                    "imports"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed, or no location header or one not of this practice (problem details)"
+          },
+          "401": {
+            "description": "No session (problem details)"
+          },
+          "403": {
+            "description": "Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details)"
+          },
+          "409": {
+            "description": "The list comes to another total (`other_total`). The clinic or the list changed since the preview (`changed`), the id is another import, or the import is closed (`vetora.import_closed`) (problem details)"
+          },
+          "413": {
+            "description": "The list is too long (problem details)"
+          },
+          "423": {
+            "description": "The computer is locked (problem details)"
+          },
+          "503": {
+            "description": "The practice is being updated (problem details)"
+          }
+        }
+      }
+    },
+    "/api/p/{practiceId}/imports/{importId}/revert": {
+      "post": {
+        "summary": "Take an import back",
+        "description": "Everything it brought in is deleted, and nothing else.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "practiceId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "importId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "vetora-location",
+            "in": "header"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Every import, the latest first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "closedAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date-time"
+                    },
+                    "imports": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "clients_pets",
+                              "debts"
+                            ]
+                          },
+                          "fileName": {
+                            "type": "string"
+                          },
+                          "importedAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "importedBy": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "displayName": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "displayName"
+                            ]
+                          },
+                          "reverted": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "at": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "by": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "displayName": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "displayName"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "at",
+                              "by"
+                            ]
+                          },
+                          "clients": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "patients": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "breeds": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "debtMinor": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "currency": {
+                            "type": "string",
+                            "enum": [
+                              "AZN"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "kind",
+                          "fileName",
+                          "importedAt",
+                          "importedBy",
+                          "reverted",
+                          "clients",
+                          "patients",
+                          "breeds",
+                          "debtMinor",
+                          "currency"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "closedAt",
+                    "imports"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed, or no location header or one not of this practice (problem details)"
+          },
+          "401": {
+            "description": "No session (problem details)"
+          },
+          "403": {
+            "description": "Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details)"
+          },
+          "404": {
+            "description": "No such import (problem details)"
+          },
+          "409": {
+            "description": "Something else names what it brought in (`vetora.import_in_use`), or the import is closed (`vetora.import_closed`) (problem details)"
+          },
+          "423": {
+            "description": "The computer is locked (problem details)"
+          },
+          "503": {
+            "description": "The practice is being updated (problem details)"
+          }
+        }
+      }
+    },
+    "/api/p/{practiceId}/imports/close": {
+      "post": {
+        "summary": "Close the import",
+        "description": "The clinic has started: nothing more is brought in or taken back. It cannot be opened again.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "practiceId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "vetora-location",
+            "in": "header"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Every import, the latest first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "closedAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date-time"
+                    },
+                    "imports": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "clients_pets",
+                              "debts"
+                            ]
+                          },
+                          "fileName": {
+                            "type": "string"
+                          },
+                          "importedAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "importedBy": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "displayName": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "displayName"
+                            ]
+                          },
+                          "reverted": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "at": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "by": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "displayName": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "displayName"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "at",
+                              "by"
+                            ]
+                          },
+                          "clients": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "patients": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "breeds": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "debtMinor": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "currency": {
+                            "type": "string",
+                            "enum": [
+                              "AZN"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "kind",
+                          "fileName",
+                          "importedAt",
+                          "importedBy",
+                          "reverted",
+                          "clients",
+                          "patients",
+                          "breeds",
+                          "debtMinor",
+                          "currency"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "closedAt",
+                    "imports"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed, or no location header or one not of this practice (problem details)"
+          },
+          "401": {
+            "description": "No session (problem details)"
+          },
+          "403": {
+            "description": "Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details)"
+          },
+          "423": {
+            "description": "The computer is locked (problem details)"
+          },
+          "503": {
+            "description": "The practice is being updated (problem details)"
+          }
+        }
+      }
+    },
     "/api/p/{practiceId}/staff": {
       "get": {
         "summary": "The staff and their logins",
@@ -18526,7 +20096,10 @@
                         "type": "object",
                         "properties": {
                           "invoiceId": {
-                            "type": "string",
+                            "type": [
+                              "string",
+                              "null"
+                            ],
                             "format": "uuid"
                           },
                           "visitId": {
@@ -18537,7 +20110,10 @@
                             "format": "uuid"
                           },
                           "number": {
-                            "type": "string"
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "issuedAt": {
                             "type": "string",
@@ -25047,7 +26623,10 @@
                             "type": "object",
                             "properties": {
                               "invoiceId": {
-                                "type": "string",
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
                                 "format": "uuid"
                               },
                               "visitId": {
@@ -25058,7 +26637,10 @@
                                 "format": "uuid"
                               },
                               "number": {
-                                "type": "string"
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
                               },
                               "issuedAt": {
                                 "type": "string",
@@ -25239,7 +26821,10 @@
                                   "type": "object",
                                   "properties": {
                                     "invoiceId": {
-                                      "type": "string",
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ],
                                       "format": "uuid"
                                     },
                                     "number": {
@@ -25474,7 +27059,10 @@
                             "type": "object",
                             "properties": {
                               "invoiceId": {
-                                "type": "string",
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
                                 "format": "uuid"
                               },
                               "visitId": {
@@ -25485,7 +27073,10 @@
                                 "format": "uuid"
                               },
                               "number": {
-                                "type": "string"
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
                               },
                               "issuedAt": {
                                 "type": "string",
@@ -25666,7 +27257,10 @@
                                   "type": "object",
                                   "properties": {
                                     "invoiceId": {
-                                      "type": "string",
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ],
                                       "format": "uuid"
                                     },
                                     "number": {
@@ -26008,7 +27602,10 @@
                             "type": "object",
                             "properties": {
                               "invoiceId": {
-                                "type": "string",
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
                                 "format": "uuid"
                               },
                               "visitId": {
@@ -26019,7 +27616,10 @@
                                 "format": "uuid"
                               },
                               "number": {
-                                "type": "string"
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
                               },
                               "issuedAt": {
                                 "type": "string",
@@ -26200,7 +27800,10 @@
                                   "type": "object",
                                   "properties": {
                                     "invoiceId": {
-                                      "type": "string",
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ],
                                       "format": "uuid"
                                     },
                                     "number": {
