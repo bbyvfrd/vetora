@@ -16,6 +16,7 @@ import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as TwoFactorRouteImport } from './routes/two-factor'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppControlledDrugsRouteImport } from './routes/_app/controlled-drugs'
+import { Route as AppDashboardRouteImport } from './routes/_app/dashboard'
 import { Route as AppProfileRouteImport } from './routes/_app/profile'
 import { Route as AppSettingsRouteRouteImport } from './routes/_app/settings/route'
 import { Route as AppStatusRouteImport } from './routes/_app/status'
@@ -77,6 +78,11 @@ const AppIndexRoute = AppIndexRouteImport.update({
 const AppControlledDrugsRoute = AppControlledDrugsRouteImport.update({
   id: '/controlled-drugs',
   path: '/controlled-drugs',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppDashboardRoute = AppDashboardRouteImport.update({
+  id: '/dashboard',
+  path: '/dashboard',
   getParentRoute: () => AppRoute,
 } as any)
 const AppProfileRoute = AppProfileRouteImport.update({
@@ -228,6 +234,7 @@ export interface FileRoutesByFullPath {
   '/two-factor': typeof TwoFactorRoute
   '/settings': typeof AppSettingsRouteRouteWithChildren
   '/controlled-drugs': typeof AppControlledDrugsRoute
+  '/dashboard': typeof AppDashboardRoute
   '/profile': typeof AppProfileRoute
   '/status': typeof AppStatusRoute
   '/till': typeof AppTillRoute
@@ -262,6 +269,7 @@ export interface FileRoutesByTo {
   '/sign-in': typeof SignInRoute
   '/two-factor': typeof TwoFactorRoute
   '/controlled-drugs': typeof AppControlledDrugsRoute
+  '/dashboard': typeof AppDashboardRoute
   '/profile': typeof AppProfileRoute
   '/status': typeof AppStatusRoute
   '/till': typeof AppTillRoute
@@ -300,6 +308,7 @@ export interface FileRoutesById {
   '/two-factor': typeof TwoFactorRoute
   '/_app/settings': typeof AppSettingsRouteRouteWithChildren
   '/_app/controlled-drugs': typeof AppControlledDrugsRoute
+  '/_app/dashboard': typeof AppDashboardRoute
   '/_app/profile': typeof AppProfileRoute
   '/_app/status': typeof AppStatusRoute
   '/_app/till': typeof AppTillRoute
@@ -339,6 +348,7 @@ export interface FileRouteTypes {
     | '/two-factor'
     | '/settings'
     | '/controlled-drugs'
+    | '/dashboard'
     | '/profile'
     | '/status'
     | '/till'
@@ -373,6 +383,7 @@ export interface FileRouteTypes {
     | '/sign-in'
     | '/two-factor'
     | '/controlled-drugs'
+    | '/dashboard'
     | '/profile'
     | '/status'
     | '/till'
@@ -410,6 +421,7 @@ export interface FileRouteTypes {
     | '/two-factor'
     | '/_app/settings'
     | '/_app/controlled-drugs'
+    | '/_app/dashboard'
     | '/_app/profile'
     | '/_app/status'
     | '/_app/till'
@@ -497,6 +509,13 @@ declare module '@tanstack/react-router' {
       path: '/controlled-drugs'
       fullPath: '/controlled-drugs'
       preLoaderRoute: typeof AppControlledDrugsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/dashboard': {
+      id: '/_app/dashboard'
+      path: '/dashboard'
+      fullPath: '/dashboard'
+      preLoaderRoute: typeof AppDashboardRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/profile': {
@@ -722,6 +741,7 @@ const AppSettingsRouteRouteWithChildren =
 interface AppRouteChildren {
   AppSettingsRouteRoute: typeof AppSettingsRouteRouteWithChildren
   AppControlledDrugsRoute: typeof AppControlledDrugsRoute
+  AppDashboardRoute: typeof AppDashboardRoute
   AppProfileRoute: typeof AppProfileRoute
   AppStatusRoute: typeof AppStatusRoute
   AppTillRoute: typeof AppTillRoute
@@ -749,6 +769,7 @@ interface AppRouteChildren {
 const AppRouteChildren: AppRouteChildren = {
   AppSettingsRouteRoute: AppSettingsRouteRouteWithChildren,
   AppControlledDrugsRoute: AppControlledDrugsRoute,
+  AppDashboardRoute: AppDashboardRoute,
   AppProfileRoute: AppProfileRoute,
   AppStatusRoute: AppStatusRoute,
   AppTillRoute: AppTillRoute,

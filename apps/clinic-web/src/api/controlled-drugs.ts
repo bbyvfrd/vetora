@@ -1,5 +1,5 @@
 import { queryOptions } from '@tanstack/react-query'
-import type { ControlledDrugs, DrugRegister, Me, RegisterPeriod } from '@vetora/contracts'
+import type { ControlledDrugs, DrugRegister, Me, Period } from '@vetora/contracts'
 import { api } from './client'
 import { practiceParams } from './practice'
 
@@ -18,7 +18,7 @@ export const controlledDrugsQuery = (me: Me) =>
     },
   })
 
-export const drugRegisterQuery = (me: Me, productId: string, period: RegisterPeriod) =>
+export const drugRegisterQuery = (me: Me, productId: string, period: Period) =>
   queryOptions({
     queryKey: ['drug-register', me.practice.id, practiceParams(me).header, productId, period] as const,
     queryFn: async (): Promise<DrugRegister> => {

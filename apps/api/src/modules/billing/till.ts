@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, isNull, lt, type SQL, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, gte, isNull, lt, lte, type SQL, sql } from 'drizzle-orm'
 import type { CurrencyCode } from '../../platform/db/domains.js'
 import { location, practiceDayOf, staffMember } from '../../platform/db/platform-tables.js'
 import { readPracticeToday } from '../../platform/practice-day.js'
@@ -54,18 +54,28 @@ export type TillDay = {
   openDays: string[]
 }
 
-/** What the location took on a day, by method, less what it gave back. */
-async function totalsOf(day: string): Promise<Totals> {
-  const { db, location: at } = practiceContext()
+const nothing = (): Totals => ({ cash: 0n, card: 0n, transfer: 0n })
+
+/** What each branch was paid in a period, by method and less what it gave back (#114), by the day it counts in. */
+export async function paidByBranch({ from, to }: { from: string; to: string }): Promise<Map<string, Totals>> {
+  const { db } = practiceContext()
   const rows = await db
-    .select({ method: payment.method, sum: sql<string>`sum(${payment.amountMinor})` })
+    .select({ branchId: payment.locationId, method: payment.method, total: sql<string>`sum(${payment.amountMinor})` })
     .from(payment)
-    .where(and(eq(payment.locationId, at.id), eq(payment.businessDate, day)))
-    .groupBy(payment.method)
-  const totals: Totals = { cash: 0n, card: 0n, transfer: 0n }
-  for (const { method, sum } of rows) totals[method] = BigInt(sum)
-  return totals
+    .where(and(gte(payment.businessDate, from), lte(payment.businessDate, to)))
+    .groupBy(payment.locationId, payment.method)
+  const byBranch = new Map<string, Totals>()
+  for (const { branchId, method, total } of rows) {
+    const paid = byBranch.get(branchId) ?? nothing()
+    byBranch.set(branchId, paid)
+    paid[method] = BigInt(total)
+  }
+  return byBranch
 }
+
+/** What the location took on a day, by method, less what it gave back. */
+const totalsOf = async (day: string): Promise<Totals> =>
+  (await paidByBranch({ from: day, to: day })).get(practiceContext().location.id) ?? nothing()
 
 /** The day's close, with who made it. */
 async function closeOf(day: string): Promise<TillDay['close']> {

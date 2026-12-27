@@ -3,9 +3,9 @@ import {
   ControlledDrugPath,
   ControlledDrugs,
   DrugRegister,
+  Period,
   PracticeHeaders,
   PracticePath,
-  RegisterPeriod,
 } from '@vetora/contracts'
 import { clientNames } from '../modules/client/index.js'
 import { visitsById } from '../modules/clinical-record/index.js'
@@ -41,7 +41,7 @@ export const drugRegisterRoute = createRoute({
   summary: "A controlled drug's register",
   description:
     "The register's entries of a period at the request's location, both days in it and in the practice's time zone, at most 366 days: in the order of their numbers, with none missing, and the balance before and after them.",
-  request: { params: ControlledDrugPath, query: RegisterPeriod, headers: PracticeHeaders },
+  request: { params: ControlledDrugPath, query: Period, headers: PracticeHeaders },
   responses: {
     200: { description: 'The register', content: { 'application/json': { schema: DrugRegister } } },
     404: { description: 'No such controlled drug (problem details)' },

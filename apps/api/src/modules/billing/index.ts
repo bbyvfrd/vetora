@@ -6,7 +6,7 @@
  * all, which a payment settles, and what they paid ahead, which the next invoice takes (#61). The line of a
  * medicine dispensed (#45) or given (#46), on the visit's draft. A discount on a line or the whole invoice (#60). A payment given
  * back, and an issued invoice corrected (#63). A day of the till, and its close (#64). A sale over the counter, which is an
- * invoice with no visit (#76, #77). The debts of a clinic's own list (#111). Every function runs in the request's transaction.
+ * invoice with no visit (#76, #77). The debts of a clinic's own list (#111). The money of the owner's daily view (#114, #115). Every function runs in the request's transaction.
  */
 export {
   type Account,
@@ -17,6 +17,7 @@ export {
   debtors,
 } from './accounts.js'
 export { type CorrectionOutcome, correctInvoice } from './corrections.js'
+export { type ClinicDebt, clinicDebt, type Revenue, revenueByBranch, revenueEntries } from './dashboard.js'
 export type { DiscountInput } from './discounts.js'
 export { type Receipt, type ReceiptOutcome, recordReceipt } from './fiscal-receipts.js'
 export {
@@ -65,4 +66,4 @@ export {
   salesOf,
 } from './sales.js'
 export { type ClientDebt, clientDebt } from './settlement.js'
-export { closeDay, type DayCloseOutcome, type TillDay, tillDay } from './till.js'
+export { closeDay, type DayCloseOutcome, paidByBranch, type TillDay, tillDay } from './till.js'

@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { DAY_MS } from './days.js'
 
 /**
  * What every practice route shares (spec 0001, "Tenancy and data topology": Request context; spec #18): the practice in
@@ -42,3 +43,23 @@ export type ChangeHeaders = z.infer<typeof ChangeHeaders>
 /** A day sent to the API, `YYYY-MM-DD`: ISO 8601 counts a year 0000, which Postgres has no date for. */
 export const CalendarDay = z.iso.date().refine((day) => day >= '0001-01-01', { message: 'A day from the year 1 on' })
 export type CalendarDay = z.infer<typeof CalendarDay>
+
+/** The longest period read at once: a year and its leap day. */
+export const PERIOD_DAYS_MAX = 366
+
+/** Whether `from` to `to`, two `YYYY-MM-DD` days, can be read at once: in order, and not above the longest period. */
+export function isPeriod({ from, to }: { from: string; to: string }): boolean {
+  const days = (Date.parse(to) - Date.parse(from)) / DAY_MS + 1
+  return days >= 1 && days <= PERIOD_DAYS_MAX
+}
+
+/** A period of days, both ends in it, in the practice's time zone. */
+export const Period = z
+  .object({
+    /** The first day, `YYYY-MM-DD`. */
+    from: CalendarDay,
+    /** The last day, `YYYY-MM-DD`. */
+    to: CalendarDay,
+  })
+  .refine(isPeriod, { message: `from 1 to ${PERIOD_DAYS_MAX} days, the last not before the first` })
+export type Period = z.infer<typeof Period>

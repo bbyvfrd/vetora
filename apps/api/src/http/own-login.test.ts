@@ -31,6 +31,7 @@ const MANAGER_ONLY: Record<string, (practice: ApiPractice) => [method: 'GET' | '
   keepStaff: () => ['GET', '/staff'],
   keepClinicDetails: () => ['GET', '/settings'],
   keepPriceList: () => ['GET', '/price-list/services'],
+  readDashboard: () => ['GET', '/dashboard?from=2026-12-01&to=2026-12-01'],
   importRecords: () => ['GET', '/imports'],
 }
 

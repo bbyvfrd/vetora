@@ -28447,6 +28447,649 @@
         }
       }
     },
+    "/api/p/{practiceId}/dashboard": {
+      "get": {
+        "summary": "The clinic's figures",
+        "description": "Of every branch: what it invoiced in a period less what it corrected, by what it was for; what it was paid, by method and as its till counts it; and, as they are now, what clients owe, what the stock cost, and the batches that expire soon, have expired or have no known cost.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "practiceId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "required": true,
+            "name": "from",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "required": true,
+            "name": "to",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "vetora-location",
+            "in": "header"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The figures",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "today": {
+                      "type": "string",
+                      "format": "date"
+                    },
+                    "period": {
+                      "type": "object",
+                      "properties": {
+                        "from": {
+                          "type": "string",
+                          "format": "date"
+                        },
+                        "to": {
+                          "type": "string",
+                          "format": "date"
+                        }
+                      },
+                      "required": [
+                        "from",
+                        "to"
+                      ]
+                    },
+                    "currency": {
+                      "type": "string",
+                      "enum": [
+                        "AZN"
+                      ]
+                    },
+                    "branches": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "revenue": {
+                            "type": "object",
+                            "properties": {
+                              "servicesMinor": {
+                                "type": "integer"
+                              },
+                              "medicinesMinor": {
+                                "type": "integer"
+                              },
+                              "productsMinor": {
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "servicesMinor",
+                              "medicinesMinor",
+                              "productsMinor"
+                            ]
+                          },
+                          "payments": {
+                            "type": "object",
+                            "properties": {
+                              "cashMinor": {
+                                "type": "integer"
+                              },
+                              "cardMinor": {
+                                "type": "integer"
+                              },
+                              "transferMinor": {
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "cashMinor",
+                              "cardMinor",
+                              "transferMinor"
+                            ]
+                          },
+                          "unpaidMinor": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "stock": {
+                            "type": "object",
+                            "properties": {
+                              "costMinor": {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              "expiredMinor": {
+                                "type": "integer",
+                                "minimum": 0
+                              }
+                            },
+                            "required": [
+                              "costMinor",
+                              "expiredMinor"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "revenue",
+                          "payments",
+                          "unpaidMinor",
+                          "stock"
+                        ]
+                      }
+                    },
+                    "debt": {
+                      "type": "object",
+                      "properties": {
+                        "totalMinor": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "clients": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "openingMinor": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "heldMinor": {
+                          "type": "integer",
+                          "minimum": 0
+                        }
+                      },
+                      "required": [
+                        "totalMinor",
+                        "clients",
+                        "openingMinor",
+                        "heldMinor"
+                      ]
+                    },
+                    "expiring": {
+                      "type": "object",
+                      "properties": {
+                        "count": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "batches": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "number": {
+                                "type": "string"
+                              },
+                              "expiryOn": {
+                                "type": "string",
+                                "format": "date"
+                              },
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "product": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "names": {
+                                    "type": "object",
+                                    "properties": {
+                                      "az": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "ru": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "en": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "az",
+                                      "ru",
+                                      "en"
+                                    ]
+                                  },
+                                  "strength": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "unit": {
+                                    "type": "string",
+                                    "enum": [
+                                      "ml",
+                                      "tablet",
+                                      "piece",
+                                      "gram",
+                                      "ampoule"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "names",
+                                  "strength",
+                                  "unit"
+                                ]
+                              },
+                              "onHand": {
+                                "type": "number",
+                                "exclusiveMinimum": 0
+                              },
+                              "branchId": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "place": {
+                                "type": "string"
+                              },
+                              "costMinor": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ],
+                                "minimum": 0
+                              }
+                            },
+                            "required": [
+                              "number",
+                              "expiryOn",
+                              "id",
+                              "product",
+                              "onHand",
+                              "branchId",
+                              "place",
+                              "costMinor"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "count",
+                        "batches"
+                      ]
+                    },
+                    "uncosted": {
+                      "type": "object",
+                      "properties": {
+                        "count": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "batches": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "number": {
+                                "type": "string"
+                              },
+                              "expiryOn": {
+                                "type": "string",
+                                "format": "date"
+                              },
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "product": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "names": {
+                                    "type": "object",
+                                    "properties": {
+                                      "az": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "ru": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "en": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "az",
+                                      "ru",
+                                      "en"
+                                    ]
+                                  },
+                                  "strength": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "unit": {
+                                    "type": "string",
+                                    "enum": [
+                                      "ml",
+                                      "tablet",
+                                      "piece",
+                                      "gram",
+                                      "ampoule"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "names",
+                                  "strength",
+                                  "unit"
+                                ]
+                              },
+                              "onHand": {
+                                "type": "number",
+                                "exclusiveMinimum": 0
+                              },
+                              "branchId": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "place": {
+                                "type": "string"
+                              },
+                              "costMinor": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ],
+                                "minimum": 0
+                              }
+                            },
+                            "required": [
+                              "number",
+                              "expiryOn",
+                              "id",
+                              "product",
+                              "onHand",
+                              "branchId",
+                              "place",
+                              "costMinor"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "count",
+                        "batches"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "today",
+                    "period",
+                    "currency",
+                    "branches",
+                    "debt",
+                    "expiring",
+                    "uncosted"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed, or no location header or one not of this practice (problem details)"
+          },
+          "401": {
+            "description": "No session (problem details)"
+          },
+          "403": {
+            "description": "Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details)"
+          },
+          "423": {
+            "description": "The computer is locked (problem details)"
+          },
+          "503": {
+            "description": "The practice is being updated (problem details)"
+          }
+        }
+      }
+    },
+    "/api/p/{practiceId}/dashboard/revenue": {
+      "get": {
+        "summary": "What the revenue is made of",
+        "description": "The invoices every branch issued in a period, and those it corrected, whose amounts are below zero, the newest first. All of them come to the revenue of the same period.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "practiceId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "required": true,
+            "name": "from",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "required": true,
+            "name": "to",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "vetora-location",
+            "in": "header"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The entries",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "entries": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "servicesMinor": {
+                            "type": "integer"
+                          },
+                          "medicinesMinor": {
+                            "type": "integer"
+                          },
+                          "productsMinor": {
+                            "type": "integer"
+                          },
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "charge",
+                              "charge_reversal"
+                            ]
+                          },
+                          "occurredAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "branchId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "invoice": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "number": {
+                                "type": "string"
+                              },
+                              "visitId": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "format": "uuid"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "number",
+                              "visitId"
+                            ]
+                          },
+                          "client": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "firstName": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "lastName": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "patronymic": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "firstName",
+                              "lastName",
+                              "patronymic"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "servicesMinor",
+                          "medicinesMinor",
+                          "productsMinor",
+                          "id",
+                          "kind",
+                          "occurredAt",
+                          "branchId",
+                          "invoice",
+                          "client"
+                        ]
+                      }
+                    },
+                    "more": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "entries",
+                    "more"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed, or no location header or one not of this practice (problem details)"
+          },
+          "401": {
+            "description": "No session (problem details)"
+          },
+          "403": {
+            "description": "Not a member, a practice not active, a password somebody else made still in use, or an action the roles may not perform (problem details)"
+          },
+          "423": {
+            "description": "The computer is locked (problem details)"
+          },
+          "503": {
+            "description": "The practice is being updated (problem details)"
+          }
+        }
+      }
+    },
     "/api/p/{practiceId}/stock": {
       "get": {
         "summary": "The stock",

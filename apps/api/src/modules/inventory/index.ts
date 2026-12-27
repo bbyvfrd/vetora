@@ -5,7 +5,8 @@
  * named by a prescription's lines (#43); the lots a product can be taken from, and what a dispense (#45)
  * or something given in the room (#46) takes; and the controlled drug register, read for a period (#56); and what is on hand of every product, with one's batches and movements (#69), and the screen that takes a delivery in (#70);
  * and stock written off or moved, the places it is kept in (#71), and counting them (#72); and what is sold without a
- * prescription, taken from stock as its invoice is issued (#76).
+ * prescription, taken from stock as its invoice is issued (#76); and what
+ * everything on the shelves cost, for the owner's daily view (#114).
  */
 export { type StockChangeOutcome, transferStock, writeOff } from './corrections.js'
 export { closeCount, countById, openCount, saveCounted } from './counts.js'
@@ -51,4 +52,5 @@ export {
   serviceForLine,
   servicesFile,
 } from './services.js'
+export { onShelves } from './shelves.js'
 export { batchesById, type MedicineAct, moveOut, referenceTo, type UsableLot, usableLots } from './stock.js'

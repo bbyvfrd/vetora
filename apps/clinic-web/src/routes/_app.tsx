@@ -31,12 +31,13 @@ export const Route = createFileRoute('/_app')({
 
 /**
  * The places the rail lists: routed ones only, each arriving with its slice (spec #9, "The shell replaces the
- * placeholder"): Today, the signed in home, the Schedule (#80), the due list (#93), the patients (#84), then the clients (#62) and the sales (#76) for those who take
+ * placeholder"): the Dashboard (#114) for a manager, Today, the signed in home, the Schedule (#80), the due list (#93), the patients (#84), then the clients (#62) and the sales (#76) for those who take
  * payments, the till (#64) for those who close its day, the stock (#69) for those who may read the medicines, the controlled drugs
  * for those who may read their register (#56), then the status page. An item's label is its page's title key, and its
  * icon comes from the set by meaning.
  */
 const places = [
+  { id: 'dashboard', to: '/dashboard', icon: 'dashboard', title: 'dashboard.title', action: 'readDashboard' },
   { id: 'today', to: '/', icon: 'today', title: 'today.title' },
   { id: 'schedule', to: '/schedule', icon: 'calendar_month', title: 'schedule.title', action: 'keepSchedule' },
   { id: 'due', to: '/due', icon: 'event_repeat', title: 'due.title', action: 'keepDueList' },

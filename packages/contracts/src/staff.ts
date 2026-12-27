@@ -82,6 +82,8 @@ export const permissions = {
   keepClinicDetails: ['manager'],
   /** The price list and the products with their doses (spec #100). */
   keepPriceList: ['manager'],
+  /** Read the clinic's daily figures, every branch at once (spec #113). */
+  readDashboard: ['manager'],
   /** Bring in the clinic's own lists of clients and debts, and take them back (spec #108). */
   importRecords: ['manager'],
 } as const satisfies Record<string, readonly StaffRole[]>

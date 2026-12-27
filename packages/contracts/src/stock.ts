@@ -55,7 +55,7 @@ export type Stock = z.infer<typeof Stock>
 /** A batch whose last day is no further than this from today is expiring (spec #68: Reading). */
 export const EXPIRING_DAYS = 90
 
-/** Whether a batch that can be used today has at most `EXPIRING_DAYS` left. */
+/** Whether a batch has at most `EXPIRING_DAYS` left, or none: one that has expired too. */
 export const isExpiring = (expiryOn: string, today: string): boolean =>
   (Date.parse(expiryOn) - Date.parse(today)) / DAY_MS <= EXPIRING_DAYS
 

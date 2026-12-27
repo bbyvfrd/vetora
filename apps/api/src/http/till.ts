@@ -46,16 +46,19 @@ export const closeDayRoute = createRoute({
   },
 })
 
+/** What was taken by method, on the wire. */
+export const asTotals = ({ cash, card, transfer }: TillDay['totals']): Till['totals'] => ({
+  cashMinor: Number(cash),
+  cardMinor: Number(card),
+  transferMinor: Number(transfer),
+})
+
 /** A day of the till on the wire, each payment with its client's name. */
 async function asJson({ totals, payments, close, ...day }: TillDay): Promise<Till> {
   const clients = await clientNames([...new Set(payments.flatMap(({ clientId }) => clientId ?? []))])
   return {
     ...day,
-    totals: {
-      cashMinor: Number(totals.cash),
-      cardMinor: Number(totals.card),
-      transferMinor: Number(totals.transfer),
-    },
+    totals: asTotals(totals),
     payments: payments.map(({ clientId, occurredAt, amountMinor, ...payment }) => ({
       ...payment,
       occurredAt: occurredAt.toISOString(),

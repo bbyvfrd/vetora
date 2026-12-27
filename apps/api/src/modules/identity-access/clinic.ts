@@ -41,6 +41,15 @@ export async function clinicSettings() {
   return { ...settings, branches }
 }
 
+/** Every branch by name, the default one first; one no longer in use too, `active` false, whose records stand. */
+export async function branchNames() {
+  const { db } = practiceContext()
+  return db
+    .select({ id: location.id, name: location.name, active: location.active })
+    .from(location)
+    .orderBy(desc(location.isDefault), asc(location.name), asc(location.id))
+}
+
 /** Change the details, for what is printed from now on. */
 export async function changeClinic(change: ClinicChange, version: number): Promise<'saved' | 'stale'> {
   const { db } = practiceContext()

@@ -2,7 +2,7 @@
  * The public interface of the Identity & Access module (spec 0001, "Repository layout"): the staff service, through
  * which every login and every membership of a practice is made (spec #18, "Identity and access").
  */
-export { addBranch, changeBranch, changeClinic, clinicSettings } from './clinic.js'
+export { addBranch, branchNames, changeBranch, changeClinic, clinicSettings } from './clinic.js'
 export {
   activeStaffMember,
   addStaff,

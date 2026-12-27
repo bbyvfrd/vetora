@@ -45,7 +45,7 @@ export type ClientDebt = {
 }
 
 /** An invoice's live lines less its allocations; what is owed of it once it is issued. */
-const remainder = sql<string>`(
+export const remainder = sql<string>`(
   (select coalesce(sum(${invoiceLine.totalMinor}), 0) from ${invoiceLine}
     where ${invoiceLine.invoiceId} = ${invoice.id} and ${invoiceLine.removedAt} is null)
   - (select coalesce(sum(${paymentAllocation.amountMinor}), 0) from ${paymentAllocation}
@@ -53,7 +53,7 @@ const remainder = sql<string>`(
 
 const refund = alias(payment, 'refund')
 /** A payment less its allocations and its refunds: what of it is still there. Below zero for a refund. */
-const unused = sql<string>`(${payment.amountMinor}
+export const unused = sql<string>`(${payment.amountMinor}
   - (select coalesce(sum(${paymentAllocation.amountMinor}), 0) from ${paymentAllocation}
     where ${paymentAllocation.paymentId} = ${payment.id})
   + (select coalesce(sum(${refund.amountMinor}), 0) from ${payment} "refund"
@@ -86,6 +86,11 @@ async function unpaidInvoices(clientId: string) {
   })
 }
 
+/** An opening debt less its allocations. */
+export const openingRemainder = sql<string>`(${ledgerEntry.amountMinor}
+  - (select coalesce(sum(${paymentAllocation.amountMinor}), 0) from ${paymentAllocation}
+    where ${paymentAllocation.openingEntryId} = ${ledgerEntry.id}))`
+
 /** The debt a client came with, and what is left of it; undefined when there is none. */
 async function openingDebt(clientId: string) {
   const { db } = practiceContext()
@@ -93,9 +98,7 @@ async function openingDebt(clientId: string) {
     .select({
       entryId: ledgerEntry.id,
       issuedAt: ledgerEntry.occurredAt,
-      remainder: sql<string>`(${ledgerEntry.amountMinor}
-        - (select coalesce(sum(${paymentAllocation.amountMinor}), 0) from ${paymentAllocation}
-          where ${paymentAllocation.openingEntryId} = ${ledgerEntry.id}))`,
+      remainder: openingRemainder,
     })
     .from(ledgerEntry)
     .where(and(eq(ledgerEntry.clientId, clientId), eq(ledgerEntry.kind, 'opening_balance')))
