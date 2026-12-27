@@ -1,9 +1,11 @@
 import { useQuery, useQueryClient, useSuspenseQuery } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
-import { type AccountEntry, type ClientAccount, can, type Me } from '@vetora/contracts'
+import { type AccountEntry, type ClientAccount, type ClientRecord, can, type Me } from '@vetora/contracts'
 import {
+  Badge,
   Button,
   Card,
+  EmptyState,
   formatDate,
   formatMinorUnits,
   formatMinorUnitsPlain,
@@ -18,10 +20,12 @@ import {
 import { type MouseEvent, type ReactNode, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { clientAccountQuery } from '../api/accounts'
-import { fullName } from '../names'
+import { clientQuery } from '../api/patients'
+import { fullName, nameIn } from '../names'
 import { meQuery } from '../session'
 import { wallClock } from '../time'
 import { balanceText } from './balance'
+import { EditClientDialog } from './EditClientDialog'
 import { FiscalReceiptDialog } from './FiscalReceiptDialog'
 import { LoadProblem } from './load-problem'
 import { RefundDialog, refundable } from './RefundDialog'
@@ -32,15 +36,18 @@ import { TakePaymentDialog } from './TakePaymentDialog'
  * whole account, the newest entry first, each with what they owed after it (BL-6). Take payment settles the oldest
  * invoices with no visit open; a payment's fiscal receipt number is recorded or corrected on its entry (BL-4), and a manager or a receptionist
  * refunds it there (#63). An
- * invoice opens its visit, or the sale it is. Patients and contacts arrive with the patient's chart (feature 12).
+ * invoice opens its visit, or the sale it is. Their animals are listed, each opening its page, and their name, phone and
+ * language are corrected here (#85).
  */
 export function ClientPage({ clientId }: { clientId: string }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const { data: me } = useSuspenseQuery(meQuery)
   const account = useQuery(clientAccountQuery(me, clientId))
-  const [paying, setPaying] = useState(false)
+  const registered = useQuery(clientQuery(me, clientId))
+  const [open, setOpen] = useState<'payment' | 'details'>()
   const { data } = account
+  const close = () => setOpen(undefined)
   const back = {
     label: t('clients.title'),
     href: '/clients',
@@ -57,19 +64,50 @@ export function ClientPage({ clientId }: { clientId: string }) {
         back={back}
         actions={
           data && (
-            <Button variant="primary" icon="payments" onClick={() => setPaying(true)}>
-              {t('payment.take')}
-            </Button>
+            <>
+              {can(me.practice.roles, 'registerClientsAndPatients') ? (
+                <Button icon="edit" disabled={!registered.data} onClick={() => setOpen('details')}>
+                  {t('action.edit')}
+                </Button>
+              ) : null}
+              <Button variant="primary" icon="payments" onClick={() => setOpen('payment')}>
+                {t('payment.take')}
+              </Button>
+            </>
           )
         }
       />
       <PageBody>
         {account.isError ? <LoadProblem onRetry={() => void account.refetch()} /> : null}
         {account.isPending ? <Skeleton variant="block" lines={4} /> : null}
+        {registered.isError && !account.isError ? <LoadProblem onRetry={() => void registered.refetch()} /> : null}
+        {registered.data ? <Patients patients={registered.data.patients} /> : null}
         {data ? <Entries me={me} clientId={clientId} account={data} /> : null}
       </PageBody>
-      {paying ? <TakePaymentDialog me={me} clientId={clientId} onClose={() => setPaying(false)} /> : null}
+      {open === 'payment' ? <TakePaymentDialog me={me} clientId={clientId} onClose={close} /> : null}
+      {open === 'details' && registered.data ? (
+        <EditClientDialog me={me} client={registered.data} onClose={close} />
+      ) : null}
     </>
+  )
+}
+
+/** The animals they own today, the dead too. */
+function Patients({ patients }: { patients: ClientRecord['patients'] }) {
+  const { t, i18n } = useTranslation()
+  return (
+    <Card title={t('client.patients')}>
+      {patients.length === 0 ? <EmptyState size="sm" icon="pets" title={t('empty.clientPatients.title')} /> : null}
+      {patients.map(({ id, name, species, lifeStatus }) => (
+        <p key={id}>
+          <Link className="vt-link" to="/patients/$patientId" params={{ patientId: id }}>
+            {name}
+          </Link>
+          {` · ${nameIn(species, i18n.language)} `}
+          {lifeStatus === 'deceased' ? <Badge>{t('patient.deceased')}</Badge> : null}
+        </p>
+      ))}
+    </Card>
   )
 }
 

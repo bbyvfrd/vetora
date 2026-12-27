@@ -5,11 +5,13 @@ import { Banner, toast } from '@vetora/ui'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api } from '../api/client'
+import { refreshPatients } from '../api/patients'
 import { practiceParams } from '../api/practice'
 import { refusalsOf } from '../api/refusals'
 import { scheduleKey, startVisit } from '../api/schedule'
 import { visitsTodayKey } from '../api/visits'
 import { uuidv7 } from '../ids'
+import { ChangeProblem, isDeceased } from './changes'
 
 /**
  * What is done to somebody's turn from Today and from an appointment (spec #79, stories 7, 10 and 11): check in, and
@@ -21,6 +23,9 @@ class TurnChanged extends Error {}
 
 /** The patient is in the Queue already, under another arrival or as an earlier try put them there. */
 export class AlreadyQueued extends Error {}
+
+/** The patient's death is recorded: nobody books or sees them (PT-4). */
+export class Deceased extends Error {}
 
 /** An id for each thing a page makes something of, kept until it is made. */
 function useIdsFor() {
@@ -39,6 +44,7 @@ function useIdsFor() {
 export function settle(response: Response, what: string, error?: unknown): void {
   if (response.ok) return
   if (refusalsOf(error).some(({ code }) => code === 'waiting')) throw new AlreadyQueued(what)
+  if (isDeceased(error)) throw new Deceased(what)
   if (response.status === 409 || response.status === 404) throw new TurnChanged(what)
   throw new Error(`${what} answered ${response.status}`)
 }
@@ -60,7 +66,8 @@ export function useCheckIn(me: Me) {
       ids.made(appointmentId)
       toast({ title: t('toast.queue.added'), status: 'success' })
     },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: scheduleKey(me) }),
+    // The Queue and the Schedule, and what is booked on the patient's own page.
+    onSettled: () => refreshPatients(queryClient, me),
   })
 }
 
@@ -98,6 +105,7 @@ export function TurnProblem({ error }: { error: Error | null }) {
       </Banner>
     )
   }
+  if (error instanceof Deceased) return <ChangeProblem problem="deceased" />
   return error instanceof TurnChanged ? (
     <Banner status="warning" title={t('error.turn.title')}>
       {t('error.turn.body')}

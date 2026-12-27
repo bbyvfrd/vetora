@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { Language } from './me.js'
-import { Sex } from './patients.js'
+import { LifeStatus, Sex } from './patients.js'
 import { Phone } from './phone.js'
 import { CalendarDay } from './practice.js'
 
@@ -21,6 +21,7 @@ export const OwnedPatient = z.object({
   speciesId: z.uuid(),
   breedId: z.uuid().nullable(),
   sex: Sex,
+  lifeStatus: LifeStatus,
 })
 export type OwnedPatient = z.infer<typeof OwnedPatient>
 
@@ -66,11 +67,8 @@ export const NewClient = z.object({
 })
 export type NewClient = z.infer<typeof NewClient>
 
-/** A patient to register, owned by the registration's client from the practice's today. */
-export const NewPatient = z.object({
-  type: z.literal('new'),
-  /** A UUID v7 the client generates. */
-  id: z.uuidv7(),
+/** What is known of an animal itself, as it is typed. */
+export const PatientFields = z.object({
   name: Name,
   speciesId: z.uuid(),
   breedId: z.uuid().nullish(),
@@ -87,6 +85,14 @@ export const NewPatient = z.object({
     .trim()
     .regex(/^\d{15}$/, 'The 15 digits of the microchip')
     .nullish(),
+})
+export type PatientFields = z.infer<typeof PatientFields>
+
+/** A patient to register, owned by the registration's client from the practice's today. */
+export const NewPatient = PatientFields.extend({
+  type: z.literal('new'),
+  /** A UUID v7 the client generates. */
+  id: z.uuidv7(),
 })
 export type NewPatient = z.infer<typeof NewPatient>
 

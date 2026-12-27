@@ -53,6 +53,7 @@ import {
   weighRoute,
 } from './http/arrivals.js'
 import { getSession, getSessionRoute, signIn, signInRoute, signOut, signOutRoute } from './http/auth.js'
+import { clientDetailsRoute, clientRecordRoute, getClientRecord, putClientDetails } from './http/clients.js'
 import {
   controlledDrugsRoute,
   drugRegisterRoute,
@@ -99,6 +100,26 @@ import {
   recordObservationRoute,
   visitObservationsRoute,
 } from './http/observations.js'
+import {
+  addProblemRoute,
+  changeProblemRoute,
+  clearAlertRoute,
+  getPatient,
+  newOwnerRoute,
+  patientDetailsRoute,
+  patientLifeRoute,
+  patientRoute,
+  patientSearchRoute,
+  postClearAlert,
+  putAlert,
+  putOwner,
+  putPatientDetails,
+  putPatientLife,
+  putProblem,
+  putProblemEntry,
+  searchPatients,
+  setAlertRoute,
+} from './http/patients.js'
 import { clientDebtRoute, getClientDebt, putPayment, takePaymentRoute } from './http/payments.js'
 import {
   addPrescriptionLineRoute,
@@ -280,6 +301,17 @@ app.openapi(correctRoute, postCorrect)
 app.openapi(clientDebtRoute, getClientDebt)
 app.openapi(takePaymentRoute, putPayment)
 app.openapi(clientSearchRoute, searchClients)
+app.openapi(clientRecordRoute, getClientRecord)
+app.openapi(clientDetailsRoute, putClientDetails)
+app.openapi(patientSearchRoute, searchPatients)
+app.openapi(patientRoute, getPatient)
+app.openapi(patientDetailsRoute, putPatientDetails)
+app.openapi(patientLifeRoute, putPatientLife)
+app.openapi(newOwnerRoute, putOwner)
+app.openapi(addProblemRoute, putProblem)
+app.openapi(changeProblemRoute, putProblemEntry)
+app.openapi(setAlertRoute, putAlert)
+app.openapi(clearAlertRoute, postClearAlert)
 app.openapi(clientAccountRoute, getClientAccount)
 app.openapi(clientPaymentRoute, putClientPayment)
 app.openapi(fiscalReceiptRoute, putFiscalReceipt)

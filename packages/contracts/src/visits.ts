@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { Registered } from './clients.js'
 import { ClientBalance, InvoiceState } from './invoices.js'
-import { BreedNames, Names, Sex } from './patients.js'
+import { BreedNames, Names, PatientAlert, Sex } from './patients.js'
 import { PracticeHeaders, PracticePath, VersionTag } from './practice.js'
 
 /**
@@ -81,6 +81,8 @@ export const Visit = z.object({
     /** `YYYY-MM-DD`. */
     birthDate: z.iso.date().nullable(),
     birthDateIsEstimate: z.boolean(),
+    /** The handling warnings that stand now (#84). */
+    alerts: z.array(PatientAlert),
   }),
   /** The visit's client: the patient's owner when it started. */
   owner: ClientName.extend({

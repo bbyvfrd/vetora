@@ -14,6 +14,8 @@ import { type Answer, axeOptions, meOf, problemAnswer, renderApp, stubApi, viola
  * at sign out and at a session's end.
  */
 
+import { recordOf } from './patient-test-support'
+
 const fetchMock = vi.hoisted(() => {
   const mock = vi.fn<typeof fetch>()
   vi.stubGlobal('fetch', mock)
@@ -65,6 +67,7 @@ const draftOf = (note: VisitNote = emptyNote, version = 1): Visit => ({
     isNeutered: true,
     birthDate: '2022-03-01',
     birthDateIsEstimate: false,
+    alerts: [],
   },
   owner: {
     id: '019a3f00-0000-7000-8000-00000000c1e1',
@@ -155,6 +158,7 @@ function stubServer(initial: { note?: VisitNote; version?: number; who?: typeof 
     },
     [`GET /api/p/${me.practice.id}/visits`]: signedIn(() => Response.json({ day: '2026-10-27', visits: [] })),
     [`GET ${visitPath}`]: signedIn(() => Response.json(draftOf(server.note, server.version))),
+    [`GET /api/p/${me.practice.id}/patients/${patientId}`]: signedIn(() => Response.json(recordOf())),
     ...noReadings,
   })
   // The note's save is answered here, since it reads the If-Match header, which a route is not handed.

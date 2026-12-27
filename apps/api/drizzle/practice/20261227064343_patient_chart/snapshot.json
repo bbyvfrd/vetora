@@ -1,0 +1,1163 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "32b836bf-fa5d-4f56-b6e1-5af59d48dc20",
+  "prevIds": [
+    "62d13e48-5c7a-432a-ac40-5fd1ca4314ae"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "patient_alert"
+      ],
+      "writes": [
+        "s|tbl|public.patient_alert",
+        "n|tbl|public.patient_alert",
+        "e|tbl|public.patient_alert",
+        "n|rel|public.patient_alert",
+        "n|type|public.patient_alert",
+        "n|rel|public.patient_alert_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "patient_problem"
+      ],
+      "writes": [
+        "s|tbl|public.patient_problem",
+        "n|tbl|public.patient_problem",
+        "e|tbl|public.patient_problem",
+        "n|rel|public.patient_problem",
+        "n|type|public.patient_problem",
+        "n|rel|public.patient_problem_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "patient_alert",
+        "patient_alert_patient_idx"
+      ],
+      "writes": [
+        "s|idx|public.patient_alert_patient_idx",
+        "n|idx|public.patient_alert_patient_idx",
+        "e|idx|public.patient_alert_patient_idx",
+        "n|rel|public.patient_alert_patient_idx"
+      ],
+      "reads": [
+        "n|tbl|public.patient_alert",
+        "n|sch|public",
+        "n|col|public.patient_alert.patient_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "patient_alert",
+        "patient_alert_cleared_by_idx"
+      ],
+      "writes": [
+        "s|idx|public.patient_alert_cleared_by_idx",
+        "n|idx|public.patient_alert_cleared_by_idx",
+        "e|idx|public.patient_alert_cleared_by_idx",
+        "n|rel|public.patient_alert_cleared_by_idx"
+      ],
+      "reads": [
+        "n|tbl|public.patient_alert",
+        "n|sch|public",
+        "n|col|public.patient_alert.cleared_by"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "patient_problem",
+        "patient_problem_patient_idx"
+      ],
+      "writes": [
+        "s|idx|public.patient_problem_patient_idx",
+        "n|idx|public.patient_problem_patient_idx",
+        "e|idx|public.patient_problem_patient_idx",
+        "n|rel|public.patient_problem_patient_idx"
+      ],
+      "reads": [
+        "n|tbl|public.patient_problem",
+        "n|sch|public",
+        "n|col|public.patient_problem.patient_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "patient_problem",
+        "patient_problem_opened_in_idx"
+      ],
+      "writes": [
+        "s|idx|public.patient_problem_opened_in_idx",
+        "n|idx|public.patient_problem_opened_in_idx",
+        "e|idx|public.patient_problem_opened_in_idx",
+        "n|rel|public.patient_problem_opened_in_idx"
+      ],
+      "reads": [
+        "n|tbl|public.patient_problem",
+        "n|sch|public",
+        "n|col|public.patient_problem.opened_in_encounter_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "patient_problem",
+        "patient_problem_resolved_in_idx"
+      ],
+      "writes": [
+        "s|idx|public.patient_problem_resolved_in_idx",
+        "n|idx|public.patient_problem_resolved_in_idx",
+        "e|idx|public.patient_problem_resolved_in_idx",
+        "n|rel|public.patient_problem_resolved_in_idx"
+      ],
+      "reads": [
+        "n|tbl|public.patient_problem",
+        "n|sch|public",
+        "n|col|public.patient_problem.resolved_in_encounter_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "patient_alert"
+      ],
+      "writes": [
+        "s|fk|public.patient_alert.patient_alert_patient_id_patient_id_fkey",
+        "n|fk|public.patient_alert.patient_alert_patient_id_patient_id_fkey",
+        "e|fk|public.patient_alert.patient_alert_patient_id_patient_id_fkey",
+        "n|con|public.patient_alert.patient_alert_patient_id_patient_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.patient_alert",
+        "n|sch|public",
+        "n|tbl|public.patient",
+        "n|sch|public",
+        "n|col|public.patient_alert.patient_id",
+        "n|col|public.patient.id",
+        "e|uniqueness|public.patient.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "patient_alert"
+      ],
+      "writes": [
+        "s|fk|public.patient_alert.patient_alert_cleared_by_staff_member_id_fkey",
+        "n|fk|public.patient_alert.patient_alert_cleared_by_staff_member_id_fkey",
+        "e|fk|public.patient_alert.patient_alert_cleared_by_staff_member_id_fkey",
+        "n|con|public.patient_alert.patient_alert_cleared_by_staff_member_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.patient_alert",
+        "n|sch|public",
+        "n|tbl|public.staff_member",
+        "n|sch|public",
+        "n|col|public.patient_alert.cleared_by",
+        "n|col|public.staff_member.id",
+        "e|uniqueness|public.staff_member.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "patient_alert"
+      ],
+      "writes": [
+        "s|fk|public.patient_alert.patient_alert_created_by_staff_member_id_fkey",
+        "n|fk|public.patient_alert.patient_alert_created_by_staff_member_id_fkey",
+        "e|fk|public.patient_alert.patient_alert_created_by_staff_member_id_fkey",
+        "n|con|public.patient_alert.patient_alert_created_by_staff_member_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.patient_alert",
+        "n|sch|public",
+        "n|tbl|public.staff_member",
+        "n|sch|public",
+        "n|col|public.patient_alert.created_by",
+        "n|col|public.staff_member.id",
+        "e|uniqueness|public.staff_member.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "patient_alert"
+      ],
+      "writes": [
+        "s|fk|public.patient_alert.patient_alert_updated_by_staff_member_id_fkey",
+        "n|fk|public.patient_alert.patient_alert_updated_by_staff_member_id_fkey",
+        "e|fk|public.patient_alert.patient_alert_updated_by_staff_member_id_fkey",
+        "n|con|public.patient_alert.patient_alert_updated_by_staff_member_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.patient_alert",
+        "n|sch|public",
+        "n|tbl|public.staff_member",
+        "n|sch|public",
+        "n|col|public.patient_alert.updated_by",
+        "n|col|public.staff_member.id",
+        "e|uniqueness|public.staff_member.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "patient_problem"
+      ],
+      "writes": [
+        "s|fk|public.patient_problem.patient_problem_patient_id_patient_id_fkey",
+        "n|fk|public.patient_problem.patient_problem_patient_id_patient_id_fkey",
+        "e|fk|public.patient_problem.patient_problem_patient_id_patient_id_fkey",
+        "n|con|public.patient_problem.patient_problem_patient_id_patient_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.patient_problem",
+        "n|sch|public",
+        "n|tbl|public.patient",
+        "n|sch|public",
+        "n|col|public.patient_problem.patient_id",
+        "n|col|public.patient.id",
+        "e|uniqueness|public.patient.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "patient_problem"
+      ],
+      "writes": [
+        "s|fk|public.patient_problem.patient_problem_created_by_staff_member_id_fkey",
+        "n|fk|public.patient_problem.patient_problem_created_by_staff_member_id_fkey",
+        "e|fk|public.patient_problem.patient_problem_created_by_staff_member_id_fkey",
+        "n|con|public.patient_problem.patient_problem_created_by_staff_member_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.patient_problem",
+        "n|sch|public",
+        "n|tbl|public.staff_member",
+        "n|sch|public",
+        "n|col|public.patient_problem.created_by",
+        "n|col|public.staff_member.id",
+        "e|uniqueness|public.staff_member.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "patient_problem"
+      ],
+      "writes": [
+        "s|fk|public.patient_problem.patient_problem_updated_by_staff_member_id_fkey",
+        "n|fk|public.patient_problem.patient_problem_updated_by_staff_member_id_fkey",
+        "e|fk|public.patient_problem.patient_problem_updated_by_staff_member_id_fkey",
+        "n|con|public.patient_problem.patient_problem_updated_by_staff_member_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.patient_problem",
+        "n|sch|public",
+        "n|tbl|public.staff_member",
+        "n|sch|public",
+        "n|col|public.patient_problem.updated_by",
+        "n|col|public.staff_member.id",
+        "e|uniqueness|public.staff_member.id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "patient"
+      ],
+      "writes": [
+        "s|ck|public.patient.patient_deceased_check",
+        "n|ck|public.patient.patient_deceased_check",
+        "e|ck|public.patient.patient_deceased_check",
+        "n|con|public.patient.patient_deceased_check"
+      ],
+      "reads": [
+        "n|tbl|public.patient",
+        "n|sch|public",
+        "n|col|public.patient.life_status",
+        "n|col|public.patient.deceased_on"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "patient"
+      ],
+      "writes": [
+        "s|ck|public.patient.patient_life_check",
+        "n|ck|public.patient.patient_life_check",
+        "e|ck|public.patient.patient_life_check",
+        "n|con|public.patient.patient_life_check"
+      ],
+      "reads": [
+        "n|tbl|public.patient",
+        "n|sch|public",
+        "n|col|public.patient.birth_date",
+        "n|col|public.patient.deceased_on"
+      ]
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "ownership"
+      ],
+      "writes": [
+        "s|ck|public.ownership.ownership_period_check"
+      ],
+      "reads": [
+        "n|tbl|public.ownership",
+        "n|sch|public",
+        "n|col|public.ownership.valid_to",
+        "n|col|public.ownership.valid_from",
+        "e|col|public.ownership.valid_to",
+        "e|col|public.ownership.valid_from"
+      ],
+      "sqlHash": "7c0fbfd32decdef8"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "patient_alert",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "patient_problem",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "patient_alert",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "patient_alert",
+        "name": "patient_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "patient_alert",
+        "name": "kind",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "patient_alert",
+        "name": "text",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "patient_alert",
+        "name": "cleared_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "patient_alert",
+        "name": "cleared_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "patient_alert",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "patient_alert",
+        "name": "created_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "patient_alert",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "patient_alert",
+        "name": "updated_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "patient_alert",
+        "name": "version",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "1",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "patient_problem",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "patient_problem",
+        "name": "patient_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "patient_problem",
+        "name": "title",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "patient_problem",
+        "name": "note",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "patient_problem",
+        "name": "status",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'active'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "patient_problem",
+        "name": "opened_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "patient_problem",
+        "name": "resolved_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "patient_problem",
+        "name": "opened_in_encounter_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "patient_problem",
+        "name": "resolved_in_encounter_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "patient_problem",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "patient_problem",
+        "name": "created_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "patient_problem",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "patient_problem",
+        "name": "updated_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "patient_problem",
+        "name": "version",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "1",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "patient_alert",
+        "name": "patient_alert_patient_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "patient_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "patient_alert",
+        "name": "patient_alert_cleared_by_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "cleared_by",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "patient_problem",
+        "name": "patient_problem_patient_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "patient_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "patient_problem",
+        "name": "patient_problem_opened_in_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "opened_in_encounter_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "patient_problem",
+        "name": "patient_problem_resolved_in_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "resolved_in_encounter_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "patient_alert",
+        "name": "patient_alert_patient_id_patient_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "patient_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "patient",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "patient_alert",
+        "name": "patient_alert_cleared_by_staff_member_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "cleared_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "staff_member",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "patient_alert",
+        "name": "patient_alert_created_by_staff_member_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "created_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "staff_member",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "patient_alert",
+        "name": "patient_alert_updated_by_staff_member_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "updated_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "staff_member",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "patient_problem",
+        "name": "patient_problem_patient_id_patient_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "patient_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "patient",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "patient_problem",
+        "name": "patient_problem_created_by_staff_member_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "created_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "staff_member",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "patient_problem",
+        "name": "patient_problem_updated_by_staff_member_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "updated_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "staff_member",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "patient_alert",
+        "name": "patient_alert_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "patient_problem",
+        "name": "patient_problem_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "patient",
+        "name": "patient_deceased_check",
+        "value": "(\"life_status\" = 'deceased') = (\"deceased_on\" is not null)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "patient",
+        "name": "patient_life_check",
+        "value": "\"birth_date\" <= \"deceased_on\"",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "patient_alert",
+        "name": "patient_alert_text_check",
+        "value": "\"text\" ~ '\\S'",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "patient_alert",
+        "name": "patient_alert_kind_check",
+        "value": "\"kind\" in ('allergy', 'behaviour', 'contagious', 'other')",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "patient_alert",
+        "name": "patient_alert_cleared_check",
+        "value": "(\"cleared_at\" is null) = (\"cleared_by\" is null)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "patient_problem",
+        "name": "patient_problem_title_check",
+        "value": "\"title\" ~ '\\S'",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "patient_problem",
+        "name": "patient_problem_status_check",
+        "value": "\"status\" in ('active', 'resolved')",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "patient_problem",
+        "name": "patient_problem_resolved_check",
+        "value": "(\"status\" = 'resolved') = (\"resolved_at\" is not null) and (\"resolved_in_encounter_id\" is null or \"resolved_at\" is not null)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"ownership\",\"ownership_period_check\"]",
+      "set": {
+        "value": "\"valid_to\" is null or \"valid_to\" >= \"valid_from\""
+      }
+    }
+  ]
+}

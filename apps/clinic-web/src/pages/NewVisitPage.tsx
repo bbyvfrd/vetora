@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from '@tanstack/react-query'
-import { useNavigate } from '@tanstack/react-router'
+import { getRouteApi, useNavigate } from '@tanstack/react-router'
 import { APPOINTMENT_TEXT_MAX, can, UnbookedArrival } from '@vetora/contracts'
 import {
   Button,
@@ -10,6 +10,7 @@ import {
   PageHeader,
   RadioGroup,
   Select,
+  Skeleton,
   TextField,
   toast,
 } from '@vetora/ui'
@@ -23,10 +24,14 @@ import { scheduleKey, scheduleSetupQuery, startVisit } from '../api/schedule'
 import { visitsTodayKey } from '../api/visits'
 import { uuidv7 } from '../ids'
 import { meQuery } from '../session'
+import { isDeceased } from './changes'
 import { PatientPicker, type Picked } from './PatientPicker'
 import { PickedPatient } from './PickedPatient'
+import { usePicked } from './picked'
 import { stacked } from './stacked'
-import { AlreadyQueued, TurnProblem } from './turns'
+import { AlreadyQueued, Deceased, TurnProblem } from './turns'
+
+const route = getRouteApi('/_app/visits/new')
 
 /** The arrival's own fields; nobody in particular to wait for is a blank. */
 const ArrivalFields = UnbookedArrival.pick({ kind: true, reason: true }).extend({
@@ -38,7 +43,7 @@ const KINDS = ArrivalFields.shape.kind.options
 
 /**
  * New visit (#21, #81; spec #79, stories 7 and 10): somebody who came without an appointment, found by phone or
- * registered, then how they came, who they wait for and why. Add to queue puts them there; a vet can start the visit at
+ * registered, or taken from the page it was opened from, then how they came, who they wait for and why. Add to queue puts them there; a vet can start the visit at
  * once, which has its arrival and its reason all the same (SC-1). The ids are made with the page, so a second try
  * changes nothing.
  */
@@ -49,7 +54,7 @@ export function NewVisitPage() {
   const formId = useId()
   const { data: me } = useSuspenseQuery(meQuery)
   const setup = useQuery(scheduleSetupQuery(me))
-  const [picked, setPicked] = useState<Picked>()
+  const { picked, pending, pick, unpick } = usePicked(me, route.useSearch().patient)
   const [ids, setIds] = useState(newIds)
   const starts = can(me.practice.roles, 'conductEncounter')
   const { control, handleSubmit } = useForm<z.input<typeof ArrivalFields>, unknown, ArrivalValues>({
@@ -68,14 +73,16 @@ export function NewVisitPage() {
         ...said,
       } as const
       if (start) {
-        const { response } = await startVisit(me, ids.visit, who)
+        const { response, error } = await startVisit(me, ids.visit, who)
+        if (isDeceased(error)) throw new Deceased()
         if (!response.ok) throw new Error(`start visit answered ${response.status}`)
         return
       }
-      const { response } = await api.PUT('/api/p/{practiceId}/arrivals/{arrivalId}', {
+      const { response, error } = await api.PUT('/api/p/{practiceId}/arrivals/{arrivalId}', {
         params: { ...practiceParams(me), path: { practiceId: me.practice.id, arrivalId: ids.arrival } },
         body: { ...who, veterinarianId },
       })
+      if (isDeceased(error)) throw new Deceased()
       // Whoever waits already, or was added by an earlier try whose answer was lost.
       if (response.status === 409) throw new AlreadyQueued()
       if (!response.ok) throw new Error(`arrival answered ${response.status}`)
@@ -114,7 +121,7 @@ export function NewVisitPage() {
             <PickedPatient
               picked={picked}
               onChange={() => {
-                setPicked(undefined)
+                unpick()
                 // Another patient is another arrival, whatever became of the first try.
                 setIds(newIds())
               }}
@@ -170,8 +177,10 @@ export function NewVisitPage() {
               </FormSection>
             </form>
           </>
+        ) : pending ? (
+          <Skeleton variant="block" lines={2} />
         ) : (
-          <PatientPicker me={me} onPicked={setPicked} />
+          <PatientPicker me={me} onPicked={pick} />
         )}
       </PageBody>
       {picked ? (

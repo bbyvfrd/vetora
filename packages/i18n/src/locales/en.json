@@ -303,6 +303,16 @@
       "body": "For somebody who left or was checked in by mistake. If they have an appointment, it goes back to Confirmed.",
       "button": "Take out of the queue",
       "back": "Keep in the queue"
+    },
+    "death": {
+      "title": "Record the death of {{patient}}?",
+      "body": "The record and all of its history stay. The patient is no longer offered for visits or appointments."
+    },
+    "alertClear": {
+      "title": "Clear the alert?",
+      "body": "“{{alert}}” will no longer show beside the patient’s name.",
+      "button": "Clear alert",
+      "back": "Keep alert"
     }
   },
   "empty": {
@@ -388,6 +398,27 @@
     },
     "expected": {
       "title": "No more appointments today"
+    },
+    "patients": {
+      "title": "No patient has been seen yet"
+    },
+    "patientVisits": {
+      "title": "No visits yet"
+    },
+    "booked": {
+      "title": "No appointments booked"
+    },
+    "weights": {
+      "title": "Not weighed yet"
+    },
+    "problems": {
+      "title": "No problems"
+    },
+    "alerts": {
+      "title": "No alerts"
+    },
+    "clientPatients": {
+      "title": "No patients"
     }
   },
   "error": {
@@ -512,6 +543,10 @@
     "queued": {
       "title": "This patient is already in the queue",
       "body": "If they were added by mistake, take them out of the queue first."
+    },
+    "deceased": {
+      "title": "This patient is recorded as deceased",
+      "body": "If that is a mistake, correct it on the patient's page first."
     }
   },
   "notice": {
@@ -581,7 +616,13 @@
     "notOffered": "No longer in use. Choose another",
     "roomName": "Enter the name or number of the room",
     "roomNameTaken": "This branch already has such a room",
-    "duration": "Enter the duration in minutes, from 5 to 480 in steps of 5"
+    "duration": "Enter the duration in minutes, from 5 to 480 in steps of 5",
+    "problem": "Enter the problem",
+    "alert": "Enter what to watch out for",
+    "deathDate": "The date of death cannot be in the future",
+    "owner": "Choose the new owner",
+    "birthBeforeDeath": "The date of birth cannot be after the date of death",
+    "deathBetween": "The date of death cannot be before the date of birth or in the future"
   },
   "unit": {
     "kg": "kg",
@@ -609,7 +650,9 @@
     "lastName": "Last name",
     "patronymic": "Patronymic",
     "phone": "Phone",
-    "preferredLanguage": "Preferred language"
+    "preferredLanguage": "Preferred language",
+    "patients": "Patients",
+    "edit": "Edit client"
   },
   "patient": {
     "title": "Patient",
@@ -622,7 +665,33 @@
     "birthDateEstimated": "Estimated date",
     "neutered": "Neutered",
     "colour": "Colour",
-    "microchipNumber": "Microchip number"
+    "microchipNumber": "Microchip number",
+    "sections": "Patient record",
+    "overview": "Overview",
+    "visits": "Visits",
+    "recentVisits": "Recent visits",
+    "allVisits": "All visits",
+    "weights": "Weight, kg",
+    "booked": "Booked appointments",
+    "details": "Details",
+    "owner": "Owner",
+    "ownerSince": "Owner since",
+    "earlierOwners": "Earlier owners",
+    "passportNumber": "Passport number",
+    "notes": "Notes",
+    "notesHint": "For the clinic: how to hold them, what they are afraid of",
+    "deceased": "Deceased",
+    "deceasedOn": "Date of death",
+    "more": "More actions",
+    "edit": "Edit details",
+    "newOwner": "Change owner",
+    "newOwnerWho": "New owner",
+    "ownerNow": "Owner now",
+    "recordDeath": "Record death",
+    "aliveAgain": "Undo the record of death",
+    "open": "Open patient record",
+    "about": "about {{date}}",
+    "period": "{{from}}–{{to}}"
   },
   "sex": {
     "female": "Female",
@@ -648,7 +717,10 @@
   },
   "toast": {
     "patient": {
-      "saved": "Patient saved"
+      "saved": "Patient saved",
+      "owner": "New owner recorded",
+      "deceased": "Death recorded",
+      "alive": "Record of death undone"
     },
     "visit": {
       "completed": "Visit completed",
@@ -703,6 +775,16 @@
     "schedule": {
       "room": "Room saved",
       "type": "Appointment type saved"
+    },
+    "client": {
+      "saved": "Client saved"
+    },
+    "problem": {
+      "saved": "Problem saved"
+    },
+    "alert": {
+      "set": "Alert added",
+      "cleared": "Alert cleared"
     }
   },
   "warning": {
@@ -988,5 +1070,45 @@
   "live": {
     "title": "Live updates are paused",
     "body": "Until the connection is back, the page is refreshed every 30 seconds."
+  },
+  "patients": {
+    "title": "Patients",
+    "search": "Name, owner, phone or microchip",
+    "seenLast": "Seen recently",
+    "found": "Patients found",
+    "lastVisit": "Last visit",
+    "more": "Showing the first {{shown}}. Narrow the search to see others."
+  },
+  "problem": {
+    "list": "Problem list",
+    "add": "Add problem",
+    "edit": "Edit problem",
+    "title": "Problem",
+    "titleHint": "An illness or complaint that lasts beyond one visit",
+    "note": "Note",
+    "since": "Since {{date}}",
+    "period": "{{from}}–{{to}}",
+    "resolve": "Mark resolved",
+    "reopen": "Reopen",
+    "active": "Active",
+    "resolved": "Resolved"
+  },
+  "alert": {
+    "list": "Alerts",
+    "add": "Add alert",
+    "kindTitle": "Kind",
+    "kind": {
+      "allergy": "Allergy",
+      "behaviour": "Behaviour",
+      "contagious": "Contagious",
+      "other": "Other"
+    },
+    "text": "Text",
+    "textHint": "Shown beside the name. For example: penicillin, bites when held",
+    "worded": "{{kind}}: {{text}}"
+  },
+  "chart": {
+    "chart": "Chart",
+    "table": "Table"
   }
 }

@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { BreedNames, Names } from './patients.js'
+import { BreedNames, Names, PatientAlert } from './patients.js'
 import { CalendarDay, PracticeHeaders, PracticePath, VersionTag } from './practice.js'
 import { ClientName, StaffName } from './visits.js'
 
@@ -180,7 +180,11 @@ export type Appointments = z.infer<typeof Appointments>
 export const Appointment = AppointmentSummary.extend({
   /** Blank for none. */
   notes: z.string(),
-  patient: AppointmentSummary.shape.patient.extend({ species: Names, breed: BreedNames.nullable() }),
+  patient: AppointmentSummary.shape.patient.extend({
+    species: Names,
+    breed: BreedNames.nullable(),
+    alerts: z.array(PatientAlert),
+  }),
   client: ClientName.extend({
     /** The primary phone as it was typed. */
     phone: z.string().nullable(),

@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { Registration } from './clients.js'
 import { NewObservation } from './observations.js'
-import { Names } from './patients.js'
+import { Names, PatientAlert } from './patients.js'
 import { PracticePath } from './practice.js'
 import { APPOINTMENT_TEXT_MAX } from './schedule.js'
 import { ClientName, StaffName } from './visits.js'
@@ -68,7 +68,7 @@ export const Queue = z.object({
       kind: ArrivalKind,
       /** UTC instant. */
       arrivedAt: z.iso.datetime(),
-      patient: z.object({ id: z.uuid(), name: z.string() }),
+      patient: z.object({ id: z.uuid(), name: z.string(), alerts: z.array(PatientAlert) }),
       client: ClientName,
       /** Who they wait for; null for whoever is free. */
       veterinarian: StaffName.nullable(),

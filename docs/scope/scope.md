@@ -23,7 +23,7 @@ _These are recommendations to keep your build orderly, not requirements. You dec
 | 9 | Stock receiving and counts | Slice 4 | done |
 | 10 | Counter sales | Slice 4 | done |
 | 11 | Bookings and waiting room | Slice 5 | done |
-| 12 | Patient chart | Slice 6 | planned |
+| 12 | Patient chart | Slice 6 | in progress |
 | 13 | Vaccinations and due list | Slice 6 | planned |
 | 14 | Client printouts | Slice 6 | planned |
 | 15 | Practice settings | Slice 7 | planned |
@@ -116,15 +116,17 @@ _Spec #75, tickets #76 and #77, grilled on 2026-12-27 (`docs/research/2026-12-27
 
 ## Slice 5: Bookings
 
-### 11. Bookings and waiting room · decide first
+### 11. Bookings and waiting room · done
 Book appointments by type and length for a vet or a room, check in arrivals, and keep walk ins and emergencies in a live queue beside the booked list. Reception weighs the animal before the visit, and from here on a visit links to its arrival.
 **Done when:** the appointment type sets length and resources (RS-2); no resource can be double booked (RS-1); a booking and a visit stay separate things (SC-1); reception sees who is waiting, for whom, and since when.
+_Spec #79, tickets #80 and #81, grilled on 2026-12-27 (`docs/research/2026-12-27-grilling-feature-11.md`, ADR 0015): a vet's time is claimed once across branches, an arrival can be taken back, and Today shows the queue live._
 
 ## Slice 6: Records and documents
 
-### 12. Patient chart · decide first
+### 12. Patient chart
 Find any animal by client name or phone and open one page for it: visits over time, the problem list, handling alerts, weight trend, attached files (lab PDFs, photos, signed consent scans), and amendments to finalised visits. The problem list, alerts, structured diagnoses and amendments build their tables here, moved from slice 1 (ADR 0008), and clients are found by name as well as by phone.
 **Done when:** the problem list lives on the patient across visits (CR-6); an amendment shows author, time, reason, and the earlier text (CR-1); files attach to a patient or a visit; a rehomed or deceased animal keeps its full history (PT-1, PT-4).
+_Spec #83, tickets #84 to #87, grilled on 2026-12-27 (`docs/research/2026-12-27-grilling-feature-12.md`, ADR 0016): one page per animal, an amendment's earlier text is written by the database, and files go through the API to the storage._
 
 ### 13. Vaccinations and due list · decide first
 Record vaccinations with the vaccine lot, work out when the next ones are due per species, and give reception a list of vaccinations and rechecks that are due, with the client's phone and messenger at hand. Automated messages wait for OPEN-9.

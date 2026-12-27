@@ -123,7 +123,7 @@ describe.skipIf(!databaseTestsEnabled())('the Queue (#81, seam 2)', () => {
       expect.objectContaining({
         id: bookedArrival,
         kind: 'booked',
-        patient: { id: reks.patientId, name: expect.any(String) },
+        patient: { id: reks.patientId, name: expect.any(String), alerts: [] },
         veterinarian: { id: vet.userId, displayName: 'Leyla Həsənova' },
         reason: 'Yemir',
         appointment: expect.objectContaining({ id: reks.id }),

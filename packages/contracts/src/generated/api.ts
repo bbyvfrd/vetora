@@ -643,6 +643,8 @@ export interface paths {
                                     breedId: string | null;
                                     /** @enum {string} */
                                     sex: "male" | "female" | "unknown";
+                                    /** @enum {string} */
+                                    lifeStatus: "alive" | "deceased";
                                 }[];
                             }[];
                         };
@@ -733,10 +735,6 @@ export interface paths {
                             /** Format: uuid */
                             id: string;
                         } | {
-                            /** @enum {string} */
-                            type: "new";
-                            /** Format: uuid */
-                            id: string;
                             name: string;
                             /** Format: uuid */
                             speciesId: string;
@@ -752,6 +750,10 @@ export interface paths {
                             isNeutered?: boolean;
                             colour?: string | null;
                             microchipNumber?: string | null;
+                            /** @enum {string} */
+                            type: "new";
+                            /** Format: uuid */
+                            id: string;
                         };
                     };
                 };
@@ -888,6 +890,13 @@ export interface paths {
                                 /** Format: date */
                                 birthDate: string | null;
                                 birthDateIsEstimate: boolean;
+                                alerts: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** @enum {string} */
+                                    kind: "allergy" | "behaviour" | "contagious" | "other";
+                                    text: string;
+                                }[];
                             };
                             owner: {
                                 /** Format: uuid */
@@ -998,10 +1007,6 @@ export interface paths {
                             /** Format: uuid */
                             id: string;
                         } | {
-                            /** @enum {string} */
-                            type: "new";
-                            /** Format: uuid */
-                            id: string;
                             name: string;
                             /** Format: uuid */
                             speciesId: string;
@@ -1017,6 +1022,10 @@ export interface paths {
                             isNeutered?: boolean;
                             colour?: string | null;
                             microchipNumber?: string | null;
+                            /** @enum {string} */
+                            type: "new";
+                            /** Format: uuid */
+                            id: string;
                         };
                         /**
                          * @default walk_in
@@ -2260,6 +2269,13 @@ export interface paths {
                                     ru: string | null;
                                     en: string | null;
                                 } | null;
+                                alerts: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** @enum {string} */
+                                    kind: "allergy" | "behaviour" | "contagious" | "other";
+                                    text: string;
+                                }[];
                             };
                             client: {
                                 /** Format: uuid */
@@ -2872,6 +2888,13 @@ export interface paths {
                                     /** Format: uuid */
                                     id: string;
                                     name: string;
+                                    alerts: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        /** @enum {string} */
+                                        kind: "allergy" | "behaviour" | "contagious" | "other";
+                                        text: string;
+                                    }[];
                                 };
                                 client: {
                                     /** Format: uuid */
@@ -2993,10 +3016,6 @@ export interface paths {
                             /** Format: uuid */
                             id: string;
                         } | {
-                            /** @enum {string} */
-                            type: "new";
-                            /** Format: uuid */
-                            id: string;
                             name: string;
                             /** Format: uuid */
                             speciesId: string;
@@ -3012,6 +3031,10 @@ export interface paths {
                             isNeutered?: boolean;
                             colour?: string | null;
                             microchipNumber?: string | null;
+                            /** @enum {string} */
+                            type: "new";
+                            /** Format: uuid */
+                            id: string;
                         };
                         /** @enum {string} */
                         kind: "walk_in" | "emergency";
@@ -6113,6 +6136,1304 @@ export interface paths {
                 };
                 /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
                 403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The practice is being updated (problem details) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/p/{practiceId}/clients/{clientId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A client
+         * @description The name, phone and language, and the animals they own today, dead or alive. The version for If-Match is in the ETag.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header: {
+                    "vetora-location": string;
+                };
+                path: {
+                    practiceId: string;
+                    clientId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The client */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            firstName: string | null;
+                            lastName: string | null;
+                            patronymic: string | null;
+                            version: number;
+                            phone: string | null;
+                            /** @enum {string} */
+                            preferredLanguage: "az" | "ru" | "en";
+                            patients: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                /** Format: uuid */
+                                speciesId: string;
+                                /** Format: uuid */
+                                breedId: string | null;
+                                /** @enum {string} */
+                                sex: "male" | "female" | "unknown";
+                                /** @enum {string} */
+                                lifeStatus: "alive" | "deceased";
+                                species: {
+                                    az: string;
+                                    ru: string;
+                                    en: string;
+                                };
+                            }[];
+                        };
+                    };
+                };
+                /** @description Validation failed, or no location header or one not of this practice (problem details) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No session (problem details) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No such client (problem details) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The practice is being updated (problem details) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/p/{practiceId}/clients/{clientId}/details": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Correct a client's details
+         * @description Writes the name, the primary phone and the language, against the version in If-Match.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header: {
+                    "vetora-location": string;
+                    "if-match": string;
+                };
+                path: {
+                    practiceId: string;
+                    clientId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        firstName: string;
+                        lastName: string;
+                        patronymic?: string | null;
+                        phone: string;
+                        /** @enum {string} */
+                        preferredLanguage: "az" | "ru" | "en";
+                    };
+                };
+            };
+            responses: {
+                /** @description The client as they now stand */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            firstName: string | null;
+                            lastName: string | null;
+                            patronymic: string | null;
+                            version: number;
+                            phone: string | null;
+                            /** @enum {string} */
+                            preferredLanguage: "az" | "ru" | "en";
+                            patients: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                /** Format: uuid */
+                                speciesId: string;
+                                /** Format: uuid */
+                                breedId: string | null;
+                                /** @enum {string} */
+                                sex: "male" | "female" | "unknown";
+                                /** @enum {string} */
+                                lifeStatus: "alive" | "deceased";
+                                species: {
+                                    az: string;
+                                    ru: string;
+                                    en: string;
+                                };
+                            }[];
+                        };
+                    };
+                };
+                /** @description Validation failed, or no location header or one not of this practice (problem details) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No session (problem details) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No such client (problem details) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The client changed since they were read (problem details) */
+                412: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The practice is being updated (problem details) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/p/{practiceId}/patients/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Find patients
+         * @description The patients, dead or alive, whose name or whose owner's name holds each word of the text, or whose microchip or owner's phone holds its digits; with no text, the ones seen last. A POST, so names and numbers never reach a URL.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "vetora-location": string;
+                };
+                path: {
+                    practiceId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        text: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The patients */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            patients: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                species: {
+                                    az: string;
+                                    ru: string;
+                                    en: string;
+                                };
+                                breed: {
+                                    az: string | null;
+                                    ru: string | null;
+                                    en: string | null;
+                                } | null;
+                                /** @enum {string} */
+                                sex: "male" | "female" | "unknown";
+                                /** @enum {string} */
+                                lifeStatus: "alive" | "deceased";
+                                owner: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    firstName: string | null;
+                                    lastName: string | null;
+                                    patronymic: string | null;
+                                    phone: string | null;
+                                } | null;
+                                /** Format: date-time */
+                                lastSeenAt: string | null;
+                            }[];
+                            more: boolean;
+                        };
+                    };
+                };
+                /** @description Validation failed, or no location header or one not of this practice (problem details) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No session (problem details) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The practice is being updated (problem details) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/p/{practiceId}/patients/{patientId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A patient
+         * @description Everything about one patient, dead or alive, but the files: the details, the owner today and the earlier ones, the alerts that stand, the problem list, every weight, every visit that was not cancelled, and what is booked. The version for If-Match is in the ETag.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header: {
+                    "vetora-location": string;
+                };
+                path: {
+                    practiceId: string;
+                    patientId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The patient */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            version: number;
+                            name: string;
+                            /** Format: uuid */
+                            speciesId: string;
+                            species: {
+                                az: string;
+                                ru: string;
+                                en: string;
+                            };
+                            /** Format: uuid */
+                            breedId: string | null;
+                            breed: {
+                                az: string | null;
+                                ru: string | null;
+                                en: string | null;
+                            } | null;
+                            /** @enum {string} */
+                            sex: "male" | "female" | "unknown";
+                            isNeutered: boolean;
+                            /** Format: date */
+                            birthDate: string | null;
+                            birthDateIsEstimate: boolean;
+                            colour: string | null;
+                            microchipNumber: string | null;
+                            passportNumber: string | null;
+                            notes: string | null;
+                            /** @enum {string} */
+                            lifeStatus: "alive" | "deceased";
+                            /** Format: date */
+                            deceasedOn: string | null;
+                            owner: {
+                                /** Format: uuid */
+                                id: string;
+                                firstName: string | null;
+                                lastName: string | null;
+                                patronymic: string | null;
+                                phone: string | null;
+                                /** Format: date */
+                                from: string;
+                                balance: {
+                                    amountMinor: number;
+                                    /** @enum {string} */
+                                    currency: "AZN";
+                                } | null;
+                            } | null;
+                            earlierOwners: {
+                                /** Format: uuid */
+                                id: string;
+                                firstName: string | null;
+                                lastName: string | null;
+                                patronymic: string | null;
+                                /** Format: date */
+                                from: string;
+                                /** Format: date */
+                                to: string;
+                            }[];
+                            alerts: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                kind: "allergy" | "behaviour" | "contagious" | "other";
+                                text: string;
+                            }[];
+                            problems: {
+                                /** Format: uuid */
+                                id: string;
+                                version: number;
+                                title: string;
+                                note: string;
+                                /** @enum {string} */
+                                status: "active" | "resolved";
+                                /** Format: date-time */
+                                openedAt: string;
+                                /** Format: date-time */
+                                resolvedAt: string | null;
+                                /** Format: uuid */
+                                openedAtVisitId: string | null;
+                                /** Format: uuid */
+                                resolvedAtVisitId: string | null;
+                            }[];
+                            weights: {
+                                /** Format: uuid */
+                                id: string;
+                                kg: number;
+                                /** Format: date-time */
+                                occurredAt: string;
+                            }[];
+                            visits: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                status: "draft" | "finalised";
+                                /** Format: date-time */
+                                startedAt: string;
+                                veterinarian: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    displayName: string;
+                                };
+                                reasonForVisit: string;
+                                diagnosis: string;
+                            }[];
+                            appointments: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                status: "unconfirmed" | "confirmed" | "waiting" | "in_progress" | "completed" | "cancelled" | "no_show";
+                                /** Format: date-time */
+                                startsAt: string;
+                                type: {
+                                    az: string;
+                                    ru: string;
+                                    en: string;
+                                };
+                                veterinarian: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    displayName: string;
+                                };
+                            }[];
+                        };
+                    };
+                };
+                /** @description Validation failed, or no location header or one not of this practice (problem details) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No session (problem details) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No such patient (problem details) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The practice is being updated (problem details) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/p/{practiceId}/patients/{patientId}/details": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Correct a patient's details
+         * @description Writes the details as they should stand, against the version in If-Match.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header: {
+                    "vetora-location": string;
+                    "if-match": string;
+                };
+                path: {
+                    practiceId: string;
+                    patientId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        name: string;
+                        /** Format: uuid */
+                        speciesId: string;
+                        /** Format: uuid */
+                        breedId?: string | null;
+                        /** @enum {string} */
+                        sex: "male" | "female" | "unknown";
+                        /** Format: date */
+                        birthDate?: string | null;
+                        /** @default false */
+                        birthDateIsEstimate?: boolean;
+                        /** @default false */
+                        isNeutered?: boolean;
+                        colour?: string | null;
+                        microchipNumber?: string | null;
+                        passportNumber?: string | null;
+                        notes?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Changed */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            version: number;
+                        };
+                    };
+                };
+                /** @description Validation failed, or no location header or one not of this practice (problem details) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No session (problem details) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No such patient, species or breed (problem details) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The microchip is another patient's (problem details naming the field) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The patient changed since it was read (problem details) */
+                412: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The practice is being updated (problem details) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/p/{practiceId}/patients/{patientId}/life": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Record a death, or take it back
+         * @description Records the day the patient died, not after today nor before the date of birth, or that they are alive after all, against the version in If-Match. The record keeps everything (PT-4).
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header: {
+                    "vetora-location": string;
+                    "if-match": string;
+                };
+                path: {
+                    practiceId: string;
+                    patientId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: date */
+                        deceasedOn: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Changed */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            version: number;
+                        };
+                    };
+                };
+                /** @description Validation failed, or no location header or one not of this practice (problem details) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No session (problem details) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No such patient (problem details) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The patient changed since it was read (problem details) */
+                412: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The practice is being updated (problem details) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/p/{practiceId}/patients/{patientId}/owners/{ownershipId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Give a patient a new owner
+         * @description The client, registered with this request or before it, owns the patient from the practice's today, and the owner the person read no longer does (PT-1). What is booked and who waits go with the patient to the new owner; the visits keep the client they were for. The id is a UUID v7 the client generates: the same request again changes nothing.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header: {
+                    "vetora-location": string;
+                };
+                path: {
+                    practiceId: string;
+                    patientId: string;
+                    ownershipId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        client: {
+                            /** @enum {string} */
+                            type: "existing";
+                            /** Format: uuid */
+                            id: string;
+                        } | {
+                            /** @enum {string} */
+                            type: "new";
+                            /** Format: uuid */
+                            id: string;
+                            firstName: string;
+                            lastName: string;
+                            patronymic?: string | null;
+                            phone: string;
+                            /** @enum {string} */
+                            preferredLanguage: "az" | "ru" | "en";
+                        };
+                        /** Format: uuid */
+                        insteadOf: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description The new owner */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            version: number;
+                        };
+                    };
+                };
+                /** @description Validation failed, or no location header or one not of this practice (problem details) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No session (problem details) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No such patient or client (problem details) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The client owns the patient already, somebody else does than the person read, or an id is another period or another client (problem details) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The practice is being updated (problem details) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/p/{practiceId}/patients/{patientId}/problems/{problemId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Add a problem
+         * @description Puts a problem on the patient’s list, opened now, at one of their visits or away from one. The id is a UUID v7 the client generates: the same request again changes nothing.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header: {
+                    "vetora-location": string;
+                };
+                path: {
+                    practiceId: string;
+                    patientId: string;
+                    problemId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        title: string;
+                        note: string;
+                        /** Format: uuid */
+                        visitId: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description The problem list */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            problems: {
+                                /** Format: uuid */
+                                id: string;
+                                version: number;
+                                title: string;
+                                note: string;
+                                /** @enum {string} */
+                                status: "active" | "resolved";
+                                /** Format: date-time */
+                                openedAt: string;
+                                /** Format: date-time */
+                                resolvedAt: string | null;
+                                /** Format: uuid */
+                                openedAtVisitId: string | null;
+                                /** Format: uuid */
+                                resolvedAtVisitId: string | null;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Validation failed, or no location header or one not of this practice (problem details) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No session (problem details) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No such patient, or no such visit of theirs (problem details) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The id is another problem (problem details) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The practice is being updated (problem details) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/p/{practiceId}/patients/{patientId}/problems/{problemId}/entry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change a problem
+         * @description Writes the problem as it should stand, against the version in If-Match: resolved now, at one of the patient’s visits or away from one, or active again.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header: {
+                    "vetora-location": string;
+                    "if-match": string;
+                };
+                path: {
+                    practiceId: string;
+                    patientId: string;
+                    problemId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        title: string;
+                        note: string;
+                        /** @enum {string} */
+                        status: "active" | "resolved";
+                        /** Format: uuid */
+                        visitId: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description The problem list */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            problems: {
+                                /** Format: uuid */
+                                id: string;
+                                version: number;
+                                title: string;
+                                note: string;
+                                /** @enum {string} */
+                                status: "active" | "resolved";
+                                /** Format: date-time */
+                                openedAt: string;
+                                /** Format: date-time */
+                                resolvedAt: string | null;
+                                /** Format: uuid */
+                                openedAtVisitId: string | null;
+                                /** Format: uuid */
+                                resolvedAtVisitId: string | null;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Validation failed, or no location header or one not of this practice (problem details) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No session (problem details) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No such problem of the patient, or no such visit (problem details) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The problem changed since it was read (problem details) */
+                412: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The practice is being updated (problem details) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/p/{practiceId}/patients/{patientId}/alerts/{alertId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set an alert
+         * @description Sets a handling warning whoever touches the patient sees. The id is a UUID v7 the client generates: the same request again changes nothing.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header: {
+                    "vetora-location": string;
+                };
+                path: {
+                    practiceId: string;
+                    patientId: string;
+                    alertId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        kind: "allergy" | "behaviour" | "contagious" | "other";
+                        text: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The alerts that stand */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            alerts: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                kind: "allergy" | "behaviour" | "contagious" | "other";
+                                text: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Validation failed, or no location header or one not of this practice (problem details) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No session (problem details) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No such patient (problem details) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The id is another alert (problem details) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The practice is being updated (problem details) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/p/{practiceId}/patients/{patientId}/alerts/{alertId}/clear": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Clear an alert
+         * @description The warning no longer stands; the record keeps it, with who cleared it and when. Clearing it twice changes nothing.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "vetora-location": string;
+                };
+                path: {
+                    practiceId: string;
+                    patientId: string;
+                    alertId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The alerts that stand */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            alerts: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                kind: "allergy" | "behaviour" | "contagious" | "other";
+                                text: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Validation failed, or no location header or one not of this practice (problem details) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No session (problem details) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No such alert of the patient (problem details) */
+                404: {
                     headers: {
                         [name: string]: unknown;
                     };

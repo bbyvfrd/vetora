@@ -12,13 +12,13 @@ import {
 } from '@vetora/contracts'
 import { clientNames } from '../modules/client/index.js'
 import { weighArrival, weightsOfArrivals } from '../modules/clinical-record/index.js'
-import { patientNames } from '../modules/patient/index.js'
+import { alertsOf, isAlive, patientNames } from '../modules/patient/index.js'
 import { type CheckInOutcome, checkInBooked, checkInUnbooked, leaveQueue, queue } from '../modules/scheduling/index.js'
 import { problem } from '../platform/problem.js'
 import type { Env } from './env.js'
 import { asJson } from './observations.js'
 import { practiceRoute, refusals } from './practice-context.js'
-import { register } from './registration.js'
+import { deceasedProblem, register } from './registration.js'
 
 /**
  * The Queue (spec #79; ADR 0015; #81): who has arrived at the request's location and waits, checked in from an
@@ -103,8 +103,10 @@ export const weighRoute = createRoute({
 
 export const getQueue: RouteHandler<typeof queueRoute, Env> = async (c) => {
   const rows = await queue()
-  const [patients, clients, weights] = await Promise.all([
-    patientNames(rows.map((row) => row.patientId)),
+  const patientIds = rows.map((row) => row.patientId)
+  const [patients, alerts, clients, weights] = await Promise.all([
+    patientNames(patientIds),
+    alertsOf(patientIds),
     clientNames(rows.map((row) => row.clientId)),
     weightsOfArrivals(rows.map((row) => row.id)),
   ])
@@ -118,7 +120,7 @@ export const getQueue: RouteHandler<typeof queueRoute, Env> = async (c) => {
         return {
           ...row,
           arrivedAt: arrivedAt.toISOString(),
-          patient: { id: patientId, name },
+          patient: { id: patientId, name, alerts: alerts.get(patientId) ?? [] },
           client,
           appointment: appointment && { ...appointment, startsAt: appointment.startsAt.toISOString() },
           weightKg: weights.get(row.id) ?? null,
@@ -134,7 +136,7 @@ export const putArrival: RouteHandler<typeof checkInRoute, Env> = async (c) => {
   const body = c.req.valid('json')
   let outcome: CheckInOutcome
   if ('appointmentId' in body) {
-    outcome = await checkInBooked(id, body.appointmentId)
+    outcome = await checkInBooked(id, body.appointmentId, isAlive)
   } else {
     const registered = await register(c, body)
     if ('refusal' in registered) return registered.refusal
@@ -146,6 +148,8 @@ export const putArrival: RouteHandler<typeof checkInRoute, Env> = async (c) => {
       return problem(c, 404, 'No such appointment')
     case 'no-vet':
       return problem(c, 404, 'No such vet')
+    case 'deceased':
+      return deceasedProblem(c)
     case 'closed':
       return problem(c, 409, 'The appointment cannot be checked in')
     case 'waiting': {

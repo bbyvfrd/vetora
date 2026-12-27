@@ -75,11 +75,14 @@ export const called: AppointmentSummary = {
   reason: '',
 }
 
+/** What whoever handles the animal is told beside its name (#84). */
+const bites = { id: '019a3f00-0000-7000-8000-0000000000ab', kind: 'behaviour', text: 'Dişləyir' } as const
+
 /** An appointment as its drawer reads it. */
 export const opened = (summary: AppointmentSummary, more: Partial<Appointment> = {}): Appointment => ({
   ...summary,
   notes: 'Ehtiyatlı olun',
-  patient: { ...summary.patient, species: { az: 'İt', ru: 'Собака', en: 'Dog' }, breed: null },
+  patient: { ...summary.patient, species: { az: 'İt', ru: 'Собака', en: 'Dog' }, breed: null, alerts: [bites] },
   client: { ...summary.client, phone: '0501234567' },
   arrivalId: null,
   visitId: null,
@@ -92,7 +95,7 @@ export const waiting: Queue['arrivals'] = [
     id: '019a3f00-0000-7000-8000-000000000a02',
     kind: 'emergency',
     arrivedAt: '2026-10-26T06:05:00.000Z',
-    patient: { id: '019a3f00-0000-7000-8000-0000000000e3', name: 'Pambıq' },
+    patient: { id: '019a3f00-0000-7000-8000-0000000000e3', name: 'Pambıq', alerts: [bites] },
     client: aysel,
     veterinarian: null,
     reason: 'Maşın vurub',
@@ -103,7 +106,7 @@ export const waiting: Queue['arrivals'] = [
     id: '019a3f00-0000-7000-8000-000000000a01',
     kind: 'booked',
     arrivedAt: '2026-10-26T05:50:00.000Z',
-    patient: booked.patient,
+    patient: { ...booked.patient, alerts: [] },
     client: aysel,
     veterinarian: leyla,
     reason: 'Quduzluq',

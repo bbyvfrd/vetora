@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Link } from '@tanstack/react-router'
 import { can, type Me, type Queue } from '@vetora/contracts'
 import {
   Badge,
@@ -13,7 +14,7 @@ import {
   type TableColumn,
   toast,
 } from '@vetora/ui'
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api } from '../api/client'
 import { practiceParams } from '../api/practice'
@@ -23,6 +24,7 @@ import { wallClock } from '../time'
 import { weightIn } from '../units'
 import { LoadProblem } from './load-problem'
 import { useNow } from './now'
+import { alertBadges } from './patient-facts'
 import { rowActions, stacked } from './stacked'
 import { settle, TurnProblem, useStartVisit } from './turns'
 import { WeighDialog } from './WeighDialog'
@@ -31,7 +33,7 @@ type Arrival = Queue['arrivals'][number]
 
 /**
  * The Queue (#81; spec #79, stories 8 to 10 and 12): who has come and is waiting, for whom, and since when, emergencies
- * first. The animal is weighed from here, a vet starts the visit, and whoever left is taken out.
+ * first, with what to watch out for (#84). The animal is weighed from here, a vet starts the visit, and whoever left is taken out.
  */
 export function QueueCard({ me }: { me: Me }) {
   const { t, i18n } = useTranslation()
@@ -64,7 +66,9 @@ export function QueueCard({ me }: { me: Me }) {
       header: t('visitsToday.patient'),
       render: ({ patient, client, kind, reason, appointment, weightKg }) => (
         <>
-          <strong>{patient.name}</strong>
+          <Link className="vt-link" to="/patients/$patientId" params={{ patientId: patient.id }}>
+            {patient.name}
+          </Link>
           {weightKg === null ? null : ` · ${weightIn(t, weightKg)}`}{' '}
           {kind === 'emergency' ? (
             <Badge status="danger" icon="emergency">
@@ -73,6 +77,14 @@ export function QueueCard({ me }: { me: Me }) {
           ) : kind === 'walk_in' ? (
             <Badge>{t('queue.kind.walk_in')}</Badge>
           ) : null}
+          {alertBadges(t, patient.alerts).map(({ label, status, icon }) => (
+            <Fragment key={label}>
+              {' '}
+              <Badge className="vt-badge-wrap" status={status} icon={icon ?? 'warning'}>
+                {label}
+              </Badge>
+            </Fragment>
+          ))}
           <br />
           {fullName(client)}
           <br />

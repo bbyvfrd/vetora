@@ -1,11 +1,11 @@
 import { sql } from 'drizzle-orm'
-import { boolean, check, date, index, integer, pgTable, text, uniqueIndex, uuid } from 'drizzle-orm/pg-core'
-import { sqlList } from '../../platform/db/domains.js'
-import { standardColumns } from '../../platform/db/platform-tables.js'
+import { boolean, check, date, index, integer, pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core'
+import { ALERT_KINDS, PROBLEM_STATUSES, sqlList } from '../../platform/db/domains.js'
+import { staffMember, standardColumns } from '../../platform/db/platform-tables.js'
 
 /**
  * The Patient tables (spec 0002, "Data model sketch": Patient): `species`, `breed`, `patient`, `ownership` (the shared
- * kernel with Client, docs/domain.md §6.5; slice 1, #21), `patient_problem`, `patient_alert` (feature 12, ADR 0008).
+ * kernel with Client, docs/domain.md §6.5; slice 1, #21), `patient_problem`, `patient_alert` (feature 12, #84, ADR 0008).
  * The catalog names take the ICU collation of their language, and `ownership`'s one current owner per patient is an
  * exclusion constraint (AC-5), both written by hand in the migration, which drizzle-kit does not model.
  * `photo_file_id` arrives with `file` (slice 6), `import_batch_id` with `import_batch` (slice 7).
@@ -80,6 +80,9 @@ export const patient = pgTable(
     check('patient_sex_check', sql`${table.sex} in (${sqlList(SEXES)})`),
     check('patient_life_status_check', sql`${table.lifeStatus} in (${sqlList(LIFE_STATUSES)})`),
     check('patient_status_check', sql`${table.status} in (${sqlList(PATIENT_STATUSES)})`),
+    /** PT-4: a death has its day, and only a death does. */
+    check('patient_deceased_check', sql`(${table.lifeStatus} = 'deceased') = (${table.deceasedOn} is not null)`),
+    check('patient_life_check', sql`${table.birthDate} <= ${table.deceasedOn}`),
     index('patient_species_idx').on(table.speciesId),
     index('patient_breed_idx').on(table.breedId),
     uniqueIndex('patient_microchip_number_idx')
@@ -107,15 +110,75 @@ export const ownership = pgTable(
     role: text('role', { enum: OWNERSHIP_ROLES }).notNull(),
     /** A calendar fact: the practice's date the period starts on (docs/domain.md §10). */
     validFrom: date('valid_from').notNull(),
-    /** Set once: the first day the period no longer holds (the range is half open). */
+    /** Set once: the first day the period no longer holds (the range is half open); its own first day for a mistake (ADR 0016). */
     validTo: date('valid_to'),
     note: text('note'),
     ...standardColumns(),
   },
   (table) => [
     check('ownership_role_check', sql`${table.role} in (${sqlList(OWNERSHIP_ROLES)})`),
-    check('ownership_period_check', sql`${table.validTo} is null or ${table.validTo} > ${table.validFrom}`),
+    check('ownership_period_check', sql`${table.validTo} is null or ${table.validTo} >= ${table.validFrom}`),
     index('ownership_patient_idx').on(table.patientId),
     index('ownership_client_idx').on(table.clientId),
+  ],
+)
+
+/**
+ * A problem of the animal (CR-6; #84): on its list from one visit to the next until it is resolved, whichever visit that
+ * is at. The visits are the Clinical Record module's, keyed with `patient_id` in the migration, so a problem never names
+ * another patient's.
+ */
+export const patientProblem = pgTable(
+  'patient_problem',
+  {
+    id: uuid('id').primaryKey().default(sql`uuidv7()`),
+    patientId: uuid('patient_id')
+      .notNull()
+      .references(() => patient.id),
+    title: text('title').notNull(),
+    note: text('note'),
+    status: text('status', { enum: PROBLEM_STATUSES }).notNull().default('active'),
+    openedAt: timestamp('opened_at', { withTimezone: true }).notNull().defaultNow(),
+    resolvedAt: timestamp('resolved_at', { withTimezone: true }),
+    openedInEncounterId: uuid('opened_in_encounter_id'),
+    resolvedInEncounterId: uuid('resolved_in_encounter_id'),
+    ...standardColumns(),
+  },
+  (table) => [
+    check('patient_problem_title_check', sql`${table.title} ~ '\\S'`),
+    check('patient_problem_status_check', sql`${table.status} in (${sqlList(PROBLEM_STATUSES)})`),
+    check(
+      'patient_problem_resolved_check',
+      sql`(${table.status} = 'resolved') = (${table.resolvedAt} is not null) and (${table.resolvedInEncounterId} is null or ${table.resolvedAt} is not null)`,
+    ),
+    index('patient_problem_patient_idx').on(table.patientId),
+    index('patient_problem_opened_in_idx').on(table.openedInEncounterId),
+    index('patient_problem_resolved_in_idx').on(table.resolvedInEncounterId),
+  ],
+)
+
+/**
+ * A handling warning whoever touches the animal must see (docs/domain.md §7.3; #84), not a problem: set once, so it ends
+ * by being cleared, by somebody named (IN-1), and a changed one is another row.
+ */
+export const patientAlert = pgTable(
+  'patient_alert',
+  {
+    id: uuid('id').primaryKey().default(sql`uuidv7()`),
+    patientId: uuid('patient_id')
+      .notNull()
+      .references(() => patient.id),
+    kind: text('kind', { enum: ALERT_KINDS }).notNull(),
+    text: text('text').notNull(),
+    clearedAt: timestamp('cleared_at', { withTimezone: true }),
+    clearedBy: uuid('cleared_by').references(() => staffMember.id),
+    ...standardColumns(),
+  },
+  (table) => [
+    check('patient_alert_text_check', sql`${table.text} ~ '\\S'`),
+    check('patient_alert_kind_check', sql`${table.kind} in (${sqlList(ALERT_KINDS)})`),
+    check('patient_alert_cleared_check', sql`(${table.clearedAt} is null) = (${table.clearedBy} is null)`),
+    index('patient_alert_patient_idx').on(table.patientId),
+    index('patient_alert_cleared_by_idx').on(table.clearedBy),
   ],
 )

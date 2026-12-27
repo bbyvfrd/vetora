@@ -6,6 +6,7 @@
 export {
   type AppointmentChange,
   appointmentsBetween,
+  appointmentsOf,
   bookAppointment,
   cancelAppointment,
   confirmAppointment,
@@ -21,6 +22,7 @@ export {
   callIn,
   checkInBooked,
   checkInUnbooked,
+  giveToOwner,
   leaveQueue,
   queue,
   type Turn,

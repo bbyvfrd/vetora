@@ -192,7 +192,9 @@ describe.skipIf(!databaseTestsEnabled())('registering a client and a pet (#21, s
             lastName: 'Məmmədova',
             patronymic: 'Rəşad qızı',
             preferredLanguage: 'az',
-            patients: [{ id: body.patient.id, name: 'Bəbir', speciesId: dog, breedId: null, sex: 'female' }],
+            patients: [
+              { id: body.patient.id, name: 'Bəbir', speciesId: dog, breedId: null, sex: 'female', lifeStatus: 'alive' },
+            ],
           },
         ],
       })

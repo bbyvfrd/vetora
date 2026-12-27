@@ -47,6 +47,7 @@ const aysel = {
       speciesId: cat,
       breedId: null,
       sex: 'female' as const,
+      lifeStatus: 'alive' as const,
     },
   ],
 }

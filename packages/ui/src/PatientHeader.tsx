@@ -89,6 +89,7 @@ export function PatientHeader({
             return (
               <Badge
                 key={a.label}
+                className="vt-badge-wrap"
                 status={status}
                 solid={status === 'danger'}
                 icon={a.icon || (status === 'danger' ? 'error' : 'warning')}

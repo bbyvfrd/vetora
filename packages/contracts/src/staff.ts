@@ -28,6 +28,10 @@ export function parseRoles(joined: string): StaffRole[] {
 export const permissions = {
   /** Register and edit clients and patients. */
   registerClientsAndPatients: ['receptionist', 'assistant', 'veterinarian', 'manager'],
+  /** Set and clear an alert: whoever is bitten first writes it (spec #83). */
+  keepAlerts: ['receptionist', 'assistant', 'veterinarian', 'manager'],
+  /** Add a problem to a patient's list, resolve it, open it again (CR-6; spec #83). */
+  keepProblems: ['assistant', 'veterinarian'],
   /** Read the Schedule and the Queue, book and change appointments, check clients in (spec #79); a groomer's with feature 23. */
   keepSchedule: ['receptionist', 'assistant', 'veterinarian', 'manager'],
   /** Name the rooms and say how long each type of appointment lasts (spec #79). */

@@ -56,6 +56,20 @@ export const BreedCreate = z.object({
 })
 export type BreedCreate = z.infer<typeof BreedCreate>
 
+/** alive, or deceased, which closes nothing and loses nothing (PT-4). */
+export const LIFE_STATUSES = ['alive', 'deceased'] as const
+export const LifeStatus = z.enum(LIFE_STATUSES)
+export type LifeStatus = z.infer<typeof LifeStatus>
+
 export const SEXES = ['male', 'female', 'unknown'] as const
 export const Sex = z.enum(SEXES)
 export type Sex = z.infer<typeof Sex>
+
+/** What an alert warns of (docs/domain.md §7.3, Alert). */
+export const ALERT_KINDS = ['allergy', 'behaviour', 'contagious', 'other'] as const
+export const AlertKind = z.enum(ALERT_KINDS)
+export type AlertKind = z.infer<typeof AlertKind>
+
+/** A handling warning that stands, shown wherever the patient is handled (spec #83). */
+export const PatientAlert = z.object({ id: z.uuid(), kind: AlertKind, text: z.string() })
+export type PatientAlert = z.infer<typeof PatientAlert>

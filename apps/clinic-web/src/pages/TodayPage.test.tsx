@@ -236,21 +236,25 @@ describe("Visits today: the day's visits at the location (#22, seam 3)", () => {
 const queueWords = {
   az: {
     queue: 'Növbə',
-    emergency: ['10:0515 dəq gözləyir', 'Pambıq TəciliMəmmədova AyselMaşın vurub', 'İstənilən həkim'],
+    emergency: [
+      '10:0515 dəq gözləyir',
+      'Pambıq Təcili Davranış: DişləyirMəmmədova AyselMaşın vurub',
+      'İstənilən həkim',
+    ],
     reks: ['09:5030 dəq gözləyir', 'Reks · 12,4 kq Məmmədova Aysel10:00 Peyvənd · Quduzluq', 'Leyla Həsənova'],
     expected: 'Gözlənilən randevular',
     start: 'Qəbulu başlat',
   },
   ru: {
     queue: 'Очередь',
-    emergency: ['10:05ожидает 15 мин', 'Pambıq ЭкстренныйMəmmədova AyselMaşın vurub', 'Любой врач'],
+    emergency: ['10:05ожидает 15 мин', 'Pambıq Экстренный Поведение: DişləyirMəmmədova AyselMaşın vurub', 'Любой врач'],
     reks: ['09:50ожидает 30 мин', 'Reks · 12,4 кг Məmmədova Aysel10:00 Вакцинация · Quduzluq', 'Leyla Həsənova'],
     expected: 'Предстоящие записи',
     start: 'Начать приём',
   },
   en: {
     queue: 'Queue',
-    emergency: ['10:05waiting 15 min', 'Pambıq EmergencyMəmmədova AyselMaşın vurub', 'Any vet'],
+    emergency: ['10:05waiting 15 min', 'Pambıq Emergency Behaviour: DişləyirMəmmədova AyselMaşın vurub', 'Any vet'],
     reks: ['09:50waiting 30 min', 'Reks · 12.4 kg Məmmədova Aysel10:00 Vaccination · Quduzluq', 'Leyla Həsənova'],
     expected: 'Appointments to come',
     start: 'Start visit',

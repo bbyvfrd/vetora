@@ -18,6 +18,8 @@ import { Route as AppStatusRouteImport } from './routes/_app/status'
 import { Route as AppTillRouteImport } from './routes/_app/till'
 import { Route as AppClientsIndexRouteImport } from './routes/_app/clients/index'
 import { Route as AppClientsClientIdRouteImport } from './routes/_app/clients/$clientId'
+import { Route as AppPatientsIndexRouteImport } from './routes/_app/patients/index'
+import { Route as AppPatientsPatientIdRouteImport } from './routes/_app/patients/$patientId'
 import { Route as AppSalesIndexRouteImport } from './routes/_app/sales/index'
 import { Route as AppSalesInvoiceIdRouteImport } from './routes/_app/sales/$invoiceId'
 import { Route as AppScheduleIndexRouteImport } from './routes/_app/schedule/index'
@@ -73,6 +75,16 @@ const AppClientsIndexRoute = AppClientsIndexRouteImport.update({
 const AppClientsClientIdRoute = AppClientsClientIdRouteImport.update({
   id: '/clients/$clientId',
   path: '/clients/$clientId',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppPatientsIndexRoute = AppPatientsIndexRouteImport.update({
+  id: '/patients/',
+  path: '/patients/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppPatientsPatientIdRoute = AppPatientsPatientIdRouteImport.update({
+  id: '/patients/$patientId',
+  path: '/patients/$patientId',
   getParentRoute: () => AppRoute,
 } as any)
 const AppSalesIndexRoute = AppSalesIndexRouteImport.update({
@@ -144,6 +156,7 @@ export interface FileRoutesByFullPath {
   '/status': typeof AppStatusRoute
   '/till': typeof AppTillRoute
   '/clients/$clientId': typeof AppClientsClientIdRoute
+  '/patients/$patientId': typeof AppPatientsPatientIdRoute
   '/sales/$invoiceId': typeof AppSalesInvoiceIdRoute
   '/schedule/new': typeof AppScheduleNewRoute
   '/schedule/setup': typeof AppScheduleSetupRoute
@@ -153,6 +166,7 @@ export interface FileRoutesByFullPath {
   '/visits/$visitId': typeof AppVisitsVisitIdRoute
   '/visits/new': typeof AppVisitsNewRoute
   '/clients/': typeof AppClientsIndexRoute
+  '/patients/': typeof AppPatientsIndexRoute
   '/sales/': typeof AppSalesIndexRoute
   '/schedule/': typeof AppScheduleIndexRoute
   '/stock/': typeof AppStockIndexRoute
@@ -166,6 +180,7 @@ export interface FileRoutesByTo {
   '/till': typeof AppTillRoute
   '/': typeof AppIndexRoute
   '/clients/$clientId': typeof AppClientsClientIdRoute
+  '/patients/$patientId': typeof AppPatientsPatientIdRoute
   '/sales/$invoiceId': typeof AppSalesInvoiceIdRoute
   '/schedule/new': typeof AppScheduleNewRoute
   '/schedule/setup': typeof AppScheduleSetupRoute
@@ -175,6 +190,7 @@ export interface FileRoutesByTo {
   '/visits/$visitId': typeof AppVisitsVisitIdRoute
   '/visits/new': typeof AppVisitsNewRoute
   '/clients': typeof AppClientsIndexRoute
+  '/patients': typeof AppPatientsIndexRoute
   '/sales': typeof AppSalesIndexRoute
   '/schedule': typeof AppScheduleIndexRoute
   '/stock': typeof AppStockIndexRoute
@@ -190,6 +206,7 @@ export interface FileRoutesById {
   '/_app/till': typeof AppTillRoute
   '/_app/': typeof AppIndexRoute
   '/_app/clients/$clientId': typeof AppClientsClientIdRoute
+  '/_app/patients/$patientId': typeof AppPatientsPatientIdRoute
   '/_app/sales/$invoiceId': typeof AppSalesInvoiceIdRoute
   '/_app/schedule/new': typeof AppScheduleNewRoute
   '/_app/schedule/setup': typeof AppScheduleSetupRoute
@@ -199,6 +216,7 @@ export interface FileRoutesById {
   '/_app/visits/$visitId': typeof AppVisitsVisitIdRoute
   '/_app/visits/new': typeof AppVisitsNewRoute
   '/_app/clients/': typeof AppClientsIndexRoute
+  '/_app/patients/': typeof AppPatientsIndexRoute
   '/_app/sales/': typeof AppSalesIndexRoute
   '/_app/schedule/': typeof AppScheduleIndexRoute
   '/_app/stock/': typeof AppStockIndexRoute
@@ -214,6 +232,7 @@ export interface FileRouteTypes {
     | '/status'
     | '/till'
     | '/clients/$clientId'
+    | '/patients/$patientId'
     | '/sales/$invoiceId'
     | '/schedule/new'
     | '/schedule/setup'
@@ -223,6 +242,7 @@ export interface FileRouteTypes {
     | '/visits/$visitId'
     | '/visits/new'
     | '/clients/'
+    | '/patients/'
     | '/sales/'
     | '/schedule/'
     | '/stock/'
@@ -236,6 +256,7 @@ export interface FileRouteTypes {
     | '/till'
     | '/'
     | '/clients/$clientId'
+    | '/patients/$patientId'
     | '/sales/$invoiceId'
     | '/schedule/new'
     | '/schedule/setup'
@@ -245,6 +266,7 @@ export interface FileRouteTypes {
     | '/visits/$visitId'
     | '/visits/new'
     | '/clients'
+    | '/patients'
     | '/sales'
     | '/schedule'
     | '/stock'
@@ -259,6 +281,7 @@ export interface FileRouteTypes {
     | '/_app/till'
     | '/_app/'
     | '/_app/clients/$clientId'
+    | '/_app/patients/$patientId'
     | '/_app/sales/$invoiceId'
     | '/_app/schedule/new'
     | '/_app/schedule/setup'
@@ -268,6 +291,7 @@ export interface FileRouteTypes {
     | '/_app/visits/$visitId'
     | '/_app/visits/new'
     | '/_app/clients/'
+    | '/_app/patients/'
     | '/_app/sales/'
     | '/_app/schedule/'
     | '/_app/stock/'
@@ -342,6 +366,20 @@ declare module '@tanstack/react-router' {
       path: '/clients/$clientId'
       fullPath: '/clients/$clientId'
       preLoaderRoute: typeof AppClientsClientIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/patients/': {
+      id: '/_app/patients/'
+      path: '/patients'
+      fullPath: '/patients/'
+      preLoaderRoute: typeof AppPatientsIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/patients/$patientId': {
+      id: '/_app/patients/$patientId'
+      path: '/patients/$patientId'
+      fullPath: '/patients/$patientId'
+      preLoaderRoute: typeof AppPatientsPatientIdRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/sales/': {
@@ -438,6 +476,7 @@ interface AppRouteChildren {
   AppTillRoute: typeof AppTillRoute
   AppIndexRoute: typeof AppIndexRoute
   AppClientsClientIdRoute: typeof AppClientsClientIdRoute
+  AppPatientsPatientIdRoute: typeof AppPatientsPatientIdRoute
   AppSalesInvoiceIdRoute: typeof AppSalesInvoiceIdRoute
   AppScheduleNewRoute: typeof AppScheduleNewRoute
   AppScheduleSetupRoute: typeof AppScheduleSetupRoute
@@ -447,6 +486,7 @@ interface AppRouteChildren {
   AppVisitsVisitIdRoute: typeof AppVisitsVisitIdRoute
   AppVisitsNewRoute: typeof AppVisitsNewRoute
   AppClientsIndexRoute: typeof AppClientsIndexRoute
+  AppPatientsIndexRoute: typeof AppPatientsIndexRoute
   AppSalesIndexRoute: typeof AppSalesIndexRoute
   AppScheduleIndexRoute: typeof AppScheduleIndexRoute
   AppStockIndexRoute: typeof AppStockIndexRoute
@@ -460,6 +500,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppTillRoute: AppTillRoute,
   AppIndexRoute: AppIndexRoute,
   AppClientsClientIdRoute: AppClientsClientIdRoute,
+  AppPatientsPatientIdRoute: AppPatientsPatientIdRoute,
   AppSalesInvoiceIdRoute: AppSalesInvoiceIdRoute,
   AppScheduleNewRoute: AppScheduleNewRoute,
   AppScheduleSetupRoute: AppScheduleSetupRoute,
@@ -469,6 +510,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppVisitsVisitIdRoute: AppVisitsVisitIdRoute,
   AppVisitsNewRoute: AppVisitsNewRoute,
   AppClientsIndexRoute: AppClientsIndexRoute,
+  AppPatientsIndexRoute: AppPatientsIndexRoute,
   AppSalesIndexRoute: AppSalesIndexRoute,
   AppScheduleIndexRoute: AppScheduleIndexRoute,
   AppStockIndexRoute: AppStockIndexRoute,

@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, gte, inArray, lte, ne, or, sql } from 'drizzle-orm'
 import { isExpected } from '../../platform/db/domains.js'
-import { practiceDayOf, practiceSettings, staffMember } from '../../platform/db/platform-tables.js'
+import { practiceDayOf, practiceSettings, practiceToday, staffMember } from '../../platform/db/platform-tables.js'
 import { readPracticeToday } from '../../platform/practice-day.js'
 import { practiceContext } from '../../platform/request-context.js'
 import { type ClaimRefusal, claimFor, releaseClaims } from './claims.js'
@@ -308,6 +308,18 @@ export async function readAppointment(id: string) {
   const { location } = practiceContext()
   const [found] = await read(and(eq(appointment.id, id), eq(appointment.locationId, location.id)))
   return found
+}
+
+/** What a patient is booked for from today on, or waits for, wherever it is, the next first (#84). */
+export async function appointmentsOf(patientId: string) {
+  const day = practiceDayOf(sql`${appointment.startsAt}`)
+  return read(
+    and(
+      eq(appointment.patientId, patientId),
+      inArray(appointment.status, ['unconfirmed', 'confirmed', 'waiting']),
+      gte(day, practiceToday()),
+    ),
+  )
 }
 
 /** Appointments by id, for the Queue. */

@@ -210,6 +210,8 @@ describe.skipIf(!databaseTestsEnabled())(
         'lot',
         'ownership',
         'patient',
+        'patient_alert',
+        'patient_problem',
         'payment',
         'payment_allocation',
         'practice_settings',
