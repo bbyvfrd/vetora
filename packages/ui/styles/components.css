@@ -786,11 +786,20 @@ body:has(.vt-form-actions) .vt-toaster { bottom: calc(var(--space-6) + var(--con
   size: A4; margin: 15mm;
   @bottom-right { content: counter(page) " / " counter(pages); font: 400 12px/16px var(--font-sans); color: var(--text-secondary); }
 }
-@page vt-a5 { size: A5; margin: 10mm; }
+@page vt-a5 {
+  size: A5; margin: 10mm;
+  @bottom-right { content: counter(page) " / " counter(pages); font: 400 12px/16px var(--font-sans); color: var(--text-secondary); }
+}
 /* No size: the receipt printer's driver sets the paper, and cuts where the receipt ends. */
 @page vt-receipt { margin: 0; }
 .vt-sheet { box-sizing: border-box; margin: 0 auto; background: var(--surface); box-shadow: var(--shadow-md); font: 400 14px/20px var(--font-sans); color: var(--text); overflow-wrap: break-word; }
 .vt-sheet > * + * { margin-top: var(--space-4); }
+/* the word a draft is marked with: across the sheet on screen, across every page on paper (position: fixed repeats) */
+.vt-sheet { position: relative; }
+.vt-sheet-mark { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; margin: 0; pointer-events: none; font: 700 96px/1 var(--font-sans); text-transform: uppercase; letter-spacing: 0.08em; color: var(--text); opacity: 0.12; transform: rotate(-35deg); }
+.vt-sheet-a5 .vt-sheet-mark { font-size: 64px; }
+.vt-sheet > .vt-sheet-mark + * { margin-top: 0; }
+@media print { .vt-sheet-mark { position: fixed; -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
 .vt-sheet-a4 { width: var(--paper-a4-width); min-height: var(--paper-a4-height); padding: var(--paper-margin); page: vt-a4; }
 .vt-sheet-a5 { width: var(--paper-a5-width); min-height: var(--paper-a5-height); padding: var(--paper-margin-sm); page: vt-a5; }
 .vt-sheet-receipt { width: var(--paper-receipt-width); padding: var(--space-3) var(--space-2); page: vt-receipt; color: var(--print-ink); }
@@ -809,6 +818,8 @@ body:has(.vt-form-actions) .vt-toaster { bottom: calc(var(--space-6) + var(--con
 .vt-sheet .vt-badge { height: auto; padding: 0; background: none; box-shadow: none; }
 .vt-sheet .vt-details-cols-1 { grid-template-columns: fit-content(45%) minmax(0, 1fr); gap: var(--space-1) var(--space-4); }
 .vt-sheet .vt-details-cols-1 > div { display: contents; }
+/* half the paper: two columns of facts fit, a phone number unbroken, only in the smaller size */
+.vt-sheet-a5 .vt-details { font: 400 12px/16px var(--font-sans); }
 .vt-sheet .vt-details dt, .vt-sheet .vt-lab-unit, .vt-sheet .vt-invoice-detail { color: var(--text-secondary); }
 .vt-sheet .vt-range, .vt-sheet .vt-range * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 
@@ -835,13 +846,14 @@ body:has(.vt-form-actions) .vt-toaster { bottom: calc(var(--space-6) + var(--con
 .vt-psec > h2 { margin: 0 0 var(--space-1); font: 600 12px/16px var(--font-sans); color: var(--text-secondary); break-after: avoid; }
 .vt-psec .vt-psec > h2 { font-weight: 500; }
 .vt-psec-text { margin: 0; white-space: pre-line; }
+.vt-psec-list { margin: 0; padding-left: var(--space-4); }
 .vt-psec-body:not(.vt-psec-cols-2):not(.vt-psec-cols-3) > * + * { margin-top: var(--space-2); }
 .vt-psec-cols-2, .vt-psec-cols-3 { display: grid; gap: var(--space-4) var(--space-6); align-items: start; }
 .vt-psec-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .vt-psec-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 
 /* ---------- SignatureBlock ---------- */
-.vt-signs { display: flex; align-items: flex-end; gap: var(--space-8); padding-top: var(--space-2); break-inside: avoid; }
+.vt-signs { display: flex; align-items: flex-end; gap: var(--space-8); padding-top: var(--space-2); break-inside: avoid; break-before: avoid; }
 .vt-sign { flex: 1 1 0; display: flex; flex-direction: column; min-width: 0; max-width: 320px; }
 .vt-sign-label, .vt-sign-hint { font: 400 12px/16px var(--font-sans); color: var(--text-secondary); }
 .vt-sign-row { display: flex; align-items: flex-end; gap: var(--space-2); }

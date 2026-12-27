@@ -2792,6 +2792,2431 @@
         }
       }
     },
+    "/api/p/{practiceId}/documents/contents": {
+      "post": {
+        "summary": "What a document would say",
+        "description": "Reads a document from the record as it stands, with the language of its client: what the preview shows. It writes nothing.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "practiceId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "vetora-location",
+            "in": "header"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "prescription"
+                        ]
+                      },
+                      "prescriptionId": {
+                        "type": "string",
+                        "format": "uuid"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "prescriptionId"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "discharge_summary"
+                        ]
+                      },
+                      "visitId": {
+                        "type": "string",
+                        "format": "uuid"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "visitId"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "invoice"
+                        ]
+                      },
+                      "invoiceId": {
+                        "type": "string",
+                        "format": "uuid"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "invoiceId"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "vaccination_certificate"
+                        ]
+                      },
+                      "patientId": {
+                        "type": "string",
+                        "format": "uuid"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "patientId"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "consent_form"
+                        ]
+                      },
+                      "patientId": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "visitId": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "format": "uuid"
+                      },
+                      "scope": {
+                        "type": "string",
+                        "enum": [
+                          "surgery",
+                          "anaesthesia",
+                          "procedure",
+                          "euthanasia"
+                        ]
+                      },
+                      "procedure": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 500
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "patientId",
+                      "visitId",
+                      "scope",
+                      "procedure"
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The contents",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "contents": {
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "prescription"
+                              ]
+                            },
+                            "clinic": {
+                              "type": "object",
+                              "properties": {
+                                "name": {
+                                  "type": "string"
+                                },
+                                "address": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "phone": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "taxId": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "name",
+                                "address",
+                                "phone",
+                                "taxId"
+                              ]
+                            },
+                            "isDraft": {
+                              "type": "boolean"
+                            },
+                            "issuedOn": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "format": "date"
+                            },
+                            "veterinarian": {
+                              "type": "string"
+                            },
+                            "client": {
+                              "type": "object",
+                              "properties": {
+                                "firstName": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "lastName": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "patronymic": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "phone": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "address": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "firstName",
+                                "lastName",
+                                "patronymic",
+                                "phone",
+                                "address"
+                              ]
+                            },
+                            "patient": {
+                              "type": "object",
+                              "properties": {
+                                "name": {
+                                  "type": "string"
+                                },
+                                "species": {
+                                  "type": "object",
+                                  "properties": {
+                                    "az": {
+                                      "type": "string"
+                                    },
+                                    "ru": {
+                                      "type": "string"
+                                    },
+                                    "en": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "az",
+                                    "ru",
+                                    "en"
+                                  ]
+                                },
+                                "breed": {
+                                  "type": [
+                                    "object",
+                                    "null"
+                                  ],
+                                  "properties": {
+                                    "az": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    },
+                                    "ru": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    },
+                                    "en": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "az",
+                                    "ru",
+                                    "en"
+                                  ]
+                                },
+                                "sex": {
+                                  "type": "string",
+                                  "enum": [
+                                    "male",
+                                    "female",
+                                    "unknown"
+                                  ]
+                                },
+                                "isNeutered": {
+                                  "type": "boolean"
+                                },
+                                "birthDate": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ],
+                                  "format": "date"
+                                },
+                                "birthDateIsEstimate": {
+                                  "type": "boolean"
+                                },
+                                "colour": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "microchipNumber": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "name",
+                                "species",
+                                "breed",
+                                "sex",
+                                "isNeutered",
+                                "birthDate",
+                                "birthDateIsEstimate",
+                                "colour",
+                                "microchipNumber"
+                              ]
+                            },
+                            "weightKg": {
+                              "type": [
+                                "number",
+                                "null"
+                              ],
+                              "exclusiveMinimum": 0
+                            },
+                            "medicines": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "names": {
+                                    "type": "object",
+                                    "properties": {
+                                      "az": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "ru": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "en": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "az",
+                                      "ru",
+                                      "en"
+                                    ]
+                                  },
+                                  "strength": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "isControlled": {
+                                    "type": "boolean"
+                                  },
+                                  "unit": {
+                                    "type": "string",
+                                    "enum": [
+                                      "ml",
+                                      "tablet",
+                                      "piece",
+                                      "gram",
+                                      "ampoule"
+                                    ]
+                                  },
+                                  "dose": {
+                                    "type": [
+                                      "number",
+                                      "null"
+                                    ],
+                                    "exclusiveMinimum": 0
+                                  },
+                                  "route": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ],
+                                    "enum": [
+                                      "oral",
+                                      "subcutaneous",
+                                      "intramuscular",
+                                      "intravenous",
+                                      "topical",
+                                      "eye",
+                                      "ear",
+                                      null
+                                    ]
+                                  },
+                                  "frequency": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ],
+                                    "enum": [
+                                      "once",
+                                      "once_a_day",
+                                      "twice_a_day",
+                                      "three_times_a_day",
+                                      "four_times_a_day",
+                                      "every_other_day",
+                                      "weekly",
+                                      null
+                                    ]
+                                  },
+                                  "days": {
+                                    "type": [
+                                      "integer",
+                                      "null"
+                                    ],
+                                    "exclusiveMinimum": 0
+                                  },
+                                  "quantity": {
+                                    "type": "number",
+                                    "exclusiveMinimum": 0
+                                  },
+                                  "note": {
+                                    "type": "string"
+                                  },
+                                  "suppliedByClinic": {
+                                    "type": "boolean"
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "names",
+                                  "strength",
+                                  "isControlled",
+                                  "unit",
+                                  "dose",
+                                  "route",
+                                  "frequency",
+                                  "days",
+                                  "quantity",
+                                  "note",
+                                  "suppliedByClinic"
+                                ]
+                              }
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "clinic",
+                            "isDraft",
+                            "issuedOn",
+                            "veterinarian",
+                            "client",
+                            "patient",
+                            "weightKg",
+                            "medicines"
+                          ]
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "discharge_summary"
+                              ]
+                            },
+                            "clinic": {
+                              "type": "object",
+                              "properties": {
+                                "name": {
+                                  "type": "string"
+                                },
+                                "address": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "phone": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "taxId": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "name",
+                                "address",
+                                "phone",
+                                "taxId"
+                              ]
+                            },
+                            "isDraft": {
+                              "type": "boolean"
+                            },
+                            "visitOn": {
+                              "type": "string",
+                              "format": "date"
+                            },
+                            "veterinarian": {
+                              "type": "string"
+                            },
+                            "client": {
+                              "type": "object",
+                              "properties": {
+                                "firstName": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "lastName": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "patronymic": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "phone": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "address": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "firstName",
+                                "lastName",
+                                "patronymic",
+                                "phone",
+                                "address"
+                              ]
+                            },
+                            "patient": {
+                              "type": "object",
+                              "properties": {
+                                "name": {
+                                  "type": "string"
+                                },
+                                "species": {
+                                  "type": "object",
+                                  "properties": {
+                                    "az": {
+                                      "type": "string"
+                                    },
+                                    "ru": {
+                                      "type": "string"
+                                    },
+                                    "en": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "az",
+                                    "ru",
+                                    "en"
+                                  ]
+                                },
+                                "breed": {
+                                  "type": [
+                                    "object",
+                                    "null"
+                                  ],
+                                  "properties": {
+                                    "az": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    },
+                                    "ru": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    },
+                                    "en": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "az",
+                                    "ru",
+                                    "en"
+                                  ]
+                                },
+                                "sex": {
+                                  "type": "string",
+                                  "enum": [
+                                    "male",
+                                    "female",
+                                    "unknown"
+                                  ]
+                                },
+                                "isNeutered": {
+                                  "type": "boolean"
+                                },
+                                "birthDate": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ],
+                                  "format": "date"
+                                },
+                                "birthDateIsEstimate": {
+                                  "type": "boolean"
+                                },
+                                "colour": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "microchipNumber": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "name",
+                                "species",
+                                "breed",
+                                "sex",
+                                "isNeutered",
+                                "birthDate",
+                                "birthDateIsEstimate",
+                                "colour",
+                                "microchipNumber"
+                              ]
+                            },
+                            "weightKg": {
+                              "type": [
+                                "number",
+                                "null"
+                              ],
+                              "exclusiveMinimum": 0
+                            },
+                            "temperatureC": {
+                              "type": [
+                                "number",
+                                "null"
+                              ],
+                              "exclusiveMinimum": 0
+                            },
+                            "diagnoses": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "text": {
+                                    "type": "string"
+                                  },
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "working",
+                                      "definitive"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "text",
+                                  "kind"
+                                ]
+                              }
+                            },
+                            "diagnosis": {
+                              "type": "string"
+                            },
+                            "treatment": {
+                              "type": "string"
+                            },
+                            "recommendations": {
+                              "type": "string"
+                            },
+                            "medicines": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "names": {
+                                    "type": "object",
+                                    "properties": {
+                                      "az": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "ru": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "en": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "az",
+                                      "ru",
+                                      "en"
+                                    ]
+                                  },
+                                  "strength": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "isControlled": {
+                                    "type": "boolean"
+                                  },
+                                  "unit": {
+                                    "type": "string",
+                                    "enum": [
+                                      "ml",
+                                      "tablet",
+                                      "piece",
+                                      "gram",
+                                      "ampoule"
+                                    ]
+                                  },
+                                  "dose": {
+                                    "type": [
+                                      "number",
+                                      "null"
+                                    ],
+                                    "exclusiveMinimum": 0
+                                  },
+                                  "route": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ],
+                                    "enum": [
+                                      "oral",
+                                      "subcutaneous",
+                                      "intramuscular",
+                                      "intravenous",
+                                      "topical",
+                                      "eye",
+                                      "ear",
+                                      null
+                                    ]
+                                  },
+                                  "frequency": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ],
+                                    "enum": [
+                                      "once",
+                                      "once_a_day",
+                                      "twice_a_day",
+                                      "three_times_a_day",
+                                      "four_times_a_day",
+                                      "every_other_day",
+                                      "weekly",
+                                      null
+                                    ]
+                                  },
+                                  "days": {
+                                    "type": [
+                                      "integer",
+                                      "null"
+                                    ],
+                                    "exclusiveMinimum": 0
+                                  },
+                                  "quantity": {
+                                    "type": "number",
+                                    "exclusiveMinimum": 0
+                                  },
+                                  "note": {
+                                    "type": "string"
+                                  },
+                                  "suppliedByClinic": {
+                                    "type": "boolean"
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "names",
+                                  "strength",
+                                  "isControlled",
+                                  "unit",
+                                  "dose",
+                                  "route",
+                                  "frequency",
+                                  "days",
+                                  "quantity",
+                                  "note",
+                                  "suppliedByClinic"
+                                ]
+                              }
+                            },
+                            "nextVisit": {
+                              "type": [
+                                "object",
+                                "null"
+                              ],
+                              "properties": {
+                                "on": {
+                                  "type": "string",
+                                  "format": "date"
+                                },
+                                "at": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ],
+                                  "format": "time"
+                                },
+                                "type": {
+                                  "type": [
+                                    "object",
+                                    "null"
+                                  ],
+                                  "properties": {
+                                    "az": {
+                                      "type": "string"
+                                    },
+                                    "ru": {
+                                      "type": "string"
+                                    },
+                                    "en": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "az",
+                                    "ru",
+                                    "en"
+                                  ]
+                                },
+                                "reason": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "on",
+                                "at",
+                                "type",
+                                "reason"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "clinic",
+                            "isDraft",
+                            "visitOn",
+                            "veterinarian",
+                            "client",
+                            "patient",
+                            "weightKg",
+                            "temperatureC",
+                            "diagnoses",
+                            "diagnosis",
+                            "treatment",
+                            "recommendations",
+                            "medicines",
+                            "nextVisit"
+                          ]
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "invoice"
+                              ]
+                            },
+                            "clinic": {
+                              "type": "object",
+                              "properties": {
+                                "name": {
+                                  "type": "string"
+                                },
+                                "address": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "phone": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "taxId": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "name",
+                                "address",
+                                "phone",
+                                "taxId"
+                              ]
+                            },
+                            "isDraft": {
+                              "type": "boolean"
+                            },
+                            "number": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "currency": {
+                              "type": "string",
+                              "enum": [
+                                "AZN"
+                              ]
+                            },
+                            "subtotalMinor": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "discount": {
+                              "type": [
+                                "object",
+                                "null"
+                              ],
+                              "properties": {
+                                "percent": {
+                                  "type": [
+                                    "number",
+                                    "null"
+                                  ],
+                                  "exclusiveMinimum": 0
+                                },
+                                "amountMinor": {
+                                  "type": "integer",
+                                  "minimum": 0
+                                },
+                                "reason": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "percent",
+                                "amountMinor",
+                                "reason"
+                              ]
+                            },
+                            "totalMinor": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "paidMinor": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "remainderMinor": {
+                              "type": "integer"
+                            },
+                            "issuedOn": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "format": "date"
+                            },
+                            "client": {
+                              "type": [
+                                "object",
+                                "null"
+                              ],
+                              "properties": {
+                                "firstName": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "lastName": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "patronymic": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "phone": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "address": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "firstName",
+                                "lastName",
+                                "patronymic",
+                                "phone",
+                                "address"
+                              ]
+                            },
+                            "patient": {
+                              "type": [
+                                "object",
+                                "null"
+                              ],
+                              "properties": {
+                                "name": {
+                                  "type": "string"
+                                },
+                                "species": {
+                                  "type": "object",
+                                  "properties": {
+                                    "az": {
+                                      "type": "string"
+                                    },
+                                    "ru": {
+                                      "type": "string"
+                                    },
+                                    "en": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "az",
+                                    "ru",
+                                    "en"
+                                  ]
+                                },
+                                "breed": {
+                                  "type": [
+                                    "object",
+                                    "null"
+                                  ],
+                                  "properties": {
+                                    "az": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    },
+                                    "ru": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    },
+                                    "en": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "az",
+                                    "ru",
+                                    "en"
+                                  ]
+                                },
+                                "sex": {
+                                  "type": "string",
+                                  "enum": [
+                                    "male",
+                                    "female",
+                                    "unknown"
+                                  ]
+                                },
+                                "isNeutered": {
+                                  "type": "boolean"
+                                },
+                                "birthDate": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ],
+                                  "format": "date"
+                                },
+                                "birthDateIsEstimate": {
+                                  "type": "boolean"
+                                },
+                                "colour": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "microchipNumber": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "name",
+                                "species",
+                                "breed",
+                                "sex",
+                                "isNeutered",
+                                "birthDate",
+                                "birthDateIsEstimate",
+                                "colour",
+                                "microchipNumber"
+                              ]
+                            },
+                            "veterinarian": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "lines": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "description": {
+                                    "type": "object",
+                                    "properties": {
+                                      "az": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "ru": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "en": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "az",
+                                      "ru",
+                                      "en"
+                                    ]
+                                  },
+                                  "quantity": {
+                                    "type": "number",
+                                    "exclusiveMinimum": 0
+                                  },
+                                  "unit": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ],
+                                    "enum": [
+                                      "ml",
+                                      "tablet",
+                                      "piece",
+                                      "gram",
+                                      "ampoule",
+                                      null
+                                    ]
+                                  },
+                                  "unitPriceMinor": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "grossMinor": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "discount": {
+                                    "type": [
+                                      "object",
+                                      "null"
+                                    ],
+                                    "properties": {
+                                      "percent": {
+                                        "type": [
+                                          "number",
+                                          "null"
+                                        ],
+                                        "exclusiveMinimum": 0
+                                      },
+                                      "amountMinor": {
+                                        "type": "integer",
+                                        "minimum": 0
+                                      },
+                                      "reason": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "percent",
+                                      "amountMinor",
+                                      "reason"
+                                    ]
+                                  },
+                                  "totalMinor": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "batchNumber": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "description",
+                                  "quantity",
+                                  "unit",
+                                  "unitPriceMinor",
+                                  "grossMinor",
+                                  "discount",
+                                  "totalMinor",
+                                  "batchNumber"
+                                ]
+                              }
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "clinic",
+                            "isDraft",
+                            "number",
+                            "currency",
+                            "subtotalMinor",
+                            "discount",
+                            "totalMinor",
+                            "paidMinor",
+                            "remainderMinor",
+                            "issuedOn",
+                            "client",
+                            "patient",
+                            "veterinarian",
+                            "lines"
+                          ]
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "vaccination_certificate"
+                              ]
+                            },
+                            "clinic": {
+                              "type": "object",
+                              "properties": {
+                                "name": {
+                                  "type": "string"
+                                },
+                                "address": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "phone": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "taxId": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "name",
+                                "address",
+                                "phone",
+                                "taxId"
+                              ]
+                            },
+                            "isDraft": {
+                              "type": "boolean"
+                            },
+                            "issuedOn": {
+                              "type": "string",
+                              "format": "date"
+                            },
+                            "veterinarian": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "client": {
+                              "type": [
+                                "object",
+                                "null"
+                              ],
+                              "properties": {
+                                "firstName": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "lastName": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "patronymic": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "phone": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "address": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "firstName",
+                                "lastName",
+                                "patronymic",
+                                "phone",
+                                "address"
+                              ]
+                            },
+                            "patient": {
+                              "type": "object",
+                              "properties": {
+                                "name": {
+                                  "type": "string"
+                                },
+                                "species": {
+                                  "type": "object",
+                                  "properties": {
+                                    "az": {
+                                      "type": "string"
+                                    },
+                                    "ru": {
+                                      "type": "string"
+                                    },
+                                    "en": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "az",
+                                    "ru",
+                                    "en"
+                                  ]
+                                },
+                                "breed": {
+                                  "type": [
+                                    "object",
+                                    "null"
+                                  ],
+                                  "properties": {
+                                    "az": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    },
+                                    "ru": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    },
+                                    "en": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "az",
+                                    "ru",
+                                    "en"
+                                  ]
+                                },
+                                "sex": {
+                                  "type": "string",
+                                  "enum": [
+                                    "male",
+                                    "female",
+                                    "unknown"
+                                  ]
+                                },
+                                "isNeutered": {
+                                  "type": "boolean"
+                                },
+                                "birthDate": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ],
+                                  "format": "date"
+                                },
+                                "birthDateIsEstimate": {
+                                  "type": "boolean"
+                                },
+                                "colour": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "microchipNumber": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "name",
+                                "species",
+                                "breed",
+                                "sex",
+                                "isNeutered",
+                                "birthDate",
+                                "birthDateIsEstimate",
+                                "colour",
+                                "microchipNumber"
+                              ]
+                            },
+                            "vaccinations": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "givenOn": {
+                                    "type": "string",
+                                    "format": "date"
+                                  },
+                                  "protocol": {
+                                    "type": "object",
+                                    "properties": {
+                                      "az": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "ru": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "en": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "az",
+                                      "ru",
+                                      "en"
+                                    ]
+                                  },
+                                  "product": {
+                                    "type": [
+                                      "object",
+                                      "null"
+                                    ],
+                                    "properties": {
+                                      "az": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "ru": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "en": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "az",
+                                      "ru",
+                                      "en"
+                                    ]
+                                  },
+                                  "batchNumber": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "nextDueOn": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ],
+                                    "format": "date"
+                                  },
+                                  "veterinarian": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "givenOn",
+                                  "protocol",
+                                  "product",
+                                  "batchNumber",
+                                  "nextDueOn",
+                                  "veterinarian"
+                                ]
+                              }
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "clinic",
+                            "isDraft",
+                            "issuedOn",
+                            "veterinarian",
+                            "client",
+                            "patient",
+                            "vaccinations"
+                          ]
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "consent_form"
+                              ]
+                            },
+                            "clinic": {
+                              "type": "object",
+                              "properties": {
+                                "name": {
+                                  "type": "string"
+                                },
+                                "address": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "phone": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "taxId": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "name",
+                                "address",
+                                "phone",
+                                "taxId"
+                              ]
+                            },
+                            "isDraft": {
+                              "type": "boolean"
+                            },
+                            "issuedOn": {
+                              "type": "string",
+                              "format": "date"
+                            },
+                            "veterinarian": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "client": {
+                              "type": [
+                                "object",
+                                "null"
+                              ],
+                              "properties": {
+                                "firstName": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "lastName": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "patronymic": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "phone": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "address": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "firstName",
+                                "lastName",
+                                "patronymic",
+                                "phone",
+                                "address"
+                              ]
+                            },
+                            "patient": {
+                              "type": "object",
+                              "properties": {
+                                "name": {
+                                  "type": "string"
+                                },
+                                "species": {
+                                  "type": "object",
+                                  "properties": {
+                                    "az": {
+                                      "type": "string"
+                                    },
+                                    "ru": {
+                                      "type": "string"
+                                    },
+                                    "en": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "az",
+                                    "ru",
+                                    "en"
+                                  ]
+                                },
+                                "breed": {
+                                  "type": [
+                                    "object",
+                                    "null"
+                                  ],
+                                  "properties": {
+                                    "az": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    },
+                                    "ru": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    },
+                                    "en": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "az",
+                                    "ru",
+                                    "en"
+                                  ]
+                                },
+                                "sex": {
+                                  "type": "string",
+                                  "enum": [
+                                    "male",
+                                    "female",
+                                    "unknown"
+                                  ]
+                                },
+                                "isNeutered": {
+                                  "type": "boolean"
+                                },
+                                "birthDate": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ],
+                                  "format": "date"
+                                },
+                                "birthDateIsEstimate": {
+                                  "type": "boolean"
+                                },
+                                "colour": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "microchipNumber": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "name",
+                                "species",
+                                "breed",
+                                "sex",
+                                "isNeutered",
+                                "birthDate",
+                                "birthDateIsEstimate",
+                                "colour",
+                                "microchipNumber"
+                              ]
+                            },
+                            "scope": {
+                              "type": "string",
+                              "enum": [
+                                "surgery",
+                                "anaesthesia",
+                                "procedure",
+                                "euthanasia"
+                              ]
+                            },
+                            "procedure": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "clinic",
+                            "isDraft",
+                            "issuedOn",
+                            "veterinarian",
+                            "client",
+                            "patient",
+                            "scope",
+                            "procedure"
+                          ]
+                        }
+                      ]
+                    },
+                    "language": {
+                      "type": "string",
+                      "enum": [
+                        "az",
+                        "ru",
+                        "en"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "contents",
+                    "language"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed, or no location header or one not of this practice (problem details)"
+          },
+          "401": {
+            "description": "No session (problem details)"
+          },
+          "403": {
+            "description": "Not a member, a practice not active, or an action the roles may not perform (problem details)"
+          },
+          "404": {
+            "description": "No such prescription, visit, invoice or patient (problem details)"
+          },
+          "409": {
+            "description": "The prescription was cancelled, or the invoice is void or cancelled (problem details)"
+          },
+          "503": {
+            "description": "The practice is being updated (problem details)"
+          }
+        }
+      }
+    },
+    "/api/p/{practiceId}/documents": {
+      "post": {
+        "summary": "Issue a document",
+        "description": "Prints the document to PDF and keeps it as it is. What it says is read from the record now; when the same was issued before, in the same language, that document is the answer.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "practiceId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "vetora-location",
+            "in": "header"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "document": {
+                    "oneOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "prescription"
+                            ]
+                          },
+                          "prescriptionId": {
+                            "type": "string",
+                            "format": "uuid"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "prescriptionId"
+                        ]
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "discharge_summary"
+                            ]
+                          },
+                          "visitId": {
+                            "type": "string",
+                            "format": "uuid"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "visitId"
+                        ]
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "invoice"
+                            ]
+                          },
+                          "invoiceId": {
+                            "type": "string",
+                            "format": "uuid"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "invoiceId"
+                        ]
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "vaccination_certificate"
+                            ]
+                          },
+                          "patientId": {
+                            "type": "string",
+                            "format": "uuid"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "patientId"
+                        ]
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "consent_form"
+                            ]
+                          },
+                          "patientId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "visitId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "uuid"
+                          },
+                          "scope": {
+                            "type": "string",
+                            "enum": [
+                              "surgery",
+                              "anaesthesia",
+                              "procedure",
+                              "euthanasia"
+                            ]
+                          },
+                          "procedure": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 500
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "patientId",
+                          "visitId",
+                          "scope",
+                          "procedure"
+                        ]
+                      }
+                    ]
+                  },
+                  "language": {
+                    "type": "string",
+                    "enum": [
+                      "az",
+                      "ru",
+                      "en"
+                    ]
+                  }
+                },
+                "required": [
+                  "document",
+                  "language"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The document",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "prescription",
+                        "discharge_summary",
+                        "invoice",
+                        "vaccination_certificate",
+                        "consent_form"
+                      ]
+                    },
+                    "language": {
+                      "type": "string",
+                      "enum": [
+                        "az",
+                        "ru",
+                        "en"
+                      ]
+                    },
+                    "issuedAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "issuedBy": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "displayName": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "displayName"
+                      ]
+                    },
+                    "visitId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "uuid"
+                    },
+                    "invoiceNumber": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "kind",
+                    "language",
+                    "issuedAt",
+                    "issuedBy",
+                    "visitId",
+                    "invoiceNumber"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed, or no location header or one not of this practice (problem details)"
+          },
+          "401": {
+            "description": "No session (problem details)"
+          },
+          "403": {
+            "description": "Not a member, a practice not active, or an action the roles may not perform (problem details)"
+          },
+          "404": {
+            "description": "No such prescription, visit, invoice or patient (problem details)"
+          },
+          "409": {
+            "description": "It is a draft, was cancelled or is void, or the patient has no vaccination (problem details)"
+          },
+          "503": {
+            "description": "The practice is being updated, or the renderer or the storage did not answer (problem details)"
+          }
+        }
+      },
+      "get": {
+        "summary": "The documents issued",
+        "description": "What was issued of a patient, of a visit or of an invoice, the newest first.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "practiceId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": false,
+            "name": "patientId",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": false,
+            "name": "visitId",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": false,
+            "name": "invoiceId",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "vetora-location",
+            "in": "header"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The documents",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "documents": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "prescription",
+                              "discharge_summary",
+                              "invoice",
+                              "vaccination_certificate",
+                              "consent_form"
+                            ]
+                          },
+                          "language": {
+                            "type": "string",
+                            "enum": [
+                              "az",
+                              "ru",
+                              "en"
+                            ]
+                          },
+                          "issuedAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "issuedBy": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "displayName": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "displayName"
+                            ]
+                          },
+                          "visitId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "uuid"
+                          },
+                          "invoiceNumber": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "kind",
+                          "language",
+                          "issuedAt",
+                          "issuedBy",
+                          "visitId",
+                          "invoiceNumber"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "documents"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed, or no location header or one not of this practice (problem details)"
+          },
+          "401": {
+            "description": "No session (problem details)"
+          },
+          "403": {
+            "description": "Not a member, a practice not active, or an action the roles may not perform (problem details)"
+          },
+          "503": {
+            "description": "The practice is being updated (problem details)"
+          }
+        }
+      }
+    },
+    "/api/p/{practiceId}/documents/{documentId}/link": {
+      "get": {
+        "summary": "A link to a document",
+        "description": "An address of the storage that shows the PDF for five minutes, to whoever has it.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "practiceId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "documentId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "vetora-location",
+            "in": "header"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The link",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "url": {
+                      "type": "string",
+                      "format": "uri"
+                    },
+                    "expiresAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "url",
+                    "expiresAt"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed, or no location header or one not of this practice (problem details)"
+          },
+          "401": {
+            "description": "No session (problem details)"
+          },
+          "403": {
+            "description": "Not a member, a practice not active, or an action the roles may not perform (problem details)"
+          },
+          "404": {
+            "description": "No such document (problem details)"
+          },
+          "503": {
+            "description": "The practice is being updated (problem details)"
+          }
+        }
+      }
+    },
     "/api/p/{practiceId}/patients/{patientId}/files": {
       "get": {
         "summary": "The files of a patient",

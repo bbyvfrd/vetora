@@ -28,6 +28,10 @@ function storage() {
   return { client, at: (key: string) => new URL(`${S3_ENDPOINT.replace(/\/$/, '')}/${S3_BUCKET}/${key}`) }
 }
 
+/** The hash of some bytes, as the storage checks it and a row keeps it. */
+export const sha256Of = async (bytes: Uint8Array<ArrayBuffer>) =>
+  Buffer.from(await crypto.subtle.digest('SHA-256', bytes)).toString('hex')
+
 type StoredObject = { key: string; bytes: Uint8Array<ArrayBuffer>; contentType: string; sha256: string }
 
 /**

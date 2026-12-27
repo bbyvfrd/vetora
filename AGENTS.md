@@ -5,7 +5,7 @@ Agent context for this repo, read by the Matt Pocock engineering skills (`/ask-m
 ## Stack
 
 - **Language / Runtime**: TypeScript, strict and ESM everywhere; Node 24 LTS, pinned through the pilot (`.nvmrc`, `engines`)
-- **Workspaces**: pnpm 10 workspaces with a version catalog (`pnpm-workspace.yaml`) and Turborepo 2 (`turbo.json`): `apps/api` (Hono 4 and Drizzle 1.0 on Postgres 18), `apps/clinic-web` (React 19 on Vite 8), `packages/ui` (the design system, ADR 0003), `packages/contracts`, `packages/i18n`, `packages/config`
+- **Workspaces**: pnpm 10 workspaces with a version catalog (`pnpm-workspace.yaml`) and Turborepo 2 (`turbo.json`): `apps/api` (Hono 4 and Drizzle 1.0 on Postgres 18), `apps/clinic-web` (React 19 on Vite 8), `apps/renderer` (documents to PDF, ADR 0018), `packages/documents` (what the clinic prints), `packages/ui` (the design system, ADR 0003), `packages/contracts`, `packages/i18n`, `packages/config`
 - **Runs as**: Docker images (Turborepo prune) rolled out with Kamal to DigitalOcean Frankfurt; Postgres 18 and an S3 compatible server come from `compose.yaml` locally
 - **Source of truth**: the Proposed stack table in `docs/specs/0001-stack-architecture/index.md`; each row names the slice that builds it, and each workspace doc below lists its own dependencies
 
@@ -23,11 +23,11 @@ Agent context for this repo, read by the Matt Pocock engineering skills (`/ask-m
 
 ```bash
 pnpm local:setup && pnpm local:up        # Node 24, pnpm 10, Docker: this checkout's .env files, launch.json and dependencies, then Postgres 18 and an S3 server (compose.yaml) on its slot's ports
-pnpm local:status                        # the slot: ports and Compose project (slot 0, the main folder: API :3000, web :5173, Postgres :5432); local:destroy drops its containers and data, local:gc cleans up after removed worktrees
-pnpm dev                                 # API and web on the slot's ports (Vite proxies /api); builds the packages first
+pnpm local:status                        # the slot: ports and Compose project (slot 0, the main folder: API :3000, renderer :3100, web :5173, Postgres :5432); local:destroy drops its containers and data, local:gc cleans up after removed worktrees
+pnpm dev                                 # API, web and renderer on the slot's ports (Vite proxies /api); builds the packages first
 pnpm build && pnpm typecheck             # every workspace, through Turborepo
 pnpm lint                                # read only: Biome (format, lint, import order), then the AGENTS.md size budget, infra/check-context-size.sh (pnpm lint:fix applies Biome's safe fixes)
-pnpm test                                # Vitest in every workspace, after building contracts, i18n and ui; pnpm test:watch keeps it running
+pnpm test                                # Vitest in every workspace, after building contracts, i18n, ui and documents; pnpm test:watch keeps it running
 pnpm openapi                             # after a route change; commit openapi.json and src/generated (CI diffs them)
 ```
 
@@ -85,6 +85,8 @@ In `.agents/skills/` (`.claude/skills/` symlinks there). Only repo wide skills a
 
 - [apps/api/AGENTS.md](apps/api/AGENTS.md): the Hono API, its platform layer, error and log rules, Kamal deploy
 - [apps/clinic-web/AGENTS.md](apps/clinic-web/AGENTS.md): the React and Vite staff app, file routes, typed client, i18n, runtime config
+- [apps/renderer/AGENTS.md](apps/renderer/AGENTS.md): the PDF renderer, a service only the API reaches
+- [packages/documents/AGENTS.md](packages/documents/AGENTS.md): the five printed documents and their template version
 - [packages/ui/AGENTS.md](packages/ui/AGENTS.md): the design system package, its tokens, components and formatters, and the two directions of ADR 0005
 - [packages/contracts/AGENTS.md](packages/contracts/AGENTS.md): zod schemas and the generated OpenAPI types
 - [packages/i18n/AGENTS.md](packages/i18n/AGENTS.md): the az, ru, and en resources and their plural rules

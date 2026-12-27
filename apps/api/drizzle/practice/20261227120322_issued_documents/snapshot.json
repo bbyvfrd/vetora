@@ -1,0 +1,855 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "975dff88-7b80-431d-aa89-1cbd4cfd78e4",
+  "prevIds": [
+    "823812a2-f5ec-4136-b3ae-52028eeec496"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "issued_document"
+      ],
+      "writes": [
+        "s|tbl|public.issued_document",
+        "n|tbl|public.issued_document",
+        "e|tbl|public.issued_document",
+        "n|rel|public.issued_document",
+        "n|type|public.issued_document",
+        "n|rel|public.issued_document_pkey",
+        "n|rel|public.issued_document_contents_hash_key",
+        "n|rel|public.issued_document_storage_key_key"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "issued_document",
+        "issued_document_patient_idx"
+      ],
+      "writes": [
+        "s|idx|public.issued_document_patient_idx",
+        "n|idx|public.issued_document_patient_idx",
+        "e|idx|public.issued_document_patient_idx",
+        "n|rel|public.issued_document_patient_idx"
+      ],
+      "reads": [
+        "n|tbl|public.issued_document",
+        "n|sch|public",
+        "n|col|public.issued_document.patient_id",
+        "n|col|public.issued_document.issued_at"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "issued_document",
+        "issued_document_client_idx"
+      ],
+      "writes": [
+        "s|idx|public.issued_document_client_idx",
+        "n|idx|public.issued_document_client_idx",
+        "e|idx|public.issued_document_client_idx",
+        "n|rel|public.issued_document_client_idx"
+      ],
+      "reads": [
+        "n|tbl|public.issued_document",
+        "n|sch|public",
+        "n|col|public.issued_document.client_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "issued_document",
+        "issued_document_encounter_idx"
+      ],
+      "writes": [
+        "s|idx|public.issued_document_encounter_idx",
+        "n|idx|public.issued_document_encounter_idx",
+        "e|idx|public.issued_document_encounter_idx",
+        "n|rel|public.issued_document_encounter_idx"
+      ],
+      "reads": [
+        "n|tbl|public.issued_document",
+        "n|sch|public",
+        "n|col|public.issued_document.encounter_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "issued_document",
+        "issued_document_prescription_idx"
+      ],
+      "writes": [
+        "s|idx|public.issued_document_prescription_idx",
+        "n|idx|public.issued_document_prescription_idx",
+        "e|idx|public.issued_document_prescription_idx",
+        "n|rel|public.issued_document_prescription_idx"
+      ],
+      "reads": [
+        "n|tbl|public.issued_document",
+        "n|sch|public",
+        "n|col|public.issued_document.prescription_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "issued_document",
+        "issued_document_invoice_idx"
+      ],
+      "writes": [
+        "s|idx|public.issued_document_invoice_idx",
+        "n|idx|public.issued_document_invoice_idx",
+        "e|idx|public.issued_document_invoice_idx",
+        "n|rel|public.issued_document_invoice_idx"
+      ],
+      "reads": [
+        "n|tbl|public.issued_document",
+        "n|sch|public",
+        "n|col|public.issued_document.invoice_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "issued_document",
+        "issued_document_issued_by_idx"
+      ],
+      "writes": [
+        "s|idx|public.issued_document_issued_by_idx",
+        "n|idx|public.issued_document_issued_by_idx",
+        "e|idx|public.issued_document_issued_by_idx",
+        "n|rel|public.issued_document_issued_by_idx"
+      ],
+      "reads": [
+        "n|tbl|public.issued_document",
+        "n|sch|public",
+        "n|col|public.issued_document.issued_by"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "issued_document"
+      ],
+      "writes": [
+        "s|fk|public.issued_document.issued_document_issued_by_staff_member_id_fkey",
+        "n|fk|public.issued_document.issued_document_issued_by_staff_member_id_fkey",
+        "e|fk|public.issued_document.issued_document_issued_by_staff_member_id_fkey",
+        "n|con|public.issued_document.issued_document_issued_by_staff_member_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.issued_document",
+        "n|sch|public",
+        "n|tbl|public.staff_member",
+        "n|sch|public",
+        "n|col|public.issued_document.issued_by",
+        "n|col|public.staff_member.id",
+        "e|uniqueness|public.staff_member.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "issued_document"
+      ],
+      "writes": [
+        "s|fk|public.issued_document.issued_document_created_by_staff_member_id_fkey",
+        "n|fk|public.issued_document.issued_document_created_by_staff_member_id_fkey",
+        "e|fk|public.issued_document.issued_document_created_by_staff_member_id_fkey",
+        "n|con|public.issued_document.issued_document_created_by_staff_member_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.issued_document",
+        "n|sch|public",
+        "n|tbl|public.staff_member",
+        "n|sch|public",
+        "n|col|public.issued_document.created_by",
+        "n|col|public.staff_member.id",
+        "e|uniqueness|public.staff_member.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "issued_document"
+      ],
+      "writes": [
+        "s|fk|public.issued_document.issued_document_updated_by_staff_member_id_fkey",
+        "n|fk|public.issued_document.issued_document_updated_by_staff_member_id_fkey",
+        "e|fk|public.issued_document.issued_document_updated_by_staff_member_id_fkey",
+        "n|con|public.issued_document.issued_document_updated_by_staff_member_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.issued_document",
+        "n|sch|public",
+        "n|tbl|public.staff_member",
+        "n|sch|public",
+        "n|col|public.issued_document.updated_by",
+        "n|col|public.staff_member.id",
+        "e|uniqueness|public.staff_member.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "issued_document",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "issued_document",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "issued_document",
+        "name": "kind",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "issued_document",
+        "name": "language",
+        "type": "lang_code",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "issued_document",
+        "name": "template_version",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "issued_document",
+        "name": "contents_hash",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "issued_document",
+        "name": "storage_key",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "issued_document",
+        "name": "size_bytes",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "issued_document",
+        "name": "sha256",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "issued_document",
+        "name": "patient_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "issued_document",
+        "name": "client_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "issued_document",
+        "name": "encounter_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "issued_document",
+        "name": "prescription_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "issued_document",
+        "name": "invoice_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "issued_document",
+        "name": "issued_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "issued_document",
+        "name": "issued_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "issued_document",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "issued_document",
+        "name": "created_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "issued_document",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "issued_document",
+        "name": "updated_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "issued_document",
+        "name": "version",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "1",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "issued_document",
+        "name": "issued_document_patient_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "patient_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "issued_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "issued_document",
+        "name": "issued_document_client_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "client_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "issued_document",
+        "name": "issued_document_encounter_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "encounter_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "issued_document",
+        "name": "issued_document_prescription_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "prescription_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "issued_document",
+        "name": "issued_document_invoice_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "invoice_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "issued_document",
+        "name": "issued_document_issued_by_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "issued_by",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "issued_document",
+        "name": "issued_document_issued_by_staff_member_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "issued_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "staff_member",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "issued_document",
+        "name": "issued_document_created_by_staff_member_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "created_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "staff_member",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "issued_document",
+        "name": "issued_document_updated_by_staff_member_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "updated_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "staff_member",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "issued_document",
+        "name": "issued_document_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "issued_document",
+        "name": "issued_document_contents_hash_key",
+        "nameExplicit": false,
+        "columns": [
+          "contents_hash"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "issued_document",
+        "name": "issued_document_storage_key_key",
+        "nameExplicit": false,
+        "columns": [
+          "storage_key"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "issued_document",
+        "name": "issued_document_kind_check",
+        "value": "\"kind\" in ('prescription', 'discharge_summary', 'invoice', 'vaccination_certificate', 'consent_form')",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "issued_document",
+        "name": "issued_document_size_check",
+        "value": "\"size_bytes\" > 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "issued_document",
+        "name": "issued_document_sha256_check",
+        "value": "\"sha256\" ~ '^[0-9a-f]{64}$'",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "issued_document",
+        "name": "issued_document_contents_hash_check",
+        "value": "\"contents_hash\" ~ '^[0-9a-f]{64}$'",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "issued_document",
+        "name": "issued_document_of_check",
+        "value": "(\"kind\" = 'prescription') = (\"prescription_id\" is not null)\n        and (\"kind\" = 'invoice') = (\"invoice_id\" is not null)\n        and (\"kind\" <> 'discharge_summary' or \"encounter_id\" is not null)\n        and (\"kind\" = 'invoice' or \"patient_id\" is not null)",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

@@ -224,7 +224,7 @@ function PrintedRegister({ onClose, ...shown }: ShownRegister & { onClose: () =>
             { label: t('prescription.medication'), value: name },
             { label: t('register.unit'), value: unitAfter(t, '1', drug.unit) },
             { label: t('register.period'), value: `${from} – ${to}` },
-            { label: t('register.issued'), value: formatDate(practiceToday(me.practice.timeZone)) },
+            { label: t('document.issuedOn'), value: formatDate(practiceToday(me.practice.timeZone)) },
           ]}
         />
         <PrintSection breakable>
@@ -232,8 +232,8 @@ function PrintedRegister({ onClose, ...shown }: ShownRegister & { onClose: () =>
         </PrintSection>
         <SignatureBlock
           signatures={[{ label: t('register.responsible') }]}
-          signatureLabel={t('register.signature')}
-          stamp={t('register.stamp')}
+          signatureLabel={t('document.signature')}
+          stamp={t('document.stamp')}
         />
       </PrintSheet>
     </PrintPreview>

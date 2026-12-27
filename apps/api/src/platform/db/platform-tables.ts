@@ -19,7 +19,7 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core'
-import { currencyCode, FILE_KINDS, FILE_TYPES, langCode, sqlList } from './domains.js'
+import { currencyCode, DOCUMENT_KINDS, FILE_KINDS, FILE_TYPES, langCode, sqlList } from './domains.js'
 
 /**
  * The platform tables of a practice schema (spec 0002, "Data model sketch": Platform and settings): declared without a
@@ -207,6 +207,61 @@ export const file = pgTable(
     index('file_encounter_idx').on(table.encounterId),
     index('file_uploaded_by_idx').on(table.uploadedBy),
     index('file_removed_by_idx').on(table.removedBy),
+  ],
+)
+
+/**
+ * What the clinic printed for a client, as it was (spec 0002, "Documents and files", as ADR 0018 amends it): one row for
+ * a PDF in the object storage. Append only: a document says what was so when it was issued, and a later one says what is
+ * so since. The same contents, in the same language, from the same template, are issued once (`contents_hash`).
+ * @public
+ */
+export const issuedDocument = pgTable(
+  'issued_document',
+  {
+    id: uuid('id').primaryKey().default(sql`uuidv7()`),
+    kind: text('kind', { enum: DOCUMENT_KINDS }).notNull(),
+    language: langCode('language').notNull(),
+    /** DOCUMENT_TEMPLATE_VERSION (packages/contracts) as it was printed. */
+    templateVersion: integer('template_version').notNull(),
+    /** Of what it is of and what it says, never the contents themselves. */
+    contentsHash: text('contents_hash').notNull().unique(),
+    /** The practice's id and the document's. */
+    storageKey: text('storage_key').notNull().unique(),
+    sizeBytes: bigint('size_bytes', { mode: 'number' }).notNull(),
+    sha256: text('sha256').notNull(),
+    /** Null for a sale's invoice. */
+    patientId: uuid('patient_id'),
+    /** Null for a sale to somebody nobody named, and an animal nobody owns. */
+    clientId: uuid('client_id'),
+    encounterId: uuid('encounter_id'),
+    prescriptionId: uuid('prescription_id'),
+    invoiceId: uuid('invoice_id'),
+    issuedBy: uuid('issued_by')
+      .notNull()
+      .references(() => staffMember.id),
+    issuedAt: timestamp('issued_at', { withTimezone: true }).notNull().defaultNow(),
+    ...standardColumns(),
+  },
+  (table) => [
+    check('issued_document_kind_check', sql`${table.kind} in (${sqlList(DOCUMENT_KINDS)})`),
+    check('issued_document_size_check', sql`${table.sizeBytes} > 0`),
+    check('issued_document_sha256_check', sql`${table.sha256} ~ '^[0-9a-f]{64}$'`),
+    check('issued_document_contents_hash_check', sql`${table.contentsHash} ~ '^[0-9a-f]{64}$'`),
+    /** Each kind is of something: a prescription, an invoice, a visit, an animal. */
+    check(
+      'issued_document_of_check',
+      sql`(${table.kind} = 'prescription') = (${table.prescriptionId} is not null)
+        and (${table.kind} = 'invoice') = (${table.invoiceId} is not null)
+        and (${table.kind} <> 'discharge_summary' or ${table.encounterId} is not null)
+        and (${table.kind} = 'invoice' or ${table.patientId} is not null)`,
+    ),
+    index('issued_document_patient_idx').on(table.patientId, table.issuedAt),
+    index('issued_document_client_idx').on(table.clientId),
+    index('issued_document_encounter_idx').on(table.encounterId),
+    index('issued_document_prescription_idx').on(table.prescriptionId),
+    index('issued_document_invoice_idx').on(table.invoiceId),
+    index('issued_document_issued_by_idx').on(table.issuedBy),
   ],
 )
 

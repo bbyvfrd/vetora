@@ -1,6 +1,7 @@
 ---
 status: accepted
 date: 2026-10-24
+amended: where the sheet becomes a PDF, by ADR 0018 on 2026-12-27
 ---
 
 # One implementation per printed document, rendered to PDF in the worker from the same sheet

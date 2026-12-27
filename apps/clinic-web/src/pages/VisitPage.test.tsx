@@ -200,6 +200,7 @@ function stubVisit(
         return Response.json(reading(kind, value, new Date().toISOString()))
       }),
     [`GET /api/p/${me.practice.id}/patients/${draft.patient.id}/files`]: () => Response.json({ files: [] }),
+    [`GET /api/p/${me.practice.id}/documents`]: () => Response.json({ documents: [] }),
     [`GET /api/p/${me.practice.id}/patients/${draft.patient.id}/last-weight`]: () =>
       Response.json({ lastWeight: lastWeight() }),
     // The invoice card (#25) with no invoice yet; VisitPage.invoice.test.tsx is its own.

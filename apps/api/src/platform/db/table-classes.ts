@@ -25,6 +25,7 @@ import {
   invoice,
   invoiceLine,
   invoiceNumberSeq,
+  issuedDocument,
   ledgerEntry,
   location,
   lot,
@@ -133,6 +134,8 @@ export const tableClassRegistry: TableClassRegistry = {
     [getTableName(encounterAmendment), { class: 'append_only' }],
     // A file is taken off once, and otherwise never changed (#87, ADR 0016).
     [getTableName(file), { class: 'set_once', setOnce: ['removed_at', 'removed_by'] }],
+    // What was printed for a client stays as it was (#96, ADR 0018).
+    [getTableName(issuedDocument), { class: 'append_only' }],
     // The Preventive Care module (#91, ADR 0017): a record is taken off once and never changed.
     [getTableName(preventiveProtocol), { class: 'mutable' }],
     [getTableName(preventiveRecord), { class: 'set_once', setOnce: ['removed_at', 'removed_by'] }],

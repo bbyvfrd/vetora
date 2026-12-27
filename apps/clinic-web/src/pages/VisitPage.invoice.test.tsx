@@ -206,6 +206,7 @@ function stubInvoiceApi(initial: Invoice | null = null, who = me) {
     [`GET ${visitPath}`]: () => Response.json(visit),
     [`GET ${visitPath}/observations`]: () => Response.json({ observations: [] }),
     [`GET ${practicePath}/patients/${visit.patient.id}/files`]: () => Response.json({ files: [] }),
+    [`GET ${practicePath}/documents`]: () => Response.json({ documents: [] }),
     [`GET ${practicePath}/patients/${visit.patient.id}/last-weight`]: () => Response.json({ lastWeight: null }),
     [`GET ${visitPath}/prescriptions`]: () => Response.json({ prescriptions: [] }),
     [`GET ${visitPath}/administrations`]: () => Response.json({ administrations: [] }),
@@ -413,10 +414,10 @@ describe('the invoice card on the visit page (#25, seam 3)', () => {
         [expected.paid, expected.money(expected.cell('0.00'))],
         [expected.balanceDue, expected.money(expected.cell('37.00'))],
       ])
-      // Issued, the invoice is read only: no search, no quantity field, no remove, no Issue invoice; it is corrected (#63).
+      // Issued, the invoice is read only: no search, no quantity field, no remove, no Issue invoice; it is corrected (#63) and printed (#97).
       expect(within(region).queryByRole('combobox')).toBeNull()
       expect(within(region).queryByRole('textbox')).toBeNull()
-      expect(within(region).getAllByRole('button')).toHaveLength(1)
+      expect(within(region).getAllByRole('button')).toHaveLength(2)
       // Each change was made against the version the one before it answered.
       expect(asked.map((request) => [request.method, request.ifMatch])).toEqual([
         ['PUT', null],

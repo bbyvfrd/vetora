@@ -130,7 +130,7 @@ export async function checkInUnbooked(input: Unbooked): Promise<CheckInOutcome> 
       priority: PRIORITIES[input.kind],
       reason,
     })
-    .onConflictDoNothing({ target: arrival.id })
+    .onConflictDoNothing()
     .returning({ id: arrival.id })
   // The same request at the same moment was first.
   return written.length > 0 ? { status: 'checked-in' } : ((await again()) ?? { status: 'taken' })

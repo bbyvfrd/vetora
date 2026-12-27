@@ -48,5 +48,14 @@ jobs:
         uses: webfactory/ssh-agent@v0.9.1
         with:
           ssh-private-key: ${{ secrets.STAGING_SSH_DEPLOY_KEY }}
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: The PDF renderer, before the API that asks it (ADR 0018)
+        run: |
+          docker build -f apps/renderer/Dockerfile -t ghcr.io/bbyvfrd/vetora-renderer:latest --push .
+          kamal accessory reboot renderer -c apps/api/config/deploy.yml -d staging
       - run: kamal deploy -c apps/api/config/deploy.yml -d staging
       - run: kamal deploy -c apps/clinic-web/config/deploy.yml -d staging

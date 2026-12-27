@@ -25,7 +25,7 @@ _These are recommendations to keep your build orderly, not requirements. You dec
 | 11 | Bookings and waiting room | Slice 5 | done |
 | 12 | Patient chart | Slice 6 | done |
 | 13 | Vaccinations and due list | Slice 6 | done |
-| 14 | Client printouts | Slice 6 | planned |
+| 14 | Client printouts | Slice 6 | done |
 | 15 | Practice settings | Slice 7 | planned |
 | 16 | Client and pet import | Slice 7 | planned |
 | 17 | Owner daily view | Slice 7 | planned |
@@ -136,6 +136,8 @@ _Spec #90, tickets #91 to #93, grilled on 2026-12-27 (`docs/research/2026-12-27-
 ### 14. Client printouts
 Print or save as PDF, in the client's language (Azerbaijani, Russian, or English) with the clinic's letterhead: the prescription, the discharge summary (выписка, one document for a visit or a stay), the invoice, and a consent form filled in with client and pet details (basis: builds on the design system's print sheets, rendered to PDF in the worker, ADR 0004, so no new decision).
 **Done when:** each document prints in the client's chosen language from real record data; a draft prints clearly marked as a draft.
+
+_Spec #95, tickets #96 to #98, grilled on 2026-12-27 (`docs/research/2026-12-27-grilling-feature-14.md`, ADR 0018): a service of its own prints the sheet, asked in the request that issues it; the vaccination certificate joined the four; a consent form is printed to sign, its record is feature 19's. A lawyer reads the consent wording and the prescription's fields (OPEN-5) before a real clinic hands them out._
 
 ## Slice 7: Pilot go live
 

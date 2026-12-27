@@ -45,7 +45,7 @@ export async function addProblem(input: NewProblem): Promise<'added' | 'taken'> 
   const added = await db
     .insert(patientProblem)
     .values({ id: input.id, ...row })
-    .onConflictDoNothing({ target: patientProblem.id })
+    .onConflictDoNothing()
     .returning({ id: patientProblem.id })
   if (added.length > 0) return 'added'
   const [stored] = await db.select().from(patientProblem).where(eq(patientProblem.id, input.id))

@@ -19,7 +19,8 @@ Needs Node 24, pnpm 10 (`corepack enable` or `npm i -g pnpm`), and Docker.
 ```bash
 pnpm local:setup                   # this checkout's .env files, .claude/launch.json and dependencies
 pnpm local:up                      # Postgres 18 and an S3 compatible server (compose.yaml) on this checkout's ports
-pnpm dev                           # API on :3000, web on :5173 in the main folder (the web app proxies /api)
+pnpm dev                           # API on :3000, web on :5173, the PDF renderer on :3100 in the main folder (the web app proxies /api);
+                                   # printing needs a browser once: pnpm --filter @vetora/renderer browser
 ```
 
 Parallel work runs in worktrees under `.claude/worktrees/`, each on its own ports and database (`pnpm local:status` shows which): `docs/agents/worktrees.md`.

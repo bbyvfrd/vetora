@@ -90,7 +90,7 @@ SQL
     ;;
 
   droplet)
-    # One droplet per environment runs kamal-proxy, the api, and the web service (worker joins in slice 6).
+    # One droplet per environment runs kamal-proxy, the api with its renderer (ADR 0018), and the web service.
     # cloud-init creates the key only `deploy` user Kamal connects as and turns on automatic security updates.
     key_id="$(doctl compute ssh-key list --format ID,Name --no-header | awk -v n="$SSH_KEY_NAME" '$2 == n {print $1}')"
     pubkey="$(doctl compute ssh-key get "$key_id" --format PublicKey --no-header)"

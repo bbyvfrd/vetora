@@ -221,6 +221,7 @@ function stubPaymentApi(
     [`GET ${visitPath}`]: () => Response.json(server.visit),
     [`GET ${visitPath}/observations`]: () => Response.json({ observations: [] }),
     [`GET ${practicePath}/patients/${server.visit.patient.id}/files`]: () => Response.json({ files: [] }),
+    [`GET ${practicePath}/documents`]: () => Response.json({ documents: [] }),
     [`GET ${practicePath}/patients/${server.visit.patient.id}/last-weight`]: () => Response.json({ lastWeight: null }),
     [`GET ${visitPath}/prescriptions`]: () => Response.json({ prescriptions: [] }),
     [`GET ${visitPath}/administrations`]: () => Response.json({ administrations: [] }),

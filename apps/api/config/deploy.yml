@@ -5,7 +5,7 @@
 service: vetora-api
 image: bbyvfrd/vetora-api
 
-registry:
+registry: &registry
   server: ghcr.io
   username: bbyvfrd
   password:
@@ -40,6 +40,8 @@ env:
   clear:
     PORT: "3000"
     LOG_LEVEL: info
+    # The accessory below, by its name on the network Kamal gives them both.
+    RENDERER_URL: http://vetora-renderer:3100
   secret:
     - DATABASE_URL_POOLED
     - DATABASE_URL_DIRECT
@@ -51,6 +53,26 @@ env:
     - S3_ACCESS_KEY_ID
     - S3_SECRET_ACCESS_KEY
     - SENTRY_DSN_API
+
+# The PDF renderer (apps/renderer, ADR 0018), reached by the API alone: it publishes no port. kamal deploy leaves
+# accessories as they are, so a change to the documents goes out first:
+#   docker build -f apps/renderer/Dockerfile -t ghcr.io/bbyvfrd/vetora-renderer:latest --push .
+#   kamal accessory reboot renderer -c apps/api/config/deploy.yml -d staging
+# Between the two an issue answers 503 and changes nothing: the renderer refuses another template version than its own.
+accessories:
+  renderer:
+    service: vetora-renderer
+    image: bbyvfrd/vetora-renderer:latest
+    registry: *registry
+    role: web
+    env:
+      clear:
+        PORT: "3100"
+        LOG_LEVEL: info
+    options:
+      # A browser that runs away takes itself down, not the API beside it.
+      memory: 768m
+      init: true
 
 # Logs stay on the host, 14 days worth at most (spec 0001, "Logs, uptime, metrics").
 logging:

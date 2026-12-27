@@ -64,6 +64,16 @@ import {
 } from './http/controlled-drugs.js'
 import { dispenseRoute, getUsableLots, putDispense, usableLotsRoute } from './http/dispenses.js'
 import {
+  documentContentsRoute,
+  documentLinkRoute,
+  documentsRoute,
+  getDocumentLink,
+  getDocuments,
+  issueDocumentRoute,
+  postDocument,
+  postDocumentContents,
+} from './http/documents.js'
+import {
   changeRecheckRoute,
   dueListRoute,
   getDueList,
@@ -310,6 +320,10 @@ app.openapi(visitsTodayRoute, getVisitsToday)
 app.openapi(addDiagnosisRoute, putDiagnosis)
 app.openapi(removeDiagnosisRoute, postRemoveDiagnosis)
 app.openapi(amendRoute, putAmendment)
+app.openapi(documentContentsRoute, postDocumentContents)
+app.openapi(issueDocumentRoute, postDocument)
+app.openapi(documentsRoute, getDocuments)
+app.openapi(documentLinkRoute, getDocumentLink)
 app.openapi(filesRoute, getFiles)
 app.openapi(attachFileRoute, putFile)
 app.openapi(fileLinkRoute, getFileLink)

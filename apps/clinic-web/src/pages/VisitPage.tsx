@@ -47,10 +47,12 @@ import { weightIn, weightParts } from '../units'
 import { AmendmentsCard } from './AmendmentsCard'
 import { balanceText } from './balance'
 import { DiagnosesCard } from './DiagnosesCard'
+import { ConsentFormButton, DocumentsCard } from './DocumentsCard'
 import { FilesCard } from './FilesCard'
 import { GivenCard } from './GivenCard'
 import { VisitInvoiceCard } from './InvoiceCard'
 import { PrescriptionCards } from './PrescriptionCard'
+import { PrintButton } from './PrintDocument'
 import { ProblemsCard } from './ProblemsCard'
 import { alertBadges, patientFacts } from './patient-facts'
 import { RecheckCard } from './RecheckCard'
@@ -65,8 +67,10 @@ import { TakePaymentDialog } from './TakePaymentDialog'
  * Above the sections, the vital signs (#23; stories 39 to 42): each reading saved when its field is left, a new reading
  * for each new value, the last weight and its date under the weight; a receptionist records the weight and reads the
  * rest. Under the note, once the visit is completed, what was amended since (#86, `AmendmentsCard.tsx`), then the
- * Diagnoses (#86, `DiagnosesCard.tsx`), the Problem list, the visit's files (#87, `FilesCard.tsx`), the Given in the room card (#46, `GivenCard.tsx`), the Prescription card (#43,
- * `PrescriptionCard.tsx`), the recheck it asks for (#93, `RecheckCard.tsx`) and the invoice card (#25, `InvoiceCard.tsx`); Cancel visit is refused once its invoice is
+ * Diagnoses (#86, `DiagnosesCard.tsx`), the Problem list, the visit's files (#87, `FilesCard.tsx`), the Given in the
+ * room card (#46, `GivenCard.tsx`), the Prescription card (#43, `PrescriptionCard.tsx`), the recheck it asks for (#93,
+ * `RecheckCard.tsx`), the invoice card (#25, `InvoiceCard.tsx`) and what is printed for the client (#97,
+ * `DocumentsCard.tsx`). Cancel visit is refused once its invoice is
  * issued, something was given, or while a prescription is issued.
  * While anything on the invoice is unpaid, Take payment opens its dialog (#26, `TakePaymentDialog.tsx`; stories 62 to
  * 68), the header's primary action once the visit is completed and a secondary one before; the owner's Balance due
@@ -817,6 +821,18 @@ function VisitWork({ me, visit, observations, kept, back }: VisitWorkProps) {
         <PrescriptionCards me={me} visit={visit} />
         <RecheckCard me={me} visit={visit} />
         <VisitInvoiceCard me={me} visit={visit} />
+        <DocumentsCard
+          me={me}
+          of={{ visitId: visit.id }}
+          actions={
+            <>
+              <PrintButton me={me} document={{ kind: 'discharge_summary', visitId: visit.id }}>
+                {t('document.kind.discharge_summary')}
+              </PrintButton>
+              <ConsentFormButton me={me} patientId={patient.id} visitId={visit.id} />
+            </>
+          }
+        />
       </PageBody>
       {/* Open while the invoice is there, so a payment someone else took first is refused in the dialog, with why. */}
       {paying && invoice ? (

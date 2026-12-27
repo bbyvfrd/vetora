@@ -68,6 +68,8 @@ export const permissions = {
   keepProtocols: ['veterinarian', 'manager'],
   /** Read prescriptions, what was given, products and lots (spec #41). */
   readMedicines: ['manager', 'veterinarian', 'assistant', 'receptionist'],
+  /** Issue a document for a client: a prescription on paper, a summary, an invoice, a form to sign (spec #95). */
+  issueDocuments: ['receptionist', 'assistant', 'veterinarian', 'manager'],
   /** Receive, move, write off and count stock, controlled drugs too (spec #68). */
   keepStock: ['manager', 'assistant', 'veterinarian'],
   /** Read and print the controlled drug register (spec #54). */

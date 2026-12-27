@@ -35,6 +35,7 @@ import { AppointmentDrawer } from './AppointmentDrawer'
 import { balanceText } from './balance'
 import { ChangeProblem, useChanges } from './changes'
 import { changeLife, DeathDialog } from './DeathDialog'
+import { ConsentFormButton, DocumentsCard } from './DocumentsCard'
 import { EditPatientDrawer } from './EditPatientDrawer'
 import { FilesCard } from './FilesCard'
 import { LoadProblem } from './load-problem'
@@ -190,7 +191,20 @@ function Opened({ me, patient, back }: OpenedProps) {
             {failed}
             {tab === 'visits' ? <Visits me={me} patient={patient} /> : null}
             {tab === 'vaccinations' ? <VaccinationsCard me={me} patient={patient} /> : null}
-            {tab === 'files' ? <FilesCard me={me} patientId={id} /> : null}
+            {tab === 'files' ? (
+              <>
+                <DocumentsCard
+                  me={me}
+                  of={{ patientId: id }}
+                  actions={
+                    patient.lifeStatus === 'alive' ? (
+                      <ConsentFormButton me={me} patientId={id} visitId={null} />
+                    ) : undefined
+                  }
+                />
+                <FilesCard me={me} patientId={id} />
+              </>
+            ) : null}
           </PageBody>
         )}
       </div>

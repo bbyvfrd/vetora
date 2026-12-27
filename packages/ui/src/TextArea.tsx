@@ -11,6 +11,7 @@ export interface TextAreaProps
   autoGrow?: boolean
   /** The tallest an auto-growing field gets before it scrolls. Default 12. */
   maxRows?: number
+  ref?: React.Ref<HTMLTextAreaElement>
 }
 
 const LINE = 20
@@ -29,11 +30,14 @@ export function TextArea({
   autoGrow = false,
   maxRows = 12,
   onInput,
+  ref: given,
   ...rest
 }: TextAreaProps) {
   const auto = React.useId()
   const fieldId = id || auto
   const ref = React.useRef<HTMLTextAreaElement>(null)
+  // Whoever uses the field may hold it too: a form focuses its first field in error.
+  React.useImperativeHandle(given, () => ref.current as HTMLTextAreaElement)
   const fit = () => {
     const el = ref.current
     if (!el || !autoGrow) return

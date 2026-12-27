@@ -10,6 +10,7 @@ const required = {
   S3_BUCKET: 'vetora',
   S3_ACCESS_KEY_ID: 'dev',
   S3_SECRET_ACCESS_KEY: 'secret-value',
+  RENDERER_URL: 'http://localhost:3100',
 }
 
 // loadConfig caches its result, so every test loads the module afresh.

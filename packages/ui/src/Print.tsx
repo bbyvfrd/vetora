@@ -16,6 +16,10 @@ export interface PrintPreviewProps {
   closeLabel?: string
   /** Called in place of the browser's print dialog, to send the document to a printer some other way. */
   onPrint?: () => void
+  /** The document is not there yet, or on its way to the printer: the print button waits. */
+  busy?: boolean
+  /** There is nothing to print. */
+  disabled?: boolean
   /** Name the browser gives a saved PDF. Default: the title. */
   fileName?: string
   /** Controls between the title and the print button: the document's language, the paper. */
@@ -31,6 +35,8 @@ export function PrintPreview({
   onClose,
   closeLabel = 'Close',
   onPrint,
+  busy,
+  disabled,
   fileName,
   actions,
   children,
@@ -77,7 +83,7 @@ export function PrintPreview({
           {title}
         </p>
         {actions ? <div className="vt-preview-actions">{actions}</div> : null}
-        <Button variant="primary" icon="print" onClick={print}>
+        <Button variant="primary" icon="print" loading={busy} disabled={disabled} onClick={print}>
           {printLabel}
         </Button>
       </header>
@@ -97,15 +103,18 @@ export interface PrintSheetProps {
   label: string
   /** Language of the document when it is not the language of the app: the client's language. */
   lang?: string
+  /** A word printed across every page, in the document's language: "Draft". */
+  mark?: string
   /** The document: a Letterhead, PrintSections, a SignatureBlock; or a Receipt. */
   children: React.ReactNode
   className?: string
 }
 
 /** One printed document, at the size of its paper. On screen it is a white sheet; in print it is the page. */
-export function PrintSheet({ paper = 'a4', label, lang, children, className }: PrintSheetProps) {
+export function PrintSheet({ paper = 'a4', label, lang, mark, children, className }: PrintSheetProps) {
   return (
     <article className={cx('vt-sheet', `vt-sheet-${paper}`, className)} aria-label={label} lang={lang}>
+      {mark ? <p className="vt-sheet-mark">{mark}</p> : null}
       {children}
     </article>
   )
@@ -198,6 +207,8 @@ export interface Signature {
   label: string
   /** The signer's name, printed beside the line. */
   name?: string
+  /** The words under this line, in place of `signatureLabel`: "Full name, signature", for a signer nobody named yet. */
+  hint?: string
 }
 
 export interface SignatureBlockProps {
@@ -220,7 +231,7 @@ export function SignatureBlock({ signatures, signatureLabel, stamp, className }:
             <span className="vt-sign-line" />
             {s.name ? <span className="vt-sign-name">{s.name}</span> : null}
           </span>
-          <span className="vt-sign-hint">{signatureLabel}</span>
+          <span className="vt-sign-hint">{s.hint ?? signatureLabel}</span>
         </div>
       ))}
       {stamp ? <span className="vt-stamp">{stamp}</span> : null}

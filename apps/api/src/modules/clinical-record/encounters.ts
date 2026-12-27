@@ -55,7 +55,7 @@ export async function startEncounter({ id, turn }: { id: string; turn: Turn }): 
       reportedByClientId: turn.clientId,
       veterinarianId: actor.id,
     })
-    .onConflictDoNothing({ target: encounter.id })
+    .onConflictDoNothing()
     .returning({ id: encounter.id })
   if (created.length > 0) return 'started'
   return (await startedVisit(id))?.patientId === turn.patientId ? 'existing' : 'taken'
@@ -108,6 +108,7 @@ export async function readEncounter(id: string) {
     version: visit.version,
     startedAt: visit.startedAt,
     finalisedAt: visit.finalisedAt,
+    locationId: visit.locationId,
     patientId: visit.patientId,
     clientId: visit.clientId,
     veterinarian: { id: visit.veterinarianId, displayName: veterinarianName },
@@ -368,13 +369,22 @@ export async function visitsToday() {
   }
 }
 
-/** Whether each visit is completed, and its client, by id: what the controlled drug register says of it (RX-2; #56). */
+/**
+ * Whether each visit is completed, its client and its vet, by id: what the controlled drug register (RX-2; #56) and a
+ * vaccination certificate (#98) say of it.
+ */
 export async function visitsById(ids: readonly string[]) {
-  if (ids.length === 0) return new Map<string, { completed: boolean; clientId: string }>()
+  if (ids.length === 0) return new Map<string, { completed: boolean; clientId: string; veterinarianName: string }>()
   const { db } = practiceContext()
   const rows = await db
-    .select({ id: encounter.id, status: encounter.status, clientId: encounter.clientId })
+    .select({
+      id: encounter.id,
+      status: encounter.status,
+      clientId: encounter.clientId,
+      veterinarianName: staffMember.displayName,
+    })
     .from(encounter)
+    .innerJoin(staffMember, eq(staffMember.id, encounter.veterinarianId))
     .where(inArray(encounter.id, [...ids]))
-  return new Map(rows.map(({ id, status, clientId }) => [id, { completed: status === 'finalised', clientId }]))
+  return new Map(rows.map(({ id, status, ...visit }) => [id, { completed: status === 'finalised', ...visit }]))
 }

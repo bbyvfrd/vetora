@@ -344,6 +344,7 @@ describe.skipIf(!databaseTestsEnabled())(
         'invoice',
         'invoice_line',
         'invoice_number_seq',
+        'issued_document',
         'ledger_entry',
         'location',
         'lot',

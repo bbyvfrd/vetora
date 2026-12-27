@@ -15,6 +15,7 @@ import {
   me,
   NBSP,
   prescriptionOf,
+  pressable,
   stubPrescriptionApi as stub,
   visitId,
 } from './prescription-test-support'
@@ -269,7 +270,7 @@ describe('dispensing on the visit page (#45, seam 3)', () => {
       await press(user, dialog, w)
       await closed()
       await shows(region, w.progress(14))
-      expect(within(region).queryByRole('button')).toBeNull()
+      expect(pressable(region)).toEqual([])
       await waitFor(() => expect(invoice.textContent).not.toContain(w.warning))
       // The button pressed is gone with the last of it: the card takes the focus.
       await waitFor(() => expect(screen.getByRole('group', { name: w.card })).toHaveFocus())
@@ -470,7 +471,7 @@ describe('dispensing on the visit page (#45, seam 3)', () => {
       const controlled = issuedOf({ lines: [{ ...line, isControlled: true } as Prescription['lines'][number]] })
       const atDesk = await opened({ language, prescriptions: [controlled] })
       await shows(atDesk.region, label)
-      expect(within(atDesk.region).queryByRole('button')).toBeNull()
+      expect(pressable(atDesk.region)).toEqual([])
       cleanup()
 
       const assistant = meOf({ language, practice: { ...me.practice, roles: ['assistant'] } })
@@ -481,16 +482,16 @@ describe('dispensing on the visit page (#45, seam 3)', () => {
     },
   )
 
-  it('a manager alone reads the progress, with nothing to press', async () => {
+  it('a manager alone reads the progress, with nothing to press but Print', async () => {
     const { region, w } = await opened({ who: desk('en', 'manager') })
     await shows(region, w.progress(0))
-    expect(within(region).queryByRole('button')).toBeNull()
+    expect(pressable(region)).toEqual([])
   })
 
   it('a line to buy at a pharmacy has neither progress nor Dispense, and is not waited for', async () => {
     const toBuy = { ...issuedOf(), lines: [{ ...amoxicillin, suppliedByClinic: false }] }
     const { region, w } = await opened({ prescriptions: [toBuy] })
-    expect(within(region).queryByRole('button')).toBeNull()
+    expect(pressable(region)).toEqual([])
     expect(region.textContent).not.toContain('dispensed')
     expect((await card(w.invoice)).textContent).not.toContain('Not yet dispensed')
   })

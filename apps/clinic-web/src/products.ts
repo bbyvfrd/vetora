@@ -1,13 +1,11 @@
 import type { ProductKind, Products } from '@vetora/contracts'
-import { nameIn } from './names'
+import { nameIn, nameOf } from '@vetora/documents'
 
 /** A product as the visit page's cards and searches show it (#43, #46). */
 
 type Product = Products['products'][number]
 
-/** A medication or a consumable as a card names it: its name in the screen's language and its strength. */
-export const nameOf = (item: Pick<Product, 'names' | 'strength'>, language: string) =>
-  [nameIn(item.names, language), item.strength].filter(Boolean).join(' ')
+export { nameOf }
 
 /** Its names in the other languages, which a search covers too. */
 export const otherNames = ({ names }: Pick<Product, 'names'>, language: string) => [

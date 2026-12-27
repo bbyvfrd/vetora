@@ -4,7 +4,7 @@ How parallel work runs in vetora: the main folder stays on `main`, every task th
 
 ## The shape
 
-- **The main folder** (`~/projects/personal/vetora`) is slot 0: `main` checked out, ports 3000, 5173, 5432 and 8333, Compose project `vetora`. It lands work and reads; code changes happen elsewhere. Docs only work (grilling, a spec, research, an ADR) may commit to `main` here when no other session writes here.
+- **The main folder** (`~/projects/personal/vetora`) is slot 0: `main` checked out, ports 3000, 3100, 5173, 5432 and 8333, Compose project `vetora`. It lands work and reads; code changes happen elsewhere. Docs only work (grilling, a spec, research, an ADR) may commit to `main` here when no other session writes here.
 - **A worktree** is a full checkout at `.claude/worktrees/<name>` on its own branch, with its own `node_modules` (Vite's cache inside it), `.env` files, containers and volumes. Shared with the main folder: the object store and the branches, the hooks in `.git/hooks` (lefthook), the pnpm store, the Turborepo cache (a linked worktree uses the main folder's `.turbo/cache`, so identical inputs hit), the Docker images, and the project settings, hooks and skills, which a session started from the app reads from the main folder's root.
 - **A slot** is a number from 1 to 9 that a worktree takes on its first setup: every port is the default plus the slot (slot 1: API 3001, web 5174, Postgres 5433, S3 8334) and the Compose project is `vetora-s<n>`. It is recorded in the worktree's root `.env` and is free again once the worktree is gone.
 

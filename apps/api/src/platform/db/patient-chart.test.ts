@@ -175,4 +175,34 @@ describe.skipIf(!databaseTestsEnabled())('the patient chart (#84, #85, seam 1)',
     expect(await set(removed)).toBe('vetora.set_once')
     expect(await refused(run(`delete from ${schema}.file where id = $1`, [file]))).toMatch(/permission denied/)
   })
+
+  it('an issued document is of what its kind says, of a visit only of its patient, once, and never changes (#96, ADR 0018)', async () => {
+    const issue = (more: Record<string, unknown> = {}) =>
+      insert('issued_document', {
+        kind: 'consent_form',
+        language: 'az',
+        template_version: 1,
+        contents_hash: crypto.randomUUID().replaceAll('-', '').repeat(2),
+        storage_key: `${practice.schema}/${crypto.randomUUID()}`,
+        size_bytes: 10,
+        sha256: 'a'.repeat(64),
+        patient_id: patientId,
+        issued_by: practice.managerId,
+        ...more,
+      })
+    expect(await refused(issue({ encounter_id: otherVisitId }))).toBe('issued_document_encounter_patient_fkey')
+    expect(await refused(issue({ kind: 'prescription' }))).toBe('issued_document_of_check')
+    expect(await refused(issue({ kind: 'invoice' }))).toBe('issued_document_of_check')
+    expect(await refused(issue({ kind: 'discharge_summary' }))).toBe('issued_document_of_check')
+    expect(await refused(issue({ patient_id: null }))).toBe('issued_document_of_check')
+    const contents_hash = 'b'.repeat(64)
+    const document = await issue({ encounter_id: visitId, contents_hash })
+    expect(await refused(issue({ contents_hash }))).toBe('issued_document_contents_hash_key')
+
+    const { rows } = await run(`select action, actor_id from ${schema}.audit_event where row_id = $1`, [document])
+    expect(rows).toEqual([{ action: 'insert', actor_id: practice.managerId }])
+    const now = (statement: string) => refused(run(statement, [document]))
+    expect(await now(`update ${schema}.issued_document set language = 'ru' where id = $1`)).toMatch(/permission denied/)
+    expect(await now(`delete from ${schema}.issued_document where id = $1`)).toMatch(/permission denied/)
+  })
 })

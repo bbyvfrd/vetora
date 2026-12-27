@@ -14,6 +14,7 @@ import { ChangeProblem, useChanges } from './changes'
 import { dueLine } from './due-item'
 import { ElsewhereDialog } from './ElsewhereDialog'
 import { LoadProblem } from './load-problem'
+import { PrintButton } from './PrintDocument'
 
 type Vaccination = PatientPreventive['records'][number]
 
@@ -122,19 +123,26 @@ export function VaccinationsCard({ me, patient }: { me: Me; patient: PatientReco
     <Card
       title={title}
       actions={
-        keeps ? (
-          <Button
-            variant="ghost"
-            size="sm"
-            icon="add"
-            onClick={() => {
-              changes.clearProblem()
-              setAdding(true)
-            }}
-          >
-            {t('preventive.add')}
-          </Button>
-        ) : undefined
+        <>
+          {records.some(({ protocol }) => protocol.kind === 'vaccine') ? (
+            <PrintButton me={me} document={{ kind: 'vaccination_certificate', patientId: patient.id }}>
+              {t('document.kind.vaccination_certificate')}
+            </PrintButton>
+          ) : null}
+          {keeps ? (
+            <Button
+              variant="ghost"
+              size="sm"
+              icon="add"
+              onClick={() => {
+                changes.clearProblem()
+                setAdding(true)
+              }}
+            >
+              {t('preventive.add')}
+            </Button>
+          ) : null}
+        </>
       }
     >
       {items.length === 0 ? (

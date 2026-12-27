@@ -34,8 +34,10 @@ export const clientRecordRoute = createRoute({
 
 /** The client as they now stand; undefined when there is none. */
 async function clientBody(id: string): Promise<ClientRecord | undefined> {
-  const client = await readClient(id)
-  if (!client) return undefined
+  const found = await readClient(id)
+  if (!found) return undefined
+  // Nothing on screen writes an address yet; the documents print it (ADR 0018).
+  const { address: _, ...client } = found
   const [owned, species] = await Promise.all([patientsOwnedBy([id], { deadToo: true }), listSpecies()])
   const names = new Map(species.map((item) => [item.id, item.name]))
   return {
