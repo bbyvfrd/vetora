@@ -123,6 +123,10 @@ describe.skipIf(!databaseTestsEnabled())('moving, writing off and counting stock
     expect((await put(`places/${id}`, { name: '  ', kind: 'bag' })).status).toBe(400)
     const namesake = { name: 'cabinet', kind: 'bag' }
     expect(await answerOf(await put(`places/${uuidv7()}`, namesake))).toEqual(['name name_taken'])
+    // Named as people read it: the dotted İ and the dotless I are one letter, two spaces one space.
+    expect((await put(`places/${uuidv7()}`, { name: 'İçəri şkaf', kind: 'cabinet' })).status).toBe(200)
+    const again = { name: 'IÇƏRI  ŞKAF', kind: 'cabinet' }
+    expect(await answerOf(await put(`places/${uuidv7()}`, again))).toEqual(['name name_taken'])
     expect((await put(`places/${uuidv7()}`, namesake, { location: branch })).status).toBe(200)
   })
 

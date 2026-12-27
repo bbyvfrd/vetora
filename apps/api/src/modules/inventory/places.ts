@@ -28,22 +28,18 @@ export async function stockPlaces() {
     .orderBy(asc(location.name), asc(stockLocation.name), asc(stockLocation.id))
 }
 
+/** A name as people read it: the spaces and the letter case do not count, nor whether an i has its dot (İçəri, IÇƏRI). */
+const asRead = (name: string) => name.replace(/[İIı]/g, 'i').replace(/\s+/g, ' ').trim().toLowerCase()
+
 /** Add a place to the request's location, or give one of its places another name and kind. */
 export async function savePlace(place: { id: string; name: string; kind: StockLocationKind }) {
   const { db, location: at } = practiceContext()
   const { id, name, kind } = place
-  const [namesake] = await db
-    .select({ id: stockLocation.id })
+  const others = await db
+    .select({ name: stockLocation.name })
     .from(stockLocation)
-    .where(
-      and(
-        eq(stockLocation.locationId, at.id),
-        eq(stockLocation.active, true),
-        ne(stockLocation.id, id),
-        sql`lower(${stockLocation.name}) = lower(${name})`,
-      ),
-    )
-  if (namesake) return { status: 'name-taken' as const }
+    .where(and(eq(stockLocation.locationId, at.id), eq(stockLocation.active, true), ne(stockLocation.id, id)))
+  if (others.some((other) => asRead(other.name) === asRead(name))) return { status: 'name-taken' as const }
   const saved = await db
     .insert(stockLocation)
     .values({ id, name, kind, locationId: at.id })
