@@ -88,9 +88,12 @@ export function StockPage() {
         title={t('stock.title')}
         actions={
           can(me.practice.roles, 'keepStock') && (
-            <Button variant="primary" icon="add" onClick={() => void navigate({ to: '/stock/receive' })}>
-              {t('stock.receive')}
-            </Button>
+            <>
+              <Button onClick={() => void navigate({ to: '/stock/places' })}>{t('stock.places')}</Button>
+              <Button variant="primary" icon="add" onClick={() => void navigate({ to: '/stock/receive' })}>
+                {t('stock.receive')}
+              </Button>
+            </>
           )
         }
       >

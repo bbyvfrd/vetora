@@ -2,33 +2,16 @@ import { z } from 'zod'
 import { type Currency, MinorUnits } from './invoices.js'
 import { PAYMENT_MAX_MINOR } from './payments.js'
 import { CalendarDay, PracticePath } from './practice.js'
+import { stockQuantity } from './stock.js'
 
 /**
  * Taking a delivery into stock (spec #68, "Receiving"; #70): the supplier's document with what it brought of each
  * batch, all of it saved or none.
  */
 
-/** The places stock is kept in, of every branch. */
-export const StockPlaces = z.object({
-  places: z.array(
-    z.object({
-      id: z.uuid(),
-      name: z.string(),
-      /** The branch it is in. */
-      location: z.object({ id: z.uuid(), name: z.string() }),
-      /** In the branch the request acts at. */
-      here: z.boolean(),
-    }),
-  ),
-})
-export type StockPlaces = z.infer<typeof StockPlaces>
-
 /** The longest a text on a delivery's document may be. */
 export const DOCUMENT_TEXT_MAX = 200
 const DocumentText = z.string().trim().min(1).max(DOCUMENT_TEXT_MAX)
-
-/** The most of one batch a delivery can bring, far above a dispense's: the clinic's first stock comes in this way too. */
-export const DELIVERED_MAX = 999_999
 
 /** What a delivery brought of one batch. */
 export const DeliveryLine = z.object({
@@ -38,7 +21,7 @@ export const DeliveryLine = z.object({
   /** The last day it may be used, `YYYY-MM-DD`: today at the earliest. */
   expiryOn: CalendarDay,
   /** In the product's stock unit, to a thousandth. */
-  quantity: z.number().positive().max(DELIVERED_MAX).multipleOf(0.001),
+  quantity: stockQuantity,
   /** What all of the line cost, in minor units; null when it is not known. */
   costTotalMinor: MinorUnits.nonnegative().max(PAYMENT_MAX_MINOR).nullable(),
 })

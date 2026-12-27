@@ -1,5 +1,5 @@
 import { queryOptions } from '@tanstack/react-query'
-import type { Me, ProductStock, Stock, StockPlaces } from '@vetora/contracts'
+import type { Me, ProductStock, Stock, StockCount, StockPlaces } from '@vetora/contracts'
 import { api } from './client'
 import { practiceParams } from './practice'
 
@@ -44,3 +44,20 @@ export const stockPlacesQuery = (me: Me) =>
     },
     staleTime: 0,
   })
+
+/** One count of a place (#72). */
+export const stockCountQuery = (me: Me, countId: string) =>
+  queryOptions({
+    queryKey: [...stockKey(me), 'count', countId] as const,
+    queryFn: async (): Promise<StockCount> => {
+      const { data, response } = await api.GET('/api/p/{practiceId}/stock/counts/{countId}', {
+        params: { ...practiceParams(me), path: { practiceId: me.practice.id, countId } },
+      })
+      if (!data) throw new Error(`the count answered ${response.status}`)
+      return data
+    },
+    staleTime: 0,
+  })
+
+/** What a count's numbers on their way are found by. */
+export const countedKey = (countId: string) => ['counted', countId] as const

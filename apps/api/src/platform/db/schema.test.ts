@@ -320,8 +320,11 @@ describe.skipIf(!databaseTestsEnabled())('the Drizzle declarations match the mig
       'column "service.version" is in the schema but not declared',
       'column "species.version" is in the schema but not declared',
       'column "staff_member.version" is in the schema but not declared',
+      'column "stock_count.version" is in the schema but not declared',
+      'column "stock_count_line.version" is in the schema but not declared',
       'column "stock_location.version" is in the schema but not declared',
       'column "stock_movement.version" is in the schema but not declared',
+      'column "stock_transfer.version" is in the schema but not declared',
     ])
   })
 })

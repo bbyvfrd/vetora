@@ -18,6 +18,7 @@ import {
   currencyCode,
   MEDICINE_ROUTES,
   minorUnits,
+  STOCK_LOCATION_KINDS,
   STOCK_MOVEMENT_KINDS,
   STOCK_UNITS,
   SUBSTANCE_UNITS,
@@ -166,9 +167,6 @@ export const productSpeciesDose = pgTable(
   ],
 )
 
-/** What a stock location is (spec 0002's sketch); provisioning makes a store, a bag goes on a house call. */
-export const STOCK_LOCATION_KINDS = ['cabinet', 'fridge', 'counter', 'store', 'bag'] as const
-
 /**
  * A place within a location where stock is kept (docs/domain.md §7.3: StockLocation), mutable and location scoped
  * (IN-5). Every location starts with one Store, named in the practice's default language: provisioning makes it, and
@@ -236,7 +234,7 @@ export const lot = pgTable(
 
 /**
  * A delivery taken in (spec 0002's sketch; pulled into slice 2 by ADR 0010), mutable and location scoped (IN-5),
- * naming who received it (IN-1). Written by `receive-stock` until feature 9's receiving screen. A supplier's document
+ * naming who received it (IN-1). Written by `receive-stock` and by the receiving screen (#70). A supplier's document
  * is received once, letter case aside, so a rerun never counts stock twice.
  */
 export const goodsReceipt = pgTable(
@@ -296,11 +294,120 @@ export const goodsReceiptLine = pgTable(
 )
 
 /**
+ * Part of a batch moved to another place (docs/domain.md §7.3: StockTransfer; #71; ADR 0013), of the same branch or of
+ * another, append only: moving it back is another transfer. Its `location_id` is the source's (IN-5).
+ * `check_stock_transfer()` takes two lots of one series at two places, neither set aside, and the deferred
+ * `assert_transfer()` refuses a commit without its two movements.
+ */
+export const stockTransfer = pgTable(
+  'stock_transfer',
+  {
+    id: uuid('id').primaryKey().default(sql`uuidv7()`),
+    locationId: uuid('location_id')
+      .notNull()
+      .references(() => location.id),
+    fromLotId: uuid('from_lot_id')
+      .notNull()
+      .references(() => lot.id),
+    toLotId: uuid('to_lot_id')
+      .notNull()
+      .references(() => lot.id),
+    /** In the product's stock unit. */
+    quantity: numeric('quantity', { mode: 'number' }).notNull(),
+    movedBy: uuid('moved_by')
+      .notNull()
+      .references(() => staffMember.id),
+    occurredAt: timestamp('occurred_at', { withTimezone: true }).notNull().defaultNow(),
+    ...standardColumns(),
+  },
+  (table) => [
+    check('stock_transfer_quantity_check', sql`${table.quantity} > 0`),
+    check('stock_transfer_occurred_at_check', sql`${table.occurredAt} <= now()`),
+    index('stock_transfer_location_idx').on(table.locationId),
+    index('stock_transfer_from_lot_idx').on(table.fromLotId),
+    index('stock_transfer_to_lot_idx').on(table.toLotId),
+    index('stock_transfer_moved_by_idx').on(table.movedBy),
+  ],
+)
+
+export const STOCK_COUNT_STATUSES = ['open', 'closed'] as const
+
+/**
+ * A count of one place (docs/domain.md §7.3: StockCount; #72; ADR 0013), frozen once closed. A place has one open count
+ * at most; it stays open while the clinic works, over as many sittings as it takes. `reason` is why what was counted
+ * differs, on every movement the close writes.
+ */
+export const stockCount = pgTable(
+  'stock_count',
+  {
+    id: uuid('id').primaryKey().default(sql`uuidv7()`),
+    locationId: uuid('location_id')
+      .notNull()
+      .references(() => location.id),
+    stockLocationId: uuid('stock_location_id')
+      .notNull()
+      .references(() => stockLocation.id),
+    status: text('status', { enum: STOCK_COUNT_STATUSES }).notNull().default('open'),
+    openedBy: uuid('opened_by')
+      .notNull()
+      .references(() => staffMember.id),
+    openedAt: timestamp('opened_at', { withTimezone: true }).notNull().defaultNow(),
+    closedBy: uuid('closed_by').references(() => staffMember.id),
+    closedAt: timestamp('closed_at', { withTimezone: true }),
+    reason: text('reason'),
+    ...standardColumns(),
+  },
+  (table) => [
+    check('stock_count_status_check', sql`${table.status} in (${sqlList(STOCK_COUNT_STATUSES)})`),
+    check(
+      'stock_count_closed_check',
+      sql`(${table.status} = 'closed') = (${table.closedBy} is not null) and (${table.closedBy} is null) = (${table.closedAt} is null)`,
+    ),
+    check('stock_count_reason_check', sql`${table.reason} ~ '\\S'`),
+    uniqueIndex('stock_count_open_idx').on(table.stockLocationId).where(sql`${table.status} = 'open'`),
+    index('stock_count_location_idx').on(table.locationId),
+    index('stock_count_stock_location_idx').on(table.stockLocationId),
+    index('stock_count_opened_by_idx').on(table.openedBy),
+    index('stock_count_closed_by_idx').on(table.closedBy),
+  ],
+)
+
+/**
+ * What was counted of one batch (#72; ADR 0013), frozen with its count. `expected` is the lot's balance at the moment
+ * `counted` was saved, which `read_expected()` reads under the lot's lock whatever the statement says; a number cleared
+ * leaves both empty. The deferred `assert_stock_count()` refuses a closed count without a movement of the difference
+ * for each line that differs, or with one for any other.
+ */
+export const stockCountLine = pgTable(
+  'stock_count_line',
+  {
+    id: uuid('id').primaryKey().default(sql`uuidv7()`),
+    stockCountId: uuid('stock_count_id')
+      .notNull()
+      .references(() => stockCount.id),
+    lotId: uuid('lot_id')
+      .notNull()
+      .references(() => lot.id),
+    /** In the product's stock unit, as `counted`. */
+    expected: numeric('expected', { mode: 'number' }),
+    counted: numeric('counted', { mode: 'number' }),
+    ...standardColumns(),
+  },
+  (table) => [
+    check('stock_count_line_counted_check', sql`${table.counted} >= 0`),
+    check('stock_count_line_expected_check', sql`(${table.expected} is null) = (${table.counted} is null)`),
+    uniqueIndex('stock_count_line_lot_idx').on(table.stockCountId, table.lotId),
+    index('stock_count_line_lot_fk_idx').on(table.lotId),
+  ],
+)
+
+/**
  * A change to a lot's balance (docs/domain.md §7.3: StockMovement), append only and location scoped (IN-5): a
  * correction is another movement. `apply_stock_movement()` adds the signed delta to the lot under a row lock as the
  * row is written (RX-3), refusing a location that is not the lot's and a balance below zero. A receipt names its
- * receipt line, a dispense its event (#45) and an administration itself (#46), and nothing else does; `invoice_line_id`,
- * `stock_count_line_id` and `stock_transfer_id` arrive as nullable forward columns, each extending the check.
+ * receipt line, a dispense its event (#45), an administration itself (#46), a transfer its row (#71) and a count its line
+ * (#72), and nothing else does; `invoice_line_id` arrives as a nullable forward column, extending the check. A write off
+ * and a count say why (ADR 0013). A transfer has two movements, one in and one out.
  * `dispense_event_id` and `administration_id` are the Prescription & Dispensing module's tables: plain uuids here,
  * their keys in the migration.
  */
@@ -321,6 +428,8 @@ export const stockMovement = pgTable(
     goodsReceiptLineId: uuid('goods_receipt_line_id').references(() => goodsReceiptLine.id),
     dispenseEventId: uuid('dispense_event_id'),
     administrationId: uuid('administration_id'),
+    stockTransferId: uuid('stock_transfer_id').references(() => stockTransfer.id),
+    stockCountLineId: uuid('stock_count_line_id').references(() => stockCountLine.id),
     occurredAt: timestamp('occurred_at', { withTimezone: true }).notNull().defaultNow(),
     ...standardColumns(),
   },
@@ -329,12 +438,18 @@ export const stockMovement = pgTable(
     check('stock_movement_kind_check', sql`${table.kind} in (${sqlList(STOCK_MOVEMENT_KINDS)})`),
     check(
       'stock_movement_reference_check',
-      sql`(${table.kind} = 'receipt') = (${table.goodsReceiptLineId} is not null) and (${table.kind} = 'dispense') = (${table.dispenseEventId} is not null) and (${table.kind} = 'administration') = (${table.administrationId} is not null)`,
+      sql`(${table.kind} = 'receipt') = (${table.goodsReceiptLineId} is not null) and (${table.kind} = 'dispense') = (${table.dispenseEventId} is not null) and (${table.kind} = 'administration') = (${table.administrationId} is not null) and (${table.kind} = 'transfer') = (${table.stockTransferId} is not null) and (${table.kind} = 'count') = (${table.stockCountLineId} is not null)`,
+    ),
+    check(
+      'stock_movement_reason_check',
+      sql`${table.kind} not in ('count', 'write_off') or coalesce(${table.reason}, '') ~ '\\S'`,
     ),
     check('stock_movement_occurred_at_check', sql`${table.occurredAt} <= now()`),
     uniqueIndex('stock_movement_goods_receipt_line_idx').on(table.goodsReceiptLineId),
     uniqueIndex('stock_movement_dispense_event_idx').on(table.dispenseEventId),
     uniqueIndex('stock_movement_administration_idx').on(table.administrationId),
+    uniqueIndex('stock_movement_transfer_idx').on(table.stockTransferId, sql`(${table.quantityDelta} > 0)`),
+    uniqueIndex('stock_movement_count_line_idx').on(table.stockCountLineId),
     index('stock_movement_lot_idx').on(table.lotId),
     index('stock_movement_location_idx').on(table.locationId),
   ],

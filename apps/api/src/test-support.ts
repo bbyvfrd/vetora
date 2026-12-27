@@ -155,13 +155,19 @@ export async function provisionApiPractice(
 export const dateInBaku = (days: number) =>
   new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Baku' }).format(new Date(Date.now() + days * 86_400_000))
 
-export type Received = { product: string; expiresIn: number; quantity: number }
+export type Received = {
+  product: string
+  expiresIn: number
+  quantity: number
+  /** Its place by name, once the practice has more than the Store. */
+  stockLocation?: string
+}
 
 /** A lot of a product received into the practice's Store by its manager, expiring in 30 days with 100 on hand unless told otherwise. */
 export async function receiveLot(
   urls: TestDatabaseUrls,
   practice: ApiPractice,
-  { product, expiresIn = 30, quantity = 100 }: Partial<Received> & Pick<Received, 'product'>,
+  { product, expiresIn = 30, quantity = 100, stockLocation }: Partial<Received> & Pick<Received, 'product'>,
 ) {
   const lotNumber = uuidv7()
   const expiryOn = dateInBaku(expiresIn)
@@ -172,6 +178,7 @@ export async function receiveLot(
     delivery: {
       documentNumber: lotNumber,
       supplier: 'Vetfarm',
+      stockLocation,
       lines: [{ product, lotNumber, expiryOn, quantity, costTotalMinor: null, currency: 'AZN' as const }],
     },
   })

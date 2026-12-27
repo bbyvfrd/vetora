@@ -333,6 +333,20 @@
       },
       "movements": {
         "title": "Hələ əməliyyat yoxdur"
+      },
+      "otherPlaces": {
+        "title": "Başqa saxlama yeri yoxdur"
+      }
+    },
+    "stockCount": {
+      "all": {
+        "title": "Bu yerdə uçotda heç nə yoxdur"
+      },
+      "left": {
+        "title": "Hamısı sayılıb"
+      },
+      "differs": {
+        "title": "Fərq yoxdur"
       }
     }
   },
@@ -421,6 +435,22 @@
     "deliveryTaken": {
       "title": "Bu mədaxil artıq qeydə alınıb",
       "body": "Əvvəlki cəhd yadda saxlanılıb. Yeni mədaxil etməzdən əvvəl anbarı yoxlayın."
+    },
+    "stockTaken": {
+      "title": "Əvvəlki cəhd yadda saxlanılıb",
+      "body": "Yeni əməliyyatdan əvvəl seriyaların qalığını yoxlayın."
+    },
+    "countAgain": {
+      "title": "Bəzi seriyaları yenidən saymaq lazımdır",
+      "body": "Onlar aşağıda qeyd olunub. Heç nə dəyişməyib."
+    },
+    "countUnsaved": {
+      "title": "Bəzi rəqəmlər yadda saxlanılmayıb",
+      "body": "Bu pəncərəni bağlayın və işarələnmiş sahələri düzəldin."
+    },
+    "countClosed": {
+      "title": "İnventarizasiyanı başqa əməkdaş artıq bitirib",
+      "body": "Bundan sonra yazdıqlarınız yadda saxlanılmayıb. Nəsə çatışmırsa, yeni inventarizasiyaya başlayın."
     }
   },
   "notice": {
@@ -474,7 +504,12 @@
     "productGone": "Bu məhsul artıq istifadə olunmur. Onu çıxarın",
     "place": "İstifadədə olan saxlama yeri seçin",
     "deliveryEmpty": "Ən azı bir məhsul əlavə edin",
-    "quantityMax": "{{max}} qədər miqdar daxil edin"
+    "quantityMax": "{{max}} qədər miqdar daxil edin",
+    "counted": "Miqdarı daxil edin, heç nə yoxdursa 0 yazın",
+    "countAgain": "Sayılandan sonra bu seriya azalıb və fərq qalıqdan çoxdur. Yenidən sayın",
+    "notSaved": "Yadda saxlanılmadı. Rəqəmi yenidən yazın",
+    "placeName": "Saxlama yerinin adını daxil edin",
+    "placeNameTaken": "Bu filialda belə adlı saxlama yeri var"
   },
   "unit": {
     "kg": "kq",
@@ -570,7 +605,11 @@
       "closed": "Gün bağlandı"
     },
     "stock": {
-      "received": "Mədaxil qeydə alındı"
+      "received": "Mədaxil qeydə alındı",
+      "moved": "Yerdəyişmə qeydə alındı",
+      "writtenOff": "Silinmə qeydə alındı",
+      "counted": "İnventarizasiya bitdi",
+      "place": "Saxlama yeri yadda saxlanıldı"
     }
   },
   "warning": {
@@ -722,6 +761,40 @@
     "expiryHint": "Yalnız ay yazılıbsa, həmin ayın son gününü daxil edin",
     "pack": "Bir qabda: {{amount}}",
     "cost": "Dəyəri, AZN",
-    "costHint": "Bütün miqdar üçün, məlumdursa"
+    "costHint": "Bütün miqdar üçün, məlumdursa",
+    "move": "Yerini dəyiş",
+    "moveTo": "Yeni saxlama yeri",
+    "writeOff": "Anbardan sil",
+    "reason": "Səbəb",
+    "reasonHint": "Məsələn: sınıb, vaxtı keçib, itib",
+    "actions": "Əməliyyat seçimi",
+    "places": "Saxlama yerləri",
+    "addPlace": "Saxlama yeri əlavə et",
+    "placeName": "Ad",
+    "placeKind": "Növ",
+    "placeKinds": {
+      "cabinet": "Şkaf",
+      "fridge": "Soyuducu",
+      "counter": "Piştaxta",
+      "store": "Anbar otağı",
+      "bag": "Çanta"
+    }
+  },
+  "stockCount": {
+    "title": "İnventarizasiya: {{place}}",
+    "start": "İnventarizasiyaya başla",
+    "continue": "İnventarizasiyanı davam etdir",
+    "finish": "İnventarizasiyanı bitir",
+    "started": "Başlanğıc: {{at}}, {{name}}",
+    "finished": "Bitmə: {{at}}, {{name}}",
+    "help": "Rəfdə olan miqdarı daxil edin. Rəqəm sahədən çıxanda yadda saxlanılır, istənilən vaxt fasilə verib davam etmək olar.",
+    "expected": "Uçot üzrə",
+    "counted": "Sayılıb",
+    "all": "Bütün seriyalar",
+    "left": "Sayılmayıb",
+    "differs": "Fərq var",
+    "differing": "Fərqi olan seriyalar: {{number}}",
+    "notCounted": "Sayılmayan seriyalar: {{number}}. Onların qalığı dəyişməyəcək.",
+    "after": "Fərqlər anbar qalığına yazılacaq. Bitmiş inventarizasiya yenidən açılmır."
   }
 }

@@ -20,7 +20,7 @@ _These are recommendations to keep your build orderly, not requirements. You dec
 | 6 | Prescribe and dispense from stock | Slice 2 | done |
 | 7 | Controlled drug register | Slice 2 | done |
 | 8 | Payments and client debt | Slice 3 | done |
-| 9 | Stock receiving and counts | Slice 4 | in progress |
+| 9 | Stock receiving and counts | Slice 4 | done |
 | 10 | Counter sales | Slice 4 | planned |
 | 11 | Bookings and waiting room | Slice 5 | planned |
 | 12 | Patient chart | Slice 6 | planned |
@@ -103,7 +103,7 @@ _Built by 2026-12-27, #64 last: a client's debt is the sum of the append only `l
 
 ## Slice 4: Stock and the counter
 
-### 9. Stock receiving and counts · in progress
+### 9. Stock receiving and counts · done
 Receive deliveries into lots with cost and expiry, move stock between stock locations, count and adjust stock with a reason, and see what is running low or expiring soon (basis: the data model and dispensing specs already decide lots and movements, so no new decision).
 **Done when:** received lots are available to dispense and sell; every adjustment is a recorded movement with a reason and an author; lots near expiry and items below their minimum are listed.
 _Feature 6 builds `goods_receipt` and `goods_receipt_line` with the `receive-stock` command (ADR 0010); this feature puts the receiving screen on them and adds the counts, the transfers and the lists._

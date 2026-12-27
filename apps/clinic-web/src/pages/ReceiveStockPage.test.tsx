@@ -48,9 +48,16 @@ const products: Products = {
 const here = { id: idOf('b1'), name: 'Nərimanov' }
 const places: StockPlaces = {
   places: [
-    { id: cabinet, name: 'Dərman şkafı', location: here, here: true },
-    { id: fridge, name: 'Soyuducu', location: here, here: true },
-    { id: elsewhere, name: 'Xətai anbarı', location: { id: idOf('b2'), name: 'Xətai' }, here: false },
+    { id: cabinet, name: 'Dərman şkafı', location: here, here: true, kind: 'store' as const, openCountId: null },
+    { id: fridge, name: 'Soyuducu', location: here, here: true, kind: 'store' as const, openCountId: null },
+    {
+      id: elsewhere,
+      name: 'Xətai anbarı',
+      location: { id: idOf('b2'), name: 'Xətai' },
+      here: false,
+      kind: 'store' as const,
+      openCountId: null,
+    },
   ],
 }
 const none: Stock = { today: '2026-12-27', products: [] }

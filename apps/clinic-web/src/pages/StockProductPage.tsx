@@ -1,8 +1,9 @@
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
-import { isExpiring, type Me, MOVEMENTS_SHOWN, type ProductStock, stockNeeds } from '@vetora/contracts'
+import { can, isExpiring, type Me, MOVEMENTS_SHOWN, type ProductStock, stockNeeds } from '@vetora/contracts'
 import {
   Badge,
+  Button,
   Card,
   formatDate,
   formatNumber,
@@ -13,21 +14,23 @@ import {
   Table,
   type TableColumn,
 } from '@vetora/ui'
-import type { MouseEvent } from 'react'
+import { type MouseEvent, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { productStockQuery } from '../api/stock'
 import { nameOf } from '../products'
 import { meQuery } from '../session'
 import { wallClock } from '../time'
 import { amountIn } from '../units'
+import { type BatchChange, BatchChangeDialog } from './BatchChangeDialog'
 import { LoadProblem } from './load-problem'
 import { StockBadges } from './StockPage'
-import { stacked } from './stacked'
+import { rowActions, stacked } from './stacked'
 import { Movement } from './stock-movement'
 
 /**
  * A product's page (#69; spec #68, stories 4 and 5): what can be used of it at the branch, its batches with what is in
- * each, the first to expire first, and its last movements, the newest first, with who made each and why.
+ * each, the first to expire first, and its last movements, the newest first, with who made each and why. Who keeps the
+ * stock moves part of a batch or writes it off from here (#71).
  */
 export function StockProductPage({ productId }: { productId: string }) {
   const { t, i18n } = useTranslation()
@@ -53,7 +56,7 @@ export function StockProductPage({ productId }: { productId: string }) {
           {stock.isError ? null : (
             <>
               <Card title={t('stock.batches')} padding="none">
-                {data ? <Batches stock={data} /> : <Skeleton variant="block" lines={2} />}
+                {data ? <Batches me={me} stock={data} /> : <Skeleton variant="block" lines={2} />}
               </Card>
               <Card title={t('stock.movements')} padding="none">
                 {data ? <Movements me={me} stock={data} /> : <Skeleton variant="block" lines={4} />}
@@ -85,8 +88,18 @@ function Standing({ stock: { today, product, onHand } }: { stock: ProductStock }
 
 type BatchRow = ProductStock['batches'][number]
 
-function Batches({ stock: { today, product, batches } }: { stock: ProductStock }) {
+function Batches({ me, stock: { today, product, batches } }: { me: Me; stock: ProductStock }) {
   const { t } = useTranslation()
+  const [changed, setChanged] = useState<{ change: BatchChange; batch: BatchRow }>()
+  const button = (change: BatchChange, batch: BatchRow) => (
+    <Button
+      size="sm"
+      aria-label={`${t(`stock.${change}`)}: ${batch.number}, ${batch.place.name}`}
+      onClick={() => setChanged({ change, batch })}
+    >
+      {t(`stock.${change}`)}
+    </Button>
+  )
   const columns: TableColumn<BatchRow>[] = [
     { key: 'number', header: t('batch.label') },
     { key: 'expiryOn', header: t('stock.expiry'), render: ({ expiryOn }) => formatDate(expiryOn) },
@@ -108,14 +121,31 @@ function Batches({ stock: { today, product, batches } }: { stock: ProductStock }
       ),
     },
   ]
+  if (can(me.practice.roles, 'keepStock')) {
+    columns.push({
+      key: 'actions',
+      header: t('stock.actions'),
+      render: (batch) => (
+        <div style={rowActions}>
+          {batch.quarantined ? null : button('move', batch)}
+          {button('writeOff', batch)}
+        </div>
+      ),
+    })
+  }
   return (
-    <Table
-      caption={t('stock.batches')}
-      columns={columns}
-      rows={batches}
-      rowKey={({ id }) => id}
-      emptyText={t('empty.stock.batches.title')}
-    />
+    <>
+      <Table
+        caption={t('stock.batches')}
+        columns={columns}
+        rows={batches}
+        rowKey={({ id }) => id}
+        emptyText={t('empty.stock.batches.title')}
+      />
+      {changed ? (
+        <BatchChangeDialog me={me} product={product} {...changed} onClose={() => setChanged(undefined)} />
+      ) : null}
+    </>
   )
 }
 
