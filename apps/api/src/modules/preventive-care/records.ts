@@ -2,7 +2,8 @@ import { and, eq, inArray, isNull, sql } from 'drizzle-orm'
 import { staffMember } from '../../platform/db/platform-tables.js'
 import { readPracticeToday } from '../../platform/practice-day.js'
 import { practiceContext } from '../../platform/request-context.js'
-import { followLatest, latestFirst } from './due.js'
+import { holds } from '../../platform/rows.js'
+import { followLatest, latestFirst, latestRecord } from './due.js'
 import { isOffered, protocolName } from './protocols.js'
 import { preventiveProtocol, preventiveRecord } from './schema.js'
 
@@ -68,8 +69,7 @@ export async function recordElsewhere(
     batchNumber: input.batchNumber || null,
   }
   if (stored) {
-    const same = Object.entries(row).every(([key, value]) => stored[key as keyof typeof row] === value)
-    return same && !stored.removedAt && !stored.administrationId ? 'existing' : 'taken'
+    return holds(stored, row) && !stored.removedAt && !stored.administrationId ? 'existing' : 'taken'
   }
   if (!(await isOffered(protocolId, patient.speciesId))) return 'no-protocol'
   if (givenOn > (await readPracticeToday())) return 'in-future'
@@ -101,11 +101,12 @@ export async function takeOff(
   if (!stored) return 'missing'
   if (stored.administrationId && !mayTakeOffGiven) return 'not-permitted'
   if (stored.removedAt) return 'removed'
+  const wasLatest = (await latestRecord(patientId, stored.protocolId))?.id === id
   await db
     .update(preventiveRecord)
     .set({ removedAt: sql`now()`, removedBy: actor.id })
     .where(eq(preventiveRecord.id, id))
-  await followLatest(patientId, stored.protocolId, { takenOff: true })
+  await followLatest(patientId, stored.protocolId, { reopen: wasLatest })
   return 'removed'
 }
 

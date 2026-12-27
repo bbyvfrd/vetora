@@ -2,6 +2,7 @@ import type { FileKind, FileType } from '@vetora/contracts'
 import { and, desc, eq, isNull, sql } from 'drizzle-orm'
 import { file, staffMember } from './db/platform-tables.js'
 import { practiceContext } from './request-context.js'
+import { holds } from './rows.js'
 import { linkToObject, storeObject } from './storage.js'
 
 /**
@@ -80,11 +81,7 @@ export async function attachFile({ id, patientId, visitId, kind, sent, contentTy
     return 'attached'
   }
   const [stored] = await db.select().from(file).where(eq(file.id, id))
-  const same =
-    stored &&
-    !stored.removedAt &&
-    Object.entries(row).every(([column, value]) => stored[column as keyof typeof row] === value)
-  return same ? 'attached' : 'taken'
+  return stored && !stored.removedAt && holds(stored, row) ? 'attached' : 'taken'
 }
 
 const standing = (patientId: string, id: string) =>

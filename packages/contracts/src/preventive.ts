@@ -1,7 +1,8 @@
 import { z } from 'zod'
+import { DAY_MS } from './days.js'
 import { Descriptions } from './descriptions.js'
 import { Names, PatientPath } from './patients.js'
-import { CalendarDay, PracticePath } from './practice.js'
+import { CalendarDay, PracticeHeaders, PracticePath, VersionTag } from './practice.js'
 import { Batch } from './products.js'
 import { ClientName, StaffName } from './visit-parts.js'
 
@@ -30,7 +31,6 @@ export const ProtocolInterval = z.object({
 })
 export type ProtocolInterval = z.infer<typeof ProtocolInterval>
 
-const DAY_MS = 86_400_000
 const plusDays = (day: string, days: number) =>
   new Date(Date.parse(`${day}T00:00:00Z`) + days * DAY_MS).toISOString().slice(0, 10)
 
@@ -87,7 +87,7 @@ export const PreventiveRecord = z.object({
     }),
   ]),
   /** Who wrote it down. */
-  recordedBy: z.object({ id: z.uuid(), displayName: z.string() }),
+  recordedBy: StaffName,
 })
 export type PreventiveRecord = z.infer<typeof PreventiveRecord>
 
@@ -244,6 +244,13 @@ export type DueMarked = z.infer<typeof DueMarked>
 /** GET and PUT /api/p/{practiceId}/visits/{visitId}/recheck response: the recheck the visit asks for, until it is done. */
 export const VisitRecheck = z.object({ recheck: DueItem.nullable() })
 export type VisitRecheck = z.infer<typeof VisitRecheck>
+
+/** The headers of a change to a visit's recheck: the practice's, and the version it was made against. */
+export const RecheckHeaders = PracticeHeaders.extend({
+  /** The recheck's version as the person last read it, `"3"`; left out when none was asked for. Any other answers 412. */
+  'if-match': VersionTag.optional(),
+})
+export type RecheckHeaders = z.infer<typeof RecheckHeaders>
 
 /** PUT /api/p/{practiceId}/visits/{visitId}/recheck request: the recheck as it should stand; null takes it off. */
 export const RecheckChange = z.object({

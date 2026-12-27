@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { StockMovementKind } from './controlled-drugs.js'
+import { DAY_MS } from './days.js'
 import { Descriptions } from './descriptions.js'
 import { Batch, ProductKind, StockUnit } from './products.js'
 import { StaffName } from './visit-parts.js'
@@ -53,8 +54,6 @@ export type Stock = z.infer<typeof Stock>
 
 /** A batch whose last day is no further than this from today is expiring (spec #68: Reading). */
 export const EXPIRING_DAYS = 90
-
-const DAY_MS = 86_400_000
 
 /** Whether a batch that can be used today has at most `EXPIRING_DAYS` left. */
 export const isExpiring = (expiryOn: string, today: string): boolean =>

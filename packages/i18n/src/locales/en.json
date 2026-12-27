@@ -224,6 +224,10 @@
     "appointment": {
       "one": "appointment",
       "other": "appointments"
+    },
+    "weekUntil": {
+      "one": "week",
+      "other": "weeks"
     }
   },
   "invoice": {
@@ -325,7 +329,8 @@
       "title": "Remove the record?",
       "body": "“{{name}}”, {{date}}. For a record made by mistake. A medication given stays on the visit and its invoice.",
       "button": "Remove record",
-      "back": "Keep record"
+      "back": "Keep record",
+      "elsewhere": "“{{name}}”, {{date}}. For a record made by mistake."
     }
   },
   "empty": {
@@ -592,6 +597,10 @@
         "title": "The file could not be opened",
         "body": "Check the connection and try again."
       }
+    },
+    "dueBooked": {
+      "title": "Already booked",
+      "body": "A colleague has booked an appointment for this. See the due list."
     }
   },
   "notice": {
@@ -1274,7 +1283,7 @@
     "offered": "In use",
     "offeredHint": "Switched off, earlier records and dates stay",
     "howOften": "How often",
-    "whileYoung": "Under {{weeks}} weeks old: {{days}}"
+    "whileYoung": "Under {{weeks}} old: {{days}}"
   },
   "due": {
     "title": "Due list",

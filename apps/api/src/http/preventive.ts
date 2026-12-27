@@ -52,10 +52,7 @@ export const patientPreventiveRoute = createRoute({
     'The vaccines, dewormings and parasite treatments the patient was given, the last first, each with the product, its batch, the day and when the next one is due; what is due and not finished yet; and the active protocols of its species, each with how long until the next one and the products last given under it.',
   request: { params: PatientPath, headers: PracticeHeaders },
   responses: {
-    200: {
-      description: 'What was given and what is due',
-      content: { 'application/json': { schema: PatientPreventive } },
-    },
+    200: preventiveAnswer,
     404: { description: 'No such patient (problem details)' },
     ...refusals,
   },

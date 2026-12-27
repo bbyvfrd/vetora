@@ -16529,7 +16529,7 @@
       },
       "put": {
         "summary": "Ask for a recheck",
-        "description": "Writes the recheck as it should stand, or takes it off with null, also once the visit is completed: it is a plan and not part of the record. A visit asks for one at most.",
+        "description": "Writes the recheck as it should stand, or takes it off with null, also once the visit is completed: it is a plan and not part of the record. A visit asks for one at most: a change to it goes against its version in If-Match, and without one nothing is asked for yet.",
         "parameters": [
           {
             "schema": {
@@ -16556,6 +16556,15 @@
             },
             "required": true,
             "name": "vetora-location",
+            "in": "header"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^\"[1-9]\\d*\"$"
+            },
+            "required": false,
+            "name": "if-match",
             "in": "header"
           }
         ],
@@ -16796,6 +16805,9 @@
           },
           "409": {
             "description": "The patient is recorded as dead (problem details naming `deceased`)"
+          },
+          "412": {
+            "description": "The recheck changed since it was read (problem details)"
           },
           "503": {
             "description": "The practice is being updated (problem details)"

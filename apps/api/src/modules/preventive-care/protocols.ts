@@ -1,6 +1,7 @@
 import { and, asc, eq, sql } from 'drizzle-orm'
 import { PREVENTIVE_KINDS, sqlList } from '../../platform/db/domains.js'
 import { practiceContext } from '../../platform/request-context.js'
+import { holds } from '../../platform/rows.js'
 import { preventiveProtocol, preventiveRecord } from './schema.js'
 
 /** The practice's protocols (PT-3; spec #90; ADR 0017): how long until the next one, for each species. */
@@ -15,7 +16,7 @@ export const protocolName = (row: Pick<ProtocolRow, 'id' | 'kind' | 'nameAz' | '
 })
 
 /** Vaccines first, then worms, then parasites, each in the order they were added. */
-export const inOrder = [
+const inOrder = [
   sql`array_position(array[${sqlList(PREVENTIVE_KINDS)}], ${preventiveProtocol.kind})`,
   asc(preventiveProtocol.createdAt),
   asc(preventiveProtocol.id),
@@ -122,8 +123,7 @@ export async function addProtocol(
     .returning({ id: preventiveProtocol.id })
   if (added.length > 0) return 'added'
   const [stored] = await db.select().from(preventiveProtocol).where(eq(preventiveProtocol.id, id))
-  const same = Object.entries(row).every(([key, value]) => stored?.[key as keyof typeof row] === value)
-  return same ? 'existing' : 'taken'
+  return holds(stored, row) ? 'existing' : 'taken'
 }
 
 /** Change a protocol for what is given from now on; the dates that stand are the vet's, and stay. */

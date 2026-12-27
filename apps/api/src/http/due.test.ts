@@ -244,15 +244,49 @@ describe.skipIf(!databaseTestsEnabled())('the due list (#93, seam 2)', () => {
     expect(await listed(mine.patientId)).toEqual([])
   })
 
-  const ask = (visitId: string, recheck: { dueOn: string; reason: string } | null, login = vet) =>
-    send('PUT', `/visits/${visitId}/recheck`, { recheck }, { login })
+  it('one whose appointment nobody was seen at is due again the day after, and once booked nobody books it again', async () => {
+    const visit = await visited()
+    await due(visit.patientId, -3)
+    const { id, version } = await only(visit.patientId)
+    expect((await mark(id, version, { status: 'contacted', note: 'Zəng edək' })).status).toBe(200)
+    const tries = await Promise.all([book(visit, id), book(visit, id), book(visit, id)])
+    expect(tries.map(({ response }) => response.status).sort()).toEqual([200, 409, 409])
+    const refused = tries.filter(({ response }) => response.status === 409)
+    expect(await refused[0]?.response.json()).toMatchObject({ errors: [{ path: ['dueItemId'], code: 'booked' }] })
+    // Nothing was booked beside it.
+    for (const one of refused) expect((await practice.request(desk, `/appointments/${one.id}`)).status).toBe(404)
+    const kept = tries.find(({ response }) => response.status === 200)?.id as string
+    // Whoever booked it did not say what was said on the phone before.
+    expect(await only(visit.patientId)).toMatchObject({ appointment: { id: kept }, handled: { note: null } })
+
+    const s = ident(practice.schema)
+    const move = (days: number) =>
+      migrator.query(
+        `update ${s}.appointment set starts_at = $2::date + time '06:00', ends_at = $2::date + time '06:30' where id = $1`,
+        [kept, dateInBaku(days)],
+      )
+    await migrator.query(`alter table ${s}.appointment disable trigger user`)
+    await move(-1)
+    expect(await only(visit.patientId)).toMatchObject({ status: 'due', appointment: null })
+    await move(0)
+    expect(await only(visit.patientId)).toMatchObject({ status: 'booked' })
+    await move(-1)
+    await migrator.query(`alter table ${s}.appointment enable trigger user`)
+    expect((await book(visit, id)).response.status).toBe(200)
+  })
+
+  const ask = (
+    visitId: string,
+    recheck: { dueOn: string; reason: string } | null,
+    { login = vet, version = 0 }: { login?: Login; version?: number } = {},
+  ) => send('PUT', `/visits/${visitId}/recheck`, { recheck }, { login, version })
   const recheckOf = async (visitId: string) => (await read<VisitRecheck>(`/visits/${visitId}/recheck`)).recheck
 
   it('a visit asks for one recheck, changed, taken off, and done once the visit it led to is completed', async () => {
     const visit = await visited()
     expect(await recheckOf(visit.id)).toBeNull()
     const asked = { dueOn: dateInBaku(10), reason: 'Tikişlər' }
-    const answers = await Promise.all([1, 2, 3].map(() => ask(visit.id, asked, logins.assistant)))
+    const answers = await Promise.all([1, 2, 3].map(() => ask(visit.id, asked, { login: logins.assistant })))
     expect(answers.map(({ status }) => status)).toEqual([200, 200, 200])
     expect(await only(visit.patientId)).toMatchObject({
       protocol: null,
@@ -261,11 +295,17 @@ describe.skipIf(!databaseTestsEnabled())('the due list (#93, seam 2)', () => {
       status: 'due',
     })
     expect((await preventive(visit.patientId)).due).toMatchObject([{ protocol: null, recheck: { visitId: visit.id } }])
-    expect((await ask(visit.id, { dueOn: dateInBaku(12), reason: '' })).status).toBe(200)
+    // A change goes against what was read.
+    const { version } = await only(visit.patientId)
+    const later = { dueOn: dateInBaku(12), reason: '' }
+    expect((await ask(visit.id, later)).status).toBe(412)
+    expect((await ask(visit.id, later, { version })).status).toBe(200)
+    expect((await ask(visit.id, null, { version })).status).toBe(412)
     expect(await recheckOf(visit.id)).toMatchObject({ dueOn: dateInBaku(12), recheck: { reason: null } })
-    const past = await ask(visit.id, { dueOn: dateInBaku(-1), reason: '' })
+    const past = await ask(visit.id, { dueOn: dateInBaku(-1), reason: '' }, { version: version + 1 })
     expect(past.status).toBe(400)
     expect(await past.json()).toMatchObject({ errors: [{ path: ['recheck', 'dueOn'], code: 'past' }] })
+    expect((await ask(visit.id, null, { version: version + 1 })).status).toBe(200)
     expect((await ask(visit.id, null)).status).toBe(200)
     expect(await recheckOf(visit.id)).toBeNull()
 
@@ -279,6 +319,9 @@ describe.skipIf(!databaseTestsEnabled())('the due list (#93, seam 2)', () => {
     // Another is asked for, beside the one that took place.
     await ask(visit.id, asked)
     expect((await only(visit.patientId)).id).not.toBe(id)
+    // Whoever still had the first on their screen books an appointment, and no more.
+    expect((await book(visit, id)).response.status).toBe(200)
+    expect(await only(visit.patientId)).toMatchObject({ status: 'due' })
   })
 
   it('PT-4: no recheck of the dead, nor of a visit that is cancelled', async () => {
@@ -286,13 +329,15 @@ describe.skipIf(!databaseTestsEnabled())('the due list (#93, seam 2)', () => {
     const asked = { dueOn: dateInBaku(10), reason: '' }
     await ask(dead.id, asked)
     await ask(wrong.id, asked)
+    const { version: deadVersion } = await only(dead.patientId)
     await migrator.query(
       `update ${ident(practice.schema)}.patient set life_status = 'deceased', deceased_on = $2 where id = $1`,
       [dead.patientId, dateInBaku(0)],
     )
     const refused = await ask(dead.id, { ...asked, reason: 'x' })
     expect([refused.status, await refused.json()]).toMatchObject([409, { errors: [{ code: 'deceased' }] }])
-    expect((await ask(dead.id, null)).status).toBe(200)
+    expect(await recheckOf(dead.id)).toBeNull()
+    expect((await ask(dead.id, null, { version: deadVersion })).status).toBe(200)
 
     const { version } = await read<Visit>(`/visits/${wrong.id}`)
     expect((await send('POST', `/visits/${wrong.id}/cancel`, undefined, { login: vet, version })).status).toBe(200)
@@ -308,7 +353,7 @@ describe.skipIf(!databaseTestsEnabled())('the due list (#93, seam 2)', () => {
     const list = `/due?from=${dateInBaku(0)}&until=${dateInBaku(1)}`
     expect((await practice.request(logins.groomer, list)).status).toBe(403)
     expect((await mark(id, version, { status: 'done', note: '' }, logins.groomer)).status).toBe(403)
-    expect((await ask(visit.id, null, desk)).status).toBe(403)
+    expect((await ask(visit.id, null, { login: desk })).status).toBe(403)
     expect((await practice.request(logins.groomer, `/visits/${visit.id}/recheck`)).status).toBe(403)
     for (const [from, until] of [
       [0, -1],

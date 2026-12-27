@@ -342,6 +342,27 @@ describe.skipIf(!databaseTestsEnabled())('preventive care (#91, #92, seam 2)', (
     expect(await written(patientId)).toEqual({ records: 0, due: 0, given: 0 })
   })
 
+  it('a record taken off that was not the latest leaves what is due, and what was finished by hand, as it is', async () => {
+    const { patientId } = await visited()
+    const rabies = await protocolOf(patientId)
+    const [older, latest] = [uuidv7(), uuidv7()]
+    await write(patientId, elsewhere(rabies, 700, -335), { id: older })
+    await write(patientId, elsewhere(rabies, 400, -35), { id: latest })
+    const [item] = (await preventive(patientId)).due
+    const done = await practice.request(logins.receptionist, `/due/${item?.id}`, {
+      method: 'PUT',
+      body: { status: 'done', note: 'Başqa klinikada edilib' },
+      headers: { 'if-match': `"${item?.version}"` },
+    })
+    expect(done.status).toBe(200)
+    expect((await takeOff(patientId, older)).status).toBe(200)
+    expect(await dueOn(patientId)).toEqual([])
+    const { rows } = await migrator.query(`select status, note from ${ident(practice.schema)}.due_item where id = $1`, [
+      item?.id,
+    ])
+    expect(rows).toEqual([{ status: 'done', note: 'Başqa klinikada edilib' }])
+  })
+
   it('a record taken off takes what it made due with it, and the one before it counts again', async () => {
     const visit = await visited()
     const { patientId } = visit

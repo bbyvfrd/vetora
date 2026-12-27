@@ -48,7 +48,7 @@ async function opened({
   language?: (typeof languages)[number]
   role?: StaffRole
   held?: DueItem | null
-  refuse?: () => Answer
+  refuse?: () => Answer | undefined
   /** An answer in place of the recheck as it is read. */
   read?: () => Answer | undefined
 } = {}) {
@@ -56,6 +56,7 @@ async function opened({
   const me = meOf()
   stubPrescriptionApi(fetchMock, [], { ...me, language, practice: { ...me.practice, roles: [role] } })
   const sent: RecheckChange[] = []
+  const against: (string | null)[] = []
   let now = held
   const routed = fetchMock.getMockImplementation() as typeof fetch
   fetchMock.mockImplementation(async (input, init) => {
@@ -64,6 +65,7 @@ async function opened({
     if (request.method === 'PUT') {
       const change: RecheckChange = await request.json()
       sent.push(change)
+      against.push(request.headers.get('if-match'))
       const refused = refuse?.()
       if (refused) return refused as Response
       const { dueOn, reason } = change.recheck ?? {}
@@ -73,7 +75,7 @@ async function opened({
   })
   renderApp(`/visits/${visitId}`)
   await screen.findByRole('region', { name: t('visit.note') })
-  return { sent, user: userEvent.setup() }
+  return { sent, against, user: userEvent.setup() }
 }
 const card = () => screen.findByRole('region', { name: t('recheck.title') })
 
@@ -85,7 +87,7 @@ describe('the recheck on the visit page (#93, seam 3)', () => {
   })
 
   it.each(languages)('%s: it is set by when and what for, changed, and taken off', async (language) => {
-    const { sent, user } = await opened({ language })
+    const { sent, against, user } = await opened({ language })
     await user.click(await within(await card()).findByRole('button', { name: t('recheck.set') }))
     const dialog = async () => within(await screen.findByRole('dialog', { name: t('recheck.title') }))
     const field = async (key: string) => (await dialog()).getByRole('textbox', { name: new RegExp(`^${t(key)}`) })
@@ -109,6 +111,7 @@ describe('the recheck on the visit page (#93, seam 3)', () => {
     expect(await screen.findByText(t('toast.recheck.removed'))).toBeInTheDocument()
     expect(await within(await card()).findByText(t('empty.recheck.title'))).toBeInTheDocument()
     expect(sent).toEqual([{ recheck: { dueOn: inTen, reason: 'Tikişlər' } }, { recheck: null }])
+    expect(against).toEqual([null, '"1"'])
     expect(violationsOf(await axe(document.body, axeOptions))).toEqual([])
   })
 
@@ -134,6 +137,27 @@ describe('the recheck on the visit page (#93, seam 3)', () => {
     const dialog = within(await screen.findByRole('dialog'))
     await user.click(dialog.getByRole('button', { name: 'Save' }))
     expect(await dialog.findByText(t('error.deceased.title'))).toBeInTheDocument()
+  })
+
+  it('changed by a colleague meanwhile, it is read again and what was typed stays', async () => {
+    let first = true
+    const { against, user } = await opened({
+      held: recheck,
+      refuse: () => {
+        const stale = first
+        first = false
+        return stale ? problemAnswer(412, 'Stale') : undefined
+      },
+      read: () => (first ? undefined : (Response.json({ recheck: { ...recheck, version: 5 } }) as Response)),
+    })
+    await user.click(await within(await card()).findByRole('button', { name: 'Edit: Recheck' }))
+    const dialog = within(await screen.findByRole('dialog'))
+    await user.type(dialog.getByRole('textbox', { name: /^What for/ }), ' x')
+    await user.click(dialog.getByRole('button', { name: 'Save' }))
+    await user.click(await dialog.findByRole('button', { name: t('error.conflict.button') }))
+    await waitFor(() => expect(dialog.queryByText(t('error.conflict.title'))).toBeNull())
+    await user.click(dialog.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(against).toEqual(['"1"', '"5"']))
   })
 
   it('unread, it is asked for again', async () => {

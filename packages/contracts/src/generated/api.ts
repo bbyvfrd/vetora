@@ -8619,13 +8619,14 @@ export interface paths {
         };
         /**
          * Ask for a recheck
-         * @description Writes the recheck as it should stand, or takes it off with null, also once the visit is completed: it is a plan and not part of the record. A visit asks for one at most.
+         * @description Writes the recheck as it should stand, or takes it off with null, also once the visit is completed: it is a plan and not part of the record. A visit asks for one at most: a change to it goes against its version in If-Match, and without one nothing is asked for yet.
          */
         put: {
             parameters: {
                 query?: never;
                 header: {
                     "vetora-location": string;
+                    "if-match"?: string;
                 };
                 path: {
                     practiceId: string;
@@ -8726,6 +8727,13 @@ export interface paths {
                 };
                 /** @description The patient is recorded as dead (problem details naming `deceased`) */
                 409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The recheck changed since it was read (problem details) */
+                412: {
                     headers: {
                         [name: string]: unknown;
                     };

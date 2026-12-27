@@ -17,6 +17,7 @@ import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
 import { api } from '../api/client'
 import { recheckQuery } from '../api/due'
+import { against } from '../api/patients'
 import { visitParams } from '../api/visits'
 import { practiceToday } from '../time'
 import { ChangeProblem, useChanges } from './changes'
@@ -42,8 +43,12 @@ export function RecheckCard({ me, visit }: { me: Me; visit: Visit }) {
   if (!writes && asked.data && !recheck) return null
 
   const save = async (change: RecheckChange) => {
+    const params = visitParams(me, visit.id)
     const saved = await changes.send(() =>
-      api.PUT('/api/p/{practiceId}/visits/{visitId}/recheck', { params: visitParams(me, visit.id), body: change }),
+      api.PUT('/api/p/{practiceId}/visits/{visitId}/recheck', {
+        params: { ...params, header: recheck ? against(me, recheck.version) : params.header },
+        body: change,
+      }),
     )
     if (!saved) return
     toast({ title: t(change.recheck ? 'toast.recheck.saved' : 'toast.recheck.removed'), status: 'success' })
@@ -82,7 +87,15 @@ export function RecheckCard({ me, visit }: { me: Me; visit: Visit }) {
         <RecheckDialog
           recheck={recheck}
           today={practiceToday(me.practice.timeZone)}
-          failed={<ChangeProblem problem={changes.problem} />}
+          failed={
+            <ChangeProblem
+              problem={changes.problem}
+              onReload={() => {
+                changes.clearProblem()
+                void asked.refetch()
+              }}
+            />
+          }
           sending={changes.sending}
           onSave={save}
           onClose={() => setEditing(false)}

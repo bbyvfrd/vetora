@@ -24,7 +24,6 @@ import type { Context } from 'hono'
 import { clientCard, clientNames } from '../modules/client/index.js'
 import { visitOfAppointment } from '../modules/clinical-record/index.js'
 import { patientCard, patientNames } from '../modules/patient/index.js'
-import { bookDue } from '../modules/preventive-care/index.js'
 import {
   type AppointmentChange,
   appointmentsBetween,
@@ -41,6 +40,7 @@ import {
   scheduleSetup,
 } from '../modules/scheduling/index.js'
 import { problem } from '../platform/problem.js'
+import { bookForDue } from './due.js'
 import type { Env } from './env.js'
 import { practiceRoute, refusals } from './practice-context.js'
 import { bringProblem } from './registration.js'
@@ -313,6 +313,10 @@ const REFUSED: Record<AppointmentRefusal, string> = {
 const refused = (c: Context<Env>, { field, code }: PlanRefusal) =>
   problem(c, 409, REFUSED[code], { errors: [{ path: [field], code, message: REFUSED[code] }] })
 
+/** A colleague has booked an appointment for the same thing due; the rollback takes this one back. */
+const dueBookedProblem = (c: Context<Env>) =>
+  problem(c, 409, 'Booked already', { errors: [{ path: ['dueItemId'], code: 'booked', message: 'Booked already' }] })
+
 export const putAppointment: RouteHandler<typeof bookRoute, Env> = async (c) => {
   const { appointmentId: id } = c.req.valid('param')
   const input = c.req.valid('json')
@@ -325,8 +329,10 @@ export const putAppointment: RouteHandler<typeof bookRoute, Env> = async (c) => 
     case 'refused':
       return refused(c, outcome.refused)
     case 'booked':
-      if (input.dueItemId && !(await bookDue(input.dueItemId, input.patientId, id))) {
-        return problem(c, 409, 'The patient is not due for this')
+      if (input.dueItemId) {
+        const noted = await bookForDue(input.dueItemId, { patientId: input.patientId, appointmentId: id })
+        if (noted === 'not-due') return problem(c, 409, 'The patient is not due for this')
+        if (noted === 'booked') return dueBookedProblem(c)
       }
       return c.json({ id, version: outcome.version }, 200)
     case 'existing':

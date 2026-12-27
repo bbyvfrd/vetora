@@ -64,28 +64,17 @@ export function DuePage() {
       ),
     },
     {
+      // The day is under it: beside it, the actions would leave the screen of a small laptop.
       key: 'what',
       header: t('due.what'),
-      render: (item) => (
-        <>
-          {nameOf(item)}
-          {item.recheck?.reason ? <div className="caption">{item.recheck.reason}</div> : null}
-        </>
-      ),
-    },
-    {
-      key: 'dueOn',
-      header: t('due.on'),
-      render: ({ dueOn }) => {
-        const { status, statusLabel } = dueStatus(t, dueOn, today)
+      render: (item) => {
+        const { status, statusLabel } = dueStatus(t, item.dueOn, today)
         return (
           <>
-            {formatDate(dueOn)}
-            {statusLabel ? (
-              <div>
-                <Badge status={status}>{statusLabel}</Badge>
-              </div>
-            ) : null}
+            {nameOf(item)}
+            {item.recheck?.reason ? <div className="caption">{item.recheck.reason}</div> : null}
+            <div>{formatDate(item.dueOn)}</div>
+            {statusLabel ? <Badge status={status}>{statusLabel}</Badge> : null}
           </>
         )
       },
@@ -100,7 +89,7 @@ export function DuePage() {
         if (item.status === 'booked') return null
         const what = `${item.patient.name}, ${nameOf(item)}`
         return (
-          <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-2)' }}>
             <Button size="sm" aria-label={`${t('appointment.book')}: ${what}`} onClick={() => void book(item)}>
               {t('appointment.book')}
             </Button>

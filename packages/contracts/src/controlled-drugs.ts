@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { DAY_MS } from './days.js'
 import { Descriptions } from './descriptions.js'
 import { CalendarDay, PracticePath } from './practice.js'
 import { Batch, StockUnit } from './products.js'
@@ -33,8 +34,6 @@ export type ControlledDrugPath = z.infer<typeof ControlledDrugPath>
 
 /** The longest period read at once: a year and its leap day. */
 export const REGISTER_DAYS_MAX = 366
-
-const DAY_MS = 86_400_000
 
 /** Whether the register is read from `from` to `to`, two `YYYY-MM-DD` days: in order, and not above the longest period. */
 export function isRegisterPeriod({ from, to }: { from: string; to: string }): boolean {

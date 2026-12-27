@@ -106,7 +106,7 @@ describe('the protocols (#92, seam 3)', () => {
     expect(rows()).toEqual([
       [
         ...named(deworming, species[0] as (typeof species)[number]),
-        `${days(90)}${i18next.t('protocol.whileYoung', { weeks: 26, days: days(30) })}`,
+        `${days(90)}${i18next.t('protocol.whileYoung', { weeks: formatCount(26, i18next.t('count.weekUntil', { returnObjects: true })), days: days(30) })}`,
         t('answer.no'),
       ],
       [...named(rabies, species[1] as (typeof species)[number]), days(365), t('answer.yes')],

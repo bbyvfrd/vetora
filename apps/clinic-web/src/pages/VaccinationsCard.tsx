@@ -171,7 +171,7 @@ export function VaccinationsCard({ me, patient }: { me: Me; patient: PatientReco
         >
           {failed()}
           <p>
-            {t('confirm.vaccinationRemove.body', {
+            {t(`confirm.vaccinationRemove.${removing.source.at === 'visit' ? 'body' : 'elsewhere'}`, {
               name: nameIn(removing.protocol.name, language),
               date: formatDate(removing.givenOn),
             })}

@@ -234,6 +234,24 @@ describe('the due list (#93, seam 3)', () => {
     expect(await screen.findByText('Phone number not copied')).toBeInTheDocument()
   })
 
+  it('booked by a colleague meanwhile, it is not booked twice, and what was filled in stays', async () => {
+    const book = () =>
+      Response.json(
+        { title: 'x', status: 409, errors: [{ path: ['dueItemId'], code: 'booked', message: 'x' }] },
+        { status: 409 },
+      )
+    const { user } = await opened('en', { book })
+    await rows()
+    await press(user, 'appointment.book', 'Reks, Rabies')
+    const type = await screen.findByRole('combobox', { name: new RegExp(`^${t('appointment.type')}`) })
+    await user.selectOptions(type, 'Vaccination')
+    const time = screen.getByRole('combobox', { name: new RegExp(`^${t('appointment.time')}`) })
+    await user.type(time, '10:00{Tab}')
+    await press(user, 'appointment.book')
+    expect(await screen.findByText(t('error.dueBooked.title'))).toBeInTheDocument()
+    expect(time).toHaveValue('10:00')
+  })
+
   it('an appointment is booked for what is due, its reason said already, and the list is there again', async () => {
     const { user, asked, router } = await opened('en')
     await rows()

@@ -48,7 +48,10 @@ export function ProtocolsPage() {
           {inDays(days)}
           {young ? (
             <div className="caption">
-              {t('protocol.whileYoung', { weeks: young.untilWeeks, days: inDays(young.days) })}
+              {t('protocol.whileYoung', {
+                weeks: formatCount(young.untilWeeks, t('count.weekUntil', { returnObjects: true })),
+                days: inDays(young.days),
+              })}
             </div>
           ) : null}
         </>
