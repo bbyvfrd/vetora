@@ -2094,7 +2094,7 @@
     "/api/p/{practiceId}/visits/{visitId}/cancel": {
       "post": {
         "summary": "Cancel a draft visit",
-        "description": "Discards a draft visit opened by mistake, against the version in If-Match, with its draft prescription and its draft invoice; a completed one is refused, and so is one with an issued prescription or whose invoice is issued.",
+        "description": "Discards a draft visit opened by mistake, against the version in If-Match, with its draft prescription, its draft invoice and the recheck it asked for; a completed one is refused, and so is one with an issued prescription or whose invoice is issued.",
         "parameters": [
           {
             "schema": {
@@ -4805,7 +4805,7 @@
       },
       "put": {
         "summary": "Book an appointment",
-        "description": "Books a registered client and patient at the request's location, unconfirmed: the type sets how long it lasts and whether it takes a room, the first free one when none is named. The id is a UUID v7 the client generates: the same request again changes nothing.",
+        "description": "Books a registered client and patient at the request's location, unconfirmed: the type sets how long it lasts and whether it takes a room, the first free one when none is named. With a due item of the patient's, that one is booked by it. The id is a UUID v7 the client generates: the same request again changes nothing.",
         "parameters": [
           {
             "schema": {
@@ -4880,6 +4880,10 @@
                   "patientId": {
                     "type": "string",
                     "format": "uuid"
+                  },
+                  "dueItemId": {
+                    "type": "string",
+                    "format": "uuid"
                   }
                 },
                 "required": [
@@ -4932,7 +4936,7 @@
             "description": "Not a member, a practice not active, or an action the roles may not perform (problem details)"
           },
           "409": {
-            "description": "The vet or the room is booked at that time (`taken`), no room is free (`none_free`), the day is over (`past`), or the type, the vet or the room is not offered (`not_offered`), each beside its field; the patient is not the client's, or the id is another appointment, or this one asked for otherwise"
+            "description": "The vet or the room is booked at that time (`taken`), no room is free (`none_free`), the day is over (`past`), or the type, the vet or the room is not offered (`not_offered`), each beside its field; the patient is not the client's, or the due item is not the patient's, or the id is another appointment, or this one asked for otherwise"
           },
           "503": {
             "description": "The practice is being updated (problem details)"
@@ -14145,6 +14149,3378 @@
         }
       }
     },
+    "/api/p/{practiceId}/patients/{patientId}/preventive": {
+      "get": {
+        "summary": "A patient's vaccinations and what is due",
+        "description": "The vaccines, dewormings and parasite treatments the patient was given, the last first, each with the product, its batch, the day and when the next one is due; what is due and not finished yet; and the active protocols of its species, each with how long until the next one and the products last given under it.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "practiceId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "patientId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "vetora-location",
+            "in": "header"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "What was given and what is due",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "records": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "protocol": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "vaccine",
+                                  "deworming",
+                                  "parasite"
+                                ]
+                              },
+                              "name": {
+                                "type": "object",
+                                "properties": {
+                                  "az": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "ru": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "en": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "az",
+                                  "ru",
+                                  "en"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "kind",
+                              "name"
+                            ]
+                          },
+                          "givenOn": {
+                            "type": "string",
+                            "format": "date"
+                          },
+                          "nextDueOn": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "date"
+                          },
+                          "source": {
+                            "oneOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "at": {
+                                    "type": "string",
+                                    "enum": [
+                                      "visit"
+                                    ]
+                                  },
+                                  "visitId": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "administrationId": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "names": {
+                                    "type": "object",
+                                    "properties": {
+                                      "az": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "ru": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "en": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "az",
+                                      "ru",
+                                      "en"
+                                    ]
+                                  },
+                                  "strength": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "batch": {
+                                    "type": "object",
+                                    "properties": {
+                                      "number": {
+                                        "type": "string"
+                                      },
+                                      "expiryOn": {
+                                        "type": "string",
+                                        "format": "date"
+                                      }
+                                    },
+                                    "required": [
+                                      "number",
+                                      "expiryOn"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "at",
+                                  "visitId",
+                                  "administrationId",
+                                  "names",
+                                  "strength",
+                                  "batch"
+                                ]
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "at": {
+                                    "type": "string",
+                                    "enum": [
+                                      "elsewhere"
+                                    ]
+                                  },
+                                  "product": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "batchNumber": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "at",
+                                  "product",
+                                  "batchNumber"
+                                ]
+                              }
+                            ]
+                          },
+                          "recordedBy": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "displayName": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "displayName"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "protocol",
+                          "givenOn",
+                          "nextDueOn",
+                          "source",
+                          "recordedBy"
+                        ]
+                      }
+                    },
+                    "due": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "version": {
+                            "type": "integer",
+                            "exclusiveMinimum": 0
+                          },
+                          "protocol": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "vaccine",
+                                  "deworming",
+                                  "parasite"
+                                ]
+                              },
+                              "name": {
+                                "type": "object",
+                                "properties": {
+                                  "az": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "ru": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "en": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "az",
+                                  "ru",
+                                  "en"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "kind",
+                              "name"
+                            ]
+                          },
+                          "recheck": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "visitId": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "reason": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "visitId",
+                              "reason"
+                            ]
+                          },
+                          "dueOn": {
+                            "type": "string",
+                            "format": "date"
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "due",
+                              "contacted",
+                              "booked"
+                            ]
+                          },
+                          "handled": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "by": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "displayName": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "displayName"
+                                ]
+                              },
+                              "at": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "note": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "by",
+                              "at",
+                              "note"
+                            ]
+                          },
+                          "appointment": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "startsAt": {
+                                "type": "string",
+                                "format": "date-time"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "startsAt"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "version",
+                          "protocol",
+                          "recheck",
+                          "dueOn",
+                          "status",
+                          "handled",
+                          "appointment"
+                        ]
+                      }
+                    },
+                    "protocols": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "vaccine",
+                              "deworming",
+                              "parasite"
+                            ]
+                          },
+                          "name": {
+                            "type": "object",
+                            "properties": {
+                              "az": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "ru": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "en": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "az",
+                              "ru",
+                              "en"
+                            ]
+                          },
+                          "interval": {
+                            "type": "object",
+                            "properties": {
+                              "days": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 3650
+                              },
+                              "young": {
+                                "type": [
+                                  "object",
+                                  "null"
+                                ],
+                                "properties": {
+                                  "untilWeeks": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 260
+                                  },
+                                  "days": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 3650
+                                  }
+                                },
+                                "required": [
+                                  "untilWeeks",
+                                  "days"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "days",
+                              "young"
+                            ]
+                          },
+                          "productIds": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "format": "uuid"
+                            }
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "kind",
+                          "name",
+                          "interval",
+                          "productIds"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "records",
+                    "due",
+                    "protocols"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed, or no location header or one not of this practice (problem details)"
+          },
+          "401": {
+            "description": "No session (problem details)"
+          },
+          "403": {
+            "description": "Not a member, a practice not active, or an action the roles may not perform (problem details)"
+          },
+          "404": {
+            "description": "No such patient (problem details)"
+          },
+          "503": {
+            "description": "The practice is being updated (problem details)"
+          }
+        }
+      }
+    },
+    "/api/p/{practiceId}/patients/{patientId}/preventive/{recordId}": {
+      "put": {
+        "summary": "Write down what a patient was given elsewhere",
+        "description": "Records a vaccine, a deworming or a parasite treatment given at another clinic or by the owner, as the passport has it. The latest one given under a protocol says what is due: an older one changes nothing. The id is a UUID v7 the client generates: the same request again changes nothing.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "practiceId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "patientId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "recordId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "vetora-location",
+            "in": "header"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "protocolId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "givenOn": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "nextDueOn": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "format": "date"
+                  },
+                  "product": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "batchNumber": {
+                    "type": "string",
+                    "maxLength": 60
+                  }
+                },
+                "required": [
+                  "protocolId",
+                  "givenOn",
+                  "nextDueOn",
+                  "product",
+                  "batchNumber"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "What was given and what is due",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "records": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "protocol": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "vaccine",
+                                  "deworming",
+                                  "parasite"
+                                ]
+                              },
+                              "name": {
+                                "type": "object",
+                                "properties": {
+                                  "az": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "ru": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "en": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "az",
+                                  "ru",
+                                  "en"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "kind",
+                              "name"
+                            ]
+                          },
+                          "givenOn": {
+                            "type": "string",
+                            "format": "date"
+                          },
+                          "nextDueOn": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "date"
+                          },
+                          "source": {
+                            "oneOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "at": {
+                                    "type": "string",
+                                    "enum": [
+                                      "visit"
+                                    ]
+                                  },
+                                  "visitId": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "administrationId": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "names": {
+                                    "type": "object",
+                                    "properties": {
+                                      "az": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "ru": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "en": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "az",
+                                      "ru",
+                                      "en"
+                                    ]
+                                  },
+                                  "strength": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "batch": {
+                                    "type": "object",
+                                    "properties": {
+                                      "number": {
+                                        "type": "string"
+                                      },
+                                      "expiryOn": {
+                                        "type": "string",
+                                        "format": "date"
+                                      }
+                                    },
+                                    "required": [
+                                      "number",
+                                      "expiryOn"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "at",
+                                  "visitId",
+                                  "administrationId",
+                                  "names",
+                                  "strength",
+                                  "batch"
+                                ]
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "at": {
+                                    "type": "string",
+                                    "enum": [
+                                      "elsewhere"
+                                    ]
+                                  },
+                                  "product": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "batchNumber": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "at",
+                                  "product",
+                                  "batchNumber"
+                                ]
+                              }
+                            ]
+                          },
+                          "recordedBy": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "displayName": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "displayName"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "protocol",
+                          "givenOn",
+                          "nextDueOn",
+                          "source",
+                          "recordedBy"
+                        ]
+                      }
+                    },
+                    "due": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "version": {
+                            "type": "integer",
+                            "exclusiveMinimum": 0
+                          },
+                          "protocol": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "vaccine",
+                                  "deworming",
+                                  "parasite"
+                                ]
+                              },
+                              "name": {
+                                "type": "object",
+                                "properties": {
+                                  "az": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "ru": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "en": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "az",
+                                  "ru",
+                                  "en"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "kind",
+                              "name"
+                            ]
+                          },
+                          "recheck": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "visitId": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "reason": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "visitId",
+                              "reason"
+                            ]
+                          },
+                          "dueOn": {
+                            "type": "string",
+                            "format": "date"
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "due",
+                              "contacted",
+                              "booked"
+                            ]
+                          },
+                          "handled": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "by": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "displayName": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "displayName"
+                                ]
+                              },
+                              "at": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "note": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "by",
+                              "at",
+                              "note"
+                            ]
+                          },
+                          "appointment": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "startsAt": {
+                                "type": "string",
+                                "format": "date-time"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "startsAt"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "version",
+                          "protocol",
+                          "recheck",
+                          "dueOn",
+                          "status",
+                          "handled",
+                          "appointment"
+                        ]
+                      }
+                    },
+                    "protocols": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "vaccine",
+                              "deworming",
+                              "parasite"
+                            ]
+                          },
+                          "name": {
+                            "type": "object",
+                            "properties": {
+                              "az": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "ru": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "en": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "az",
+                              "ru",
+                              "en"
+                            ]
+                          },
+                          "interval": {
+                            "type": "object",
+                            "properties": {
+                              "days": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 3650
+                              },
+                              "young": {
+                                "type": [
+                                  "object",
+                                  "null"
+                                ],
+                                "properties": {
+                                  "untilWeeks": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 260
+                                  },
+                                  "days": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 3650
+                                  }
+                                },
+                                "required": [
+                                  "untilWeeks",
+                                  "days"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "days",
+                              "young"
+                            ]
+                          },
+                          "productIds": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "format": "uuid"
+                            }
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "kind",
+                          "name",
+                          "interval",
+                          "productIds"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "records",
+                    "due",
+                    "protocols"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed, or no location header or one not of this practice (problem details)"
+          },
+          "401": {
+            "description": "No session (problem details)"
+          },
+          "403": {
+            "description": "Not a member, a practice not active, or an action the roles may not perform (problem details)"
+          },
+          "404": {
+            "description": "No such patient, or protocol of the species (problem details)"
+          },
+          "409": {
+            "description": "The id is another record (problem details)"
+          },
+          "503": {
+            "description": "The practice is being updated (problem details)"
+          }
+        }
+      }
+    },
+    "/api/p/{practiceId}/patients/{patientId}/preventive/{recordId}/remove": {
+      "post": {
+        "summary": "Take off a record written by mistake",
+        "description": "What the record had made due is due no more, and the one before it counts again. What was given at a visit stays given and charged, and its record is taken off by whoever may give. Taking it off twice changes nothing.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "practiceId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "patientId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "recordId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "vetora-location",
+            "in": "header"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "What was given and what is due",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "records": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "protocol": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "vaccine",
+                                  "deworming",
+                                  "parasite"
+                                ]
+                              },
+                              "name": {
+                                "type": "object",
+                                "properties": {
+                                  "az": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "ru": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "en": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "az",
+                                  "ru",
+                                  "en"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "kind",
+                              "name"
+                            ]
+                          },
+                          "givenOn": {
+                            "type": "string",
+                            "format": "date"
+                          },
+                          "nextDueOn": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "date"
+                          },
+                          "source": {
+                            "oneOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "at": {
+                                    "type": "string",
+                                    "enum": [
+                                      "visit"
+                                    ]
+                                  },
+                                  "visitId": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "administrationId": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "names": {
+                                    "type": "object",
+                                    "properties": {
+                                      "az": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "ru": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "en": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "az",
+                                      "ru",
+                                      "en"
+                                    ]
+                                  },
+                                  "strength": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "batch": {
+                                    "type": "object",
+                                    "properties": {
+                                      "number": {
+                                        "type": "string"
+                                      },
+                                      "expiryOn": {
+                                        "type": "string",
+                                        "format": "date"
+                                      }
+                                    },
+                                    "required": [
+                                      "number",
+                                      "expiryOn"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "at",
+                                  "visitId",
+                                  "administrationId",
+                                  "names",
+                                  "strength",
+                                  "batch"
+                                ]
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "at": {
+                                    "type": "string",
+                                    "enum": [
+                                      "elsewhere"
+                                    ]
+                                  },
+                                  "product": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "batchNumber": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "at",
+                                  "product",
+                                  "batchNumber"
+                                ]
+                              }
+                            ]
+                          },
+                          "recordedBy": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "displayName": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "displayName"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "protocol",
+                          "givenOn",
+                          "nextDueOn",
+                          "source",
+                          "recordedBy"
+                        ]
+                      }
+                    },
+                    "due": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "version": {
+                            "type": "integer",
+                            "exclusiveMinimum": 0
+                          },
+                          "protocol": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "vaccine",
+                                  "deworming",
+                                  "parasite"
+                                ]
+                              },
+                              "name": {
+                                "type": "object",
+                                "properties": {
+                                  "az": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "ru": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "en": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "az",
+                                  "ru",
+                                  "en"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "kind",
+                              "name"
+                            ]
+                          },
+                          "recheck": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "visitId": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "reason": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "visitId",
+                              "reason"
+                            ]
+                          },
+                          "dueOn": {
+                            "type": "string",
+                            "format": "date"
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "due",
+                              "contacted",
+                              "booked"
+                            ]
+                          },
+                          "handled": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "by": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "displayName": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "displayName"
+                                ]
+                              },
+                              "at": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "note": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "by",
+                              "at",
+                              "note"
+                            ]
+                          },
+                          "appointment": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "startsAt": {
+                                "type": "string",
+                                "format": "date-time"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "startsAt"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "version",
+                          "protocol",
+                          "recheck",
+                          "dueOn",
+                          "status",
+                          "handled",
+                          "appointment"
+                        ]
+                      }
+                    },
+                    "protocols": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "vaccine",
+                              "deworming",
+                              "parasite"
+                            ]
+                          },
+                          "name": {
+                            "type": "object",
+                            "properties": {
+                              "az": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "ru": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "en": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "az",
+                              "ru",
+                              "en"
+                            ]
+                          },
+                          "interval": {
+                            "type": "object",
+                            "properties": {
+                              "days": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 3650
+                              },
+                              "young": {
+                                "type": [
+                                  "object",
+                                  "null"
+                                ],
+                                "properties": {
+                                  "untilWeeks": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 260
+                                  },
+                                  "days": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 3650
+                                  }
+                                },
+                                "required": [
+                                  "untilWeeks",
+                                  "days"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "days",
+                              "young"
+                            ]
+                          },
+                          "productIds": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "format": "uuid"
+                            }
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "kind",
+                          "name",
+                          "interval",
+                          "productIds"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "records",
+                    "due",
+                    "protocols"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed, or no location header or one not of this practice (problem details)"
+          },
+          "401": {
+            "description": "No session (problem details)"
+          },
+          "403": {
+            "description": "Not a member, a practice not active, or an action the roles may not perform (problem details)"
+          },
+          "404": {
+            "description": "No such record of the patient (problem details)"
+          },
+          "503": {
+            "description": "The practice is being updated (problem details)"
+          }
+        }
+      }
+    },
+    "/api/p/{practiceId}/due": {
+      "get": {
+        "summary": "What is due",
+        "description": "What the living patients are due for from one day to another and nobody has finished, the first due first: vaccinations, dewormings, parasite treatments and rechecks, each with the owner as of today and their phone, and what was last done about it. One whose appointment was cancelled, missed, or is over without it is due again.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "practiceId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "required": true,
+            "name": "from",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "required": true,
+            "name": "until",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "vetora-location",
+            "in": "header"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "What is due",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "version": {
+                            "type": "integer",
+                            "exclusiveMinimum": 0
+                          },
+                          "protocol": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "vaccine",
+                                  "deworming",
+                                  "parasite"
+                                ]
+                              },
+                              "name": {
+                                "type": "object",
+                                "properties": {
+                                  "az": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "ru": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "en": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "az",
+                                  "ru",
+                                  "en"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "kind",
+                              "name"
+                            ]
+                          },
+                          "recheck": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "visitId": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "reason": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "visitId",
+                              "reason"
+                            ]
+                          },
+                          "dueOn": {
+                            "type": "string",
+                            "format": "date"
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "due",
+                              "contacted",
+                              "booked"
+                            ]
+                          },
+                          "handled": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "by": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "displayName": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "displayName"
+                                ]
+                              },
+                              "at": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "note": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "by",
+                              "at",
+                              "note"
+                            ]
+                          },
+                          "appointment": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "startsAt": {
+                                "type": "string",
+                                "format": "date-time"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "startsAt"
+                            ]
+                          },
+                          "patient": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "species": {
+                                "type": "object",
+                                "properties": {
+                                  "az": {
+                                    "type": "string"
+                                  },
+                                  "ru": {
+                                    "type": "string"
+                                  },
+                                  "en": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "az",
+                                  "ru",
+                                  "en"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "name",
+                              "species"
+                            ]
+                          },
+                          "client": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "firstName": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "lastName": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "patronymic": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "phone": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "firstName",
+                              "lastName",
+                              "patronymic",
+                              "phone"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "version",
+                          "protocol",
+                          "recheck",
+                          "dueOn",
+                          "status",
+                          "handled",
+                          "appointment",
+                          "patient",
+                          "client"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed, or no location header or one not of this practice (problem details)"
+          },
+          "401": {
+            "description": "No session (problem details)"
+          },
+          "403": {
+            "description": "Not a member, a practice not active, or an action the roles may not perform (problem details)"
+          },
+          "503": {
+            "description": "The practice is being updated (problem details)"
+          }
+        }
+      }
+    },
+    "/api/p/{practiceId}/due/{dueItemId}": {
+      "put": {
+        "summary": "Say what became of something due",
+        "description": "The client was contacted, declined, or it is done, with a note, as the person says now, against the version in If-Match. Declined or done, it leaves the list.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "practiceId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "dueItemId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "vetora-location",
+            "in": "header"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^\"[1-9]\\d*\"$"
+            },
+            "required": true,
+            "name": "if-match",
+            "in": "header"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "contacted",
+                      "declined",
+                      "done"
+                    ]
+                  },
+                  "note": {
+                    "type": "string",
+                    "maxLength": 500
+                  }
+                },
+                "required": [
+                  "status",
+                  "note"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Its version",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "version": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "version"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed, or no location header or one not of this practice (problem details)"
+          },
+          "401": {
+            "description": "No session (problem details)"
+          },
+          "403": {
+            "description": "Not a member, a practice not active, or an action the roles may not perform (problem details)"
+          },
+          "404": {
+            "description": "No such item, or it is finished (problem details)"
+          },
+          "409": {
+            "description": "It is booked: the appointment is cancelled first (problem details)"
+          },
+          "412": {
+            "description": "The item changed since it was read (problem details)"
+          },
+          "503": {
+            "description": "The practice is being updated (problem details)"
+          }
+        }
+      }
+    },
+    "/api/p/{practiceId}/visits/{visitId}/recheck": {
+      "get": {
+        "summary": "The recheck a visit asks for",
+        "description": "By when, what for, and what was done about it; null when none is asked for, or it took place.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "practiceId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "visitId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "vetora-location",
+            "in": "header"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The recheck, until it is done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "recheck": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "version": {
+                          "type": "integer",
+                          "exclusiveMinimum": 0
+                        },
+                        "protocol": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "vaccine",
+                                "deworming",
+                                "parasite"
+                              ]
+                            },
+                            "name": {
+                              "type": "object",
+                              "properties": {
+                                "az": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "ru": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "en": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "az",
+                                "ru",
+                                "en"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "kind",
+                            "name"
+                          ]
+                        },
+                        "recheck": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "visitId": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "reason": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "visitId",
+                            "reason"
+                          ]
+                        },
+                        "dueOn": {
+                          "type": "string",
+                          "format": "date"
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "due",
+                            "contacted",
+                            "booked"
+                          ]
+                        },
+                        "handled": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "by": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                },
+                                "displayName": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "displayName"
+                              ]
+                            },
+                            "at": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "note": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "by",
+                            "at",
+                            "note"
+                          ]
+                        },
+                        "appointment": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "startsAt": {
+                              "type": "string",
+                              "format": "date-time"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "startsAt"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "version",
+                        "protocol",
+                        "recheck",
+                        "dueOn",
+                        "status",
+                        "handled",
+                        "appointment"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "recheck"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed, or no location header or one not of this practice (problem details)"
+          },
+          "401": {
+            "description": "No session (problem details)"
+          },
+          "403": {
+            "description": "Not a member, a practice not active, or an action the roles may not perform (problem details)"
+          },
+          "404": {
+            "description": "No such visit, or a cancelled one (problem details)"
+          },
+          "503": {
+            "description": "The practice is being updated (problem details)"
+          }
+        }
+      },
+      "put": {
+        "summary": "Ask for a recheck",
+        "description": "Writes the recheck as it should stand, or takes it off with null, also once the visit is completed: it is a plan and not part of the record. A visit asks for one at most: a change to it goes against its version in If-Match, and without one nothing is asked for yet.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "practiceId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "visitId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "vetora-location",
+            "in": "header"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^\"[1-9]\\d*\"$"
+            },
+            "required": false,
+            "name": "if-match",
+            "in": "header"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "recheck": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "properties": {
+                      "dueOn": {
+                        "type": "string",
+                        "format": "date"
+                      },
+                      "reason": {
+                        "type": "string",
+                        "maxLength": 500
+                      }
+                    },
+                    "required": [
+                      "dueOn",
+                      "reason"
+                    ]
+                  }
+                },
+                "required": [
+                  "recheck"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The recheck, until it is done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "recheck": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "version": {
+                          "type": "integer",
+                          "exclusiveMinimum": 0
+                        },
+                        "protocol": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "vaccine",
+                                "deworming",
+                                "parasite"
+                              ]
+                            },
+                            "name": {
+                              "type": "object",
+                              "properties": {
+                                "az": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "ru": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "en": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "az",
+                                "ru",
+                                "en"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "kind",
+                            "name"
+                          ]
+                        },
+                        "recheck": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "visitId": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "reason": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "visitId",
+                            "reason"
+                          ]
+                        },
+                        "dueOn": {
+                          "type": "string",
+                          "format": "date"
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "due",
+                            "contacted",
+                            "booked"
+                          ]
+                        },
+                        "handled": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "by": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                },
+                                "displayName": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "displayName"
+                              ]
+                            },
+                            "at": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "note": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "by",
+                            "at",
+                            "note"
+                          ]
+                        },
+                        "appointment": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "startsAt": {
+                              "type": "string",
+                              "format": "date-time"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "startsAt"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "version",
+                        "protocol",
+                        "recheck",
+                        "dueOn",
+                        "status",
+                        "handled",
+                        "appointment"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "recheck"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed, or no location header or one not of this practice (problem details)"
+          },
+          "401": {
+            "description": "No session (problem details)"
+          },
+          "403": {
+            "description": "Not a member, a practice not active, or an action the roles may not perform (problem details)"
+          },
+          "404": {
+            "description": "No such visit, or a cancelled one (problem details)"
+          },
+          "409": {
+            "description": "The patient is recorded as dead (problem details naming `deceased`)"
+          },
+          "412": {
+            "description": "The recheck changed since it was read (problem details)"
+          },
+          "503": {
+            "description": "The practice is being updated (problem details)"
+          }
+        }
+      }
+    },
+    "/api/p/{practiceId}/preventive/protocols": {
+      "get": {
+        "summary": "The clinic's protocols",
+        "description": "How long until the next vaccination, deworming or parasite treatment of each species (PT-3).",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "practiceId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "vetora-location",
+            "in": "header"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The protocols",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "protocols": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "vaccine",
+                              "deworming",
+                              "parasite"
+                            ]
+                          },
+                          "name": {
+                            "type": "object",
+                            "properties": {
+                              "az": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "ru": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "en": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "az",
+                              "ru",
+                              "en"
+                            ]
+                          },
+                          "interval": {
+                            "type": "object",
+                            "properties": {
+                              "days": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 3650
+                              },
+                              "young": {
+                                "type": [
+                                  "object",
+                                  "null"
+                                ],
+                                "properties": {
+                                  "untilWeeks": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 260
+                                  },
+                                  "days": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 3650
+                                  }
+                                },
+                                "required": [
+                                  "untilWeeks",
+                                  "days"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "days",
+                              "young"
+                            ]
+                          },
+                          "speciesId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "active": {
+                            "type": "boolean"
+                          },
+                          "version": {
+                            "type": "integer",
+                            "exclusiveMinimum": 0
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "kind",
+                          "name",
+                          "interval",
+                          "speciesId",
+                          "active",
+                          "version"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "protocols"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed, or no location header or one not of this practice (problem details)"
+          },
+          "401": {
+            "description": "No session (problem details)"
+          },
+          "403": {
+            "description": "Not a member, a practice not active, or an action the roles may not perform (problem details)"
+          },
+          "503": {
+            "description": "The practice is being updated (problem details)"
+          }
+        }
+      }
+    },
+    "/api/p/{practiceId}/preventive/protocols/{protocolId}": {
+      "put": {
+        "summary": "Add a protocol",
+        "description": "Adds a protocol for a species. The id is a UUID v7 the client generates: the same request again changes nothing.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "practiceId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "protocolId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "vetora-location",
+            "in": "header"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "speciesId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "vaccine",
+                      "deworming",
+                      "parasite"
+                    ]
+                  },
+                  "name": {
+                    "type": "object",
+                    "properties": {
+                      "az": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "minLength": 1,
+                        "maxLength": 120
+                      },
+                      "ru": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "minLength": 1,
+                        "maxLength": 120
+                      },
+                      "en": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "minLength": 1,
+                        "maxLength": 120
+                      }
+                    },
+                    "required": [
+                      "az",
+                      "ru",
+                      "en"
+                    ]
+                  },
+                  "interval": {
+                    "type": "object",
+                    "properties": {
+                      "days": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 3650
+                      },
+                      "young": {
+                        "type": [
+                          "object",
+                          "null"
+                        ],
+                        "properties": {
+                          "untilWeeks": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 260
+                          },
+                          "days": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 3650
+                          }
+                        },
+                        "required": [
+                          "untilWeeks",
+                          "days"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "days",
+                      "young"
+                    ]
+                  }
+                },
+                "required": [
+                  "speciesId",
+                  "kind",
+                  "name",
+                  "interval"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The protocols",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "protocols": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "vaccine",
+                              "deworming",
+                              "parasite"
+                            ]
+                          },
+                          "name": {
+                            "type": "object",
+                            "properties": {
+                              "az": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "ru": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "en": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "az",
+                              "ru",
+                              "en"
+                            ]
+                          },
+                          "interval": {
+                            "type": "object",
+                            "properties": {
+                              "days": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 3650
+                              },
+                              "young": {
+                                "type": [
+                                  "object",
+                                  "null"
+                                ],
+                                "properties": {
+                                  "untilWeeks": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 260
+                                  },
+                                  "days": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 3650
+                                  }
+                                },
+                                "required": [
+                                  "untilWeeks",
+                                  "days"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "days",
+                              "young"
+                            ]
+                          },
+                          "speciesId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "active": {
+                            "type": "boolean"
+                          },
+                          "version": {
+                            "type": "integer",
+                            "exclusiveMinimum": 0
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "kind",
+                          "name",
+                          "interval",
+                          "speciesId",
+                          "active",
+                          "version"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "protocols"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed, or no location header or one not of this practice (problem details)"
+          },
+          "401": {
+            "description": "No session (problem details)"
+          },
+          "403": {
+            "description": "Not a member, a practice not active, or an action the roles may not perform (problem details)"
+          },
+          "404": {
+            "description": "No such species (problem details)"
+          },
+          "409": {
+            "description": "The id is another protocol (problem details)"
+          },
+          "503": {
+            "description": "The practice is being updated (problem details)"
+          }
+        }
+      }
+    },
+    "/api/p/{practiceId}/preventive/protocols/{protocolId}/entry": {
+      "put": {
+        "summary": "Change a protocol",
+        "description": "Writes the protocol as it should stand, against the version in If-Match, for what is given from now on: the dates already recorded stay. One no longer used is not offered any more.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "practiceId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "protocolId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "vetora-location",
+            "in": "header"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^\"[1-9]\\d*\"$"
+            },
+            "required": true,
+            "name": "if-match",
+            "in": "header"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "object",
+                    "properties": {
+                      "az": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "minLength": 1,
+                        "maxLength": 120
+                      },
+                      "ru": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "minLength": 1,
+                        "maxLength": 120
+                      },
+                      "en": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "minLength": 1,
+                        "maxLength": 120
+                      }
+                    },
+                    "required": [
+                      "az",
+                      "ru",
+                      "en"
+                    ]
+                  },
+                  "interval": {
+                    "type": "object",
+                    "properties": {
+                      "days": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 3650
+                      },
+                      "young": {
+                        "type": [
+                          "object",
+                          "null"
+                        ],
+                        "properties": {
+                          "untilWeeks": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 260
+                          },
+                          "days": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 3650
+                          }
+                        },
+                        "required": [
+                          "untilWeeks",
+                          "days"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "days",
+                      "young"
+                    ]
+                  },
+                  "active": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "name",
+                  "interval",
+                  "active"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The protocols",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "protocols": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "vaccine",
+                              "deworming",
+                              "parasite"
+                            ]
+                          },
+                          "name": {
+                            "type": "object",
+                            "properties": {
+                              "az": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "ru": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "en": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "az",
+                              "ru",
+                              "en"
+                            ]
+                          },
+                          "interval": {
+                            "type": "object",
+                            "properties": {
+                              "days": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 3650
+                              },
+                              "young": {
+                                "type": [
+                                  "object",
+                                  "null"
+                                ],
+                                "properties": {
+                                  "untilWeeks": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 260
+                                  },
+                                  "days": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 3650
+                                  }
+                                },
+                                "required": [
+                                  "untilWeeks",
+                                  "days"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "days",
+                              "young"
+                            ]
+                          },
+                          "speciesId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "active": {
+                            "type": "boolean"
+                          },
+                          "version": {
+                            "type": "integer",
+                            "exclusiveMinimum": 0
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "kind",
+                          "name",
+                          "interval",
+                          "speciesId",
+                          "active",
+                          "version"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "protocols"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed, or no location header or one not of this practice (problem details)"
+          },
+          "401": {
+            "description": "No session (problem details)"
+          },
+          "403": {
+            "description": "Not a member, a practice not active, or an action the roles may not perform (problem details)"
+          },
+          "404": {
+            "description": "No such protocol (problem details)"
+          },
+          "412": {
+            "description": "The protocol changed since it was read (problem details)"
+          },
+          "503": {
+            "description": "The practice is being updated (problem details)"
+          }
+        }
+      }
+    },
     "/api/p/{practiceId}/patients/{patientId}/owners/{ownershipId}": {
       "put": {
         "summary": "Give a patient a new owner",
@@ -22243,6 +25619,75 @@
                               "expiryOn"
                             ]
                           },
+                          "schedule": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "protocol": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "vaccine",
+                                      "deworming",
+                                      "parasite"
+                                    ]
+                                  },
+                                  "name": {
+                                    "type": "object",
+                                    "properties": {
+                                      "az": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "ru": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "en": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "az",
+                                      "ru",
+                                      "en"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "kind",
+                                  "name"
+                                ]
+                              },
+                              "nextDueOn": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "format": "date"
+                              }
+                            },
+                            "required": [
+                              "protocol",
+                              "nextDueOn"
+                            ]
+                          },
                           "givenBy": {
                             "type": "object",
                             "properties": {
@@ -22273,6 +25718,7 @@
                           "given",
                           "quantity",
                           "batch",
+                          "schedule",
                           "givenBy",
                           "givenAt"
                         ]
@@ -22304,7 +25750,7 @@
     "/api/p/{practiceId}/visits/{visitId}/administrations/{administrationId}": {
       "put": {
         "summary": "Give a medicine at a visit, from a lot",
-        "description": "Records a drug given to the visit's patient, or a consumable used, in one transaction: what was given, the stock it takes out of the lot, and its line on the visit's draft invoice, which is created when there is none. The dose is what the patient received and the quantity what left the lot. With a dose per kg, the dose is worked out from the patient's weight and the product's concentration, and kept beside it (RX-5). The id is a UUID v7 the client generates: the same request again changes nothing. A completed visit takes one too.",
+        "description": "Records a drug given to the visit's patient, or a consumable used, in one transaction: what was given, the stock it takes out of the lot, and its line on the visit's draft invoice, which is created when there is none. The dose is what the patient received and the quantity what left the lot. With a dose per kg, the dose is worked out from the patient's weight and the product's concentration, and kept beside it (RX-5). With `schedule`, what was given is recorded under a protocol of the patient's species with when the next one is due (PT-3). The id is a UUID v7 the client generates: the same request again changes nothing. A completed visit takes one too.",
         "parameters": [
           {
             "schema": {
@@ -22419,6 +25865,26 @@
                     "type": "number",
                     "exclusiveMinimum": 0,
                     "maximum": 9999
+                  },
+                  "schedule": {
+                    "type": "object",
+                    "properties": {
+                      "protocolId": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "nextDueOn": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "format": "date"
+                      }
+                    },
+                    "required": [
+                      "protocolId",
+                      "nextDueOn"
+                    ]
                   }
                 },
                 "required": [
@@ -22603,6 +26069,75 @@
                               "expiryOn"
                             ]
                           },
+                          "schedule": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "protocol": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "vaccine",
+                                      "deworming",
+                                      "parasite"
+                                    ]
+                                  },
+                                  "name": {
+                                    "type": "object",
+                                    "properties": {
+                                      "az": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "ru": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "en": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "az",
+                                      "ru",
+                                      "en"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "kind",
+                                  "name"
+                                ]
+                              },
+                              "nextDueOn": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "format": "date"
+                              }
+                            },
+                            "required": [
+                              "protocol",
+                              "nextDueOn"
+                            ]
+                          },
                           "givenBy": {
                             "type": "object",
                             "properties": {
@@ -22633,6 +26168,7 @@
                           "given",
                           "quantity",
                           "batch",
+                          "schedule",
                           "givenBy",
                           "givenAt"
                         ]
@@ -22656,10 +26192,385 @@
             "description": "Not a member, a practice not active, or an action the roles may not perform (problem details)"
           },
           "404": {
-            "description": "No such visit, or a cancelled one; or no such active drug or consumable (problem details)"
+            "description": "No such visit, or a cancelled one; or no such active drug or consumable, or protocol of the species (problem details)"
           },
           "409": {
             "description": "Refused by a rule of the record: a lot that is expired, put aside, elsewhere or of another product, more than the lot holds, or the visit's invoice issued (problem details naming the rule); or the id is of something else given, or the dose cannot be worked out or comes out otherwise than it was shown (problem details)"
+          },
+          "503": {
+            "description": "The practice is being updated (problem details)"
+          }
+        }
+      }
+    },
+    "/api/p/{practiceId}/visits/{visitId}/administrations/{administrationId}/schedule": {
+      "put": {
+        "summary": "Record something given before under a protocol",
+        "description": "For a drug given at the visit with nobody saying that it was a vaccine, a deworming or a parasite treatment, or whose record was taken off as wrong: records it as of the day it was given, with when the next one is due (PT-3). The same request again changes nothing.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "practiceId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "visitId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "administrationId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "vetora-location",
+            "in": "header"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "protocolId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "nextDueOn": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "format": "date"
+                  }
+                },
+                "required": [
+                  "protocolId",
+                  "nextDueOn"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Recorded; everything given at the visit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "administrations": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "productId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "names": {
+                            "type": "object",
+                            "properties": {
+                              "az": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "ru": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "en": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "az",
+                              "ru",
+                              "en"
+                            ]
+                          },
+                          "strength": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "unit": {
+                            "type": "string",
+                            "enum": [
+                              "ml",
+                              "tablet",
+                              "piece",
+                              "gram",
+                              "ampoule"
+                            ]
+                          },
+                          "given": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "dose": {
+                                "type": "number",
+                                "exclusiveMinimum": 0
+                              },
+                              "route": {
+                                "type": "string",
+                                "enum": [
+                                  "oral",
+                                  "subcutaneous",
+                                  "intramuscular",
+                                  "intravenous",
+                                  "topical",
+                                  "eye",
+                                  "ear"
+                                ]
+                              },
+                              "calculation": {
+                                "type": [
+                                  "object",
+                                  "null"
+                                ],
+                                "properties": {
+                                  "weightKg": {
+                                    "type": "number",
+                                    "exclusiveMinimum": 0
+                                  },
+                                  "perKg": {
+                                    "type": "number",
+                                    "exclusiveMinimum": 0
+                                  },
+                                  "unit": {
+                                    "type": "string",
+                                    "enum": [
+                                      "mcg",
+                                      "mg",
+                                      "g",
+                                      "iu"
+                                    ]
+                                  },
+                                  "concentration": {
+                                    "type": "object",
+                                    "properties": {
+                                      "amount": {
+                                        "type": "number",
+                                        "exclusiveMinimum": 0
+                                      },
+                                      "unit": {
+                                        "type": "string",
+                                        "enum": [
+                                          "mcg",
+                                          "mg",
+                                          "g",
+                                          "iu"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "amount",
+                                      "unit"
+                                    ]
+                                  },
+                                  "amount": {
+                                    "type": "number",
+                                    "exclusiveMinimum": 0
+                                  }
+                                },
+                                "required": [
+                                  "weightKg",
+                                  "perKg",
+                                  "unit",
+                                  "concentration",
+                                  "amount"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "dose",
+                              "route",
+                              "calculation"
+                            ]
+                          },
+                          "quantity": {
+                            "type": "number",
+                            "exclusiveMinimum": 0
+                          },
+                          "batch": {
+                            "type": "object",
+                            "properties": {
+                              "number": {
+                                "type": "string"
+                              },
+                              "expiryOn": {
+                                "type": "string",
+                                "format": "date"
+                              }
+                            },
+                            "required": [
+                              "number",
+                              "expiryOn"
+                            ]
+                          },
+                          "schedule": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "protocol": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "vaccine",
+                                      "deworming",
+                                      "parasite"
+                                    ]
+                                  },
+                                  "name": {
+                                    "type": "object",
+                                    "properties": {
+                                      "az": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "ru": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "en": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "az",
+                                      "ru",
+                                      "en"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "kind",
+                                  "name"
+                                ]
+                              },
+                              "nextDueOn": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "format": "date"
+                              }
+                            },
+                            "required": [
+                              "protocol",
+                              "nextDueOn"
+                            ]
+                          },
+                          "givenBy": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "displayName": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "displayName"
+                            ]
+                          },
+                          "givenAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "productId",
+                          "names",
+                          "strength",
+                          "unit",
+                          "given",
+                          "quantity",
+                          "batch",
+                          "schedule",
+                          "givenBy",
+                          "givenAt"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "administrations"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed, or no location header or one not of this practice (problem details)"
+          },
+          "401": {
+            "description": "No session (problem details)"
+          },
+          "403": {
+            "description": "Not a member, a practice not active, or an action the roles may not perform (problem details)"
+          },
+          "404": {
+            "description": "No such visit, or drug given at it, or protocol of the species (problem details)"
+          },
+          "409": {
+            "description": "It is recorded otherwise already (problem details)"
           },
           "503": {
             "description": "The practice is being updated (problem details)"

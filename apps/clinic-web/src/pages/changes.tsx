@@ -9,8 +9,8 @@ import { refusalsOf } from '../api/refusals'
  * did not go through.
  */
 
-/** Not saved, beaten by a colleague's change, for more than there is in stock, or for a dead patient (PT-4). */
-export type Problem = 'save' | 'conflict' | 'short' | 'deceased'
+/** Not saved, beaten by a colleague's change, for more than there is in stock, for a dead patient (PT-4), or booked by a colleague for the same thing due (#93). */
+export type Problem = 'save' | 'conflict' | 'short' | 'deceased' | 'dueBooked'
 
 /** Whether an answer says that the patient's death is recorded. */
 export const isDeceased = (error: unknown) => refusalsOf(error).some(({ code }) => code === 'deceased')
@@ -38,6 +38,7 @@ export function useChanges<T>(apply: (answer: T) => void, conflicts: readonly nu
           return true
         }
         if (refusalsOf(error).some(({ code }) => code === 'more_than_on_hand')) setProblem('short')
+        else if (isDeceased(error)) setProblem('deceased')
         else setProblem(conflicts.includes(response.status) ? 'conflict' : 'save')
       } catch {
         setProblem('save')
@@ -67,6 +68,13 @@ export function ChangeProblem({ problem, onReload }: { problem?: Problem; onRelo
     return (
       <Banner status="warning" title={t('error.deceased.title')}>
         {t('error.deceased.body')}
+      </Banner>
+    )
+  }
+  if (problem === 'dueBooked') {
+    return (
+      <Banner status="warning" title={t('error.dueBooked.title')}>
+        {t('error.dueBooked.body')}
       </Banner>
     )
   }

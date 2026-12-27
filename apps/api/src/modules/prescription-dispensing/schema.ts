@@ -262,6 +262,8 @@ export const administration = pgTable(
     check('administration_route_check', sql`${table.route} in (${sqlList(MEDICINE_ROUTES)})`),
     check('administration_occurred_at_check', sql`${table.occurredAt} <= now()`),
     index('administration_encounter_idx').on(table.encounterId),
+    /** The target of preventive_record's key on what was given, its visit and its product together. */
+    uniqueIndex('administration_id_encounter_product_idx').on(table.id, table.encounterId, table.productId),
     index('administration_product_idx').on(table.productId),
     index('administration_lot_idx').on(table.lotId),
     index('administration_location_idx').on(table.locationId),

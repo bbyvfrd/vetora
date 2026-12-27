@@ -18,6 +18,8 @@ import {
   getVisitAdministrations,
   giveRoute,
   putAdministration,
+  putSchedule,
+  scheduleGivenRoute,
   visitAdministrationsRoute,
 } from './http/administrations.js'
 import {
@@ -61,6 +63,16 @@ import {
   getDrugRegister,
 } from './http/controlled-drugs.js'
 import { dispenseRoute, getUsableLots, putDispense, usableLotsRoute } from './http/dispenses.js'
+import {
+  changeRecheckRoute,
+  dueListRoute,
+  getDueList,
+  getRecheck,
+  markDueRoute,
+  putDueMark,
+  putRecheck,
+  recheckRoute,
+} from './http/due.js'
 import type { Env } from './http/env.js'
 import { eventsRoute, getEvents } from './http/events.js'
 import {
@@ -151,6 +163,20 @@ import {
   removePrescriptionLineRoute,
   visitPrescriptionsRoute,
 } from './http/prescriptions.js'
+import {
+  addProtocolRoute,
+  changeProtocolRoute,
+  getPatientPreventive,
+  getProtocols,
+  patientPreventiveRoute,
+  postTakeOff,
+  protocolsRoute,
+  putElsewhere,
+  putProtocol,
+  putProtocolEntry,
+  recordElsewhereRoute,
+  takeOffRoute,
+} from './http/preventive.js'
 import {
   breedRoute,
   getSpecies,
@@ -332,6 +358,16 @@ app.openapi(patientSearchRoute, searchPatients)
 app.openapi(patientRoute, getPatient)
 app.openapi(patientDetailsRoute, putPatientDetails)
 app.openapi(patientLifeRoute, putPatientLife)
+app.openapi(patientPreventiveRoute, getPatientPreventive)
+app.openapi(recordElsewhereRoute, putElsewhere)
+app.openapi(takeOffRoute, postTakeOff)
+app.openapi(dueListRoute, getDueList)
+app.openapi(markDueRoute, putDueMark)
+app.openapi(recheckRoute, getRecheck)
+app.openapi(changeRecheckRoute, putRecheck)
+app.openapi(protocolsRoute, getProtocols)
+app.openapi(addProtocolRoute, putProtocol)
+app.openapi(changeProtocolRoute, putProtocolEntry)
 app.openapi(newOwnerRoute, putOwner)
 app.openapi(addProblemRoute, putProblem)
 app.openapi(changeProblemRoute, putProblemEntry)
@@ -367,6 +403,7 @@ app.openapi(usableLotsRoute, getUsableLots)
 app.openapi(dispenseRoute, putDispense)
 app.openapi(visitAdministrationsRoute, getVisitAdministrations)
 app.openapi(giveRoute, putAdministration)
+app.openapi(scheduleGivenRoute, putSchedule)
 app.openapi(controlledDrugsRoute, getControlledDrugs)
 app.openapi(drugRegisterRoute, getDrugRegister)
 

@@ -328,3 +328,29 @@ export async function appointmentsById(ids: readonly string[]) {
   const rows = await read(inArray(appointment.id, [...ids]))
   return new Map(rows.map((row) => [row.id, row]))
 }
+
+/**
+ * When appointments are and what became of them, by id, wherever they are (#93: what a due item is booked for):
+ * `lapsed` once the day is over and nobody was seen, whether or not somebody marked it a no-show.
+ */
+export async function appointmentStates(ids: readonly string[]) {
+  const { db } = practiceContext()
+  const rows =
+    ids.length === 0
+      ? []
+      : await db
+          .select({
+            id: appointment.id,
+            status: appointment.status,
+            startsAt: appointment.startsAt,
+            isPast: sql<boolean>`${practiceDayOf(sql`${appointment.startsAt}`)} < ${practiceToday()}`,
+          })
+          .from(appointment)
+          .where(inArray(appointment.id, [...ids]))
+  return new Map(
+    rows.map(({ id, isPast, ...row }) => [
+      id,
+      { ...row, lapsed: isPast && (isExpected(row.status) || row.status === 'waiting') },
+    ]),
+  )
+}

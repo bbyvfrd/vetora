@@ -176,6 +176,7 @@ describe.skipIf(!databaseTestsEnabled())('given in the room (#46, seam 2)', () =
         given: { dose: 0.4, route: 'subcutaneous', calculation: null },
         quantity: 0.4,
         batch: { number: bottle.number, expiryOn: bottle.expiryOn },
+        schedule: null,
         givenBy: { id: assistant.userId, displayName: 'Staff assistant' },
         givenAt: expect.any(String),
       },

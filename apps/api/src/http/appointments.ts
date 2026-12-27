@@ -40,6 +40,7 @@ import {
   scheduleSetup,
 } from '../modules/scheduling/index.js'
 import { problem } from '../platform/problem.js'
+import { bookForDue } from './due.js'
 import type { Env } from './env.js'
 import { practiceRoute, refusals } from './practice-context.js'
 import { bringProblem } from './registration.js'
@@ -141,7 +142,7 @@ export const bookRoute = createRoute({
   middleware: [practiceRoute('keepSchedule')],
   summary: 'Book an appointment',
   description:
-    "Books a registered client and patient at the request's location, unconfirmed: the type sets how long it lasts and whether it takes a room, the first free one when none is named. The id is a UUID v7 the client generates: the same request again changes nothing.",
+    "Books a registered client and patient at the request's location, unconfirmed: the type sets how long it lasts and whether it takes a room, the first free one when none is named. With a due item of the patient's, that one is booked by it. The id is a UUID v7 the client generates: the same request again changes nothing.",
   request: {
     params: AppointmentPath,
     headers: PracticeHeaders,
@@ -150,7 +151,7 @@ export const bookRoute = createRoute({
   responses: {
     200: changed,
     409: {
-      description: `${planRefusals}; the patient is not the client's, or the id is another appointment, or this one asked for otherwise`,
+      description: `${planRefusals}; the patient is not the client's, or the due item is not the patient's, or the id is another appointment, or this one asked for otherwise`,
     },
     ...refusals,
   },
@@ -312,6 +313,10 @@ const REFUSED: Record<AppointmentRefusal, string> = {
 const refused = (c: Context<Env>, { field, code }: PlanRefusal) =>
   problem(c, 409, REFUSED[code], { errors: [{ path: [field], code, message: REFUSED[code] }] })
 
+/** A colleague has booked an appointment for the same thing due; the rollback takes this one back. */
+const dueBookedProblem = (c: Context<Env>) =>
+  problem(c, 409, 'Booked already', { errors: [{ path: ['dueItemId'], code: 'booked', message: 'Booked already' }] })
+
 export const putAppointment: RouteHandler<typeof bookRoute, Env> = async (c) => {
   const { appointmentId: id } = c.req.valid('param')
   const input = c.req.valid('json')
@@ -324,6 +329,12 @@ export const putAppointment: RouteHandler<typeof bookRoute, Env> = async (c) => 
     case 'refused':
       return refused(c, outcome.refused)
     case 'booked':
+      if (input.dueItemId) {
+        const noted = await bookForDue(input.dueItemId, { patientId: input.patientId, appointmentId: id })
+        if (noted === 'not-due') return problem(c, 409, 'The patient is not due for this')
+        if (noted === 'booked') return dueBookedProblem(c)
+      }
+      return c.json({ id, version: outcome.version }, 200)
     case 'existing':
       return c.json({ id, version: outcome.version }, 200)
   }

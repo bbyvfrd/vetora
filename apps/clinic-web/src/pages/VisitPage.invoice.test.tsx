@@ -209,6 +209,7 @@ function stubInvoiceApi(initial: Invoice | null = null, who = me) {
     [`GET ${practicePath}/patients/${visit.patient.id}/last-weight`]: () => Response.json({ lastWeight: null }),
     [`GET ${visitPath}/prescriptions`]: () => Response.json({ prescriptions: [] }),
     [`GET ${visitPath}/administrations`]: () => Response.json({ administrations: [] }),
+    [`GET ${visitPath}/recheck`]: () => Response.json({ recheck: null }),
     [`GET ${practicePath}/products`]: () => Response.json({ products: [] }),
     [`GET ${visitPath}/invoice`]: () => Response.json({ invoice: server.invoice }),
     [`GET ${practicePath}/sales/products`]: () => Response.json({ products: [brush, antibiotic] }),

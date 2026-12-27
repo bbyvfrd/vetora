@@ -1344,7 +1344,7 @@ export interface paths {
         put?: never;
         /**
          * Cancel a draft visit
-         * @description Discards a draft visit opened by mistake, against the version in If-Match, with its draft prescription and its draft invoice; a completed one is refused, and so is one with an issued prescription or whose invoice is issued.
+         * @description Discards a draft visit opened by mistake, against the version in If-Match, with its draft prescription, its draft invoice and the recheck it asked for; a completed one is refused, and so is one with an issued prescription or whose invoice is issued.
          */
         post: {
             parameters: {
@@ -3102,7 +3102,7 @@ export interface paths {
         };
         /**
          * Book an appointment
-         * @description Books a registered client and patient at the request's location, unconfirmed: the type sets how long it lasts and whether it takes a room, the first free one when none is named. The id is a UUID v7 the client generates: the same request again changes nothing.
+         * @description Books a registered client and patient at the request's location, unconfirmed: the type sets how long it lasts and whether it takes a room, the first free one when none is named. With a due item of the patient's, that one is booked by it. The id is a UUID v7 the client generates: the same request again changes nothing.
          */
         put: {
             parameters: {
@@ -3135,6 +3135,8 @@ export interface paths {
                         clientId: string;
                         /** Format: uuid */
                         patientId: string;
+                        /** Format: uuid */
+                        dueItemId?: string;
                     };
                 };
             };
@@ -3173,7 +3175,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description The vet or the room is booked at that time (`taken`), no room is free (`none_free`), the day is over (`past`), or the type, the vet or the room is not offered (`not_offered`), each beside its field; the patient is not the client's, or the id is another appointment, or this one asked for otherwise */
+                /** @description The vet or the room is booked at that time (`taken`), no room is free (`none_free`), the day is over (`past`), or the type, the vet or the room is not offered (`not_offered`), each beside its field; the patient is not the client's, or the due item is not the patient's, or the id is another appointment, or this one asked for otherwise */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -7676,6 +7678,1435 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/p/{practiceId}/patients/{patientId}/preventive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A patient's vaccinations and what is due
+         * @description The vaccines, dewormings and parasite treatments the patient was given, the last first, each with the product, its batch, the day and when the next one is due; what is due and not finished yet; and the active protocols of its species, each with how long until the next one and the products last given under it.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header: {
+                    "vetora-location": string;
+                };
+                path: {
+                    practiceId: string;
+                    patientId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description What was given and what is due */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            records: {
+                                /** Format: uuid */
+                                id: string;
+                                protocol: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** @enum {string} */
+                                    kind: "vaccine" | "deworming" | "parasite";
+                                    name: {
+                                        az: string | null;
+                                        ru: string | null;
+                                        en: string | null;
+                                    };
+                                };
+                                /** Format: date */
+                                givenOn: string;
+                                /** Format: date */
+                                nextDueOn: string | null;
+                                source: {
+                                    /** @enum {string} */
+                                    at: "visit";
+                                    /** Format: uuid */
+                                    visitId: string;
+                                    /** Format: uuid */
+                                    administrationId: string;
+                                    names: {
+                                        az: string | null;
+                                        ru: string | null;
+                                        en: string | null;
+                                    };
+                                    strength: string | null;
+                                    batch: {
+                                        number: string;
+                                        /** Format: date */
+                                        expiryOn: string;
+                                    };
+                                } | {
+                                    /** @enum {string} */
+                                    at: "elsewhere";
+                                    product: string | null;
+                                    batchNumber: string | null;
+                                };
+                                recordedBy: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    displayName: string;
+                                };
+                            }[];
+                            due: {
+                                /** Format: uuid */
+                                id: string;
+                                version: number;
+                                protocol: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** @enum {string} */
+                                    kind: "vaccine" | "deworming" | "parasite";
+                                    name: {
+                                        az: string | null;
+                                        ru: string | null;
+                                        en: string | null;
+                                    };
+                                } | null;
+                                recheck: {
+                                    /** Format: uuid */
+                                    visitId: string;
+                                    reason: string | null;
+                                } | null;
+                                /** Format: date */
+                                dueOn: string;
+                                /** @enum {string} */
+                                status: "due" | "contacted" | "booked";
+                                handled: {
+                                    by: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        displayName: string;
+                                    };
+                                    /** Format: date-time */
+                                    at: string;
+                                    note: string | null;
+                                } | null;
+                                appointment: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** Format: date-time */
+                                    startsAt: string;
+                                } | null;
+                            }[];
+                            protocols: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                kind: "vaccine" | "deworming" | "parasite";
+                                name: {
+                                    az: string | null;
+                                    ru: string | null;
+                                    en: string | null;
+                                };
+                                interval: {
+                                    days: number;
+                                    young: {
+                                        untilWeeks: number;
+                                        days: number;
+                                    } | null;
+                                };
+                                productIds: string[];
+                            }[];
+                        };
+                    };
+                };
+                /** @description Validation failed, or no location header or one not of this practice (problem details) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No session (problem details) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No such patient (problem details) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The practice is being updated (problem details) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/p/{practiceId}/patients/{patientId}/preventive/{recordId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Write down what a patient was given elsewhere
+         * @description Records a vaccine, a deworming or a parasite treatment given at another clinic or by the owner, as the passport has it. The latest one given under a protocol says what is due: an older one changes nothing. The id is a UUID v7 the client generates: the same request again changes nothing.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header: {
+                    "vetora-location": string;
+                };
+                path: {
+                    practiceId: string;
+                    patientId: string;
+                    recordId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        protocolId: string;
+                        /** Format: date */
+                        givenOn: string;
+                        /** Format: date */
+                        nextDueOn: string | null;
+                        product: string;
+                        batchNumber: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description What was given and what is due */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            records: {
+                                /** Format: uuid */
+                                id: string;
+                                protocol: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** @enum {string} */
+                                    kind: "vaccine" | "deworming" | "parasite";
+                                    name: {
+                                        az: string | null;
+                                        ru: string | null;
+                                        en: string | null;
+                                    };
+                                };
+                                /** Format: date */
+                                givenOn: string;
+                                /** Format: date */
+                                nextDueOn: string | null;
+                                source: {
+                                    /** @enum {string} */
+                                    at: "visit";
+                                    /** Format: uuid */
+                                    visitId: string;
+                                    /** Format: uuid */
+                                    administrationId: string;
+                                    names: {
+                                        az: string | null;
+                                        ru: string | null;
+                                        en: string | null;
+                                    };
+                                    strength: string | null;
+                                    batch: {
+                                        number: string;
+                                        /** Format: date */
+                                        expiryOn: string;
+                                    };
+                                } | {
+                                    /** @enum {string} */
+                                    at: "elsewhere";
+                                    product: string | null;
+                                    batchNumber: string | null;
+                                };
+                                recordedBy: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    displayName: string;
+                                };
+                            }[];
+                            due: {
+                                /** Format: uuid */
+                                id: string;
+                                version: number;
+                                protocol: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** @enum {string} */
+                                    kind: "vaccine" | "deworming" | "parasite";
+                                    name: {
+                                        az: string | null;
+                                        ru: string | null;
+                                        en: string | null;
+                                    };
+                                } | null;
+                                recheck: {
+                                    /** Format: uuid */
+                                    visitId: string;
+                                    reason: string | null;
+                                } | null;
+                                /** Format: date */
+                                dueOn: string;
+                                /** @enum {string} */
+                                status: "due" | "contacted" | "booked";
+                                handled: {
+                                    by: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        displayName: string;
+                                    };
+                                    /** Format: date-time */
+                                    at: string;
+                                    note: string | null;
+                                } | null;
+                                appointment: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** Format: date-time */
+                                    startsAt: string;
+                                } | null;
+                            }[];
+                            protocols: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                kind: "vaccine" | "deworming" | "parasite";
+                                name: {
+                                    az: string | null;
+                                    ru: string | null;
+                                    en: string | null;
+                                };
+                                interval: {
+                                    days: number;
+                                    young: {
+                                        untilWeeks: number;
+                                        days: number;
+                                    } | null;
+                                };
+                                productIds: string[];
+                            }[];
+                        };
+                    };
+                };
+                /** @description Validation failed, or no location header or one not of this practice (problem details) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No session (problem details) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No such patient, or protocol of the species (problem details) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The id is another record (problem details) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The practice is being updated (problem details) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/p/{practiceId}/patients/{patientId}/preventive/{recordId}/remove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take off a record written by mistake
+         * @description What the record had made due is due no more, and the one before it counts again. What was given at a visit stays given and charged, and its record is taken off by whoever may give. Taking it off twice changes nothing.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "vetora-location": string;
+                };
+                path: {
+                    practiceId: string;
+                    patientId: string;
+                    recordId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description What was given and what is due */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            records: {
+                                /** Format: uuid */
+                                id: string;
+                                protocol: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** @enum {string} */
+                                    kind: "vaccine" | "deworming" | "parasite";
+                                    name: {
+                                        az: string | null;
+                                        ru: string | null;
+                                        en: string | null;
+                                    };
+                                };
+                                /** Format: date */
+                                givenOn: string;
+                                /** Format: date */
+                                nextDueOn: string | null;
+                                source: {
+                                    /** @enum {string} */
+                                    at: "visit";
+                                    /** Format: uuid */
+                                    visitId: string;
+                                    /** Format: uuid */
+                                    administrationId: string;
+                                    names: {
+                                        az: string | null;
+                                        ru: string | null;
+                                        en: string | null;
+                                    };
+                                    strength: string | null;
+                                    batch: {
+                                        number: string;
+                                        /** Format: date */
+                                        expiryOn: string;
+                                    };
+                                } | {
+                                    /** @enum {string} */
+                                    at: "elsewhere";
+                                    product: string | null;
+                                    batchNumber: string | null;
+                                };
+                                recordedBy: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    displayName: string;
+                                };
+                            }[];
+                            due: {
+                                /** Format: uuid */
+                                id: string;
+                                version: number;
+                                protocol: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** @enum {string} */
+                                    kind: "vaccine" | "deworming" | "parasite";
+                                    name: {
+                                        az: string | null;
+                                        ru: string | null;
+                                        en: string | null;
+                                    };
+                                } | null;
+                                recheck: {
+                                    /** Format: uuid */
+                                    visitId: string;
+                                    reason: string | null;
+                                } | null;
+                                /** Format: date */
+                                dueOn: string;
+                                /** @enum {string} */
+                                status: "due" | "contacted" | "booked";
+                                handled: {
+                                    by: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        displayName: string;
+                                    };
+                                    /** Format: date-time */
+                                    at: string;
+                                    note: string | null;
+                                } | null;
+                                appointment: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** Format: date-time */
+                                    startsAt: string;
+                                } | null;
+                            }[];
+                            protocols: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                kind: "vaccine" | "deworming" | "parasite";
+                                name: {
+                                    az: string | null;
+                                    ru: string | null;
+                                    en: string | null;
+                                };
+                                interval: {
+                                    days: number;
+                                    young: {
+                                        untilWeeks: number;
+                                        days: number;
+                                    } | null;
+                                };
+                                productIds: string[];
+                            }[];
+                        };
+                    };
+                };
+                /** @description Validation failed, or no location header or one not of this practice (problem details) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No session (problem details) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No such record of the patient (problem details) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The practice is being updated (problem details) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/p/{practiceId}/due": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What is due
+         * @description What the living patients are due for from one day to another and nobody has finished, the first due first: vaccinations, dewormings, parasite treatments and rechecks, each with the owner as of today and their phone, and what was last done about it. One whose appointment was cancelled, missed, or is over without it is due again.
+         */
+        get: {
+            parameters: {
+                query: {
+                    from: string;
+                    until: string;
+                };
+                header: {
+                    "vetora-location": string;
+                };
+                path: {
+                    practiceId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description What is due */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: {
+                                /** Format: uuid */
+                                id: string;
+                                version: number;
+                                protocol: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** @enum {string} */
+                                    kind: "vaccine" | "deworming" | "parasite";
+                                    name: {
+                                        az: string | null;
+                                        ru: string | null;
+                                        en: string | null;
+                                    };
+                                } | null;
+                                recheck: {
+                                    /** Format: uuid */
+                                    visitId: string;
+                                    reason: string | null;
+                                } | null;
+                                /** Format: date */
+                                dueOn: string;
+                                /** @enum {string} */
+                                status: "due" | "contacted" | "booked";
+                                handled: {
+                                    by: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        displayName: string;
+                                    };
+                                    /** Format: date-time */
+                                    at: string;
+                                    note: string | null;
+                                } | null;
+                                appointment: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** Format: date-time */
+                                    startsAt: string;
+                                } | null;
+                                patient: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    species: {
+                                        az: string;
+                                        ru: string;
+                                        en: string;
+                                    };
+                                };
+                                client: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    firstName: string | null;
+                                    lastName: string | null;
+                                    patronymic: string | null;
+                                    phone: string | null;
+                                };
+                            }[];
+                        };
+                    };
+                };
+                /** @description Validation failed, or no location header or one not of this practice (problem details) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No session (problem details) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The practice is being updated (problem details) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/p/{practiceId}/due/{dueItemId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Say what became of something due
+         * @description The client was contacted, declined, or it is done, with a note, as the person says now, against the version in If-Match. Declined or done, it leaves the list.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header: {
+                    "vetora-location": string;
+                    "if-match": string;
+                };
+                path: {
+                    practiceId: string;
+                    dueItemId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        status: "contacted" | "declined" | "done";
+                        note: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Its version */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            version: number;
+                        };
+                    };
+                };
+                /** @description Validation failed, or no location header or one not of this practice (problem details) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No session (problem details) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No such item, or it is finished (problem details) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description It is booked: the appointment is cancelled first (problem details) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The item changed since it was read (problem details) */
+                412: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The practice is being updated (problem details) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/p/{practiceId}/visits/{visitId}/recheck": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The recheck a visit asks for
+         * @description By when, what for, and what was done about it; null when none is asked for, or it took place.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header: {
+                    "vetora-location": string;
+                };
+                path: {
+                    practiceId: string;
+                    visitId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The recheck, until it is done */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            recheck: {
+                                /** Format: uuid */
+                                id: string;
+                                version: number;
+                                protocol: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** @enum {string} */
+                                    kind: "vaccine" | "deworming" | "parasite";
+                                    name: {
+                                        az: string | null;
+                                        ru: string | null;
+                                        en: string | null;
+                                    };
+                                } | null;
+                                recheck: {
+                                    /** Format: uuid */
+                                    visitId: string;
+                                    reason: string | null;
+                                } | null;
+                                /** Format: date */
+                                dueOn: string;
+                                /** @enum {string} */
+                                status: "due" | "contacted" | "booked";
+                                handled: {
+                                    by: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        displayName: string;
+                                    };
+                                    /** Format: date-time */
+                                    at: string;
+                                    note: string | null;
+                                } | null;
+                                appointment: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** Format: date-time */
+                                    startsAt: string;
+                                } | null;
+                            } | null;
+                        };
+                    };
+                };
+                /** @description Validation failed, or no location header or one not of this practice (problem details) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No session (problem details) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No such visit, or a cancelled one (problem details) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The practice is being updated (problem details) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        /**
+         * Ask for a recheck
+         * @description Writes the recheck as it should stand, or takes it off with null, also once the visit is completed: it is a plan and not part of the record. A visit asks for one at most: a change to it goes against its version in If-Match, and without one nothing is asked for yet.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header: {
+                    "vetora-location": string;
+                    "if-match"?: string;
+                };
+                path: {
+                    practiceId: string;
+                    visitId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        recheck: {
+                            /** Format: date */
+                            dueOn: string;
+                            reason: string;
+                        } | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description The recheck, until it is done */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            recheck: {
+                                /** Format: uuid */
+                                id: string;
+                                version: number;
+                                protocol: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** @enum {string} */
+                                    kind: "vaccine" | "deworming" | "parasite";
+                                    name: {
+                                        az: string | null;
+                                        ru: string | null;
+                                        en: string | null;
+                                    };
+                                } | null;
+                                recheck: {
+                                    /** Format: uuid */
+                                    visitId: string;
+                                    reason: string | null;
+                                } | null;
+                                /** Format: date */
+                                dueOn: string;
+                                /** @enum {string} */
+                                status: "due" | "contacted" | "booked";
+                                handled: {
+                                    by: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        displayName: string;
+                                    };
+                                    /** Format: date-time */
+                                    at: string;
+                                    note: string | null;
+                                } | null;
+                                appointment: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** Format: date-time */
+                                    startsAt: string;
+                                } | null;
+                            } | null;
+                        };
+                    };
+                };
+                /** @description Validation failed, or no location header or one not of this practice (problem details) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No session (problem details) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No such visit, or a cancelled one (problem details) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The patient is recorded as dead (problem details naming `deceased`) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The recheck changed since it was read (problem details) */
+                412: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The practice is being updated (problem details) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/p/{practiceId}/preventive/protocols": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The clinic's protocols
+         * @description How long until the next vaccination, deworming or parasite treatment of each species (PT-3).
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header: {
+                    "vetora-location": string;
+                };
+                path: {
+                    practiceId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The protocols */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            protocols: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                kind: "vaccine" | "deworming" | "parasite";
+                                name: {
+                                    az: string | null;
+                                    ru: string | null;
+                                    en: string | null;
+                                };
+                                interval: {
+                                    days: number;
+                                    young: {
+                                        untilWeeks: number;
+                                        days: number;
+                                    } | null;
+                                };
+                                /** Format: uuid */
+                                speciesId: string;
+                                active: boolean;
+                                version: number;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Validation failed, or no location header or one not of this practice (problem details) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No session (problem details) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The practice is being updated (problem details) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/p/{practiceId}/preventive/protocols/{protocolId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Add a protocol
+         * @description Adds a protocol for a species. The id is a UUID v7 the client generates: the same request again changes nothing.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header: {
+                    "vetora-location": string;
+                };
+                path: {
+                    practiceId: string;
+                    protocolId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        speciesId: string;
+                        /** @enum {string} */
+                        kind: "vaccine" | "deworming" | "parasite";
+                        name: {
+                            az: string | null;
+                            ru: string | null;
+                            en: string | null;
+                        };
+                        interval: {
+                            days: number;
+                            young: {
+                                untilWeeks: number;
+                                days: number;
+                            } | null;
+                        };
+                    };
+                };
+            };
+            responses: {
+                /** @description The protocols */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            protocols: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                kind: "vaccine" | "deworming" | "parasite";
+                                name: {
+                                    az: string | null;
+                                    ru: string | null;
+                                    en: string | null;
+                                };
+                                interval: {
+                                    days: number;
+                                    young: {
+                                        untilWeeks: number;
+                                        days: number;
+                                    } | null;
+                                };
+                                /** Format: uuid */
+                                speciesId: string;
+                                active: boolean;
+                                version: number;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Validation failed, or no location header or one not of this practice (problem details) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No session (problem details) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No such species (problem details) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The id is another protocol (problem details) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The practice is being updated (problem details) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/p/{practiceId}/preventive/protocols/{protocolId}/entry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change a protocol
+         * @description Writes the protocol as it should stand, against the version in If-Match, for what is given from now on: the dates already recorded stay. One no longer used is not offered any more.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header: {
+                    "vetora-location": string;
+                    "if-match": string;
+                };
+                path: {
+                    practiceId: string;
+                    protocolId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        name: {
+                            az: string | null;
+                            ru: string | null;
+                            en: string | null;
+                        };
+                        interval: {
+                            days: number;
+                            young: {
+                                untilWeeks: number;
+                                days: number;
+                            } | null;
+                        };
+                        active: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description The protocols */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            protocols: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                kind: "vaccine" | "deworming" | "parasite";
+                                name: {
+                                    az: string | null;
+                                    ru: string | null;
+                                    en: string | null;
+                                };
+                                interval: {
+                                    days: number;
+                                    young: {
+                                        untilWeeks: number;
+                                        days: number;
+                                    } | null;
+                                };
+                                /** Format: uuid */
+                                speciesId: string;
+                                active: boolean;
+                                version: number;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Validation failed, or no location header or one not of this practice (problem details) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No session (problem details) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No such protocol (problem details) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The protocol changed since it was read (problem details) */
+                412: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The practice is being updated (problem details) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/p/{practiceId}/patients/{patientId}/owners/{ownershipId}": {
         parameters: {
             query?: never;
@@ -11748,6 +13179,21 @@ export interface paths {
                                     /** Format: date */
                                     expiryOn: string;
                                 };
+                                schedule: {
+                                    protocol: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        /** @enum {string} */
+                                        kind: "vaccine" | "deworming" | "parasite";
+                                        name: {
+                                            az: string | null;
+                                            ru: string | null;
+                                            en: string | null;
+                                        };
+                                    };
+                                    /** Format: date */
+                                    nextDueOn: string | null;
+                                } | null;
                                 givenBy: {
                                     /** Format: uuid */
                                     id: string;
@@ -11807,7 +13253,7 @@ export interface paths {
         get?: never;
         /**
          * Give a medicine at a visit, from a lot
-         * @description Records a drug given to the visit's patient, or a consumable used, in one transaction: what was given, the stock it takes out of the lot, and its line on the visit's draft invoice, which is created when there is none. The dose is what the patient received and the quantity what left the lot. With a dose per kg, the dose is worked out from the patient's weight and the product's concentration, and kept beside it (RX-5). The id is a UUID v7 the client generates: the same request again changes nothing. A completed visit takes one too.
+         * @description Records a drug given to the visit's patient, or a consumable used, in one transaction: what was given, the stock it takes out of the lot, and its line on the visit's draft invoice, which is created when there is none. The dose is what the patient received and the quantity what left the lot. With a dose per kg, the dose is worked out from the patient's weight and the product's concentration, and kept beside it (RX-5). With `schedule`, what was given is recorded under a protocol of the patient's species with when the next one is due (PT-3). The id is a UUID v7 the client generates: the same request again changes nothing. A completed visit takes one too.
          */
         put: {
             parameters: {
@@ -11841,6 +13287,12 @@ export interface paths {
                             };
                         } | null;
                         quantity: number;
+                        schedule?: {
+                            /** Format: uuid */
+                            protocolId: string;
+                            /** Format: date */
+                            nextDueOn: string | null;
+                        };
                     };
                 };
             };
@@ -11888,6 +13340,21 @@ export interface paths {
                                     /** Format: date */
                                     expiryOn: string;
                                 };
+                                schedule: {
+                                    protocol: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        /** @enum {string} */
+                                        kind: "vaccine" | "deworming" | "parasite";
+                                        name: {
+                                            az: string | null;
+                                            ru: string | null;
+                                            en: string | null;
+                                        };
+                                    };
+                                    /** Format: date */
+                                    nextDueOn: string | null;
+                                } | null;
                                 givenBy: {
                                     /** Format: uuid */
                                     id: string;
@@ -11920,7 +13387,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description No such visit, or a cancelled one; or no such active drug or consumable (problem details) */
+                /** @description No such visit, or a cancelled one; or no such active drug or consumable, or protocol of the species (problem details) */
                 404: {
                     headers: {
                         [name: string]: unknown;
@@ -11928,6 +13395,162 @@ export interface paths {
                     content?: never;
                 };
                 /** @description Refused by a rule of the record: a lot that is expired, put aside, elsewhere or of another product, more than the lot holds, or the visit's invoice issued (problem details naming the rule); or the id is of something else given, or the dose cannot be worked out or comes out otherwise than it was shown (problem details) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The practice is being updated (problem details) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/p/{practiceId}/visits/{visitId}/administrations/{administrationId}/schedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Record something given before under a protocol
+         * @description For a drug given at the visit with nobody saying that it was a vaccine, a deworming or a parasite treatment, or whose record was taken off as wrong: records it as of the day it was given, with when the next one is due (PT-3). The same request again changes nothing.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header: {
+                    "vetora-location": string;
+                };
+                path: {
+                    practiceId: string;
+                    visitId: string;
+                    administrationId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        protocolId: string;
+                        /** Format: date */
+                        nextDueOn: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Recorded; everything given at the visit */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            administrations: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                productId: string;
+                                names: {
+                                    az: string | null;
+                                    ru: string | null;
+                                    en: string | null;
+                                };
+                                strength: string | null;
+                                /** @enum {string} */
+                                unit: "ml" | "tablet" | "piece" | "gram" | "ampoule";
+                                given: {
+                                    dose: number;
+                                    /** @enum {string} */
+                                    route: "oral" | "subcutaneous" | "intramuscular" | "intravenous" | "topical" | "eye" | "ear";
+                                    calculation: {
+                                        weightKg: number;
+                                        perKg: number;
+                                        /** @enum {string} */
+                                        unit: "mcg" | "mg" | "g" | "iu";
+                                        concentration: {
+                                            amount: number;
+                                            /** @enum {string} */
+                                            unit: "mcg" | "mg" | "g" | "iu";
+                                        };
+                                        amount: number;
+                                    } | null;
+                                } | null;
+                                quantity: number;
+                                batch: {
+                                    number: string;
+                                    /** Format: date */
+                                    expiryOn: string;
+                                };
+                                schedule: {
+                                    protocol: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        /** @enum {string} */
+                                        kind: "vaccine" | "deworming" | "parasite";
+                                        name: {
+                                            az: string | null;
+                                            ru: string | null;
+                                            en: string | null;
+                                        };
+                                    };
+                                    /** Format: date */
+                                    nextDueOn: string | null;
+                                } | null;
+                                givenBy: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    displayName: string;
+                                };
+                                /** Format: date-time */
+                                givenAt: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Validation failed, or no location header or one not of this practice (problem details) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No session (problem details) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No such visit, or drug given at it, or protocol of the species (problem details) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description It is recorded otherwise already (problem details) */
                 409: {
                     headers: {
                         [name: string]: unknown;

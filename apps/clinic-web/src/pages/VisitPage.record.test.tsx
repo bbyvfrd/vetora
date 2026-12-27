@@ -62,6 +62,7 @@ function stubVisit(visit: Visit, who = me, { diagnosis, amend }: Changes = {}) {
     [`GET ${practice}/patients/${visit.patient.id}`]: () => Response.json(recordOf({ problems: [] })),
     [`GET ${path}/prescriptions`]: () => Response.json({ prescriptions: [] }),
     [`GET ${path}/administrations`]: () => Response.json({ administrations: [] }),
+    [`GET ${path}/recheck`]: () => Response.json({ recheck: null }),
     [`GET ${path}/invoice`]: () => Response.json({ invoice: null }),
     [`GET ${practice}/products`]: () => Response.json({ products: [] }),
     [`GET ${practice}/services`]: () => Response.json({ services: [] }),

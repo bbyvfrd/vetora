@@ -7,6 +7,7 @@ import {
   type Me,
   MedicineRoute,
   NewAdministration,
+  type PatientPreventive,
   type Products,
   takenForDose,
   type Visit,
@@ -26,20 +27,24 @@ import {
   toast,
 } from '@vetora/ui'
 import { type ReactNode, useCallback, useEffect, useId, useRef, useState } from 'react'
-import { Controller, useForm } from 'react-hook-form'
+import { Controller, FormProvider, useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
 import { api } from '../api/client'
 import { visitInvoiceQuery } from '../api/invoices'
+import { preventiveQuery } from '../api/patients'
 import { practiceParams } from '../api/practice'
 import { administrationsQuery, doseBasisKey, productsQuery } from '../api/prescriptions'
+import { nameIn } from '../names'
 import { nameOf, productOptions } from '../products'
-import { wallClock } from '../time'
+import { practiceToday, wallClock } from '../time'
 import { amountIn, exactNumber, unitAfter } from '../units'
 import { ChangeProblem } from './changes'
 import { Calculated, DoseNotices, DosePerKgField, perKgField, useDoseCalculator, useFilledDose } from './DoseCalculator'
 import { LoadProblem } from './load-problem'
 import { BatchSelect, type FieldRefusal, type Lot, quantityError, useMedicineAct } from './medicine-act'
+import { ScheduleGivenDialog } from './ScheduleGivenDialog'
+import { proposedFor, ScheduleFields, ScheduleValues, scheduleOf } from './schedule-fields'
 import { typedNumber } from './typed-number'
 
 /**
@@ -47,7 +52,8 @@ import { typedNumber } from './typed-number'
  * prescription: what was given to the patient at this visit, with its dose, route, batch, who gave it and when. Whoever
  * gives finds a drug or a consumable by any of its three names, and its form takes the search's place: a drug's dose,
  * from the calculator of a prescription's line (#47), and route, the batch as at dispensing, and what leaves stock, which follows the dose until it is typed (a whole
- * ampoule for part of one). There is no edit and no undo, so the button records it at once. Once the invoice is issued
+ * ampoule for part of one). What is given on a schedule is recorded with when the next one is due (#91; PT-3), under
+ * the protocol the product went under last, or after it was given (#92). There is no edit and no undo, so the button records it at once. Once the invoice is issued
  * nothing more can be charged, and the card says so in the search's place. Everyone else reads the table.
  */
 
@@ -61,6 +67,7 @@ export function GivenCard({ me, visit }: { me: Me; visit: Visit }) {
   const gives = can(me.practice.roles, 'give')
   const products = useQuery({ ...productsQuery(me), enabled: gives })
   const [chosen, setChosen] = useState<Product>()
+  const [scheduling, setScheduling] = useState<Administration>()
   const searchRef = useRef<HTMLDivElement>(null)
   // The focus follows the work: back to the search when the form closes.
   const wasOpen = useRef(false)
@@ -85,7 +92,37 @@ export function GivenCard({ me, visit }: { me: Me; visit: Visit }) {
     return day === started ? time : `${day} · ${time}`
   }
   const columns: TableColumn<Administration>[] = [
-    { key: 'name', header: t('given.product'), render: (item) => nameOf(item, language) },
+    {
+      key: 'name',
+      header: t('given.product'),
+      render: ({ schedule, ...item }) => (
+        <>
+          {nameOf(item, language)}
+          {gives && item.given && !schedule ? (
+            <Button
+              variant="ghost"
+              size="sm"
+              icon="vaccines"
+              iconOnly
+              aria-label={`${t('preventive.schedule')}: ${nameOf(item, language)}`}
+              onClick={() => setScheduling({ schedule, ...item })}
+            >
+              {t('preventive.schedule')}
+            </Button>
+          ) : null}
+          {schedule ? (
+            <div className="caption">
+              {[
+                nameIn(schedule.protocol.name, language),
+                schedule.nextDueOn && t('preventive.nextDueOn', { date: formatDate(schedule.nextDueOn) }),
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+            </div>
+          ) : null}
+        </>
+      ),
+    },
     {
       key: 'dose',
       header: t('prescription.dose'),
@@ -128,6 +165,7 @@ export function GivenCard({ me, visit }: { me: Me; visit: Visit }) {
         key={chosen.id}
         me={me}
         visitId={visit.id}
+        patient={visit.patient}
         product={chosen}
         invoiced={invoice.data?.status === 'issued'}
         onClose={() => setChosen(undefined)}
@@ -168,6 +206,9 @@ export function GivenCard({ me, visit }: { me: Me; visit: Visit }) {
         rowKey={(item) => item.id}
         emptyText={t('empty.given.title')}
       />
+      {scheduling ? (
+        <ScheduleGivenDialog me={me} visit={visit} item={scheduling} onClose={() => setScheduling(undefined)} />
+      ) : null}
     </Card>
   )
 }
@@ -183,6 +224,7 @@ const giveFields = (drug: boolean, lots: Lot[]) =>
       route: drug ? MedicineRoute : z.undefined(),
       lotId: z.string().refine((id) => lots.some((lot) => lot.id === id)),
       quantity: typedNumber.pipe(shape.quantity),
+      ...ScheduleValues.shape,
     })
     .refine(({ lotId, quantity }) => quantity <= (lots.find((lot) => lot.id === lotId)?.onHand ?? quantity), {
       path: ['quantity'],
@@ -196,6 +238,7 @@ type GiveValues = z.output<ReturnType<typeof giveFields>>
 type GiveFormProps = {
   me: Me
   visitId: string
+  patient: Visit['patient']
   product: Product
   /** The visit's invoice is issued: nothing can be charged on it any more. */
   invoiced: boolean
@@ -203,12 +246,13 @@ type GiveFormProps = {
 }
 
 /** What is given, in the search's place: its batches read first, then the fields. */
-function GiveForm({ me, visitId, product, invoiced, onClose }: GiveFormProps) {
+function GiveForm({ me, visitId, patient, product, invoiced, onClose }: GiveFormProps) {
   const { t, i18n } = useTranslation()
   const queryClient = useQueryClient()
   const headingId = useId()
   const formId = useId()
   const { queryKey } = administrationsQuery(me, visitId)
+  const preventive = useQuery(preventiveQuery(me, patient.id))
   const act = useMedicineAct({
     me,
     visitId,
@@ -224,6 +268,7 @@ function GiveForm({ me, visitId, product, invoiced, onClose }: GiveFormProps) {
       Promise.all([
         queryClient.invalidateQueries({ queryKey }),
         queryClient.invalidateQueries({ queryKey: doseBasisKey(me, visitId) }),
+        queryClient.invalidateQueries({ queryKey: preventiveQuery(me, patient.id).queryKey }),
       ]),
     endings: ['vetora.frozen_record'],
     onDone: () => {
@@ -247,8 +292,13 @@ function GiveForm({ me, visitId, product, invoiced, onClose }: GiveFormProps) {
         {t('error.dispense.invoiced')}
       </Banner>
     )
-  } else if (lots.data === undefined) {
-    body = lots.isError ? <LoadProblem onRetry={() => void lots.refetch()} /> : <Skeleton variant="block" lines={2} />
+  } else if (lots.data === undefined || preventive.data === undefined) {
+    body =
+      lots.isError || preventive.isError ? (
+        <LoadProblem onRetry={() => void Promise.all([lots.refetch(), preventive.refetch()])} />
+      ) : (
+        <Skeleton variant="block" lines={2} />
+      )
   } else if (none) {
     body = (
       <Banner status="warning" title={t('empty.batches.title')}>
@@ -272,12 +322,14 @@ function GiveForm({ me, visitId, product, invoiced, onClose }: GiveFormProps) {
           labelledBy={headingId}
           product={product}
           lots={lots.data}
+          protocols={preventive.data.protocols}
+          birthDate={patient.birthDate}
           onGive={act.send}
         />
       </>
     )
   }
-  const ready = !closed && lots.data !== undefined && !none
+  const ready = !closed && lots.data !== undefined && preventive.data !== undefined && !none
 
   return (
     <div style={{ display: 'grid', gap: 'var(--space-4)' }}>
@@ -315,24 +367,34 @@ type GiveFieldsProps = {
   product: Product
   /** At least one. */
   lots: Lot[]
+  /** The protocols of the patient's species, a drug's to be given under. */
+  protocols: PatientPreventive['protocols']
+  birthDate: string | null
   /** Send it; why a field no longer fits, when that is why it was refused. */
   onGive: (body: NewAdministration) => Promise<FieldRefusal | undefined>
 }
 
-function GiveFields({ me, visitId, id, labelledBy, product, lots, onGive }: GiveFieldsProps) {
+function GiveFields({ me, visitId, id, labelledBy, product, lots, protocols, birthDate, onGive }: GiveFieldsProps) {
   const { t } = useTranslation()
   const formRef = useRef<HTMLFormElement>(null)
+  const today = practiceToday(me.practice.timeZone)
+  const usual = protocols.find((item) => item.productIds.includes(product.id))?.id ?? ''
   const drug = product.kind === 'drug'
   const unit = product.stockUnit
-  const { control, handleSubmit, getValues, setError, setValue, trigger, watch } = useForm<
-    GiveInput,
-    unknown,
-    GiveValues
-  >({
+  const form = useForm<GiveInput, unknown, GiveValues>({
     resolver: zodResolver(giveFields(drug, lots)),
     mode: 'onTouched',
-    defaultValues: { perKg: '', dose: '', route: undefined, lotId: lots[0]?.id ?? '', quantity: '' },
+    defaultValues: {
+      perKg: '',
+      dose: '',
+      route: undefined,
+      lotId: lots[0]?.id ?? '',
+      quantity: '',
+      protocolId: usual,
+      nextDueOn: proposedFor(protocols, usual, birthDate, today),
+    },
   })
+  const { control, handleSubmit, getValues, setError, setValue, trigger, watch } = form
   const chosen = lots.find((lot) => lot.id === watch('lotId'))
 
   /** The quantity last filled in from the dose: while the field still holds it, the next one takes its place. */
@@ -370,9 +432,9 @@ function GiveFields({ me, visitId, id, labelledBy, product, lots, onGive }: Give
       noValidate
       aria-labelledby={labelledBy}
       style={{ display: 'grid', gap: 'var(--space-4)' }}
-      onSubmit={handleSubmit(async ({ dose, route, lotId, quantity }) => {
+      onSubmit={handleSubmit(async ({ dose, route, lotId, quantity, ...values }) => {
         const given = dose !== null && route !== undefined ? { dose, route, calculation: calculator.calculation } : null
-        const refusal = await onGive({ productId: product.id, lotId, given, quantity })
+        const refusal = await onGive({ productId: product.id, lotId, given, quantity, schedule: scheduleOf(values) })
         if (!refusal) return
         if (refusal === 'batchGone') setValue('lotId', '')
         else setError('quantity', { type: 'custom', message: refusal })
@@ -487,6 +549,11 @@ function GiveFields({ me, visitId, id, labelledBy, product, lots, onGive }: Give
             />
           )}
         />
+        {drug && protocols.length > 0 ? (
+          <FormProvider {...form}>
+            <ScheduleFields protocols={protocols} birthDate={birthDate} givenOn={today} />
+          </FormProvider>
+        ) : null}
       </div>
     </form>
   )

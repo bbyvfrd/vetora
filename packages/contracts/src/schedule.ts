@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { DAY_MS } from './days.js'
 import { BreedNames, Names, PatientAlert } from './patients.js'
 import { CalendarDay, PracticeHeaders, PracticePath, VersionTag } from './practice.js'
 import { ClientName, StaffName } from './visit-parts.js'
@@ -121,7 +122,12 @@ export const AppointmentPlan = z.object({
 export type AppointmentPlan = z.infer<typeof AppointmentPlan>
 
 /** PUT /api/p/{practiceId}/appointments/{appointmentId} request: a registered client and their patient. */
-export const NewAppointment = AppointmentPlan.extend({ clientId: z.uuid(), patientId: z.uuid() })
+export const NewAppointment = AppointmentPlan.extend({
+  clientId: z.uuid(),
+  patientId: z.uuid(),
+  /** What the patient is due for and is booked for by this (spec #90). */
+  dueItemId: z.uuid().optional(),
+})
 export type NewAppointment = z.infer<typeof NewAppointment>
 
 /** The path of an appointment: its id is a UUID v7 the client generates when it books. */
@@ -166,7 +172,7 @@ export type AppointmentSummary = z.infer<typeof AppointmentSummary>
 /** GET /api/p/{practiceId}/appointments query: the days, both included, at most SCHEDULE_DAYS_MAX of them. */
 export const AppointmentsQuery = z
   .object({ from: CalendarDay, to: CalendarDay })
-  .refine(({ from, to }) => to >= from && Date.parse(to) - Date.parse(from) < SCHEDULE_DAYS_MAX * 86_400_000, {
+  .refine(({ from, to }) => to >= from && Date.parse(to) - Date.parse(from) < SCHEDULE_DAYS_MAX * DAY_MS, {
     message: `From the first day to the last, ${SCHEDULE_DAYS_MAX} days at most`,
     path: ['to'],
   })

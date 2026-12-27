@@ -224,6 +224,10 @@
     "appointment": {
       "one": "appointment",
       "other": "appointments"
+    },
+    "weekUntil": {
+      "one": "week",
+      "other": "weeks"
     }
   },
   "invoice": {
@@ -320,6 +324,13 @@
       "body": "“{{file}}” will no longer show in any list. For a file attached by mistake.",
       "button": "Remove file",
       "back": "Keep file"
+    },
+    "vaccinationRemove": {
+      "title": "Remove the record?",
+      "body": "“{{name}}”, {{date}}. For a record made by mistake. A medication given stays on the visit and its invoice.",
+      "button": "Remove record",
+      "back": "Keep record",
+      "elsewhere": "“{{name}}”, {{date}}. For a record made by mistake."
     }
   },
   "empty": {
@@ -435,6 +446,15 @@
     },
     "files": {
       "title": "No files"
+    },
+    "vaccinations": {
+      "title": "No vaccinations recorded"
+    },
+    "due": {
+      "title": "Nothing is due"
+    },
+    "recheck": {
+      "title": "No recheck set"
     }
   },
   "error": {
@@ -577,6 +597,10 @@
         "title": "The file could not be opened",
         "body": "Check the connection and try again."
       }
+    },
+    "dueBooked": {
+      "title": "Already booked",
+      "body": "A colleague has booked an appointment for this. See the due list."
     }
   },
   "notice": {
@@ -658,7 +682,14 @@
       "blank": "Enter the text",
       "unchanged": "The text is the same as in the note: change it",
       "reason": "Enter the reason for the amendment"
-    }
+    },
+    "nextDue": "Choose a day after the date given",
+    "protocol": "Choose the vaccination or prevention",
+    "givenOn": "Choose today or an earlier date",
+    "givenBetween": "Choose a day between the date of birth and today",
+    "protocolName": "Enter the name",
+    "interval": "Enter a number of days from 1 to 3650",
+    "youngUntil": "Enter a number of weeks from 1 to 260"
   },
   "unit": {
     "kg": "kg",
@@ -730,7 +761,8 @@
     "open": "Open patient record",
     "about": "about {{date}}",
     "period": "{{from}}–{{to}}",
-    "files": "Files"
+    "files": "Files",
+    "vaccinations": "Vaccinations"
   },
   "sex": {
     "female": "Female",
@@ -834,6 +866,25 @@
     "file": {
       "attached": "File attached",
       "removed": "File removed"
+    },
+    "vaccination": {
+      "added": "Vaccination added",
+      "removed": "Record removed",
+      "scheduled": "Next date saved"
+    },
+    "protocol": {
+      "saved": "Protocol saved"
+    },
+    "due": {
+      "recorded": "Outcome recorded"
+    },
+    "phone": {
+      "copied": "Phone number copied",
+      "notCopied": "Phone number not copied"
+    },
+    "recheck": {
+      "saved": "Recheck saved",
+      "removed": "Recheck removed"
     }
   },
   "warning": {
@@ -1197,5 +1248,75 @@
     "open": "Open file",
     "unnamed": "Unnamed",
     "sized": "{{name}}, {{size}}"
+  },
+  "preventive": {
+    "nextDue": "Next due",
+    "nextDueHint": "Leave blank if nothing follows",
+    "nextDueOn": "Next due: {{date}}",
+    "elsewhere": "Given elsewhere",
+    "dueToday": "Due today",
+    "dueIn": "Due in {{days}}",
+    "overdue": "Overdue by {{days}}",
+    "protocol": "Vaccination or prevention",
+    "none": "None",
+    "schedule": "Set next date",
+    "add": "Add one given elsewhere",
+    "givenOn": "Date given",
+    "product": "Vaccine or medication",
+    "passportHint": "As written in the passport"
+  },
+  "protocol": {
+    "title": "Vaccination protocols",
+    "add": "Add protocol",
+    "edit": "Edit protocol",
+    "name": "Name",
+    "kindTitle": "Purpose",
+    "kind": {
+      "vaccine": "Vaccination",
+      "deworming": "Deworming",
+      "parasite": "Parasite treatment"
+    },
+    "interval": "Until the next, days",
+    "youngUntil": "Young until, weeks",
+    "youngInterval": "Until the next while young, days",
+    "youngHint": "Leave both blank if age does not matter",
+    "offered": "In use",
+    "offeredHint": "Switched off, earlier records and dates stay",
+    "howOften": "How often",
+    "whileYoung": "Under {{weeks}} old: {{days}}"
+  },
+  "due": {
+    "title": "Due list",
+    "subtitle": "Overdue and due in the next 30 days",
+    "overdueFor": "Overdue",
+    "period": {
+      "quarter": "Up to 3 months",
+      "year": "Up to 1 year"
+    },
+    "what": "What for",
+    "on": "Due",
+    "status": {
+      "due": "Not contacted",
+      "contacted": "Contacted",
+      "booked": "Booked",
+      "again": "Still due"
+    },
+    "record": "Record outcome",
+    "outcome": "Outcome",
+    "mark": {
+      "contacted": "Contacted",
+      "declined": "Declined",
+      "done": "Done"
+    },
+    "leaves": "Declined or done, it leaves the list",
+    "note": "Note",
+    "copyPhone": "Copy phone number"
+  },
+  "recheck": {
+    "title": "Recheck",
+    "set": "Set a recheck",
+    "dueOn": "By when",
+    "reason": "What for",
+    "remove": "Remove recheck"
   }
 }

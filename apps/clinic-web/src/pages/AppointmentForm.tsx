@@ -103,6 +103,7 @@ export function AppointmentForm({ me, id, setup, defaults, save, onSaved, onTake
       for (const { path, code } of refused) setError(path[0] as PlanField, { type: code }, { shouldFocus: true })
       if (refused.length > 0) return
       if (isDeceased(error)) setProblem('deceased')
+      else if (refusalsOf(error).some(({ path }) => path[0] === 'dueItemId')) setProblem('dueBooked')
       else if (onTaken && response.status === 409) onTaken()
       else setProblem(onReload && [409, 412].includes(response.status) ? 'conflict' : 'save')
     } catch {

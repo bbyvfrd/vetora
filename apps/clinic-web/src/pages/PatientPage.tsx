@@ -42,17 +42,18 @@ import { NewOwnerDrawer } from './NewOwnerDrawer'
 import { ProblemsCard } from './ProblemsCard'
 import { alertBadges, patientFacts } from './patient-facts'
 import { stacked } from './stacked'
+import { VaccinationsCard } from './VaccinationsCard'
 
 /** How many of the visits the overview shows. */
 const RECENT_VISITS = 5
 
-const TABS = ['overview', 'visits', 'files'] as const
+const TABS = ['overview', 'visits', 'vaccinations', 'files'] as const
 type Tab = (typeof TABS)[number]
 
 /**
  * A patient's page (#84, #85; spec #83, stories 2 to 8): who they are, with the alerts beside the name; what is wrong
  * with them, how their weight moved, their visits and what is booked; whose they are and were (PT-1). The details, the
- * owner and a death are kept here, and the files attached to them (#87) are a tab of their own. A dead patient's page says so and still shows everything (PT-4).
+ * owner and a death are kept here, and the vaccinations (#91) and the files attached to them (#87) have a tab each. A dead patient's page says so and still shows everything (PT-4).
  */
 export function PatientPage({ patientId }: { patientId: string }) {
   const { t } = useTranslation()
@@ -187,7 +188,9 @@ function Opened({ me, patient, back }: OpenedProps) {
         ) : (
           <PageBody>
             {failed}
-            {tab === 'visits' ? <Visits me={me} patient={patient} /> : <FilesCard me={me} patientId={id} />}
+            {tab === 'visits' ? <Visits me={me} patient={patient} /> : null}
+            {tab === 'vaccinations' ? <VaccinationsCard me={me} patient={patient} /> : null}
+            {tab === 'files' ? <FilesCard me={me} patientId={id} /> : null}
           </PageBody>
         )}
       </div>

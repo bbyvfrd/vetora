@@ -53,6 +53,7 @@ import { VisitInvoiceCard } from './InvoiceCard'
 import { PrescriptionCards } from './PrescriptionCard'
 import { ProblemsCard } from './ProblemsCard'
 import { alertBadges, patientFacts } from './patient-facts'
+import { RecheckCard } from './RecheckCard'
 import { TakePaymentDialog } from './TakePaymentDialog'
 
 /**
@@ -65,7 +66,7 @@ import { TakePaymentDialog } from './TakePaymentDialog'
  * for each new value, the last weight and its date under the weight; a receptionist records the weight and reads the
  * rest. Under the note, once the visit is completed, what was amended since (#86, `AmendmentsCard.tsx`), then the
  * Diagnoses (#86, `DiagnosesCard.tsx`), the Problem list, the visit's files (#87, `FilesCard.tsx`), the Given in the room card (#46, `GivenCard.tsx`), the Prescription card (#43,
- * `PrescriptionCard.tsx`) and the invoice card (#25, `InvoiceCard.tsx`); Cancel visit is refused once its invoice is
+ * `PrescriptionCard.tsx`), the recheck it asks for (#93, `RecheckCard.tsx`) and the invoice card (#25, `InvoiceCard.tsx`); Cancel visit is refused once its invoice is
  * issued, something was given, or while a prescription is issued.
  * While anything on the invoice is unpaid, Take payment opens its dialog (#26, `TakePaymentDialog.tsx`; stories 62 to
  * 68), the header's primary action once the visit is completed and a secondary one before; the owner's Balance due
@@ -814,6 +815,7 @@ function VisitWork({ me, visit, observations, kept, back }: VisitWorkProps) {
         <FilesCard me={me} patientId={patient.id} visitId={visit.id} />
         <GivenCard me={me} visit={visit} />
         <PrescriptionCards me={me} visit={visit} />
+        <RecheckCard me={me} visit={visit} />
         <VisitInvoiceCard me={me} visit={visit} />
       </PageBody>
       {/* Open while the invoice is there, so a payment someone else took first is refused in the dialog, with why. */}

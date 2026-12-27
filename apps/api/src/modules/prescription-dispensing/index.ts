@@ -7,10 +7,13 @@
 export {
   type AdministrationView,
   dosesGiven,
+  drugGiven,
   type GivenInput,
+  type GivenMedicine,
   type GiveOutcome,
   give,
   visitAdministrations,
+  whatWasGiven,
 } from './administrations.js'
 export { type DispenseOutcome, dispense } from './dispenses.js'
 export type { DoseWorking } from './dose-calculations.js'

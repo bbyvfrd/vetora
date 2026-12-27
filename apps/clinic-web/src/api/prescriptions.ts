@@ -64,10 +64,13 @@ export const usableLotsQuery = (me: Me, productId: string) =>
     staleTime: 0,
   })
 
+/** What was given at every visit: the key a record taken off marks stale (#92). */
+export const administrationsKey = (me: Me) => ['administrations', me.practice.id] as const
+
 /** What was given at a visit (#46), first to last. */
 export const administrationsQuery = (me: Me, visitId: string) =>
   queryOptions({
-    queryKey: ['administrations', me.practice.id, visitId] as const,
+    queryKey: [...administrationsKey(me), visitId] as const,
     queryFn: async (): Promise<Administration[]> => {
       const { data, response } = await api.GET('/api/p/{practiceId}/visits/{visitId}/administrations', {
         params: { ...practiceParams(me), path: { practiceId: me.practice.id, visitId } },
