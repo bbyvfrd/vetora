@@ -699,6 +699,10 @@
     "importUsed": {
       "title": "This import cannot be undone",
       "body": "Its clients or patients are in use already: there is a visit, a payment, a debt or a new patient. If a list of debts was imported later, undo that one first."
+    },
+    "page": {
+      "title": "Something went wrong on this page",
+      "body": "Try again. Nothing you have saved is lost."
     }
   },
   "notice": {

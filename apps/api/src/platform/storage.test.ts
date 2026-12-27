@@ -16,7 +16,10 @@ it('gives up on a storage that takes the file and never answers, whatever the ga
   try {
     const stored = withPracticeContext({ log: { error } } as unknown as PracticeContext, () => storeObject(file, 500))
     await expect(stored).rejects.toBeInstanceOf(StorageUnavailable)
-    expect(error).toHaveBeenCalledWith({ status: undefined, cause: 'TimeoutError' }, expect.any(String))
+    expect(error).toHaveBeenCalledWith(
+      { status: undefined, err: expect.objectContaining({ cause: expect.objectContaining({ name: 'TimeoutError' }) }) },
+      'a file could not be stored',
+    )
   } finally {
     clearInterval(collecting)
     silent.closeAllConnections()

@@ -1,5 +1,4 @@
 import { OpenAPIHono } from '@hono/zod-openapi'
-import * as Sentry from '@sentry/node'
 import { HTTPException } from 'hono/http-exception'
 import { requestId } from 'hono/request-id'
 import {
@@ -341,8 +340,8 @@ import {
 } from './http/visits.js'
 import { isUnstorableText, ruleOf } from './platform/db/errors.js'
 import { checkDatabase } from './platform/db/index.js'
-import { log, scrubError } from './platform/log.js'
 import { problem, ruleProblem } from './platform/problem.js'
+import { reportError } from './platform/reports.js'
 
 export const version = process.env.KAMAL_VERSION ?? 'dev'
 
@@ -552,8 +551,6 @@ app.onError((error, c) => {
   const rule = ruleOf(error)
   if (rule) return ruleProblem(c, rule)
   if (isUnstorableText(error)) return problem(c, 400, 'Text holds a character that cannot be stored')
-  scrubError(error)
-  log.error({ err: error, requestId: c.get('requestId') }, 'unhandled error')
-  Sentry.captureException(error)
+  reportError('unhandled error', error, { requestId: c.get('requestId') })
   return problem(c, 500, 'Internal server error')
 })

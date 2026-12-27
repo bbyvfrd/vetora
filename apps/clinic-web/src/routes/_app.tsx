@@ -1,13 +1,22 @@
 import { useSuspenseQuery } from '@tanstack/react-query'
-import { createFileRoute, Outlet, redirect, useLocation, useNavigate, useRouter } from '@tanstack/react-router'
+import {
+  createFileRoute,
+  type ErrorComponentProps,
+  Outlet,
+  redirect,
+  useLocation,
+  useNavigate,
+  useRouter,
+} from '@tanstack/react-router'
 import { type Action, can, type StaffRole } from '@vetora/contracts'
-import { AppShell, Banner, type IconName, NavRail, PageBody, Toaster } from '@vetora/ui'
+import { AppShell, type IconName, NavRail, Toaster } from '@vetora/ui'
 import { type MouseEvent, useCallback, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLocationOf } from '../api/practice'
 import logo from '../assets/vetora-logo-horizontal-reversed.svg'
 import { setLanguage } from '../i18n'
 import { leftAlone, rememberPlace, useIdleLock, useOtherTabs } from '../idle-lock'
+import { PageFailed } from '../pages/PageFailed'
 import { meQuery } from '../session'
 import { requireSession } from '../session-guard'
 
@@ -26,7 +35,7 @@ export const Route = createFileRoute('/_app')({
     }
   },
   component: AppLayout,
-  errorComponent: LoadFailed,
+  errorComponent: FrameFailed,
 })
 
 /**
@@ -153,21 +162,11 @@ function AppLayout() {
   )
 }
 
-/** `/api/me` could not be read (no connection, or no practice for the login): the page says so and offers again. */
-function LoadFailed() {
-  const { t } = useTranslation()
-  const router = useRouter()
+/** The frame itself could not be shown: there is nothing around the page to go on from. */
+function FrameFailed(props: ErrorComponentProps) {
   return (
     <main>
-      <PageBody>
-        <Banner
-          status="danger"
-          title={t('error.load.title')}
-          action={{ label: t('error.load.button'), onClick: () => void router.invalidate() }}
-        >
-          {t('error.load.body')}
-        </Banner>
-      </PageBody>
+      <PageFailed {...props} />
     </main>
   )
 }

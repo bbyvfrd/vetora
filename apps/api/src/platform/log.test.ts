@@ -47,6 +47,18 @@ describe('scrubError', () => {
     expect(scrubbed.cause).not.toHaveProperty('where')
   })
 
+  it.each([
+    [
+      Object.assign(new Error('invalid input syntax for type date: "Leyla"'), { code: '22007' }),
+      'invalid input syntax for type date',
+    ],
+    [new SyntaxError(`Unexpected token 'L', "Leyla" is not valid JSON`), 'Unexpected token'],
+  ])('leaves out what somebody typed when a message quotes it: %s', (error, message) => {
+    const scrubbed = scrubError(error) as Error
+    expect(scrubbed.message).toBe(message)
+    expect(scrubbed.stack).not.toContain('Leyla')
+  })
+
   it('keeps the query params of a Drizzle query error out of its message, stack, and properties (no personal data in logs)', () => {
     const postgres = Object.assign(new Error('value too long for type character varying(10)'), { code: '22001' })
     const query = 'insert into "client" ("first_name", "phone") values ($1, $2)'

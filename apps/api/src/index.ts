@@ -5,13 +5,15 @@ import { type Config, ConfigError, loadConfig } from './platform/config.js'
 import { closeDatabase } from './platform/db/index.js'
 import { stopListening } from './platform/live.js'
 import { log } from './platform/log.js'
+import { reportError, reportsSent } from './platform/reports.js'
 
 let config: Config
 try {
   config = loadConfig()
 } catch (error) {
   if (error instanceof ConfigError) {
-    log.fatal({ variables: error.variables }, error.message)
+    reportError('the API did not start', error, { variables: error.variables.join(', ') })
+    await reportsSent()
     process.exit(1)
   }
   throw error
@@ -27,7 +29,7 @@ function shutdown(signal: NodeJS.Signals) {
   // The streams first: the server closes once every answer has ended.
   void stopListening()
   server.close(() => {
-    void closeDatabase().finally(() => process.exit(0))
+    void Promise.allSettled([closeDatabase(), reportsSent()]).then(() => process.exit(0))
   })
   setTimeout(() => process.exit(1), 10_000).unref()
 }

@@ -1,7 +1,7 @@
 import { LiveTopic } from '@vetora/contracts'
 import pg from 'pg'
 import { loadConfig } from './config.js'
-import { log } from './log.js'
+import { reportError } from './reports.js'
 
 /**
  * Live updates (spec 0001, "Live updates"; spec #79): one direct connection per process listens on `vetora_changes`,
@@ -49,14 +49,14 @@ async function connect(): Promise<() => Promise<void>> {
     clearInterval(check)
     await client.end()
   }
-  const onLost = () => {
+  const onLost = (error: unknown = new Error('the connection ended')) => {
     if (closed) return
-    log.warn('live updates lost their connection')
+    reportError('live updates lost their connection', error)
     endAll()
     close().catch(() => undefined)
   }
   client.on('error', onLost)
-  client.on('end', onLost)
+  client.on('end', () => onLost())
   await client.connect()
   await client.query(`listen ${CHANNEL}`)
   check = setInterval(() => void client.query('select 1').catch(onLost), CHECK_MS)
