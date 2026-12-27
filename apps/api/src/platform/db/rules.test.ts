@@ -217,6 +217,8 @@ describe.skipIf(!databaseTestsEnabled())('the rules the database refuses to bend
           ['vetora.incomplete_goods_receipt', 'VT005'],
           ['vetora.incomplete_invoice', 'VT005'],
           ['vetora.incomplete_payment', 'VT005'],
+          ['vetora.incomplete_refund', 'VT005'],
+          ['vetora.incomplete_void', 'VT005'],
           ['vetora.not_veterinarian', 'VT006'],
           ['vetora.no_care_relationship', 'VT007'],
           ['vetora.reason_for_visit_required', 'VT008'],
