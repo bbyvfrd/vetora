@@ -3,6 +3,18 @@ import * as Sentry from '@sentry/node'
 import { HTTPException } from 'hono/http-exception'
 import { requestId } from 'hono/request-id'
 import {
+  clientAccountRoute,
+  clientPaymentRoute,
+  clientSearchRoute,
+  fiscalReceiptRoute,
+  getClientAccount,
+  putClientPayment,
+  putFiscalReceipt,
+  putRefund,
+  refundRoute,
+  searchClients,
+} from './http/accounts.js'
+import {
   getVisitAdministrations,
   giveRoute,
   putAdministration,
@@ -20,12 +32,16 @@ import type { Env } from './http/env.js'
 import { healthRoute } from './http/health.js'
 import {
   addLineRoute,
+  correctRoute,
   createInvoiceRoute,
+  getInvoice,
   getServices,
   getVisitInvoice,
   invoiceDiscountRoute,
+  invoiceRoute,
   issueRoute,
   lineDiscountRoute,
+  postCorrect,
   postIssue,
   postRemoveLine,
   putInvoice,
@@ -164,8 +180,15 @@ app.openapi(lineDiscountRoute, putLineDiscount)
 app.openapi(invoiceDiscountRoute, putInvoiceDiscount)
 app.openapi(removeLineRoute, postRemoveLine)
 app.openapi(issueRoute, postIssue)
+app.openapi(invoiceRoute, getInvoice)
+app.openapi(correctRoute, postCorrect)
 app.openapi(clientDebtRoute, getClientDebt)
 app.openapi(takePaymentRoute, putPayment)
+app.openapi(clientSearchRoute, searchClients)
+app.openapi(clientAccountRoute, getClientAccount)
+app.openapi(clientPaymentRoute, putClientPayment)
+app.openapi(fiscalReceiptRoute, putFiscalReceipt)
+app.openapi(refundRoute, putRefund)
 app.openapi(productsRoute, getProducts)
 app.openapi(doseBasisRoute, getDoseBasis)
 app.openapi(visitPrescriptionsRoute, getVisitPrescriptions)

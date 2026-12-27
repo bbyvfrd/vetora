@@ -27,11 +27,12 @@ export const Route = createFileRoute('/_app')({
 
 /**
  * The places the rail lists: routed ones only, each arriving with its slice (spec #9, "The shell replaces the
- * placeholder"): Visits today, the signed in home, then the controlled drugs for those who may read their register
- * (#56), then the status page. An item's label is its page's title key, and its icon comes from the set by meaning.
+ * placeholder"): Visits today, the signed in home, then the clients (#62) for those who take payments, the controlled
+ * drugs for those who may read their register (#56), then the status page. An item's label is its page's title key, and its icon comes from the set by meaning.
  */
 const places = [
   { id: 'visits', to: '/', icon: 'stethoscope', title: 'visitsToday.title' },
+  { id: 'clients', to: '/clients', icon: 'groups', title: 'clients.title', action: 'invoiceAndTakePayment' },
   {
     id: 'controlled-drugs',
     to: '/controlled-drugs',
@@ -88,7 +89,7 @@ function AppLayout() {
               })),
             },
           ]}
-          activeId={places.find((place) => place.to === pathname)?.id}
+          activeId={places.find(({ to }) => to === pathname || (to !== '/' && pathname.startsWith(`${to}/`)))?.id}
           onNavigate={(id, event) => {
             const place = places.find((item) => item.id === id)
             if (place) go(place.to)(event)

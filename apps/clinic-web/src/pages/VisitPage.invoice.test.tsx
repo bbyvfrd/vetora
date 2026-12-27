@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import type { DiscountChange, Invoice, Services, Visit } from '@vetora/contracts'
+import type { DiscountChange, Invoice, InvoiceCorrection, Services, Visit } from '@vetora/contracts'
 import { type Language, languages } from '@vetora/i18n'
 import { dismissToast } from '@vetora/ui'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -141,38 +141,45 @@ const words = {
   },
 } as const satisfies Record<Language, unknown>
 
+/** A line of a service as the API answers it. */
+const lineOf = (id: string, serviceId: string, quantity: number) => {
+  const service = services.find((item) => item.id === serviceId)
+  if (!service) throw new Error('no such service')
+  return {
+    id,
+    kind: 'service' as const,
+    serviceId,
+    description: service.names,
+    quantity,
+    unit: null,
+    batch: null,
+    actId: null,
+    unitPriceMinor: service.priceMinor,
+    grossMinor: Math.round(quantity * service.priceMinor),
+    discount: null,
+    totalMinor: Math.round(quantity * service.priceMinor),
+  }
+}
+
 /**
  * A fake of the invoice routes, enough to answer the card as the API would: the draft created with its line, lines
  * added, a quantity set, a line removed and the invoice issued, each against the version in If-Match (412 when stale)
  * and each answering the invoice as it then stands. Its totals are the API's sums, worked out here from the lines.
  */
 function stubInvoiceApi(initial: Invoice | null = null, who = me) {
-  const server = { invoice: initial, stale: false, cancel: () => Response.json({ version: 2 }) as Response }
-  const priceOf = (serviceId: string) => services.find((service) => service.id === serviceId)
+  const server = {
+    invoice: initial,
+    /** The one a correction left void (#63). */
+    voided: null as Invoice | null,
+    stale: false,
+    cancel: () => Response.json({ version: 2 }) as Response,
+  }
   const answer = () => {
     const invoice = server.invoice as Invoice
     const totalMinor = invoice.lines.reduce((sum, line) => sum + line.totalMinor, 0)
     invoice.totalMinor = totalMinor
     invoice.remainderMinor = totalMinor
     return Response.json(invoice, { headers: { etag: `"${invoice.version}"` } })
-  }
-  const lineOf = (id: string, serviceId: string, quantity: number) => {
-    const service = priceOf(serviceId)
-    if (!service) throw new Error('no such service')
-    return {
-      id,
-      kind: 'service' as const,
-      serviceId,
-      description: service.names,
-      quantity,
-      unit: null,
-      batch: null,
-      actId: null,
-      unitPriceMinor: service.priceMinor,
-      grossMinor: Math.round(quantity * service.priceMinor),
-      discount: null,
-      totalMinor: Math.round(quantity * service.priceMinor),
-    }
   }
   stubApi(fetchMock, {
     'GET /api/me': () => Response.json(who),
@@ -217,10 +224,14 @@ function stubInvoiceApi(initial: Invoice | null = null, who = me) {
         totalMinor: 0,
         paidMinor: 0,
         remainderMinor: 0,
+        replaces: null,
       }
       return answer()
     }
     const invoice = server.invoice
+    if (request.method === 'GET') {
+      return server.voided ? Response.json(server.voided) : problemAnswer(404, 'No such invoice')
+    }
     if (server.stale || ifMatch !== `"${invoice.version}"`)
       return problemAnswer(412, 'The invoice changed since it was read')
     invoice.version += 1
@@ -230,6 +241,19 @@ function stubInvoiceApi(initial: Invoice | null = null, who = me) {
       invoice.status = 'issued'
       invoice.number = '41'
       invoice.issuedAt = '2026-10-27T05:40:00.000Z'
+    } else if (path.endsWith('/correct')) {
+      const { id, reason } = body as InvoiceCorrection
+      server.voided = { ...invoice, status: 'void', paidMinor: 0, remainderMinor: invoice.totalMinor }
+      server.invoice = {
+        ...invoice,
+        id,
+        status: 'draft',
+        version: 1,
+        number: null,
+        issuedAt: null,
+        paidMinor: 0,
+        replaces: { id: invoice.id, number: '41', reason },
+      }
     } else if (verb === 'quantity') {
       const line = invoice.lines.find((item) => item.id === lineId)
       if (line) Object.assign(line, lineOf(line.id, line.serviceId as string, body?.quantity as number))
@@ -362,10 +386,10 @@ describe('the invoice card on the visit page (#25, seam 3)', () => {
         [expected.paid, expected.money(expected.cell('0.00'))],
         [expected.balanceDue, expected.money(expected.cell('37.00'))],
       ])
-      // Issued, the invoice is read only: no search, no quantity field, no remove, no Issue invoice.
+      // Issued, the invoice is read only: no search, no quantity field, no remove, no Issue invoice; it is corrected (#63).
       expect(within(region).queryByRole('combobox')).toBeNull()
       expect(within(region).queryByRole('textbox')).toBeNull()
-      expect(within(region).queryByRole('button')).toBeNull()
+      expect(within(region).getAllByRole('button')).toHaveLength(1)
       // Each change was made against the version the one before it answered.
       expect(asked.map((request) => [request.method, request.ifMatch])).toEqual([
         ['PUT', null],
@@ -575,12 +599,104 @@ describe('the invoice card on the visit page (#25, seam 3)', () => {
       totalMinor: 2000,
       paidMinor: 0,
       remainderMinor: 2000,
+      replaces: null,
     })
     renderApp(`/visits/${visitId}`)
     const region = await card('Hesab-faktura № 41')
     expect(within(region).getByText('Endirim: Aksiya')).toBeInTheDocument()
     expect(within(region).queryByRole('button', { name: 'Endirim' })).toBeNull()
   })
+
+  const correction = {
+    az: {
+      open: 'Hesab-fakturanı düzəlt',
+      explain: /^Hesab-faktura № 41 ləğv ediləcək/,
+      paid: /^Ödənilmiş 10,00 ₼ yeni/,
+      reason: 'Düzəlişin səbəbi',
+      needed: 'Səbəbi daxil edin',
+      opened: 'Düzəliş üçün qaralama açıldı',
+      replaces: 'Hesab-faktura № 41 əvəzinə: Səhv xidmət',
+      voided: 'Ləğv edilib · Səhv xidmət',
+    },
+    ru: {
+      open: 'Исправить счёт',
+      explain: /^Счёт № 41 будет аннулирован/,
+      paid: /^Оплаченные 10,00 ₼ пойдут/,
+      reason: 'Причина исправления',
+      needed: 'Введите причину',
+      opened: 'Черновик для исправления открыт',
+      replaces: 'Вместо счёта № 41: Səhv xidmət',
+      voided: 'Аннулирован · Səhv xidmət',
+    },
+    en: {
+      open: 'Correct invoice',
+      explain: /^Invoice No. 41 will be void/,
+      paid: /^The AZN 10.00 paid goes/,
+      reason: 'Reason for the correction',
+      needed: 'Enter the reason',
+      opened: 'Draft opened for the correction',
+      replaces: 'In place of invoice No. 41: Səhv xidmət',
+      voided: 'Void · Səhv xidmət',
+    },
+  } as const
+
+  it.each(languages)(
+    'in %s: Correct invoice says what it does and asks why; the draft takes the card, and the void one opens as it was issued; axe finds no violation (#63)',
+    async (language) => {
+      const line = lineOf('019a3f00-0000-7000-8000-0000000001b1', services[0]?.id as string, 1)
+      const { server, asked } = stubInvoiceApi(
+        {
+          id: '019a3f00-0000-7000-8000-0000000001a1',
+          status: 'issued',
+          version: 5,
+          number: '41',
+          issuedAt: '2026-10-27T05:40:00.000Z',
+          visitId,
+          patientId: visit.patient.id,
+          clientId: visit.owner.id,
+          currency: 'AZN',
+          lines: [line],
+          subtotalMinor: 2500,
+          discount: null,
+          totalMinor: 2500,
+          paidMinor: 1000,
+          remainderMinor: 1500,
+          replaces: null,
+        },
+        meOf({ language }),
+      )
+      setLanguage(language)
+      const user = userEvent.setup()
+      renderApp(`/visits/${visitId}`)
+      const expected = words[language]
+      const w = correction[language]
+
+      const region = await card(expected.numbered)
+      await user.click(within(region).getByRole('button', { name: w.open }))
+      const dialog = within(await screen.findByRole('dialog', { name: w.open }))
+      expect(dialog.getByText(w.explain)).toBeInTheDocument()
+      expect(dialog.getByText(w.paid)).toBeInTheDocument()
+      await user.click(dialog.getByRole('button', { name: w.open }))
+      expect(await dialog.findByText(w.needed)).toBeInTheDocument()
+      await user.type(dialog.getByRole('textbox', { name: w.reason }), 'Səhv xidmət')
+      expect(violationsOf(await axe(document.body, axeOptions))).toEqual([])
+      await user.click(dialog.getByRole('button', { name: w.open }))
+
+      const draft = await card(expected.invoice)
+      expect(await screen.findByText(w.opened)).toBeInTheDocument()
+      expect(asked.at(-1)).toMatchObject({ method: 'POST', ifMatch: '"5"', body: { reason: 'Səhv xidmət' } })
+      expect(within(draft).getByText(expected.draft)).toBeInTheDocument()
+      expect(within(draft).getByRole('button', { name: expected.issue })).toBeInTheDocument()
+      expect(asked.at(-1)?.body).toMatchObject({ id: server.invoice?.id })
+
+      await user.click(within(draft).getByRole('button', { name: w.replaces }))
+      const voided = await screen.findByRole('dialog', { name: expected.numbered })
+      expect(within(voided).getByText(w.voided)).toBeInTheDocument()
+      await within(voided).findByRole('table')
+      expect(linesOf(voided)).toEqual([[expected.names[0], '1', expected.cell('25.00'), expected.cell('25.00')]])
+      expect(violationsOf(await axe(document.body, axeOptions))).toEqual([])
+    },
+  )
 
   it('a change a colleague beat says so, and Refresh shows the invoice as it now stands', async () => {
     const { server } = stubInvoiceApi({
@@ -614,6 +730,7 @@ describe('the invoice card on the visit page (#25, seam 3)', () => {
       totalMinor: 2500,
       paidMinor: 0,
       remainderMinor: 2500,
+      replaces: null,
     })
     server.stale = true
     const user = userEvent.setup()

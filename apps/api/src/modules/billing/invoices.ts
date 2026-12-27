@@ -1,4 +1,4 @@
-import { and, asc, eq, getTableColumns, inArray, isNull, ne, sql } from 'drizzle-orm'
+import { and, asc, eq, getTableColumns, inArray, isNull, sql } from 'drizzle-orm'
 import type { CurrencyCode, STOCK_UNITS } from '../../platform/db/domains.js'
 import { practiceContext } from '../../platform/request-context.js'
 import {
@@ -12,7 +12,7 @@ import {
 } from '../inventory/index.js'
 import { type DiscountInput, grossOf, reprice } from './discounts.js'
 import { invoice, invoiceLine, ledgerEntry, paymentAllocation } from './schema.js'
-import { holdClientOf, settle } from './settlement.js'
+import { holdClientOf, release, settle, standingAllocations, standingInAll } from './settlement.js'
 
 /**
  * A visit's invoice (spec #18, "Visit and money behaviour": the invoice; #25): the draft created with its first line
@@ -38,7 +38,7 @@ export type GivenDiscount = { percent: number | null; amountMinor: bigint; reaso
 /** An invoice as the card shows it: its live lines, and its totals worked out from them. */
 export type InvoiceView = {
   id: string
-  status: 'draft' | 'issued'
+  status: 'draft' | 'issued' | 'void'
   version: number
   number: string | null
   issuedAt: Date | null
@@ -69,6 +69,8 @@ export type InvoiceView = {
   totalMinor: bigint
   paidMinor: bigint
   remainderMinor: bigint
+  /** The invoice it corrects, and why (#63). */
+  replaces: { id: string; number: string; reason: string } | null
 }
 
 /** How a change against a version ended: the invoice as it now stands, a stale version, or no such invoice. */
@@ -99,12 +101,8 @@ export type CreateOutcome =
 /** The invoice by id with its live lines and totals; undefined when there is none, or it was discarded. */
 export async function readInvoice(id: string): Promise<InvoiceView | undefined> {
   const { db } = practiceContext()
-  const [row] = await db
-    .select()
-    .from(invoice)
-    .where(and(eq(invoice.id, id), ne(invoice.status, 'discarded')))
-  // A void invoice (feature 8) is not live either; nothing makes one yet.
-  if (!row || (row.status !== 'draft' && row.status !== 'issued')) return undefined
+  const [row] = await db.select().from(invoice).where(eq(invoice.id, id))
+  if (!row || row.status === 'discarded') return undefined
   const lines = await db
     .select({ ...getTableColumns(invoiceLine), gross: grossOf })
     .from(invoiceLine)
@@ -149,7 +147,20 @@ export async function readInvoice(id: string): Promise<InvoiceView | undefined> 
     totalMinor,
     paidMinor,
     remainderMinor: totalMinor - paidMinor,
+    replaces: await voidBehind(id),
   }
+}
+
+/** The void invoice another took the place of, with why (invoice_void_check: it has both, and it was issued). */
+async function voidBehind(id: string): Promise<InvoiceView['replaces']> {
+  const { db } = practiceContext()
+  const [row] = await db
+    .select({ id: invoice.id, number: invoice.number, reason: invoice.voidReason })
+    .from(invoice)
+    .where(eq(invoice.replacedByInvoiceId, id))
+  if (!row) return null
+  if (row.number === null || row.reason === null) throw new Error('a void invoice without its number or its reason')
+  return { id: row.id, number: row.number, reason: row.reason }
 }
 
 /** A line of a kind nothing writes yet would need its own words on the card. */
@@ -329,7 +340,7 @@ export async function addLine(
 
 /**
  * The visit's draft invoice, locked, for a medicine to be charged on (spec #41, "Dispensing, giving and the invoice"):
- * made when the visit has none. `issued` when its invoice is: a charge after issue waits for feature 8.
+ * made when the visit has none. `issued` when its invoice is: it is corrected first (#63).
  */
 export async function lockVisitDraft(visit: {
   id: string
@@ -515,18 +526,23 @@ export async function issueLocked(id: string): Promise<void> {
     .where(eq(invoice.id, id))
     .returning({ clientId: invoice.clientId, currency: invoice.currency })
   if (!issued) throw new Error('the locked invoice was not updated')
-  const [total] = await db
+  const [charged] = await db
     .select({ minor: sql<string>`coalesce(sum(${invoiceLine.totalMinor}), 0)` })
     .from(invoiceLine)
     .where(and(eq(invoiceLine.invoiceId, id), isNull(invoiceLine.removedAt)))
+  const totalMinor = BigInt(charged?.minor ?? '0')
   await db.insert(ledgerEntry).values({
     clientId: issued.clientId,
     kind: 'charge',
-    amountMinor: BigInt(total?.minor ?? '0'),
+    amountMinor: totalMinor,
     currency: issued.currency,
     invoiceId: id,
   })
-  if (issued.clientId) await settle(issued.clientId, id)
+  if (!issued.clientId) return
+  // A correction that came out cheaper than what was already paid of it gives the rest back to the client (#63).
+  const paid = await standingAllocations({ invoiceId: id })
+  await release(paid, standingInAll(paid) - totalMinor)
+  await settle(issued.clientId, id)
 }
 
 /** The visit's live invoice, draft or issued; null when it has none. */
@@ -588,13 +604,14 @@ async function lockLive(visitId: string) {
 /**
  * Cancel visit's question to billing (spec #18: "the clinical record module asks billing, through its public interface,
  * to discard the visit's draft invoice; billing refuses when that invoice is issued"): the visit's live invoice locked,
- * then a draft discarded with its lines, an issued one left as it is and refused.
+ * then a draft discarded with its lines, an issued one, or the draft that corrects one (#63), left as it is and refused.
  */
 export async function discardVisitInvoice(visitId: string): Promise<'none' | 'discarded' | 'issued'> {
   const { db } = practiceContext()
   const row = await lockLive(visitId)
   if (!row) return 'none'
-  if (row.status !== 'draft') return 'issued'
+  // A correction's draft stands for an invoice that was issued (ADR 0012: a void one always has its replacement).
+  if (row.status !== 'draft' || (await voidBehind(row.id))) return 'issued'
   await db.update(invoice).set({ status: 'discarded' }).where(eq(invoice.id, row.id))
   return 'discarded'
 }

@@ -14,7 +14,7 @@ import {
   versionTag,
 } from '@vetora/contracts'
 import type { Context } from 'hono'
-import { clientBalance, invoiceStates } from '../modules/billing/index.js'
+import { clientBalances, invoiceStates } from '../modules/billing/index.js'
 import { clientCard, clientNames } from '../modules/client/index.js'
 import {
   type ChangeOutcome,
@@ -162,14 +162,15 @@ export const putVisit: RouteHandler<typeof startVisitRoute, Env> = async (c) => 
 export const getVisit: RouteHandler<typeof visitRoute, Env> = async (c) => {
   const visit = await readEncounter(c.req.valid('param').visitId)
   if (!visit) return problem(c, 404, 'No such visit')
-  const [patient, owner, balance] = await Promise.all([
+  const [patient, owner, balances] = await Promise.all([
     patientCard(visit.patientId),
     clientCard(visit.clientId),
-    clientBalance(visit.clientId),
+    clientBalances([visit.clientId]),
   ])
   // The keys hold the two rows, which are never deleted (IN-6).
   if (!patient || !owner) throw new Error('a visit names a patient or a client that is not there')
   const { patientId: _patient, clientId: _client, ...rest } = visit
+  const balance = balances.get(visit.clientId)
   c.header('etag', versionTag(visit.version))
   return c.json(
     {
@@ -177,7 +178,7 @@ export const getVisit: RouteHandler<typeof visitRoute, Env> = async (c) => {
       startedAt: visit.startedAt.toISOString(),
       finalisedAt: visit.finalisedAt?.toISOString() ?? null,
       patient,
-      owner: { ...owner, balance: balance && { ...balance, amountMinor: Number(balance.amountMinor) } },
+      owner: { ...owner, balance: balance ? { ...balance, amountMinor: Number(balance.amountMinor) } : null },
     },
     200,
   )

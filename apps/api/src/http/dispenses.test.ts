@@ -240,6 +240,38 @@ describe.skipIf(!databaseTestsEnabled())('dispensing from a lot (#45, seam 2)', 
     expect(await onHand(batch.id)).toBe(86)
   })
 
+  it('RX-3, ADR 0012: a corrected invoice hands its medicine on to the draft in its place, which charges it alone; the next dispense joins that draft (#63)', async () => {
+    const line = await prescribed()
+    const batch = await received()
+    await answered(await dispense(line, batch.id, 4))
+    const draft = (await invoiceOf(line.visit.id)) as Invoice
+    const issued = await answered<Invoice>(await change(`/invoices/${draft.id}/issue`, draft.version))
+    expect((await dispense(line, batch.id, 1)).status).toBe(409)
+
+    const corrected = await answered<Invoice>(
+      await change(`/invoices/${issued.id}/correct`, issued.version, {
+        body: { id: uuidv7(), reason: 'Wrong amount' },
+      }),
+    )
+    expect(corrected.lines).toMatchObject([{ kind: 'dispense', quantity: 4, actId: issued.lines[0]?.actId }])
+    const kept = await change(`/invoices/${corrected.id}/lines/${corrected.lines[0]?.id}/remove`, corrected.version)
+    expect(kept.status).toBe(409)
+    expect(await kept.json()).toMatchObject({ code: 'vetora.incomplete_dispense' })
+    await answered(await dispense(line, batch.id, 1))
+    expect((await invoiceOf(line.visit.id))?.lines.map((item) => item.quantity)).toEqual([4, 1])
+    const { rows } = await migrator.query(
+      `select v.status, count(*)::int as lines from ${schema()}.dispense_event d
+       join ${schema()}.invoice_line i on i.dispense_event_id = d.id join ${schema()}.invoice v on v.id = i.invoice_id
+       where d.prescription_line_id = $1 group by v.status order by v.status`,
+      [line.lineId],
+    )
+    expect(rows).toEqual([
+      { status: 'draft', lines: 2 },
+      { status: 'void', lines: 1 },
+    ])
+    expect(await onHand(batch.id)).toBe(95)
+  })
+
   it('a dispense joins the services on the draft, whose lines stay editable while its own is fixed', async () => {
     const line = await prescribed()
     const batch = await received()

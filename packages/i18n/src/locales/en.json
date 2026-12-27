@@ -229,7 +229,8 @@
       "draft": "Draft",
       "unpaid": "Unpaid",
       "partlyPaid": "Partly paid",
-      "paid": "Paid"
+      "paid": "Paid",
+      "void": "Void"
     },
     "addService": "Add a service",
     "issue": "Issue invoice",
@@ -263,7 +264,8 @@
   },
   "balance": {
     "due": "Balance due: {{amount}}",
-    "prepayment": "Prepayment: {{amount}}"
+    "prepayment": "Prepayment: {{amount}}",
+    "held": "Held for the invoice being corrected: {{amount}}"
   },
   "confirm": {
     "visitCancel": {
@@ -307,6 +309,15 @@
     },
     "register": {
       "title": "No entries in this period"
+    },
+    "owing": {
+      "title": "No client owes anything"
+    },
+    "unpaid": {
+      "title": "No unpaid invoices"
+    },
+    "clientAccount": {
+      "title": "No entries yet"
     }
   },
   "error": {
@@ -342,7 +353,7 @@
     },
     "visitInvoiced": {
       "title": "The visit could not be cancelled",
-      "body": "Its invoice is already issued. Complete the visit instead."
+      "body": "An invoice was already issued for it. Complete the visit instead."
     },
     "noteConflict": {
       "title": "Someone else changed this note while you were editing",
@@ -373,6 +384,14 @@
     "paymentTaken": {
       "title": "This payment is already recorded",
       "body": "The earlier try was saved. Check the invoice before you record another payment."
+    },
+    "receiptChanged": {
+      "title": "The receipt number has changed",
+      "body": "Someone else recorded a number. Check the one that stands now."
+    },
+    "refundAbove": {
+      "title": "What is left of this payment has changed",
+      "body": "A colleague has refunded part of it. Check the amount and try again."
     }
   },
   "notice": {
@@ -414,7 +433,9 @@
     "percent": "Enter a percentage above 0 and up to 100",
     "discountReason": "Enter the reason for the discount",
     "receivedMin": "Enter at least {{amount}}",
-    "amountMax": "Enter no more than {{amount}}"
+    "amountMax": "Enter no more than {{amount}}",
+    "receiptNumber": "Enter the receipt number",
+    "reason": "Enter the reason"
   },
   "unit": {
     "kg": "kg",
@@ -488,10 +509,12 @@
       "cancelled": "Visit cancelled"
     },
     "invoice": {
-      "issued": "Invoice issued"
+      "issued": "Invoice issued",
+      "corrected": "Draft opened for the correction"
     },
     "payment": {
-      "recorded": "Payment recorded"
+      "recorded": "Payment recorded",
+      "refunded": "Payment refunded"
     },
     "prescription": {
       "issued": "Prescription issued",
@@ -500,6 +523,9 @@
     },
     "given": {
       "recorded": "Recorded"
+    },
+    "receipt": {
+      "recorded": "Receipt number recorded"
     }
   },
   "warning": {
@@ -545,5 +571,55 @@
     "reason": "Reason for the discount",
     "given": "Discount: {{reason}}",
     "givenPercent": "Discount {{percent}}%: {{reason}}"
+  },
+  "clients": {
+    "title": "Clients",
+    "search": "Name or phone",
+    "owing": "Clients who owe",
+    "found": "Clients found",
+    "more": "Showing the first {{shown}}. Narrow the search to see others."
+  },
+  "clientAccount": {
+    "nothingOwed": "Nothing owed",
+    "unpaid": "Unpaid invoices",
+    "entries": "Account history",
+    "date": "Date",
+    "invoice": "Invoice",
+    "entry": "Entry",
+    "amount": "Amount, AZN",
+    "owed": "Balance due, AZN",
+    "kind": {
+      "charge_reversal": "Voided: invoice No. {{number}}",
+      "payment": "Payment",
+      "refund": "Refund",
+      "adjustment": "Adjustment",
+      "opening_balance": "Opening balance",
+      "write_off": "Write-off"
+    }
+  },
+  "receipt": {
+    "number": "Fiscal receipt number",
+    "numbered": "Fiscal receipt No. {{number}}",
+    "add": "Add receipt number",
+    "correct": "Correct receipt number"
+  },
+  "refund": {
+    "open": "Refund",
+    "title": "Refund payment",
+    "left": "Can be refunded of this payment: {{amount}}",
+    "method": "How it is refunded",
+    "reason": "Reason for the refund",
+    "fromPrepayment": "Taken from the prepayment: {{amount}}",
+    "fromInvoice": "Owed again, invoice No. {{number}}: {{amount}}",
+    "after": "After the refund",
+    "fromHeld": "Taken from what is held for the invoice being corrected: {{amount}}"
+  },
+  "correction": {
+    "open": "Correct invoice",
+    "explain": "Invoice No. {{number}} will be void and stay readable. A draft with the same lines opens in its place.",
+    "paid": "The {{amount}} paid goes to the new invoice when you issue it.",
+    "medicines": "Medicines dispensed or given stay on it: they have left the stock.",
+    "reason": "Reason for the correction",
+    "replaces": "In place of invoice No. {{number}}: {{reason}}"
   }
 }

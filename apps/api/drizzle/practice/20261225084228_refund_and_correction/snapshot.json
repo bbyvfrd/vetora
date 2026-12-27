@@ -1,0 +1,706 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "c05e30b5-8217-4942-85f3-168412413f65",
+  "prevIds": [
+    "daf8c133-f7ed-41b0-a552-335706abc0dc"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "invoice",
+        "void_reason"
+      ],
+      "writes": [
+        "s|col|public.invoice.void_reason",
+        "n|col|public.invoice.void_reason",
+        "e|col|public.invoice.void_reason"
+      ],
+      "reads": [
+        "n|tbl|public.invoice",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "invoice",
+        "replaced_by_invoice_id"
+      ],
+      "writes": [
+        "s|col|public.invoice.replaced_by_invoice_id",
+        "n|col|public.invoice.replaced_by_invoice_id",
+        "e|col|public.invoice.replaced_by_invoice_id"
+      ],
+      "reads": [
+        "n|tbl|public.invoice",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "payment",
+        "refund_of_payment_id"
+      ],
+      "writes": [
+        "s|col|public.payment.refund_of_payment_id",
+        "n|col|public.payment.refund_of_payment_id",
+        "e|col|public.payment.refund_of_payment_id"
+      ],
+      "reads": [
+        "n|tbl|public.payment",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "payment",
+        "note"
+      ],
+      "writes": [
+        "s|col|public.payment.note",
+        "n|col|public.payment.note",
+        "e|col|public.payment.note"
+      ],
+      "reads": [
+        "n|tbl|public.payment",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "payment_allocation",
+        "reverses_allocation_id"
+      ],
+      "writes": [
+        "s|col|public.payment_allocation.reverses_allocation_id",
+        "n|col|public.payment_allocation.reverses_allocation_id",
+        "e|col|public.payment_allocation.reverses_allocation_id"
+      ],
+      "reads": [
+        "n|tbl|public.payment_allocation",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "recreate_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "invoice_line",
+        "invoice_line_dispense_event_idx"
+      ],
+      "writes": [
+        "s|idx|public.invoice_line_dispense_event_idx",
+        "n|idx|public.invoice_line_dispense_event_idx",
+        "e|idx|public.invoice_line_dispense_event_idx",
+        "n|rel|public.invoice_line_dispense_event_idx"
+      ],
+      "reads": [
+        "n|tbl|public.invoice_line",
+        "n|sch|public",
+        "n|col|public.invoice_line.dispense_event_id",
+        "n|col|public.invoice_line.invoice_id"
+      ],
+      "sharedWrites": [
+        "e|uniqueness|public.invoice_line.dispense_event_id"
+      ],
+      "sqlHash": "360182beeed46e61"
+    },
+    {
+      "statementType": "recreate_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "invoice_line",
+        "invoice_line_administration_idx"
+      ],
+      "writes": [
+        "s|idx|public.invoice_line_administration_idx",
+        "n|idx|public.invoice_line_administration_idx",
+        "e|idx|public.invoice_line_administration_idx",
+        "n|rel|public.invoice_line_administration_idx"
+      ],
+      "reads": [
+        "n|tbl|public.invoice_line",
+        "n|sch|public",
+        "n|col|public.invoice_line.administration_id",
+        "n|col|public.invoice_line.invoice_id"
+      ],
+      "sharedWrites": [
+        "e|uniqueness|public.invoice_line.administration_id"
+      ],
+      "sqlHash": "d5f3e55e11e60415"
+    },
+    {
+      "statementType": "add_unique",
+      "statementTarget": [
+        "table",
+        "public",
+        "payment_allocation"
+      ],
+      "writes": [
+        "s|uq|public.payment_allocation.payment_allocation_payment_invoice_key",
+        "n|uq|public.payment_allocation.payment_allocation_payment_invoice_key",
+        "e|uq|public.payment_allocation.payment_allocation_payment_invoice_key",
+        "n|con|public.payment_allocation.payment_allocation_payment_invoice_key",
+        "n|rel|public.payment_allocation_payment_invoice_key"
+      ],
+      "reads": [
+        "n|tbl|public.payment_allocation",
+        "n|sch|public",
+        "n|col|public.payment_allocation.id",
+        "n|col|public.payment_allocation.payment_id",
+        "n|col|public.payment_allocation.invoice_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "invoice",
+        "invoice_replaced_by_idx"
+      ],
+      "writes": [
+        "s|idx|public.invoice_replaced_by_idx",
+        "n|idx|public.invoice_replaced_by_idx",
+        "e|idx|public.invoice_replaced_by_idx",
+        "n|rel|public.invoice_replaced_by_idx"
+      ],
+      "reads": [
+        "n|tbl|public.invoice",
+        "n|sch|public",
+        "n|col|public.invoice.replaced_by_invoice_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "ledger_entry",
+        "ledger_entry_charge_reversal_idx"
+      ],
+      "writes": [
+        "s|idx|public.ledger_entry_charge_reversal_idx",
+        "n|idx|public.ledger_entry_charge_reversal_idx",
+        "e|idx|public.ledger_entry_charge_reversal_idx",
+        "n|rel|public.ledger_entry_charge_reversal_idx"
+      ],
+      "reads": [
+        "n|tbl|public.ledger_entry",
+        "n|sch|public",
+        "n|col|public.ledger_entry.invoice_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "payment",
+        "payment_refund_of_payment_idx"
+      ],
+      "writes": [
+        "s|idx|public.payment_refund_of_payment_idx",
+        "n|idx|public.payment_refund_of_payment_idx",
+        "e|idx|public.payment_refund_of_payment_idx",
+        "n|rel|public.payment_refund_of_payment_idx"
+      ],
+      "reads": [
+        "n|tbl|public.payment",
+        "n|sch|public",
+        "n|col|public.payment.refund_of_payment_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "payment_allocation",
+        "payment_allocation_reverses_idx"
+      ],
+      "writes": [
+        "s|idx|public.payment_allocation_reverses_idx",
+        "n|idx|public.payment_allocation_reverses_idx",
+        "e|idx|public.payment_allocation_reverses_idx",
+        "n|rel|public.payment_allocation_reverses_idx"
+      ],
+      "reads": [
+        "n|tbl|public.payment_allocation",
+        "n|sch|public",
+        "n|col|public.payment_allocation.reverses_allocation_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "payment"
+      ],
+      "writes": [
+        "s|fk|public.payment.payment_refund_of_payment_id_payment_id_fkey",
+        "n|fk|public.payment.payment_refund_of_payment_id_payment_id_fkey",
+        "e|fk|public.payment.payment_refund_of_payment_id_payment_id_fkey",
+        "n|con|public.payment.payment_refund_of_payment_id_payment_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.payment",
+        "n|sch|public",
+        "n|tbl|public.payment",
+        "n|sch|public",
+        "n|col|public.payment.refund_of_payment_id",
+        "n|col|public.payment.id",
+        "e|uniqueness|public.payment.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "payment_allocation"
+      ],
+      "writes": [
+        "s|fk|public.payment_allocation.payment_allocation_reverses_fkey",
+        "n|fk|public.payment_allocation.payment_allocation_reverses_fkey",
+        "e|fk|public.payment_allocation.payment_allocation_reverses_fkey",
+        "n|con|public.payment_allocation.payment_allocation_reverses_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.payment_allocation",
+        "n|sch|public",
+        "n|tbl|public.payment_allocation",
+        "n|sch|public",
+        "n|col|public.payment_allocation.reverses_allocation_id",
+        "n|col|public.payment_allocation.payment_id",
+        "n|col|public.payment_allocation.invoice_id",
+        "n|col|public.payment_allocation.id",
+        "n|col|public.payment_allocation.payment_id",
+        "n|col|public.payment_allocation.invoice_id",
+        "e|uniqueness|public.payment_allocation.id.invoice_id.payment_id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "invoice"
+      ],
+      "writes": [
+        "s|ck|public.invoice.invoice_void_check",
+        "n|ck|public.invoice.invoice_void_check",
+        "e|ck|public.invoice.invoice_void_check",
+        "n|con|public.invoice.invoice_void_check"
+      ],
+      "reads": [
+        "n|tbl|public.invoice",
+        "n|sch|public",
+        "n|col|public.invoice.status",
+        "n|col|public.invoice.void_reason",
+        "n|col|public.invoice.replaced_by_invoice_id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "payment"
+      ],
+      "writes": [
+        "s|ck|public.payment.payment_refund_check",
+        "n|ck|public.payment.payment_refund_check",
+        "e|ck|public.payment.payment_refund_check",
+        "n|con|public.payment.payment_refund_check"
+      ],
+      "reads": [
+        "n|tbl|public.payment",
+        "n|sch|public",
+        "n|col|public.payment.amount_minor",
+        "n|col|public.payment.refund_of_payment_id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "payment"
+      ],
+      "writes": [
+        "s|ck|public.payment.payment_refund_note_check",
+        "n|ck|public.payment.payment_refund_note_check",
+        "e|ck|public.payment.payment_refund_note_check",
+        "n|con|public.payment.payment_refund_note_check"
+      ],
+      "reads": [
+        "n|tbl|public.payment",
+        "n|sch|public",
+        "n|col|public.payment.refund_of_payment_id",
+        "n|col|public.payment.note"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "payment_allocation"
+      ],
+      "writes": [
+        "s|ck|public.payment_allocation.payment_allocation_reverses_check",
+        "n|ck|public.payment_allocation.payment_allocation_reverses_check",
+        "e|ck|public.payment_allocation.payment_allocation_reverses_check",
+        "n|con|public.payment_allocation.payment_allocation_reverses_check"
+      ],
+      "reads": [
+        "n|tbl|public.payment_allocation",
+        "n|sch|public",
+        "n|col|public.payment_allocation.amount_minor",
+        "n|col|public.payment_allocation.reverses_allocation_id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invoice",
+        "name": "void_reason",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invoice",
+        "name": "replaced_by_invoice_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payment",
+        "name": "refund_of_payment_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payment",
+        "name": "note",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payment_allocation",
+        "name": "reverses_allocation_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invoice",
+        "name": "invoice_replaced_by_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "replaced_by_invoice_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ledger_entry",
+        "name": "ledger_entry_charge_reversal_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "invoice_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "\"kind\" = 'charge_reversal'",
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payment",
+        "name": "payment_refund_of_payment_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "refund_of_payment_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payment_allocation",
+        "name": "payment_allocation_reverses_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "reverses_allocation_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payment",
+        "name": "payment_refund_of_payment_id_payment_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "refund_of_payment_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "payment",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payment_allocation",
+        "name": "payment_allocation_reverses_fkey",
+        "nameExplicit": true,
+        "columns": [
+          "reverses_allocation_id",
+          "payment_id",
+          "invoice_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "payment_allocation",
+        "columnsTo": [
+          "id",
+          "payment_id",
+          "invoice_id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payment_allocation",
+        "name": "payment_allocation_payment_invoice_key",
+        "nameExplicit": true,
+        "columns": [
+          "id",
+          "payment_id",
+          "invoice_id"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invoice",
+        "name": "invoice_void_check",
+        "value": "case when \"status\" = 'void' then coalesce(\"void_reason\", '') ~ '\\S' and \"replaced_by_invoice_id\" is not null else num_nonnulls(\"void_reason\", \"replaced_by_invoice_id\") = 0 end",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payment",
+        "name": "payment_refund_check",
+        "value": "(\"amount_minor\" < 0) = (\"refund_of_payment_id\" is not null)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payment",
+        "name": "payment_refund_note_check",
+        "value": "\"refund_of_payment_id\" is null or coalesce(\"note\", '') ~ '\\S'",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payment_allocation",
+        "name": "payment_allocation_reverses_check",
+        "value": "(\"amount_minor\" < 0) = (\"reverses_allocation_id\" is not null)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "indexes\u0000[\"public\",\"invoice_line_dispense_event_idx\"]",
+      "set": {
+        "columns": [
+          {
+            "value": "dispense_event_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "invoice_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ]
+      }
+    },
+    {
+      "op": "alter",
+      "key": "indexes\u0000[\"public\",\"invoice_line_administration_idx\"]",
+      "set": {
+        "columns": [
+          {
+            "value": "administration_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "invoice_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ]
+      }
+    }
+  ]
+}

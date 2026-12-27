@@ -1900,7 +1900,7 @@ export interface paths {
                                 /** Format: uuid */
                                 id: string;
                                 /** @enum {string} */
-                                status: "draft" | "issued";
+                                status: "draft" | "issued" | "void";
                                 version: number;
                                 number: string | null;
                                 /** Format: date-time */
@@ -1953,6 +1953,12 @@ export interface paths {
                                 totalMinor: number;
                                 paidMinor: number;
                                 remainderMinor: number;
+                                replaces: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    number: string;
+                                    reason: string;
+                                } | null;
                             } | null;
                         };
                     };
@@ -2002,12 +2008,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
         /**
-         * Create a visit's draft invoice
-         * @description Creates the visit's draft invoice with its first line, at the request's location: the service's names and price snapshotted, the visit, patient and client stored as given once the API has checked they are the visit's. The invoice id is a UUID v7 the client generates: the same request again changes nothing.
+         * An invoice
+         * @description An invoice by its id, a void one as it was issued, with its lines, its totals and what it replaced.
          */
-        put: {
+        get: {
             parameters: {
                 query?: never;
                 header: {
@@ -2019,27 +2024,9 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        /** Format: uuid */
-                        visitId: string;
-                        /** Format: uuid */
-                        patientId: string;
-                        /** Format: uuid */
-                        clientId: string;
-                        line: {
-                            /** Format: uuid */
-                            serviceId: string;
-                            quantity: number;
-                            /** Format: uuid */
-                            id: string;
-                        };
-                    };
-                };
-            };
+            requestBody?: never;
             responses: {
-                /** @description Created */
+                /** @description The invoice */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -2049,7 +2036,7 @@ export interface paths {
                             /** Format: uuid */
                             id: string;
                             /** @enum {string} */
-                            status: "draft" | "issued";
+                            status: "draft" | "issued" | "void";
                             version: number;
                             number: string | null;
                             /** Format: date-time */
@@ -2102,6 +2089,157 @@ export interface paths {
                             totalMinor: number;
                             paidMinor: number;
                             remainderMinor: number;
+                            replaces: {
+                                /** Format: uuid */
+                                id: string;
+                                number: string;
+                                reason: string;
+                            } | null;
+                        };
+                    };
+                };
+                /** @description Validation failed, or no location header or one not of this practice (problem details) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No session (problem details) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No such invoice, or a discarded one (problem details) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The practice is being updated (problem details) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        /**
+         * Create a visit's draft invoice
+         * @description Creates the visit's draft invoice with its first line, at the request's location: the service's names and price snapshotted, the visit, patient and client stored as given once the API has checked they are the visit's. The invoice id is a UUID v7 the client generates: the same request again changes nothing.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header: {
+                    "vetora-location": string;
+                };
+                path: {
+                    practiceId: string;
+                    invoiceId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        visitId: string;
+                        /** Format: uuid */
+                        patientId: string;
+                        /** Format: uuid */
+                        clientId: string;
+                        line: {
+                            /** Format: uuid */
+                            serviceId: string;
+                            quantity: number;
+                            /** Format: uuid */
+                            id: string;
+                        };
+                    };
+                };
+            };
+            responses: {
+                /** @description Created */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** @enum {string} */
+                            status: "draft" | "issued" | "void";
+                            version: number;
+                            number: string | null;
+                            /** Format: date-time */
+                            issuedAt: string | null;
+                            /** Format: uuid */
+                            visitId: string | null;
+                            /** Format: uuid */
+                            patientId: string | null;
+                            /** Format: uuid */
+                            clientId: string | null;
+                            /** @enum {string} */
+                            currency: "AZN";
+                            lines: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                kind: "service" | "dispense" | "administration";
+                                /** Format: uuid */
+                                serviceId: string | null;
+                                description: {
+                                    az: string | null;
+                                    ru: string | null;
+                                    en: string | null;
+                                };
+                                quantity: number;
+                                /** @enum {string|null} */
+                                unit: "ml" | "tablet" | "piece" | "gram" | "ampoule" | null;
+                                batch: {
+                                    number: string;
+                                    /** Format: date */
+                                    expiryOn: string;
+                                } | null;
+                                /** Format: uuid */
+                                actId: string | null;
+                                unitPriceMinor: number;
+                                grossMinor: number;
+                                discount: {
+                                    percent: number | null;
+                                    amountMinor: number;
+                                    reason: string;
+                                } | null;
+                                totalMinor: number;
+                            }[];
+                            subtotalMinor: number;
+                            discount: {
+                                percent: number | null;
+                                amountMinor: number;
+                                reason: string;
+                            } | null;
+                            totalMinor: number;
+                            paidMinor: number;
+                            remainderMinor: number;
+                            replaces: {
+                                /** Format: uuid */
+                                id: string;
+                                number: string;
+                                reason: string;
+                            } | null;
                         };
                     };
                 };
@@ -2202,7 +2340,7 @@ export interface paths {
                             /** Format: uuid */
                             id: string;
                             /** @enum {string} */
-                            status: "draft" | "issued";
+                            status: "draft" | "issued" | "void";
                             version: number;
                             number: string | null;
                             /** Format: date-time */
@@ -2255,6 +2393,12 @@ export interface paths {
                             totalMinor: number;
                             paidMinor: number;
                             remainderMinor: number;
+                            replaces: {
+                                /** Format: uuid */
+                                id: string;
+                                number: string;
+                                reason: string;
+                            } | null;
                         };
                     };
                 };
@@ -2360,7 +2504,7 @@ export interface paths {
                             /** Format: uuid */
                             id: string;
                             /** @enum {string} */
-                            status: "draft" | "issued";
+                            status: "draft" | "issued" | "void";
                             version: number;
                             number: string | null;
                             /** Format: date-time */
@@ -2413,6 +2557,12 @@ export interface paths {
                             totalMinor: number;
                             paidMinor: number;
                             remainderMinor: number;
+                            replaces: {
+                                /** Format: uuid */
+                                id: string;
+                                number: string;
+                                reason: string;
+                            } | null;
                         };
                     };
                 };
@@ -2528,7 +2678,7 @@ export interface paths {
                             /** Format: uuid */
                             id: string;
                             /** @enum {string} */
-                            status: "draft" | "issued";
+                            status: "draft" | "issued" | "void";
                             version: number;
                             number: string | null;
                             /** Format: date-time */
@@ -2581,6 +2731,12 @@ export interface paths {
                             totalMinor: number;
                             paidMinor: number;
                             remainderMinor: number;
+                            replaces: {
+                                /** Format: uuid */
+                                id: string;
+                                number: string;
+                                reason: string;
+                            } | null;
                         };
                     };
                 };
@@ -2695,7 +2851,7 @@ export interface paths {
                             /** Format: uuid */
                             id: string;
                             /** @enum {string} */
-                            status: "draft" | "issued";
+                            status: "draft" | "issued" | "void";
                             version: number;
                             number: string | null;
                             /** Format: date-time */
@@ -2748,6 +2904,12 @@ export interface paths {
                             totalMinor: number;
                             paidMinor: number;
                             remainderMinor: number;
+                            replaces: {
+                                /** Format: uuid */
+                                id: string;
+                                number: string;
+                                reason: string;
+                            } | null;
                         };
                     };
                 };
@@ -2848,7 +3010,7 @@ export interface paths {
                             /** Format: uuid */
                             id: string;
                             /** @enum {string} */
-                            status: "draft" | "issued";
+                            status: "draft" | "issued" | "void";
                             version: number;
                             number: string | null;
                             /** Format: date-time */
@@ -2901,6 +3063,12 @@ export interface paths {
                             totalMinor: number;
                             paidMinor: number;
                             remainderMinor: number;
+                            replaces: {
+                                /** Format: uuid */
+                                id: string;
+                                number: string;
+                                reason: string;
+                            } | null;
                         };
                     };
                 };
@@ -2999,7 +3167,7 @@ export interface paths {
                             /** Format: uuid */
                             id: string;
                             /** @enum {string} */
-                            status: "draft" | "issued";
+                            status: "draft" | "issued" | "void";
                             version: number;
                             number: string | null;
                             /** Format: date-time */
@@ -3052,6 +3220,12 @@ export interface paths {
                             totalMinor: number;
                             paidMinor: number;
                             remainderMinor: number;
+                            replaces: {
+                                /** Format: uuid */
+                                id: string;
+                                number: string;
+                                reason: string;
+                            } | null;
                         };
                     };
                 };
@@ -3084,6 +3258,171 @@ export interface paths {
                     content?: never;
                 };
                 /** @description Refused by a rule of the record: issued, or issued without a line (problem details naming the rule) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Another change came first: the version is stale (problem details) */
+                412: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The practice is being updated (problem details) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/p/{practiceId}/invoices/{invoiceId}/correct": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Correct an issued invoice
+         * @description Voids the issued invoice against its version in If-Match, with why, and opens a draft in its place with the same lines and discounts, in one transaction: the client's charge is reversed and what was paid of the invoice is theirs again, which settles the draft once it is issued. The void invoice stays as it was issued. The draft's id is a UUID v7 the client generates: the same request again changes nothing.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "vetora-location": string;
+                    "if-match": string;
+                };
+                path: {
+                    practiceId: string;
+                    invoiceId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Corrected: the draft in its place */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** @enum {string} */
+                            status: "draft" | "issued" | "void";
+                            version: number;
+                            number: string | null;
+                            /** Format: date-time */
+                            issuedAt: string | null;
+                            /** Format: uuid */
+                            visitId: string | null;
+                            /** Format: uuid */
+                            patientId: string | null;
+                            /** Format: uuid */
+                            clientId: string | null;
+                            /** @enum {string} */
+                            currency: "AZN";
+                            lines: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                kind: "service" | "dispense" | "administration";
+                                /** Format: uuid */
+                                serviceId: string | null;
+                                description: {
+                                    az: string | null;
+                                    ru: string | null;
+                                    en: string | null;
+                                };
+                                quantity: number;
+                                /** @enum {string|null} */
+                                unit: "ml" | "tablet" | "piece" | "gram" | "ampoule" | null;
+                                batch: {
+                                    number: string;
+                                    /** Format: date */
+                                    expiryOn: string;
+                                } | null;
+                                /** Format: uuid */
+                                actId: string | null;
+                                unitPriceMinor: number;
+                                grossMinor: number;
+                                discount: {
+                                    percent: number | null;
+                                    amountMinor: number;
+                                    reason: string;
+                                } | null;
+                                totalMinor: number;
+                            }[];
+                            subtotalMinor: number;
+                            discount: {
+                                percent: number | null;
+                                amountMinor: number;
+                                reason: string;
+                            } | null;
+                            totalMinor: number;
+                            paidMinor: number;
+                            remainderMinor: number;
+                            replaces: {
+                                /** Format: uuid */
+                                id: string;
+                                number: string;
+                                reason: string;
+                            } | null;
+                        };
+                    };
+                };
+                /** @description Validation failed, or no location header or one not of this practice (problem details) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No session (problem details) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No such invoice, or a discarded one (problem details) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The invoice is a draft, which is edited instead, or the draft's id is another invoice */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -3147,12 +3486,19 @@ export interface paths {
                             unpaid: {
                                 /** Format: uuid */
                                 invoiceId: string;
+                                /** Format: uuid */
+                                visitId: string | null;
                                 number: string;
                                 /** Format: date-time */
                                 issuedAt: string;
                                 remainderMinor: number;
                             }[];
                             prepaymentMinor: number;
+                            held: {
+                                /** Format: uuid */
+                                invoiceId: string;
+                                amountMinor: number;
+                            }[];
                             /** @enum {string} */
                             currency: "AZN";
                         };
@@ -3230,6 +3576,7 @@ export interface paths {
                         method: "cash" | "card" | "transfer";
                         receivedMinor: number | null;
                         owedMinor: number;
+                        fiscalReceiptNumber: string | null;
                     };
                 };
             };
@@ -3244,7 +3591,7 @@ export interface paths {
                             /** Format: uuid */
                             id: string;
                             /** @enum {string} */
-                            status: "draft" | "issued";
+                            status: "draft" | "issued" | "void";
                             version: number;
                             number: string | null;
                             /** Format: date-time */
@@ -3297,6 +3644,12 @@ export interface paths {
                             totalMinor: number;
                             paidMinor: number;
                             remainderMinor: number;
+                            replaces: {
+                                /** Format: uuid */
+                                id: string;
+                                number: string;
+                                reason: string;
+                            } | null;
                         };
                     };
                 };
@@ -3337,6 +3690,683 @@ export interface paths {
                 };
                 /** @description Another change came first: the version is stale (problem details) */
                 412: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The practice is being updated (problem details) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/p/{practiceId}/clients/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Find clients
+         * @description With a letter in the text, the clients whose name holds each word of it, in Azerbaijani letters or the Latin ones typed for them; with digits alone, those with a phone that holds them, however it is written; both by name. With nothing typed, the clients who owe, the most first. Each with their balance, and at most 50. A POST, so nothing personal reaches a URL.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "vetora-location": string;
+                };
+                path: {
+                    practiceId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        text: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The clients */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            clients: {
+                                /** Format: uuid */
+                                id: string;
+                                firstName: string | null;
+                                lastName: string | null;
+                                patronymic: string | null;
+                                phone: string | null;
+                                balance: {
+                                    amountMinor: number;
+                                    /** @enum {string} */
+                                    currency: "AZN";
+                                } | null;
+                            }[];
+                            more: boolean;
+                        };
+                    };
+                };
+                /** @description Validation failed, or no location header or one not of this practice (problem details) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No session (problem details) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The practice is being updated (problem details) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/p/{practiceId}/clients/{clientId}/account": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A client's account
+         * @description The client's balance, their issued invoices not paid in full, and every entry of their ledger, the oldest first, each with the balance after it: the last one's is the client's.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header: {
+                    "vetora-location": string;
+                };
+                path: {
+                    practiceId: string;
+                    clientId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The account */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            client: {
+                                /** Format: uuid */
+                                id: string;
+                                firstName: string | null;
+                                lastName: string | null;
+                                patronymic: string | null;
+                                phone: string | null;
+                            };
+                            balanceMinor: number;
+                            debt: {
+                                unpaid: {
+                                    /** Format: uuid */
+                                    invoiceId: string;
+                                    /** Format: uuid */
+                                    visitId: string | null;
+                                    number: string;
+                                    /** Format: date-time */
+                                    issuedAt: string;
+                                    remainderMinor: number;
+                                }[];
+                                prepaymentMinor: number;
+                                held: {
+                                    /** Format: uuid */
+                                    invoiceId: string;
+                                    amountMinor: number;
+                                }[];
+                                /** @enum {string} */
+                                currency: "AZN";
+                            };
+                            entries: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                kind: "charge" | "charge_reversal" | "payment" | "refund" | "adjustment" | "opening_balance" | "write_off";
+                                /** Format: date-time */
+                                occurredAt: string;
+                                amountMinor: number;
+                                balanceAfterMinor: number;
+                                invoice: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    number: string;
+                                    /** Format: uuid */
+                                    visitId: string | null;
+                                } | null;
+                                payment: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** @enum {string} */
+                                    method: "cash" | "card" | "transfer";
+                                    receivedBy: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        displayName: string;
+                                    };
+                                    fiscalReceipt: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        number: string;
+                                    } | null;
+                                    unusedMinor: number;
+                                    settled: {
+                                        /** Format: uuid */
+                                        invoiceId: string;
+                                        number: string | null;
+                                        remainderMinor: number;
+                                    }[];
+                                } | null;
+                                reason: string | null;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Validation failed, or no location header or one not of this practice (problem details) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No session (problem details) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No such client (problem details) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The practice is being updated (problem details) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/p/{practiceId}/clients/{clientId}/payments/{paymentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Take payment from a client
+         * @description Takes a payment with no visit, at the request's location: it settles the client's issued invoices, the oldest first, and what is above them stays as a Prepayment. The payment id is a UUID v7 the client generates: the same request again changes nothing.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header: {
+                    "vetora-location": string;
+                };
+                path: {
+                    practiceId: string;
+                    clientId: string;
+                    paymentId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        amountMinor: number;
+                        /** @enum {string} */
+                        method: "cash" | "card" | "transfer";
+                        receivedMinor: number | null;
+                        owedMinor: number;
+                        fiscalReceiptNumber: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Taken: the account as it now stands */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            client: {
+                                /** Format: uuid */
+                                id: string;
+                                firstName: string | null;
+                                lastName: string | null;
+                                patronymic: string | null;
+                                phone: string | null;
+                            };
+                            balanceMinor: number;
+                            debt: {
+                                unpaid: {
+                                    /** Format: uuid */
+                                    invoiceId: string;
+                                    /** Format: uuid */
+                                    visitId: string | null;
+                                    number: string;
+                                    /** Format: date-time */
+                                    issuedAt: string;
+                                    remainderMinor: number;
+                                }[];
+                                prepaymentMinor: number;
+                                held: {
+                                    /** Format: uuid */
+                                    invoiceId: string;
+                                    amountMinor: number;
+                                }[];
+                                /** @enum {string} */
+                                currency: "AZN";
+                            };
+                            entries: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                kind: "charge" | "charge_reversal" | "payment" | "refund" | "adjustment" | "opening_balance" | "write_off";
+                                /** Format: date-time */
+                                occurredAt: string;
+                                amountMinor: number;
+                                balanceAfterMinor: number;
+                                invoice: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    number: string;
+                                    /** Format: uuid */
+                                    visitId: string | null;
+                                } | null;
+                                payment: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** @enum {string} */
+                                    method: "cash" | "card" | "transfer";
+                                    receivedBy: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        displayName: string;
+                                    };
+                                    fiscalReceipt: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        number: string;
+                                    } | null;
+                                    unusedMinor: number;
+                                    settled: {
+                                        /** Format: uuid */
+                                        invoiceId: string;
+                                        number: string | null;
+                                        remainderMinor: number;
+                                    }[];
+                                } | null;
+                                reason: string | null;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Validation failed, or no location header or one not of this practice (problem details) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No session (problem details) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No such client (problem details) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The client no longer owes what the person read (problem details naming `owedMinor` in `errors`), or the payment id is another payment (naming `paymentId`) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The practice is being updated (problem details) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/p/{practiceId}/payments/{paymentId}/fiscal-receipts/{receiptId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Record a payment's fiscal receipt
+         * @description Records the number the clinic's cash register printed for a payment, or corrects the one that stands, which the request names: the old one is kept, replaced. The receipt id is a UUID v7 the client generates: the same request again changes nothing.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header: {
+                    "vetora-location": string;
+                };
+                path: {
+                    practiceId: string;
+                    paymentId: string;
+                    receiptId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        number: string;
+                        /** Format: uuid */
+                        replacesId: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description The receipt that now stands */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            number: string;
+                        };
+                    };
+                };
+                /** @description Validation failed, or no location header or one not of this practice (problem details) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No session (problem details) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No such payment (problem details) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Another number was recorded since the person read it (problem details naming `replacesId` in `errors`), or the receipt id is another receipt */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The practice is being updated (problem details) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/p/{practiceId}/payments/{paymentId}/refunds/{refundId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Refund a payment
+         * @description Gives a payment back, whole or in part, with why, as a payment of its own below zero: what no invoice took of it first, then what it settled, the newest invoice first, which the client owes again. The refund id is a UUID v7 the client generates: the same request again changes nothing.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header: {
+                    "vetora-location": string;
+                };
+                path: {
+                    practiceId: string;
+                    paymentId: string;
+                    refundId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        amountMinor: number;
+                        /** @enum {string} */
+                        method: "cash" | "card" | "transfer";
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Refunded: the account as it now stands */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            client: {
+                                /** Format: uuid */
+                                id: string;
+                                firstName: string | null;
+                                lastName: string | null;
+                                patronymic: string | null;
+                                phone: string | null;
+                            };
+                            balanceMinor: number;
+                            debt: {
+                                unpaid: {
+                                    /** Format: uuid */
+                                    invoiceId: string;
+                                    /** Format: uuid */
+                                    visitId: string | null;
+                                    number: string;
+                                    /** Format: date-time */
+                                    issuedAt: string;
+                                    remainderMinor: number;
+                                }[];
+                                prepaymentMinor: number;
+                                held: {
+                                    /** Format: uuid */
+                                    invoiceId: string;
+                                    amountMinor: number;
+                                }[];
+                                /** @enum {string} */
+                                currency: "AZN";
+                            };
+                            entries: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                kind: "charge" | "charge_reversal" | "payment" | "refund" | "adjustment" | "opening_balance" | "write_off";
+                                /** Format: date-time */
+                                occurredAt: string;
+                                amountMinor: number;
+                                balanceAfterMinor: number;
+                                invoice: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    number: string;
+                                    /** Format: uuid */
+                                    visitId: string | null;
+                                } | null;
+                                payment: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** @enum {string} */
+                                    method: "cash" | "card" | "transfer";
+                                    receivedBy: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        displayName: string;
+                                    };
+                                    fiscalReceipt: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        number: string;
+                                    } | null;
+                                    unusedMinor: number;
+                                    settled: {
+                                        /** Format: uuid */
+                                        invoiceId: string;
+                                        number: string | null;
+                                        remainderMinor: number;
+                                    }[];
+                                } | null;
+                                reason: string | null;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Validation failed, or no location header or one not of this practice (problem details) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No session (problem details) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No such payment, or a refund itself (problem details) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description More than what is left of the payment (problem details naming `amountMinor` in `errors`), or the refund id is another payment */
+                409: {
                     headers: {
                         [name: string]: unknown;
                     };

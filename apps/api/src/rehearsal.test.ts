@@ -330,6 +330,7 @@ describe.skipIf(!databaseTestsEnabled())(
         'dispense_event',
         'dose_calculation',
         'encounter',
+        'fiscal_receipt',
         'goods_receipt',
         'goods_receipt_line',
         'invoice',

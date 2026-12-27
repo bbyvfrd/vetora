@@ -26,7 +26,13 @@ export type PaymentMethod = z.infer<typeof PaymentMethod>
  */
 export const PAYMENT_MAX_MINOR = 100_000_000
 
-/** PUT /api/p/{practiceId}/invoices/{invoiceId}/payments/{paymentId} request: what was paid, and how. Above zero. */
+/** The number the clinic's own cash register printed on a payment's receipt (BL-4; #62). */
+export const FiscalReceiptNumber = z.string().trim().min(1).max(40)
+
+/**
+ * PUT /api/p/{practiceId}/invoices/{invoiceId}/payments/{paymentId} request, and of a payment taken with no visit
+ * (`ClientPaymentPath`, #62): what was paid, and how. Above zero.
+ */
 export const NewPayment = z
   .object({
     /** The amount in whole minor units: 2550 is 25,50 ₼. */
@@ -39,6 +45,8 @@ export const NewPayment = z
      * two people taking the same debt would turn the second payment into a Prepayment.
      */
     owedMinor: MinorUnits,
+    /** The fiscal receipt's number, when it is known already; it can be recorded later (`NewFiscalReceipt`). */
+    fiscalReceiptNumber: FiscalReceiptNumber.nullable(),
   })
   .refine(({ method, receivedMinor }) => receivedMinor === null || method === 'cash', {
     path: ['receivedMinor'],
@@ -60,6 +68,8 @@ export const ClientDebt = z.object({
   unpaid: z.array(
     z.object({
       invoiceId: z.uuid(),
+      /** The visit it charges; null for a sale at the counter. */
+      visitId: z.uuid().nullable(),
       number: z.string(),
       /** UTC instant, shown in the practice's time zone. */
       issuedAt: z.iso.datetime(),
@@ -69,6 +79,8 @@ export const ClientDebt = z.object({
   ),
   /** What they paid that no invoice has taken yet; the next issued or paid one does. */
   prepaymentMinor: MinorUnits.nonnegative(),
+  /** What was paid of a corrected invoice, held for the draft in its place until that is issued (#63). */
+  held: z.array(z.object({ invoiceId: z.uuid(), amountMinor: MinorUnits.positive() })),
   currency: Currency,
 })
 export type ClientDebt = z.infer<typeof ClientDebt>

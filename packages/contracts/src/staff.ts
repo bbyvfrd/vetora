@@ -36,6 +36,8 @@ export const permissions = {
   conductEncounter: ['veterinarian'],
   /** Invoice an Encounter and take payment. */
   invoiceAndTakePayment: ['receptionist', 'assistant', 'veterinarian', 'manager'],
+  /** Give a payment back, whole or in part (#63). */
+  refundPayments: ['receptionist', 'manager'],
   /** Read what feature 5 shows: visits, clients, patients and invoices; a groomer reads none of it (story 72). */
   readRecords: ['manager', 'veterinarian', 'assistant', 'receptionist'],
   /** Write a prescription, issue it and cancel it; the database holds its issuer to a veterinarian too (spec #41). */

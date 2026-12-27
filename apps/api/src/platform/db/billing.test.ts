@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import pg from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { missingRowOf, ruleOf } from './errors.js'
@@ -26,6 +27,7 @@ import {
 
 const CHECK_VIOLATION = '23514'
 const UNIQUE_VIOLATION = '23505'
+const FOREIGN_KEY_VIOLATION = '23503'
 
 describe.skipIf(!databaseTestsEnabled())('the price list, the invoice and the ledger (#25, seam 1)', () => {
   let urls: TestDatabaseUrls
@@ -661,7 +663,7 @@ describe.skipIf(!databaseTestsEnabled())('the price list, the invoice and the le
       expect(ruleOf(abovePayment)).toBe('vetora.incomplete_allocation')
       expect(missingRowOf(abovePayment)).toBe('payment')
       const negative = await refusalOf(pay(invoiceId, 1000, { allocation: -1000 }))
-      expect(missingRowOf(negative)).toBe('invoice')
+      expect(negative).toMatchObject({ code: CHECK_VIOLATION, constraint: 'payment_allocation_reverses_check' })
       expect(await paymentsOf(clientId)).toBe(0)
 
       await pay(invoiceId, 3000)
@@ -708,6 +710,196 @@ describe.skipIf(!databaseTestsEnabled())('the price list, the invoice and the le
         expect(await refusalOf(asManager((client) => client.query(sql, [paymentId]))), sql).toMatchObject(
           PERMISSION_DENIED,
         )
+      }
+    })
+
+    /** A refund of `amount` with its ledger entry, as the handler writes it, and the release of what it settled. */
+    async function writeRefund(client: pg.Client, paymentId: string, amount: number, released = 0) {
+      const row = await client.query<{ id: string }>(
+        `with refund as (
+           insert into ${schema}.payment
+             (location_id, client_id, method, amount_minor, business_date, received_by, refund_of_payment_id, note)
+           select location_id, client_id, method, $2, current_date, received_by, id, 'Typed wrong'
+           from ${schema}.payment where id = $1 returning id, client_id)
+         insert into ${schema}.ledger_entry (client_id, kind, amount_minor, payment_id)
+         select client_id, 'refund', $3, id from refund returning payment_id as id`,
+        [paymentId, -amount, amount],
+      )
+      if (released > 0) await releaseOf(client, paymentId, released)
+      return row.rows[0]?.id as string
+    }
+    const releaseOf = (client: pg.Client, paymentId: string, amount: number) =>
+      client.query(
+        `insert into ${schema}.payment_allocation (payment_id, invoice_id, amount_minor, reverses_allocation_id)
+         select payment_id, invoice_id, $2, id from ${schema}.payment_allocation
+         where payment_id = $1 and reverses_allocation_id is null`,
+        [paymentId, -amount],
+      )
+
+    it('BL-6, ADR 0012: what is refunded of a payment and what it settles never exceed it (vetora.incomplete_refund); the balance is the ledger’s sum', async () => {
+      const { clientId, invoiceId } = await issuedInvoice()
+      // 10,00 ₼ settle the invoice and 5,00 ₼ are paid ahead.
+      const paymentId = await pay(invoiceId, 1500, { allocation: 1000 })
+      const refusedRefund = async (amount: number, released?: number) =>
+        ruleOf(await refusalOf(asManager((client) => writeRefund(client, paymentId, amount, released))))
+      expect(await refusedRefund(501)).toBe('vetora.incomplete_refund')
+      expect(await refusedRefund(1501, 1000)).toBe('vetora.incomplete_refund')
+      expect(await refusedRefund(1500, 1001)).toBe('vetora.incomplete_allocation')
+      expect(await balanceOf(clientId)).toBe('2800')
+
+      const refundId = await asManager((client) => writeRefund(client, paymentId, 500))
+      expect(await balanceOf(clientId)).toBe('3300')
+      // Nothing is left to settle with, and a refund is not itself refunded.
+      const settling = asManager((client) =>
+        client.query(
+          `insert into ${schema}.payment_allocation (payment_id, invoice_id, amount_minor) values ($1, $2, 1)`,
+          [paymentId, invoiceId],
+        ),
+      )
+      expect(ruleOf(await refusalOf(settling))).toBe('vetora.incomplete_refund')
+      expect(ruleOf(await refusalOf(asManager((client) => writeRefund(client, refundId, 1))))).toBe(
+        'vetora.incomplete_refund',
+      )
+      await asManager((client) => writeRefund(client, paymentId, 1000, 1000))
+      expect(await balanceOf(clientId)).toBe('4300')
+
+      const unnamed = asManager((client) => writePayment(client, invoiceId, -100, { allocation: null }))
+      expect(await refusalOf(unnamed)).toMatchObject({ code: CHECK_VIOLATION, constraint: 'payment_refund_check' })
+    })
+
+    it('two refunds of one payment committing at once cannot both take the whole of it', async () => {
+      const { clientId, invoiceId } = await issuedInvoice()
+      const paymentId = await pay(invoiceId, 1000, { allocation: null })
+      const other = new pg.Client({ connectionString: urls.app, application_name: 'billing.test other' })
+      await other.connect()
+      try {
+        await beginAsPractice(other, practice)
+        // Held as its commit check holds it, the refund written and not yet committed.
+        await writeRefund(other, paymentId, 1000)
+        await other.query('set constraints all immediate')
+        const pid = (await app.query<{ pid: number }>('select pg_backend_pid() as pid')).rows[0]?.pid as number
+        const second = refusalOf(asManager((client) => writeRefund(client, paymentId, 1000)))
+        await untilBlocked(pid)
+        await other.query('commit')
+        expect(ruleOf(await second)).toBe('vetora.incomplete_refund')
+        expect(await balanceOf(clientId)).toBe('4300')
+      } finally {
+        await other.end()
+      }
+    })
+
+    type Correction = { reversal?: boolean; released?: boolean; replacement?: 'draft' | 'elsewhere' | 'none' }
+    /** Void an issued invoice as Correct invoice does, leaving out what a case asks to. */
+    const correct = (invoiceId: string, { reversal = true, released = true, replacement = 'draft' }: Correction = {}) =>
+      asManager(async (client) => {
+        const newId = randomUUID()
+        await client.query(
+          `update ${schema}.invoice set status = 'void', void_reason = 'Wrong service', replaced_by_invoice_id = $2 where id = $1`,
+          [invoiceId, newId],
+        )
+        if (reversal) {
+          await client.query(
+            `insert into ${schema}.ledger_entry (client_id, kind, amount_minor, invoice_id)
+             select client_id, 'charge_reversal', -amount_minor, invoice_id from ${schema}.ledger_entry
+             where invoice_id = $1 and kind = 'charge'`,
+            [invoiceId],
+          )
+        }
+        if (released) {
+          await client.query(
+            `insert into ${schema}.payment_allocation (payment_id, invoice_id, amount_minor, reverses_allocation_id)
+             select payment_id, invoice_id, -amount_minor, id from ${schema}.payment_allocation where invoice_id = $1`,
+            [invoiceId],
+          )
+        }
+        if (replacement !== 'none') {
+          await client.query(
+            `insert into ${schema}.invoice (id, location_id, client_id, patient_id)
+             select $2, location_id, client_id, case when $3 then patient_id end from ${schema}.invoice where id = $1`,
+            [invoiceId, newId, replacement === 'draft'],
+          )
+        }
+        return newId
+      })
+
+    it('BL-6, ADR 0012: an issued invoice turns void only with its charge reversed, its allocations released and a draft of the same client and patient in its place (vetora.incomplete_void), and stays as it was issued', async () => {
+      const { clientId, invoiceId } = await issuedInvoice()
+      await pay(invoiceId, 1000)
+      const cases: [Correction, string][] = [
+        [{ reversal: false }, 'ledger_entry'],
+        [{ released: false }, 'payment_allocation'],
+        [{ replacement: 'elsewhere' }, 'invoice'],
+      ]
+      for (const [without, missing] of cases) {
+        const refused = await refusalOf(correct(invoiceId, without))
+        expect(ruleOf(refused), missing).toBe('vetora.incomplete_void')
+        expect(missingRowOf(refused)).toBe(missing)
+      }
+      expect(await refusalOf(correct(invoiceId, { replacement: 'none' }))).toMatchObject({
+        code: FOREIGN_KEY_VIOLATION,
+      })
+      expect(await invoiceRow(invoiceId)).toMatchObject({ status: 'issued' })
+      const unreasoned = `update ${schema}.invoice set status = 'void' where id = $1`
+      expect(await refusalOf(asManager((client) => client.query(unreasoned, [invoiceId])))).toMatchObject({
+        constraint: 'invoice_void_check',
+      })
+      const reversed = asManager((client) =>
+        client.query(
+          `insert into ${schema}.ledger_entry (client_id, kind, amount_minor, invoice_id) values ($1, 'charge_reversal', -4300, $2)`,
+          [clientId, invoiceId],
+        ),
+      )
+      expect(ruleOf(await refusalOf(reversed))).toBe('vetora.incomplete_void')
+
+      await correct(invoiceId)
+      // The draft in its place is not discarded: a void invoice always has one that stands.
+      const discarded = `update ${schema}.invoice set status = 'discarded'
+        where id = (select replaced_by_invoice_id from ${schema}.invoice where id = $1)`
+      expect(ruleOf(await refusalOf(asManager((client) => client.query(discarded, [invoiceId]))))).toBe(
+        'vetora.incomplete_void',
+      )
+      // What was paid of it is theirs again.
+      expect(await balanceOf(clientId)).toBe('-1000')
+      expect(await invoiceRow(invoiceId)).toMatchObject({ status: 'void', issued: true })
+      for (const sql of [
+        `update ${schema}.invoice set status = 'issued', void_reason = null, replaced_by_invoice_id = null where id = $1`,
+        `update ${schema}.invoice set void_reason = 'Another' where id = $1`,
+        `update ${schema}.invoice_line set quantity = 2, total_minor = 2 * unit_price_minor where invoice_id = $1`,
+        `delete from ${schema}.invoice where id = $1`,
+      ]) {
+        const refused = await refusalOf(asManager((client) => client.query(sql, [invoiceId])))
+        expect(ruleOf(refused) ?? PERMISSION_DENIED.code, sql).toBe(
+          sql.startsWith('delete') ? PERMISSION_DENIED.code : 'vetora.frozen_record',
+        )
+      }
+    })
+
+    it('BL-4: a payment has one chain of fiscal receipts, a correction naming the one it replaces, and none is edited or deleted (#62)', async () => {
+      const { invoiceId } = await issuedInvoice()
+      const paymentId = await pay(invoiceId, 1000)
+      const otherId = await pay(invoiceId, 500)
+      const receipt = (id: string, number: string, replaces: string | null = null) =>
+        asManager(async (client) => {
+          const row = await client.query<{ id: string }>(
+            `insert into ${schema}.fiscal_receipt
+               (location_id, payment_id, number, amount_minor, currency, replaces_fiscal_receipt_id)
+             select location_id, id, $2, amount_minor, currency, $3 from ${schema}.payment where id = $1
+             returning id`,
+            [id, number, replaces],
+          )
+          return row.rows[0]?.id as string
+        })
+      const first = await receipt(paymentId, '101')
+      expect(await refusalOf(receipt(paymentId, '102'))).toMatchObject({ code: UNIQUE_VIOLATION })
+      expect(await refusalOf(receipt(otherId, '102', first))).toMatchObject({ code: FOREIGN_KEY_VIOLATION })
+      await receipt(paymentId, '102', first)
+      expect(await refusalOf(receipt(paymentId, '103', first))).toMatchObject({ code: UNIQUE_VIOLATION })
+
+      for (const sql of [
+        `update ${schema}.fiscal_receipt set number = '1' where id = $1`,
+        `delete from ${schema}.fiscal_receipt where id = $1`,
+      ]) {
+        expect(await refusalOf(asManager((client) => client.query(sql, [first]))), sql).toMatchObject(PERMISSION_DENIED)
       }
     })
 

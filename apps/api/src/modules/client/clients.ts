@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray } from 'drizzle-orm'
+import { and, asc, eq, inArray, type SQL, type SQLWrapper, sql } from 'drizzle-orm'
 import type { LangCode } from '../../platform/db/domains.js'
 import { practiceContext } from '../../platform/request-context.js'
 import { client, clientContact } from './schema.js'
@@ -105,15 +105,71 @@ const NAME_COLUMNS = {
   patronymic: client.patronymic,
 }
 
-/** What a patient header shows of its owner (#22): the name, and the primary phone as it was typed. */
-export async function clientCard(id: string): Promise<(ClientName & { phone: string | null }) | undefined> {
+/** A client as a page names them (#22, #62): the name, and the primary phone as it was typed. */
+export type ClientCard = ClientName & { phone: string | null }
+
+/** The clients' cards by the condition, in the order given. */
+async function cards(where: SQL | undefined, orderBy: SQLWrapper[] = [], limit?: number): Promise<ClientCard[]> {
   const { db } = practiceContext()
-  const [row] = await db
+  const rows = db
     .select({ ...NAME_COLUMNS, phone: clientContact.value })
     .from(client)
     .leftJoin(clientContact, and(eq(clientContact.clientId, client.id), eq(clientContact.isPrimary, true)))
-    .where(eq(client.id, id))
-  return row
+    .where(where)
+    .orderBy(...orderBy.map((by) => by.getSQL()))
+  return limit === undefined ? rows : rows.limit(limit)
+}
+
+/** What a patient header shows of its owner (#22). */
+export async function clientCard(id: string): Promise<ClientCard | undefined> {
+  const [card] = await cards(eq(client.id, id))
+  return card
+}
+
+/** The clients' cards by id (#62: those who owe). */
+export async function clientCards(ids: readonly string[]): Promise<Map<string, ClientCard>> {
+  if (ids.length === 0) return new Map()
+  return new Map((await cards(inArray(client.id, [...ids]))).map((card) => [card.id, card]))
+}
+
+/**
+ * A name as it is searched: in small letters, the Azerbaijani letters as the Latin ones a person in a hurry types for
+ * them ("memmedova" finds Məmmədova), and Russian ё as е. The dotted capital İ goes first: lower() would split it.
+ */
+const folded = (text: SQLWrapper) => sql`translate(lower(translate(${text}, 'İI', 'ii')), 'əğıöüçşё', 'egioucsе')`
+
+/**
+ * The active clients a typed text finds (#62), by name: with a letter in it, those whose name holds every word of it;
+ * with digits alone, those with a phone that holds them, however either was written.
+ */
+export async function findClients(text: string, limit: number): Promise<ClientCard[]> {
+  const byName = [client.lastName, client.firstName, client.patronymic, client.id]
+  const active = eq(client.status, 'active')
+  if (/\p{L}/u.test(text)) {
+    const name = folded(
+      sql`concat_ws(' ', ${client.lastName}, ${client.firstName}, ${client.patronymic}, ${client.organisationName})`,
+    )
+    // position() and not like, whose wildcards a person could type.
+    const words = text.split(/\s+/).map((word) => sql`position(${folded(sql`${word}::text`)} in ${name}) > 0`)
+    return cards(and(active, ...words), byName, limit)
+  }
+  // A local number starts with a 0 that its stored form, +994 and the rest, does not have; "+994 (0)50" has both.
+  const digits = text
+    .replace(/^\s*(\+|00)\s*994\D*0/, '994')
+    .replaceAll(/\D/g, '')
+    .replace(/^0+/, '')
+  if (digits === '') return []
+  const { db } = practiceContext()
+  const holders = db
+    .select({ id: clientContact.clientId })
+    .from(clientContact)
+    .where(
+      and(
+        sql`position(${digits} in ${clientContact.valueNormalised}) > 0`,
+        inArray(clientContact.kind, [...PHONE_KINDS]),
+      ),
+    )
+  return cards(and(active, inArray(client.id, holders)), byName, limit)
 }
 
 /** The clients' names by id (#22: the rows of Visits today). */

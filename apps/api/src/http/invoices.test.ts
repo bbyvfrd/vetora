@@ -363,7 +363,7 @@ describe.skipIf(!databaseTestsEnabled())("a visit's invoice (#25, seam 2)", () =
       const paid = await practice.request(desk, `/invoices/${invoice.id}/payments/${uuidv7()}`, {
         method: 'PUT',
         headers: ifMatch(issued.version),
-        body: { amountMinor: 1350, method: 'card', receivedMinor: null, owedMinor: 1350 },
+        body: { amountMinor: 1350, method: 'card', receivedMinor: null, owedMinor: 1350, fiscalReceiptNumber: null },
       })
       expect(paid.status).toBe(200)
       expect(await listed()).toBe('paid')
@@ -526,7 +526,7 @@ describe.skipIf(!databaseTestsEnabled())("a visit's invoice (#25, seam 2)", () =
       return practice.request(login, `/invoices/${invoice.id}/payments/${paymentId}`, {
         method: 'PUT',
         headers: ifMatch(version),
-        body: { amountMinor, method, receivedMinor, owedMinor },
+        body: { amountMinor, method, receivedMinor, owedMinor, fiscalReceiptNumber: null },
       })
     }
 
@@ -803,7 +803,7 @@ describe.skipIf(!databaseTestsEnabled())("a visit's invoice (#25, seam 2)", () =
         expect(await refused.json()).toMatchObject({ errors: [{ path: ['receivedMinor'] }] })
       }
       expect((await practice.request(groomer, `/clients/${visit.clientId}/debt`)).status).toBe(403)
-      expect(await debtOf(visit.clientId, vet)).toEqual({ unpaid: [], prepaymentMinor: 0, currency: 'AZN' })
+      expect(await debtOf(visit.clientId, vet)).toEqual({ unpaid: [], prepaymentMinor: 0, held: [], currency: 'AZN' })
     })
 
     it("a payment's business_date is its day in the practice's time zone: Baku's, and a zone's just past its midnight while UTC is on another day", async () => {

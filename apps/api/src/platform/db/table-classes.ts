@@ -11,6 +11,7 @@ import {
   dispenseEvent,
   doseCalculation,
   encounter,
+  fiscalReceipt,
   goodsReceipt,
   goodsReceiptLine,
   invoice,
@@ -144,6 +145,8 @@ export const tableClassRegistry: TableClassRegistry = {
     // A payment and what it paid are never changed: a refund or a reversal is a new row (BL-6, AC-9; #26).
     [getTableName(payment), { class: 'append_only' }],
     [getTableName(paymentAllocation), { class: 'append_only' }],
+    // Nor is a fiscal receipt's number: a corrected one is a new row that replaces it (BL-4, ADR 0012; #62).
+    [getTableName(fiscalReceipt), { class: 'append_only' }],
     // The Prescription & Dispensing module (#43): a prescription freezes at issue, except to cancel it, and its lines
     // with it; a draft line's directions change and its removal is set once (ADR 0010).
     [getTableName(prescription), { class: 'frozen_by_status' }],

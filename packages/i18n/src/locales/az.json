@@ -225,7 +225,8 @@
       "draft": "Qaralama",
       "unpaid": "Ödənilməyib",
       "partlyPaid": "Qismən ödənilib",
-      "paid": "Ödənilib"
+      "paid": "Ödənilib",
+      "void": "Ləğv edilib"
     },
     "addService": "Xidmət əlavə et",
     "issue": "Hesab-fakturanı rəsmiləşdir",
@@ -259,7 +260,8 @@
   },
   "balance": {
     "due": "Borc: {{amount}}",
-    "prepayment": "Avans: {{amount}}"
+    "prepayment": "Avans: {{amount}}",
+    "held": "Düzəldilən hesab-faktura üçün saxlanılır: {{amount}}"
   },
   "confirm": {
     "visitCancel": {
@@ -303,6 +305,15 @@
     },
     "register": {
       "title": "Bu dövrdə qeyd yoxdur"
+    },
+    "owing": {
+      "title": "Borcu olan müştəri yoxdur"
+    },
+    "unpaid": {
+      "title": "Ödənilməmiş hesab-faktura yoxdur"
+    },
+    "clientAccount": {
+      "title": "Hələ əməliyyat yoxdur"
     }
   },
   "error": {
@@ -338,7 +349,7 @@
     },
     "visitInvoiced": {
       "title": "Qəbulu ləğv etmək mümkün olmadı",
-      "body": "Qəbulun hesab-fakturası artıq rəsmiləşdirilib. Əvəzində qəbulu tamamlayın."
+      "body": "Bu qəbula görə artıq hesab-faktura rəsmiləşdirilib. Əvəzində qəbulu tamamlayın."
     },
     "noteConflict": {
       "title": "Siz redaktə edərkən başqa əməkdaş qeydi dəyişib",
@@ -369,6 +380,14 @@
     "paymentTaken": {
       "title": "Bu ödəniş artıq qeydə alınıb",
       "body": "Əvvəlki cəhd yadda qalıb. Başqa ödəniş qeydə almazdan əvvəl hesab-fakturanı yoxlayın."
+    },
+    "receiptChanged": {
+      "title": "Çek nömrəsi artıq dəyişib",
+      "body": "Başqa əməkdaş nömrəni qeydə alıb. İndi duran nömrəni yoxlayın."
+    },
+    "refundAbove": {
+      "title": "Bu ödənişdən qalan məbləğ dəyişib",
+      "body": "Başqa əməkdaş onun bir hissəsini qaytarıb. Məbləği yoxlayın və yenidən cəhd edin."
     }
   },
   "notice": {
@@ -410,7 +429,9 @@
     "percent": "0-dan böyük, 100-dən çox olmayan faiz daxil edin",
     "discountReason": "Endirimin səbəbini daxil edin",
     "receivedMin": "{{amount}} məbləğindən az olmayan məbləğ daxil edin",
-    "amountMax": "Ən çoxu {{amount}} daxil edin"
+    "amountMax": "Ən çoxu {{amount}} daxil edin",
+    "receiptNumber": "Çekin nömrəsini daxil edin",
+    "reason": "Səbəbi daxil edin"
   },
   "unit": {
     "kg": "kq",
@@ -484,10 +505,12 @@
       "cancelled": "Qəbul ləğv edildi"
     },
     "invoice": {
-      "issued": "Hesab-faktura rəsmiləşdirildi"
+      "issued": "Hesab-faktura rəsmiləşdirildi",
+      "corrected": "Düzəliş üçün qaralama açıldı"
     },
     "payment": {
-      "recorded": "Ödəniş qeydə alındı"
+      "recorded": "Ödəniş qeydə alındı",
+      "refunded": "Ödəniş qaytarıldı"
     },
     "prescription": {
       "issued": "Resept rəsmiləşdirildi",
@@ -496,6 +519,9 @@
     },
     "given": {
       "recorded": "Qeydə alındı"
+    },
+    "receipt": {
+      "recorded": "Çek nömrəsi qeydə alındı"
     }
   },
   "warning": {
@@ -541,5 +567,55 @@
     "reason": "Endirimin səbəbi",
     "given": "Endirim: {{reason}}",
     "givenPercent": "Endirim {{percent}}%: {{reason}}"
+  },
+  "clients": {
+    "title": "Müştərilər",
+    "search": "Ad və ya telefon",
+    "owing": "Borcu olan müştərilər",
+    "found": "Tapılan müştərilər",
+    "more": "İlk {{shown}} müştəri göstərilir. Axtarışı dəqiqləşdirin."
+  },
+  "clientAccount": {
+    "nothingOwed": "Borc yoxdur",
+    "unpaid": "Ödənilməmiş hesab-fakturalar",
+    "entries": "Hesablaşma tarixçəsi",
+    "date": "Tarix",
+    "invoice": "Hesab-faktura",
+    "entry": "Əməliyyat",
+    "amount": "Məbləğ, ₼",
+    "owed": "Qalan borc, ₼",
+    "kind": {
+      "charge_reversal": "Ləğv: hesab-faktura № {{number}}",
+      "payment": "Ödəniş",
+      "refund": "Qaytarma",
+      "adjustment": "Düzəliş",
+      "opening_balance": "Əvvəlki borc",
+      "write_off": "Borcun silinməsi"
+    }
+  },
+  "receipt": {
+    "number": "Kassa çekinin nömrəsi",
+    "numbered": "Kassa çeki № {{number}}",
+    "add": "Çek nömrəsi əlavə et",
+    "correct": "Çek nömrəsini düzəlt"
+  },
+  "refund": {
+    "open": "Qaytar",
+    "title": "Ödənişi qaytar",
+    "left": "Bu ödənişdən qaytarıla bilər: {{amount}}",
+    "method": "Qaytarma üsulu",
+    "reason": "Qaytarma səbəbi",
+    "fromPrepayment": "Avansdan qaytarılır: {{amount}}",
+    "fromInvoice": "Yenidən borc olur, hesab-faktura № {{number}}: {{amount}}",
+    "after": "Qaytarmadan sonra",
+    "fromHeld": "Düzəldilən hesab-faktura üçün saxlanılandan qaytarılır: {{amount}}"
+  },
+  "correction": {
+    "open": "Hesab-fakturanı düzəlt",
+    "explain": "Hesab-faktura № {{number}} ləğv ediləcək və oxunaqlı qalacaq. Onun yerinə eyni sətirlərlə qaralama açılacaq.",
+    "paid": "Ödənilmiş {{amount}} yeni hesab-faktura rəsmiləşdiriləndə ona keçəcək.",
+    "medicines": "Buraxılmış və verilmiş dərmanlar siyahıda qalır: onlar artıq anbardan çıxıb.",
+    "reason": "Düzəlişin səbəbi",
+    "replaces": "Hesab-faktura № {{number}} əvəzinə: {{reason}}"
   }
 }
