@@ -320,6 +320,9 @@ describe.skipIf(!databaseTestsEnabled())(
         .map((line) => Object.keys(line.tables as Record<string, unknown>).sort())
       const practiceTables = [
         'administration',
+        'appointment',
+        'appointment_type',
+        'arrival',
         'audit_event',
         'breed',
         'care_relationship',
@@ -349,6 +352,8 @@ describe.skipIf(!databaseTestsEnabled())(
         'prescription_line',
         'product',
         'product_species_dose',
+        'resource',
+        'resource_booking',
         'service',
         'species',
         'staff_member',

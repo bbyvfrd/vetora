@@ -1,4 +1,4 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { VisitsTodayPage } from '../../pages/VisitsTodayPage'
+import { TodayPage } from '../../pages/TodayPage'
 
-export const Route = createFileRoute('/_app/')({ component: VisitsTodayPage })
+export const Route = createFileRoute('/_app/')({ component: TodayPage })

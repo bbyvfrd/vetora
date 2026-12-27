@@ -220,6 +220,10 @@
     "medication": {
       "one": "medication",
       "other": "medications"
+    },
+    "appointment": {
+      "one": "appointment",
+      "other": "appointments"
     }
   },
   "invoice": {
@@ -287,6 +291,18 @@
       "refund": "{{amount}} was paid for this sale. Refund it first, then cancel the sale.",
       "prepayment": "The sale is removed from the list. The {{amount}} paid stays as the client's prepayment.",
       "back": "Keep sale"
+    },
+    "appointmentCancel": {
+      "title": "Cancel the appointment?",
+      "body": "The time becomes free. The client gets no message: let them know yourself.",
+      "button": "Cancel appointment",
+      "back": "Keep appointment"
+    },
+    "leave": {
+      "title": "Take {{patient}} out of the queue?",
+      "body": "For somebody who left or was checked in by mistake. If they have an appointment, it goes back to Confirmed.",
+      "button": "Take out of the queue",
+      "back": "Keep in the queue"
     }
   },
   "empty": {
@@ -366,6 +382,12 @@
     },
     "sales": {
       "title": "No sales for this day"
+    },
+    "queue": {
+      "title": "Nobody is waiting"
+    },
+    "expected": {
+      "title": "No more appointments today"
     }
   },
   "error": {
@@ -477,6 +499,19 @@
     "saleChanged": {
       "title": "The sale was not cancelled",
       "body": "A colleague changed this sale. Check how it stands now."
+    },
+    "turn": {
+      "title": "The queue has changed",
+      "body": "Somebody did this before you. The list is up to date again."
+    },
+    "booked": {
+      "title": "This appointment is already booked",
+      "body": "The earlier try was saved. Open it to change it.",
+      "button": "Open appointment"
+    },
+    "queued": {
+      "title": "This patient is already in the queue",
+      "body": "If they were added by mistake, take them out of the queue first."
     }
   },
   "notice": {
@@ -535,7 +570,18 @@
     "countAgain": "This batch has gone down since it was counted, and the difference is more than what is left. Count it again",
     "notSaved": "Not saved. Enter the number again",
     "placeName": "Enter the name of the stock location",
-    "placeNameTaken": "This branch has a stock location with this name"
+    "placeNameTaken": "This branch has a stock location with this name",
+    "appointmentType": "Choose the appointment type",
+    "vet": "Choose the vet",
+    "time": "Enter a time as 09:30",
+    "vetTaken": "The vet is busy at this time",
+    "roomTaken": "The room is taken at this time",
+    "noFreeRoom": "No room is free at this time",
+    "dayPast": "Choose today or a later date",
+    "notOffered": "No longer in use. Choose another",
+    "roomName": "Enter the name or number of the room",
+    "roomNameTaken": "This branch already has such a room",
+    "duration": "Enter the duration in minutes, from 5 to 480 in steps of 5"
   },
   "unit": {
     "kg": "kg",
@@ -639,6 +685,24 @@
     },
     "sale": {
       "cancelled": "Sale cancelled"
+    },
+    "appointment": {
+      "booked": "Appointment booked",
+      "moved": "Appointment moved",
+      "confirmed": "Appointment confirmed",
+      "cancelled": "Appointment cancelled",
+      "noShow": "Marked as a no-show"
+    },
+    "queue": {
+      "added": "Added to the queue",
+      "left": "Taken out of the queue"
+    },
+    "weight": {
+      "recorded": "Weight recorded"
+    },
+    "schedule": {
+      "room": "Room saved",
+      "type": "Appointment type saved"
     }
   },
   "warning": {
@@ -849,5 +913,80 @@
     "clientHint": "Leave empty for a buyer who is not registered. They pay in full at once.",
     "typeClient": "Type a name or a phone",
     "searching": "Searching…"
+  },
+  "today": {
+    "title": "Today"
+  },
+  "queue": {
+    "title": "Queue",
+    "arrived": "Arrived",
+    "waited": "waiting {{duration}}",
+    "anyVet": "Any vet",
+    "vet": "Waiting for",
+    "kind": {
+      "title": "How they came",
+      "walk_in": "Walk-in",
+      "emergency": "Emergency"
+    },
+    "add": "Add to queue",
+    "weigh": "Weigh",
+    "leave": "Take out of the queue",
+    "expected": "Appointments to come",
+    "checkIn": "Check in"
+  },
+  "schedule": {
+    "title": "Schedule",
+    "newAppointment": "New appointment",
+    "filters": "Date and view",
+    "view": "View",
+    "day": "Day",
+    "week": "Week",
+    "today": "Today",
+    "previousDay": "Previous day",
+    "nextDay": "Next day",
+    "previousWeek": "Previous week",
+    "nextWeek": "Next week",
+    "noVets": "The clinic has no vets yet",
+    "types": "Appointment types",
+    "setUp": "Rooms and appointment types",
+    "rooms": "Rooms",
+    "addRoom": "Add a room",
+    "roomName": "Name or number",
+    "duration": "Duration",
+    "durationMinutes": "Duration, min",
+    "needsRoom": "Needs a room",
+    "offered": "For new appointments",
+    "offeredHint": "Switched off, the appointments already booked stay"
+  },
+  "appointment": {
+    "title": "Appointment",
+    "type": "Appointment type",
+    "vet": "Vet",
+    "date": "Date",
+    "time": "Time",
+    "endsAt": "Ends at {{time}}",
+    "room": "Room",
+    "anyRoom": "Any free room",
+    "notes": "Notes",
+    "notesHint": "For the clinic",
+    "change": "Change",
+    "confirm": "Confirm",
+    "reschedule": "Reschedule",
+    "noShow": "Mark as a no-show",
+    "openVisit": "Open visit",
+    "status": {
+      "unconfirmed": "Unconfirmed",
+      "confirmed": "Confirmed",
+      "waiting": "Waiting",
+      "in_progress": "In progress",
+      "completed": "Completed",
+      "cancelled": "Cancelled",
+      "no_show": "No-show"
+    },
+    "book": "Book appointment"
+  },
+  "live": {
+    "title": "Live updates are paused",
+    "body": "Until the connection is back, the page is refreshed every 30 seconds."
   }
 }

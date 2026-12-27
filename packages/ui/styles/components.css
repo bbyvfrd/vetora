@@ -562,6 +562,7 @@ body { margin: 0; font: 400 14px/20px var(--font-sans); background: var(--surfac
 
 /* ---------- Schedule ---------- */
 .vt-sched { position: relative; overflow: auto; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); font: 400 12px/16px var(--font-sans); color: var(--text); }
+.vt-sched.is-compact { --schedule-column: 128px; }
 .vt-sched-head, .vt-sched-body {
   display: grid; grid-template-columns: var(--schedule-gutter) repeat(var(--vt-cols), minmax(var(--schedule-column), 1fr));
   min-width: calc(var(--schedule-gutter) + var(--vt-cols) * var(--schedule-column));

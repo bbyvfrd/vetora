@@ -53,6 +53,18 @@ export const perKgIn = (t: TFunction, { perKg, unit }: DosePerKg) => `${exactNum
 /** A weight as a dose is worked out from it, never rounded: "4.257 kg". */
 export const kgIn = (t: TFunction, kg: number) => `${exactNumber(kg)}${NBSP}${t('unit.kg')}`
 
+/** A weight as it is read (formats.md): kilograms to one decimal, grams under one kilogram. */
+export const weightParts = (t: TFunction, kg: number) =>
+  kg < 1
+    ? { value: formatNumber(Math.round(kg * 1000)), unit: t('unit.g') }
+    : { value: formatNumber(kg, { decimals: 1 }), unit: t('unit.kg') }
+
+/** The same in one piece: "4.2 kg". */
+export const weightIn = (t: TFunction, kg: number) => {
+  const { value, unit } = weightParts(t, kg)
+  return `${value}${NBSP}${unit}`
+}
+
 /** A concentration: "0.5 mg/ml", "250 mg/tablet". */
 export const concentrationIn = (
   t: TFunction,

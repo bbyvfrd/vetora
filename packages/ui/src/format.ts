@@ -66,12 +66,12 @@ export function parseNumber(text: string, locale?: string): number | null {
   return /^-?\d+(\.\d+)?$/.test(s) ? parseFloat(s) : null
 }
 
-export type DateStyle = 'short' | 'long' | 'full' | 'day' | 'weekday' | 'month'
+export type DateStyle = 'short' | 'long' | 'full' | 'day' | 'weekday' | 'weekdayAlone' | 'month'
 
 export interface DateOptions {
   /**
    * short (default) "12.10.2026", in English "12 Oct 2026" · long "12 oktyabr 2026" · full adds the weekday ·
-   * day "12 oktyabr" · weekday "12 oktyabr, bazar ertəsi" · month "Oktyabr 2026".
+   * day "12 oktyabr" · weekday "12 oktyabr, bazar ertəsi" · weekdayAlone "Bazar ertəsi" · month "Oktyabr 2026".
    */
   style?: DateStyle
   /** Language tag. Defaults to the page's `lang`. */
@@ -113,6 +113,8 @@ export function formatDate(value: string | Date, options: DateOptions = {}): str
       return dayMonth
     case 'weekday':
       return lang === 'az' ? `${dayMonth}, ${day}` : `${capital(day)}, ${dayMonth}`
+    case 'weekdayAlone':
+      return capital(day)
     case 'month':
       return names.monthsAlone[v.m - 1] + NBSP + v.y
     default:

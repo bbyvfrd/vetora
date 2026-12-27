@@ -1,5 +1,5 @@
 import { TZDate, tz } from '@date-fns/tz'
-import { addDays, format, parseISO } from 'date-fns'
+import { addDays, format, parseISO, startOfISOWeek } from 'date-fns'
 
 /**
  * The time zone boundary (docs/design.md, "Formatters": Time; docs/domain.md §10): the API sends instants in UTC and the
@@ -13,8 +13,17 @@ export const wallClock = (instant: string, timeZone: string): Date => new TZDate
 /** The practice's today, `YYYY-MM-DD`, for `formatAge` and `formatDate`'s `relativeTo`. */
 export const practiceToday = (timeZone: string): string => format(new Date(), 'yyyy-MM-dd', { in: tz(timeZone) })
 
+/** The day so many days after a day, or before it, both `YYYY-MM-DD`. */
+export const daysAfter = (day: string, days: number): string => format(addDays(parseISO(day), days), 'yyyy-MM-dd')
+
 /** The day after a day, both `YYYY-MM-DD`. */
-export const dayAfter = (day: string): string => format(addDays(parseISO(day), 1), 'yyyy-MM-dd')
+export const dayAfter = (day: string): string => daysAfter(day, 1)
+
+/** The seven days, from Monday, of the week a day is in. */
+export const weekOf = (day: string): string[] => {
+  const monday = format(startOfISOWeek(parseISO(day)), 'yyyy-MM-dd')
+  return Array.from({ length: 7 }, (_, index) => daysAfter(monday, index))
+}
 
 /** The day an instant falls on where the practice is, `YYYY-MM-DD`. */
 export const dayOf = (instant: string, timeZone: string): string => format(wallClock(instant, timeZone), 'yyyy-MM-dd')

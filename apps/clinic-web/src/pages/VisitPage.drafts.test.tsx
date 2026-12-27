@@ -92,7 +92,7 @@ const words = {
     keptBody: 'Bu mətn hələ qeydə yazılmayıb. Onu qeydin yerinə yazmaq üçün bərpa edin və ya yadda saxlamayın.',
     restore: 'Bərpa et',
     discard: 'Yadda saxlama',
-    visitsToday: 'Bugünkü qəbullar',
+    today: 'Bu gün',
   },
   ru: {
     sections: ['Причина обращения', 'Анамнез', 'Осмотр', 'Диагноз', 'Лечение', 'Рекомендации'],
@@ -108,7 +108,7 @@ const words = {
       'Этого текста ещё нет в протоколе. Восстановите его, чтобы он заменил текст протокола, или не сохраняйте его.',
     restore: 'Восстановить',
     discard: 'Не сохранять',
-    visitsToday: 'Приёмы сегодня',
+    today: 'Сегодня',
   },
   en: {
     sections: ['Reason for visit', 'History', 'Examination', 'Diagnosis', 'Treatment', 'Recommendations'],
@@ -123,7 +123,7 @@ const words = {
     keptBody: 'This text is not in the note yet. Restore it to save it in place of the note, or discard it.',
     restore: 'Restore',
     discard: 'Discard',
-    visitsToday: 'Visits today',
+    today: 'Today',
   },
 } as const
 
@@ -384,7 +384,7 @@ describe('the draft note survives a dropped connection (#24, seam 3)', () => {
     // Leaving the page saves what is still unsaved, without waiting for the 30 seconds.
     const before = server.saves.length
     typeInto(field, '!')
-    fireEvent.click(screen.getAllByRole('link', { name: words.visitsToday })[0] as HTMLElement)
+    fireEvent.click(screen.getAllByRole('link', { name: words.today })[0] as HTMLElement)
     await vi.waitFor(() => expect(server.saves).toHaveLength(before + 1))
     expect(router.state.location.pathname).toBe('/')
     expect(server.saves.at(-1)?.note.anamnesis).toBe(`Two days${'a'.repeat(70)}!`)
@@ -548,7 +548,7 @@ describe('the draft note survives a dropped connection (#24, seam 3)', () => {
     await user.type(screen.getByLabelText('İstifadəçi adı'), 'leyla')
     await user.type(screen.getByLabelText('Şifrə'), 'a long password')
     await user.click(screen.getByRole('button', { name: 'Daxil ol' }))
-    await screen.findByRole('heading', { level: 1, name: words.visitsToday })
+    await screen.findByRole('heading', { level: 1, name: words.today })
     await act(() => router.navigate({ to: '/visits/$visitId', params: { visitId } }))
 
     const offer = await screen.findByRole('region', { name: words.kept })

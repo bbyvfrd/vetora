@@ -2,7 +2,7 @@ import { createRoute, type RouteHandler } from '@hono/zod-openapi'
 import {
   PracticeHeaders,
   PracticePath,
-  Registration,
+  StartVisit,
   Visit,
   VisitChangeHeaders,
   VisitNote,
@@ -23,9 +23,11 @@ import {
   readEncounter,
   saveNote,
   startEncounter,
+  startedVisit,
   visitsToday,
 } from '../modules/clinical-record/index.js'
 import { patientCard, patientNames } from '../modules/patient/index.js'
+import { beginHouseCall, callIn, type Turn, turnUndone, walkStraightIn } from '../modules/scheduling/index.js'
 import { problem } from '../platform/problem.js'
 import type { Env } from './env.js'
 import { practiceRoute, refusals } from './practice-context.js'
@@ -52,18 +54,18 @@ export const startVisitRoute = createRoute({
   middleware: [practiceRoute('conductEncounter')],
   summary: 'Start a visit',
   description:
-    "Writes what is new of the client and the patient, then the draft visit, in one transaction: the actor is its veterinarian, the patient's owner its client and reporter, the request's location its place, now its start. The visit id is a UUID v7 the client generates: the same request again changes nothing.",
+    "Starts the draft visit of somebody in the Queue, of a house call from its appointment, or of a client and a patient who go straight in, what is new of them written in the same transaction and their arrival with it. The actor is its veterinarian, the client its reporter, the request's location its place, now its start, and its reason what they said they come for. The visit id is a UUID v7 the client generates: the same request again changes nothing.",
   request: {
     params: VisitPath,
     headers: PracticeHeaders,
-    body: { content: { 'application/json': { schema: Registration } }, required: true },
+    body: { content: { 'application/json': { schema: StartVisit } }, required: true },
   },
   responses: {
     200: { description: 'Started', content: { 'application/json': { schema: VisitStarted } } },
     404: { description: 'No such client, species or breed (problem details)' },
     409: {
       description:
-        "The microchip is another patient's, the patient is not this client's, or the visit id is another patient's visit (problem details)",
+        "Nobody is waiting under the arrival, the appointment is not a house call that is still to come, the microchip is another patient's, the patient is not this client's, or the visit id is another visit (problem details)",
     },
     ...refusals,
   },
@@ -150,13 +152,64 @@ export const visitsTodayRoute = createRoute({
   },
 })
 
+/**
+ * Start the visit under the id from where `takeTurn` says it comes; the visit there already answers instead when
+ * `isSame` knows it for this request's: a retry.
+ */
+async function startFrom(
+  c: Context<Env>,
+  visitId: string,
+  isSame: (stored: NonNullable<Awaited<ReturnType<typeof startedVisit>>>) => boolean,
+  takeTurn: () => Promise<Turn | undefined>,
+) {
+  const started = async () => {
+    const stored = await startedVisit(visitId)
+    if (!stored) return undefined
+    return isSame(stored)
+      ? c.json({ clientId: stored.clientId, patientId: stored.patientId, visitId }, 200)
+      : problem(c, 409, 'The visit id is another visit')
+  }
+  const before = await started()
+  if (before) return before
+  const turn = await takeTurn()
+  // A retry that waited for the first try finds nobody waiting, and the visit there.
+  if (!turn) return (await started()) ?? problem(c, 409, 'Nobody is waiting for this visit')
+  const outcome = await startEncounter({ id: visitId, turn })
+  if (outcome === 'taken') return problem(c, 409, 'The visit id is another visit')
+  // The first try came between: what this one took out of the Queue goes back, or was never in it.
+  if (outcome === 'existing') await turnUndone(turn)
+  return c.json({ clientId: turn.clientId, patientId: turn.patientId, visitId }, 200)
+}
+
 export const putVisit: RouteHandler<typeof startVisitRoute, Env> = async (c) => {
   const { visitId } = c.req.valid('param')
-  const registered = await register(c, c.req.valid('json'))
+  const from = c.req.valid('json')
+  if ('arrivalId' in from) {
+    const { arrivalId } = from
+    return startFrom(
+      c,
+      visitId,
+      (stored) => stored.arrivalId === arrivalId,
+      () => callIn(arrivalId),
+    )
+  }
+  if ('appointmentId' in from) {
+    const { appointmentId } = from
+    return startFrom(
+      c,
+      visitId,
+      (stored) => stored.appointmentId === appointmentId,
+      () => beginHouseCall(appointmentId),
+    )
+  }
+  const registered = await register(c, from)
   if ('refusal' in registered) return registered.refusal
-  const outcome = await startEncounter({ id: visitId, ...registered })
-  if (outcome === 'taken') return problem(c, 409, "The visit id is another patient's visit")
-  return c.json({ ...registered, visitId }, 200)
+  return startFrom(
+    c,
+    visitId,
+    (stored) => stored.patientId === registered.patientId,
+    () => walkStraightIn(registered, from),
+  )
 }
 
 export const getVisit: RouteHandler<typeof visitRoute, Env> = async (c) => {

@@ -20,6 +20,38 @@ import {
   putAdministration,
   visitAdministrationsRoute,
 } from './http/administrations.js'
+import {
+  appointmentRoute,
+  appointmentsRoute,
+  bookRoute,
+  cancelAppointmentRoute,
+  confirmAppointmentRoute,
+  getAppointment,
+  getAppointments,
+  getScheduleSetup,
+  noShowRoute,
+  planRoute,
+  postCancelAppointment,
+  postConfirmAppointment,
+  postNoShow,
+  putAppointment,
+  putAppointmentType,
+  putPlan,
+  putRoom,
+  saveAppointmentTypeRoute,
+  saveRoomRoute,
+  scheduleSetupRoute,
+} from './http/appointments.js'
+import {
+  checkInRoute,
+  getQueue,
+  leaveRoute,
+  postLeave,
+  putArrival,
+  putArrivalWeight,
+  queueRoute,
+  weighRoute,
+} from './http/arrivals.js'
 import { getSession, getSessionRoute, signIn, signInRoute, signOut, signOutRoute } from './http/auth.js'
 import {
   controlledDrugsRoute,
@@ -29,6 +61,7 @@ import {
 } from './http/controlled-drugs.js'
 import { dispenseRoute, getUsableLots, putDispense, usableLotsRoute } from './http/dispenses.js'
 import type { Env } from './http/env.js'
+import { eventsRoute, getEvents } from './http/events.js'
 import { healthRoute } from './http/health.js'
 import {
   addLineRoute,
@@ -212,6 +245,21 @@ app.openapi(visitsTodayRoute, getVisitsToday)
 app.openapi(recordObservationRoute, putObservation)
 app.openapi(visitObservationsRoute, getVisitObservations)
 app.openapi(lastWeightRoute, getLastWeight)
+app.openapi(scheduleSetupRoute, getScheduleSetup)
+app.openapi(saveRoomRoute, putRoom)
+app.openapi(saveAppointmentTypeRoute, putAppointmentType)
+app.openapi(appointmentsRoute, getAppointments)
+app.openapi(appointmentRoute, getAppointment)
+app.openapi(bookRoute, putAppointment)
+app.openapi(planRoute, putPlan)
+app.openapi(confirmAppointmentRoute, postConfirmAppointment)
+app.openapi(cancelAppointmentRoute, postCancelAppointment)
+app.openapi(noShowRoute, postNoShow)
+app.openapi(queueRoute, getQueue)
+app.openapi(checkInRoute, putArrival)
+app.openapi(leaveRoute, postLeave)
+app.openapi(weighRoute, putArrivalWeight)
+app.openapi(eventsRoute, getEvents)
 app.openapi(servicesRoute, getServices)
 app.openapi(visitInvoiceRoute, getVisitInvoice)
 app.openapi(createInvoiceRoute, putInvoice)

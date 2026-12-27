@@ -3,6 +3,7 @@ import { serve } from '@hono/node-server'
 import { app } from './app.js'
 import { type Config, ConfigError, loadConfig } from './platform/config.js'
 import { closeDatabase } from './platform/db/index.js'
+import { stopListening } from './platform/live.js'
 import { log } from './platform/log.js'
 
 let config: Config
@@ -23,6 +24,8 @@ const server = serve({ fetch: app.fetch, port: config.PORT, hostname: '0.0.0.0' 
 /** Clean stop on deploy: stop accepting, finish in flight requests, close the pools. */
 function shutdown(signal: NodeJS.Signals) {
   log.info({ signal }, 'shutting down')
+  // The streams first: the server closes once every answer has ended.
+  void stopListening()
   server.close(() => {
     void closeDatabase().finally(() => process.exit(0))
   })

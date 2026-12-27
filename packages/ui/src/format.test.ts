@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatNumber, type Lang, parseNumber } from './format.js'
+import { formatDate, formatNumber, type Lang, parseNumber } from './format.js'
 
 const languages: Lang[] = ['az', 'ru', 'en']
 
@@ -21,5 +21,12 @@ describe('parseNumber', () => {
 
   it('refuses what is no number', () => {
     for (const text of ['', 'abc', '1,2,3', '1.2.3', ',5', '5,']) expect(parseNumber(text, 'en')).toBeNull()
+  })
+})
+
+describe('formatDate', () => {
+  it('writes a weekday alone with a capital, for the title of a day in a week', () => {
+    const written = languages.map((locale) => formatDate('2026-10-12', { style: 'weekdayAlone', locale }))
+    expect(written).toEqual(['Bazar ertəsi', 'Понедельник', 'Monday'])
   })
 })

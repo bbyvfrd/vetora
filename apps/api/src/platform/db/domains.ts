@@ -1,14 +1,19 @@
 import {
+  APPOINTMENT_STATUSES as CONTRACT_APPOINTMENT_STATUSES,
+  ARRIVAL_KINDS as CONTRACT_ARRIVAL_KINDS,
+  ARRIVAL_STATUSES as CONTRACT_ARRIVAL_STATUSES,
   DELIVERY_CURRENCY as CONTRACT_DELIVERY_CURRENCY,
   FREQUENCIES as CONTRACT_FREQUENCIES,
   MEDICINE_ROUTES as CONTRACT_MEDICINE_ROUTES,
   PAYMENT_METHODS as CONTRACT_PAYMENT_METHODS,
+  RESOURCE_KINDS as CONTRACT_RESOURCE_KINDS,
   STOCK_LOCATION_KINDS as CONTRACT_STOCK_LOCATION_KINDS,
   STOCK_MOVEMENT_KINDS as CONTRACT_STOCK_MOVEMENT_KINDS,
   STOCK_UNITS as CONTRACT_STOCK_UNITS,
   SUBSTANCE_UNITS as CONTRACT_SUBSTANCE_UNITS,
   allocatePayment as contractAllocatePayment,
   calculateDose as contractCalculateDose,
+  isExpected as contractIsExpected,
   owedInAll as contractOwedInAll,
   splitRefund as contractSplitRefund,
 } from '@vetora/contracts'
@@ -118,3 +123,18 @@ export const calculateDose = contractCalculateDose
  * @public
  */
 export const DELIVERY_CURRENCY = CONTRACT_DELIVERY_CURRENCY
+
+/**
+ * What a booking claims, and the states of an appointment and of an arrival (packages/contracts), for the Scheduling
+ * tables; and whether an appointment may still be changed.
+ * @public
+ */
+export const RESOURCE_KINDS = CONTRACT_RESOURCE_KINDS
+/** @public */
+export const APPOINTMENT_STATUSES = CONTRACT_APPOINTMENT_STATUSES
+/** @public */
+export const ARRIVAL_KINDS = CONTRACT_ARRIVAL_KINDS
+/** @public */
+export const ARRIVAL_STATUSES = CONTRACT_ARRIVAL_STATUSES
+/** @public */
+export const isExpected = contractIsExpected

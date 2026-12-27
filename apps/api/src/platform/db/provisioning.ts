@@ -131,7 +131,7 @@ export async function provisionPractice(options: ProvisionOptions): Promise<Prov
     const { actor, ...inserted } = await seedPractice(client, schema, input, managerId)
     log.info(
       { slug: input.slug, practiceId, actorId: actor, inserted },
-      'manager, settings, default location and store in place',
+      'manager, settings, default location, store and room in place',
     )
 
     const activated = await client.query(
@@ -267,11 +267,15 @@ async function ensureOrganization(
  */
 const STORE_NAMES: Record<LangCode, string> = { az: 'Anbar', ru: 'Склад', en: 'Store' }
 
+/** What a location's first room is called, in any language; the manager gives it a better name (#80). */
+const FIRST_ROOM = '1'
+
 /**
  * The seed rows, each inserted only when missing, so a rerun never overwrites what the clinic has edited since: the
  * first manager's staff_member row (roles {manager}, only while the practice has no staff), the settings row from the
  * arguments, the default location (IN-5: a location from day one), and that location's Store while it
- * has no stock location, so stock has a place from the first delivery (#42). Every row is written as the practice's first
+ * has no stock location, so stock has a place from the first delivery (#42), and its first room, so an appointment that
+ * takes one can be booked (#80). Every row is written as the practice's first
  * manager (IN-1), the one the organization names on the first run and the one already there on a rerun, so a rerun
  * changes nothing and one that completes a missing row still names a staff member (AC-10). The practice set ran
  * before the actor was set, so a data migration's rows carry none, as under migrate.
@@ -281,7 +285,7 @@ async function seedPractice(
   schema: string,
   input: ProvisionInput,
   managerId: string,
-): Promise<{ actor: string; manager: boolean; settings: boolean; location: boolean; store: boolean }> {
+): Promise<{ actor: string; manager: boolean; settings: boolean; location: boolean; store: boolean; room: boolean }> {
   const schemaId = pg.escapeIdentifier(schema)
   const actor = (await firstStaffMember(client, schema)) ?? managerId
   await client.query("select set_config('app.actor_id', $1, false)", [actor])
@@ -311,11 +315,18 @@ async function seedPractice(
      where l.is_default and not exists (select 1 from ${schemaId}.stock_location where location_id = l.id)`,
     [JSON.stringify(STORE_NAMES)],
   )
+  const room = await client.query(
+    `insert into ${schemaId}.resource (location_id, kind, name)
+     select l.id, 'room', $1 from ${schemaId}.location l
+     where l.is_default and not exists (select 1 from ${schemaId}.resource where location_id = l.id and kind = 'room')`,
+    [FIRST_ROOM],
+  )
   return {
     actor,
     manager: manager.rowCount === 1,
     settings: settings.rowCount === 1,
     location: location.rowCount === 1,
     store: store.rowCount === 1,
+    room: room.rowCount === 1,
   }
 }

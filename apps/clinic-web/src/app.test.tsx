@@ -5,7 +5,7 @@ import { languages } from '@vetora/i18n'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
 import { setLanguage } from './i18n'
-import { axeOptions, meOf, problemAnswer, renderApp, stubApi, violationsOf } from './test-support'
+import { axeOptions, meOf, problemAnswer, quietSchedule, renderApp, stubApi, violationsOf } from './test-support'
 
 // The typed client (src/api/client.ts) captures globalThis.fetch when it is created, at import, so the stub is
 // installed before the imports above run.
@@ -20,7 +20,7 @@ const words = {
   az: {
     nav: 'Əsas naviqasiya',
     skip: 'Məzmuna keç',
-    title: 'Bugünkü qəbullar',
+    title: 'Bu gün',
     empty: 'Bu gün qəbul yoxdur',
     status: 'API vəziyyəti',
     account: 'Leyla Həsənova Baytar həkim · Alfa Vet',
@@ -28,7 +28,7 @@ const words = {
   ru: {
     nav: 'Основная навигация',
     skip: 'Перейти к содержимому',
-    title: 'Приёмы сегодня',
+    title: 'Сегодня',
     empty: 'Сегодня приёмов нет',
     status: 'Состояние API',
     account: 'Leyla Həsənova Ветеринарный врач · Alfa Vet',
@@ -36,7 +36,7 @@ const words = {
   en: {
     nav: 'Main navigation',
     skip: 'Skip to content',
-    title: 'Visits today',
+    title: 'Today',
     empty: 'No visits today',
     status: 'API status',
     account: 'Leyla Həsənova Veterinarian · Alfa Vet',
@@ -50,6 +50,7 @@ function stubSignedIn(me: Me = meOf()) {
     'GET /api/me': () => (state.signedIn ? Response.json(me) : problemAnswer(401, 'Not signed in')),
     [`GET /api/p/${me.practice.id}/visits`]: () =>
       state.signedIn ? Response.json({ day: '2026-10-27', visits: [] }) : problemAnswer(401, 'Not signed in'),
+    ...quietSchedule(me),
     'GET /api/health': () =>
       Response.json({ status: 'ok', version: '0.1.0', database: 'ok', time: '2026-10-26T08:00:00.000Z' }),
   })
@@ -63,25 +64,26 @@ describe('the shell around the signed in pages (spec #9 seam 1, spec #18 seam 3:
     setLanguage('az')
   })
 
-  it('lands on Visits today inside the shell: a named rail, the h1 in the header, then the body with its empty state', async () => {
+  it('lands on Today inside the shell: a named rail, the h1 in the header, then the body with its empty state', async () => {
     stubSignedIn()
     renderApp('/')
 
     const main = await screen.findByRole('main')
-    const title = await within(main).findByRole('heading', { level: 1, name: 'Bugünkü qəbullar' })
+    const title = await within(main).findByRole('heading', { level: 1, name: 'Bu gün' })
     expect(screen.getByRole('navigation', { name: 'Əsas naviqasiya' })).toBeInTheDocument()
     const empty = await within(main).findByText('Bu gün qəbul yoxdur')
     expect(title.compareDocumentPosition(empty) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0)
   })
 
-  it('lists the routed places, Visits today first and marked as the page, then the clients (#62), the sales (#76), the stock (#69), the controlled drugs (#56) and the status page; the account entry names the person, their role and clinic, and leads to their profile (story 11)', async () => {
+  it('lists the routed places, Today first and marked as the page, then the Schedule (#80), the clients (#62), the sales (#76), the stock (#69), the controlled drugs (#56) and the status page; the account entry names the person, their role and clinic, and leads to their profile (story 11)', async () => {
     stubSignedIn()
     renderApp('/')
-    await screen.findByRole('heading', { level: 1, name: 'Bugünkü qəbullar' })
+    await screen.findByRole('heading', { level: 1, name: 'Bu gün' })
 
     const links = within(screen.getByRole('navigation', { name: 'Əsas naviqasiya' })).getAllByRole('link')
     expect(links.map((link) => link.getAttribute('href'))).toEqual([
       '/',
+      '/schedule',
       '/clients',
       '/sales',
       '/stock',
@@ -89,28 +91,29 @@ describe('the shell around the signed in pages (spec #9 seam 1, spec #18 seam 3:
       '/status',
       '/profile',
     ])
-    expect(links[0]).toHaveAccessibleName('Bugünkü qəbullar')
+    expect(links[0]).toHaveAccessibleName('Bu gün')
     expect(links[0]).toHaveAttribute('aria-current', 'page')
-    expect(links[1]).toHaveAccessibleName('Müştərilər')
-    expect(links[2]).toHaveAccessibleName('Aptek')
-    expect(links[3]).toHaveAccessibleName('Anbar')
-    expect(links[4]).toHaveAccessibleName('Nəzarət olunan dərmanlar')
-    expect(links[5]).toHaveAccessibleName('API vəziyyəti')
-    expect(links[5]).not.toHaveAttribute('aria-current')
-    expect(links[6]).toHaveAccessibleName(words.az.account)
+    expect(links[1]).toHaveAccessibleName('Təqvim')
+    expect(links[2]).toHaveAccessibleName('Müştərilər')
+    expect(links[3]).toHaveAccessibleName('Aptek')
+    expect(links[4]).toHaveAccessibleName('Anbar')
+    expect(links[5]).toHaveAccessibleName('Nəzarət olunan dərmanlar')
+    expect(links[6]).toHaveAccessibleName('API vəziyyəti')
+    expect(links[6]).not.toHaveAttribute('aria-current')
+    expect(links[7]).toHaveAccessibleName(words.az.account)
     // The temporary language switch is gone from the rail: the language lives in the profile (spec #18).
     expect(screen.queryByRole('combobox')).toBeNull()
 
-    await userEvent.setup().click(links[5] as HTMLElement)
+    await userEvent.setup().click(links[6] as HTMLElement)
     expect(await screen.findByRole('heading', { level: 1, name: 'API vəziyyəti' })).toBeInTheDocument()
-    expect(links[5]).toHaveAttribute('aria-current', 'page')
+    expect(links[6]).toHaveAttribute('aria-current', 'page')
   })
 
   it('offers the controlled drugs only to those who may read their register, and sends anyone else home from its address (RX-4, #56)', async () => {
     const me = meOf()
     stubSignedIn(meOf({ practice: { ...me.practice, roles: ['assistant', 'receptionist'] } }))
     const { router } = renderApp('/controlled-drugs')
-    await screen.findByRole('heading', { level: 1, name: 'Bugünkü qəbullar' })
+    await screen.findByRole('heading', { level: 1, name: 'Bu gün' })
     expect(router.state.location.pathname).toBe('/')
     expect(screen.queryByRole('link', { name: 'Nəzarət olunan dərmanlar' })).toBeNull()
   })
@@ -126,7 +129,7 @@ describe('the shell around the signed in pages (spec #9 seam 1, spec #18 seam 3:
       const me = meOf()
       stubSignedIn(meOf({ practice: { ...me.practice, roles: ['groomer'] } }))
       const { router } = renderApp(path)
-      await screen.findByRole('heading', { level: 1, name: 'Bugünkü qəbullar' })
+      await screen.findByRole('heading', { level: 1, name: 'Bu gün' })
       expect(router.state.location.pathname).toBe('/')
       expect(screen.queryByRole('link', { name: 'Müştərilər' })).toBeNull()
       expect(screen.queryByRole('link', { name: 'Aptek' })).toBeNull()
@@ -136,13 +139,15 @@ describe('the shell around the signed in pages (spec #9 seam 1, spec #18 seam 3:
   it('puts the skip link first in the tab order, then the places, then the account entry, and the skip link focuses the page', async () => {
     stubSignedIn()
     renderApp('/')
-    await screen.findByRole('heading', { level: 1, name: 'Bugünkü qəbullar' })
+    await screen.findByRole('heading', { level: 1, name: 'Bu gün' })
     const user = userEvent.setup()
 
     await user.tab()
     expect(screen.getByRole('link', { name: 'Məzmuna keç' })).toHaveFocus()
     await user.tab()
-    expect(screen.getByRole('link', { name: 'Bugünkü qəbullar' })).toHaveFocus()
+    expect(screen.getByRole('link', { name: 'Bu gün' })).toHaveFocus()
+    await user.tab()
+    expect(screen.getByRole('link', { name: 'Təqvim' })).toHaveFocus()
     await user.tab()
     expect(screen.getByRole('link', { name: 'Müştərilər' })).toHaveFocus()
     await user.tab()
@@ -156,7 +161,7 @@ describe('the shell around the signed in pages (spec #9 seam 1, spec #18 seam 3:
     await user.tab()
     expect(screen.getByRole('link', { name: words.az.account })).toHaveFocus()
 
-    for (let back = 0; back < 7; back += 1) await user.tab({ shift: true })
+    for (let back = 0; back < 8; back += 1) await user.tab({ shift: true })
     await user.keyboard('{Enter}')
     expect(screen.getByRole('main')).toHaveFocus()
   })
@@ -194,7 +199,7 @@ describe('the shell around the signed in pages (spec #9 seam 1, spec #18 seam 3:
   it('sends the person to the sign in page with "Your session has ended" when the API answers 401 after they signed in', async () => {
     const { state } = stubSignedIn()
     const { router, queryClient } = renderApp('/')
-    await screen.findByRole('heading', { level: 1, name: 'Bugünkü qəbullar' })
+    await screen.findByRole('heading', { level: 1, name: 'Bu gün' })
 
     state.signedIn = false
     await queryClient.invalidateQueries({ queryKey: ['me'] })

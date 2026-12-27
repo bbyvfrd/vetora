@@ -12,17 +12,17 @@ try {
 }
 
 /**
- * The app's own pool (db(), and Better Auth behind it) on vetora_test, as test-database.ts derives the app URL: the
- * API seam's requests and the logins test practices get never reach vetora. Unset when the database tests are off.
+ * The app's own connections (db(), Better Auth behind it, and the one that listens for live updates) on vetora_test, as
+ * test-database.ts derives the app URL: the API seam's requests and the logins test practices get never reach vetora. Unset when the database tests are off.
  */
-function testPooledUrl(): string | undefined {
+function testAppUrl(): string | undefined {
   const direct = process.env.DATABASE_URL_DIRECT
   if (!direct) return undefined
   const url = new URL(direct)
   url.pathname = '/vetora_test'
   return url.toString()
 }
-const pooled = testPooledUrl()
+const app = testAppUrl()
 
 export default defineConfig({
   test: {
@@ -32,7 +32,7 @@ export default defineConfig({
       // locally, and a signing secret used nowhere else.
       PUBLIC_ORIGIN: 'http://localhost:5173',
       BETTER_AUTH_SECRET: 'vitest-only-secret-never-used-outside-the-tests',
-      ...(pooled ? { DATABASE_URL_POOLED: pooled } : {}),
+      ...(app ? { DATABASE_URL_POOLED: app, DATABASE_URL_DIRECT: app } : {}),
     },
     globalSetup: ['./src/platform/db/test-database.ts'],
     // Each file closes the app's pools when it is done (src/platform/db/test-setup.ts).

@@ -62,6 +62,8 @@ export interface ScheduleProps {
   onEventClick?: (event: ScheduleEvent) => void
   /** Called with the column and the time when free time is pressed. Offer the same action as a button on the page, for the keyboard. */
   onSlotClick?: (columnId: string, time: string) => void
+  /** Narrower columns, so the seven days of a week fit beside the rail on a laptop. */
+  compact?: boolean
   /** Tallest the schedule gets before it scrolls: a number is pixels. */
   maxHeight?: number | string
   className?: string
@@ -146,6 +148,7 @@ export function Schedule({
   selectedId,
   onEventClick,
   onSlotClick,
+  compact = false,
   maxHeight,
   className,
 }: ScheduleProps) {
@@ -206,7 +209,7 @@ export function Schedule({
   return (
     <div
       ref={root}
-      className={cx('vt-sched', className)}
+      className={cx('vt-sched', compact && 'is-compact', className)}
       role="group"
       aria-label={label}
       style={{ ...vars, maxHeight }}

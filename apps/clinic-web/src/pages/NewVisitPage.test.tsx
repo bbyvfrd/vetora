@@ -6,7 +6,17 @@ import { dismissToast } from '@vetora/ui'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
 import { setLanguage } from '../i18n'
-import { type Answer, axeOptions, meOf, problemAnswer, renderApp, stubApi, violationsOf } from '../test-support'
+import {
+  type Answer,
+  type Asked,
+  axeOptions,
+  meOf,
+  problemAnswer,
+  quietSchedule,
+  renderApp,
+  stubApi,
+  violationsOf,
+} from '../test-support'
 
 const fetchMock = vi.hoisted(() => {
   const mock = vi.fn<typeof fetch>()
@@ -69,6 +79,9 @@ const words = {
     cat: 'Pişik',
     newPatient: 'Yeni pasiyent',
     newClient: 'Yeni müştəri',
+    queue: 'Növbə',
+    emergency: 'Təcili',
+    add: 'Növbəyə əlavə et',
   },
   ru: {
     title: 'Новый приём',
@@ -96,6 +109,9 @@ const words = {
     cat: 'Кошка',
     newPatient: 'Новый пациент',
     newClient: 'Новый клиент',
+    queue: 'Очередь',
+    emergency: 'Экстренный',
+    add: 'Добавить в очередь',
   },
   en: {
     title: 'New visit',
@@ -123,6 +139,9 @@ const words = {
     cat: 'Cat',
     newPatient: 'New patient',
     newClient: 'New client',
+    queue: 'Queue',
+    emergency: 'Emergency',
+    add: 'Add to queue',
   },
 } as const
 
@@ -131,21 +150,21 @@ type Stub = {
   register?: (body: unknown) => Answer
   breed?: (body: unknown) => Answer
   start?: (body: unknown) => Answer
+  arrive?: (body: unknown) => Answer
 }
 
-/** The API New visit talks to, and the pages it leads to: Visits today, a started visit (refused, as it is not here). */
-function stubPractice({ lookup, register, breed, start }: Stub = {}, who = me) {
+/** The API New visit talks to, and the pages it leads to: Today, a started visit (refused, as it is not here). */
+function stubPractice({ lookup, register, breed, start, arrive }: Stub = {}, who = me) {
   const empty: PhoneLookupResult = { phone: '+994501234567', clients: [] }
   return stubApi(fetchMock, {
     'GET /api/me': () => Response.json(who),
+    ...quietSchedule(who),
+    [`PUT ${practicePath}/arrivals/*`]: arrive ?? (() => Response.json({ id: who.id })),
     [`GET ${practicePath}/visits`]: () => Response.json({ day: '2026-10-27', visits: [] }),
     [`PUT ${practicePath}/visits/*`]:
       start ??
-      ((body) => {
-        // The page opens the visit by the id it sent in the path, so the one answered here is never read.
-        const sent = body as { client: { id: string }; patient: { id: string } }
-        return Response.json({ clientId: sent.client.id, patientId: sent.patient.id, visitId: sent.patient.id })
-      }),
+      // The page opens the visit by the id it sent in the path, so the ones answered here are never read.
+      (() => Response.json({ clientId: aysel.id, patientId: aysel.id, visitId: aysel.id })),
     [`GET ${practicePath}/visits/*`]: () => problemAnswer(500, 'Internal server error'),
     [`GET ${practicePath}/species`]: () => Response.json(species),
     [`POST ${practicePath}/clients/lookup`]: lookup ?? (() => Response.json(empty)),
@@ -209,7 +228,7 @@ describe('New visit: find or register the client and the pet (#21, seam 3)', () 
     dismissToast()
   })
 
-  it("is Visits today's primary action, which a groomer does not see (story 72)", async () => {
+  it("is Today's primary action, which a groomer does not see (story 72)", async () => {
     stubPractice()
     const { router } = renderApp('/')
 
@@ -223,13 +242,13 @@ describe('New visit: find or register the client and the pet (#21, seam 3)', () 
     stubPractice({}, meOf({ practice: { ...me.practice, roles: ['groomer'] } }))
     renderApp('/')
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Bugünkü qəbullar' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Bu gün' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Yeni qəbul' })).toBeNull()
   })
 
-  it('opens the client and pet fields for an unknown phone; Save registers both with new ids at the default location, shows the toast and returns to Visits today (stories 23 to 25)', async () => {
+  it('opens the client and pet fields for an unknown phone; Save registers both with new ids at the default location, shows the toast and selects the new patient (stories 23 to 25)', async () => {
     const asked = stubPractice()
-    const { router } = renderApp('/visits/new')
+    renderApp('/visits/new')
     await screen.findByRole('heading', { level: 1, name: 'Yeni qəbul' })
 
     await searchPhone('050 123 45 67')
@@ -238,7 +257,8 @@ describe('New visit: find or register the client and the pet (#21, seam 3)', () 
     await userEvent.setup().click(screen.getByRole('button', { name: 'Yadda saxla' }))
 
     expect(await screen.findByText('Pasiyent yadda saxlanıldı')).toBeInTheDocument()
-    expect(router.state.location.pathname).toBe('/')
+    expect(section('Pasiyent')).toHaveTextContent('Bəbir · Əliyev Rəşad Kamal oğlu')
+    expect(screen.getByRole('region', { name: 'Növbə' })).toBeInTheDocument()
     expect(asked.find((request) => request.path === `${practicePath}/clients/lookup`)?.body).toEqual({
       phone: '050 123 45 67',
     })
@@ -320,65 +340,100 @@ describe('New visit: find or register the client and the pet (#21, seam 3)', () 
     expect(registration?.body).toMatchObject({ client: { type: 'existing', id: aysel.id }, patient: { name: 'Bəbir' } })
   })
 
-  it("a vet's Start visit sends the registration under a new visit id and opens the visit, Save standing beside it", async () => {
-    const asked = stubPractice()
-    const { router } = renderApp('/visits/new')
-    await screen.findByRole('heading', { level: 1, name: 'Yeni qəbul' })
-
-    await searchPhone('050 123 45 67')
-    await fillClient(await screen.findByRole('region', { name: 'Müştəri' }))
-    await fillPatient(section('Pasiyent'))
-    expect(screen.getByRole('button', { name: 'Yadda saxla' })).toBeInTheDocument()
-    await userEvent.setup().click(screen.getByRole('button', { name: 'Qəbulu başlat' }))
-
-    await waitFor(() => expect(router.state.location.pathname).toMatch(/^\/visits\/[0-9a-f]{8}-[0-9a-f]{4}-7/))
-    const started = asked.find(
-      (request) => request.method === 'PUT' && request.path.startsWith(`${practicePath}/visits/`),
+  /** From a known phone to the arrival's form, with Şəkər chosen. */
+  async function chooseAysel(who = me, stub: Stub = {}) {
+    const asked = stubPractice(
+      {
+        lookup: () => Response.json({ phone: '+994501234567', clients: [aysel] } satisfies PhoneLookupResult),
+        ...stub,
+      },
+      who,
     )
-    expect(started?.path).toBe(`${practicePath}${router.state.location.pathname}`)
-    expect(started?.body).toMatchObject({
-      client: { type: 'new', firstName: 'Rəşad', phone: '050 123 45 67' },
-      patient: { type: 'new', name: 'Bəbir', speciesId: dog },
-    })
-    expect(asked.some((request) => request.path === `${practicePath}/registrations`)).toBe(false)
-  })
-
-  it("a vet starts a visit for a known phone's patient from beside its name", async () => {
-    const asked = stubPractice({
-      lookup: () => Response.json({ phone: '+994501234567', clients: [aysel] } satisfies PhoneLookupResult),
-    })
     const { router } = renderApp('/visits/new')
     await screen.findByRole('heading', { level: 1, name: 'Yeni qəbul' })
     await searchPhone('+994 50 123 45 67')
-
     const found = await screen.findByRole('region', { name: 'Müştərilər' })
-    await userEvent.setup().click(within(found).getByRole('button', { name: 'Qəbulu başlat' }))
+    await userEvent.setup().click(within(found).getByRole('button', { name: 'Seç: Şəkər' }))
+    return { asked, router, form: await screen.findByRole('region', { name: 'Növbə' }) }
+  }
+  const arrivalsOf = (asked: Asked[]) =>
+    asked.filter(({ method, path }) => method === 'PUT' && path.startsWith(`${practicePath}/arrivals/`))
+  const receptionist = meOf({ practice: { ...me.practice, roles: ['receptionist'] } })
 
+  it('SC-1: an emergency goes to the Queue with whom they wait for and why, by a receptionist, who starts no visit (#81)', async () => {
+    const { asked, router, form } = await chooseAysel(receptionist)
+    const user = userEvent.setup()
+    expect(within(form).getByRole('radio', { name: 'Randevusuz' })).toBeChecked()
+    expect(within(form).getByRole('combobox', { name: 'Kimi gözləyir' })).toHaveValue('')
+    expect(screen.queryByRole('button', { name: 'Qəbulu başlat' })).toBeNull()
+
+    await user.click(within(form).getByRole('radio', { name: 'Təcili' }))
+    await user.selectOptions(within(form).getByRole('combobox', { name: 'Kimi gözləyir' }), me.id)
+    await user.type(within(form).getByRole('textbox', { name: 'Müraciət səbəbi' }), 'Maşın vurub')
+    await user.click(screen.getByRole('button', { name: 'Növbəyə əlavə et' }))
+
+    await waitFor(() => expect(router.state.location.pathname).toBe('/'))
+    expect(await screen.findByText('Növbəyə əlavə edildi')).toBeInTheDocument()
+    expect(arrivalsOf(asked).map(({ body }) => body)).toEqual([
+      {
+        client: { type: 'existing', id: aysel.id },
+        patient: { type: 'existing', id: aysel.patients[0]?.id },
+        kind: 'emergency',
+        veterinarianId: me.id,
+        reason: 'Maşın vurub',
+      },
+    ])
+  })
+
+  it("SC-1: a vet's Start visit says how they came and why, in one request; tried again, it keeps its id (#81)", async () => {
+    let fails = true
+    const { asked, router, form } = await chooseAysel(me, {
+      start: () => {
+        if (fails) return problemAnswer(500, 'Internal server error')
+        return Response.json({ clientId: aysel.id, patientId: aysel.id, visitId: aysel.id })
+      },
+    })
+    const user = userEvent.setup()
+    // A vet who adds somebody is who they wait for, until they say otherwise.
+    expect(within(form).getByRole('combobox', { name: 'Kimi gözləyir' })).toHaveValue(me.id)
+    await user.type(within(form).getByRole('textbox', { name: 'Müraciət səbəbi' }), 'Yemir')
+    await user.click(screen.getByRole('button', { name: 'Qəbulu başlat' }))
+    expect(await screen.findByText('Dəyişiklikləri yadda saxlamaq mümkün olmadı')).toBeInTheDocument()
+
+    fails = false
+    await user.click(screen.getByRole('button', { name: 'Qəbulu başlat' }))
     await waitFor(() => expect(router.state.location.pathname).toMatch(/^\/visits\/[0-9a-f]{8}-[0-9a-f]{4}-7/))
-    const started = asked.find(
-      (request) => request.method === 'PUT' && request.path.startsWith(`${practicePath}/visits/`),
-    )
-    expect(started?.path).toBe(`${practicePath}${router.state.location.pathname}`)
-    expect(started?.body).toEqual({
+    expect(arrivalsOf(asked)).toEqual([])
+    const starts = asked.filter(({ method, path }) => method === 'PUT' && path.startsWith(`${practicePath}/visits/`))
+    expect(starts.map(({ path }) => path)).toEqual(Array(2).fill(`${practicePath}${router.state.location.pathname}`))
+    expect(starts[1]?.body).toEqual({
       client: { type: 'existing', id: aysel.id },
       patient: { type: 'existing', id: aysel.patients[0]?.id },
+      kind: 'walk_in',
+      reason: 'Yemir',
     })
   })
 
-  it('offers a receptionist no Start visit, beside a found patient or on the form', async () => {
-    stubPractice(
-      { lookup: () => Response.json({ phone: '+994501234567', clients: [aysel] } satisfies PhoneLookupResult) },
-      meOf({ practice: { ...me.practice, roles: ['receptionist'] } }),
-    )
-    await openNewVisit()
-    await searchPhone('+994 50 123 45 67')
+  it('says so when the patient waits already, as after a try whose answer was lost', async () => {
+    await chooseAysel(receptionist, { arrive: () => problemAnswer(409, 'The id is another arrival') })
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Növbəyə əlavə et' }))
+    expect(await screen.findByText('Bu pasiyent artıq növbədədir')).toBeInTheDocument()
+  })
 
-    const found = await screen.findByRole('region', { name: 'Müştərilər' })
-    expect(within(found).queryByRole('button', { name: 'Qəbulu başlat' })).toBeNull()
-    await userEvent.setup().click(within(found).getByRole('button', { name: 'Yeni pasiyent' }))
-    await screen.findByRole('region', { name: 'Pasiyent' })
-    expect(screen.getByRole('button', { name: 'Yadda saxla' })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Qəbulu başlat' })).toBeNull()
+  it('another patient chosen instead is another arrival', async () => {
+    const { asked, form } = await chooseAysel(receptionist, {
+      arrive: () => problemAnswer(500, 'Internal server error'),
+    })
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: 'Növbəyə əlavə et' }))
+    await screen.findByText('Dəyişiklikləri yadda saxlamaq mümkün olmadı')
+    await user.click(screen.getByRole('button', { name: 'Dəyiş' }))
+    expect(form).not.toBeInTheDocument()
+    await searchPhone('+994 50 123 45 67')
+    await user.click(await screen.findByRole('button', { name: 'Seç: Şəkər' }))
+    await user.click(screen.getByRole('button', { name: 'Növbəyə əlavə et' }))
+    await waitFor(() => expect(arrivalsOf(asked)).toHaveLength(2))
+    expect(new Set(arrivalsOf(asked).map(({ path }) => path)).size).toBe(2)
   })
 
   it('warns, without blocking, when a new client is entered on a number another client has (story 26)', async () => {
@@ -531,6 +586,11 @@ describe('New visit: find or register the client and the pet (#21, seam 3)', () 
     await user.click(within(patient).getByRole('radio', { name: expected.male }))
     await user.click(screen.getByRole('button', { name: expected.save }))
     expect(await screen.findByText(expected.saved)).toBeInTheDocument()
+    // Then the arrival's own form.
+    const arrival = await screen.findByRole('region', { name: expected.queue })
+    expect(within(arrival).getByRole('radio', { name: expected.emergency })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: expected.add })).toBeInTheDocument()
+    expect(violationsOf(await axe(document.body, axeOptions))).toEqual([])
   })
 
   it.each(languages)(

@@ -19,7 +19,7 @@ import { location, staffMember, standardColumns } from '../../platform/db/platfo
  * (slice 1, #22), `clinical_observation` (#23), `encounter_diagnosis` and `encounter_amendment` (feature 12, ADR 0008).
  * What drizzle-kit does not model is written by hand in the migration: the keys to the Patient and Client modules'
  * tables, the set once trigger with its later moving column, the freeze, and the finalise trigger (CR-1, CR-2, CR-4).
- * `appointment_id`, `arrival_id` (slice 5) and `admission_id` (slice 8) arrive as nullable forward columns.
+ * `admission_id` (slice 8) arrives as a nullable forward column.
  */
 
 /**
@@ -76,6 +76,13 @@ export const encounter = pgTable(
     patientId: uuid('patient_id').notNull(),
     /** The responsible client at the time: the patient's owner when the visit starts. */
     clientId: uuid('client_id').notNull(),
+    /**
+     * What it came from, each of its own patient (ADR 0015): its arrival, with the appointment that was for, or a house
+     * call's appointment alone. Both are null on the visits from before the Queue. The Scheduling module's tables:
+     * plain uuids here, their keys in the migration.
+     */
+    arrivalId: uuid('arrival_id'),
+    appointmentId: uuid('appointment_id'),
     veterinarianId: uuid('veterinarian_id')
       .notNull()
       .references(() => staffMember.id),
@@ -114,6 +121,8 @@ export const encounter = pgTable(
     index('encounter_location_started_idx').on(table.locationId, table.startedAt),
     index('encounter_patient_idx').on(table.patientId),
     index('encounter_client_idx').on(table.clientId),
+    index('encounter_arrival_idx').on(table.arrivalId),
+    index('encounter_appointment_idx').on(table.appointmentId),
     index('encounter_veterinarian_idx').on(table.veterinarianId),
     index('encounter_care_relationship_idx').on(table.careRelationshipId),
     index('encounter_reported_by_idx').on(table.reportedByClientId),
@@ -139,8 +148,9 @@ export const OBSERVATION_KINDS = [
  * measurer are all required (CR-3), and each vital sign keeps its one unit: weight in kg, temperature in °C, pulse and
  * respiratory rate per minute. `occurred_at` is never in the future (the CHECK) and back datable within the practice's
  * limit (assert_backdate_limit(), AC-13); a reading on a finalised or discarded visit is refused by lock_parent() on
- * its encounter (CR-1, AC-2). Location scoped (IN-5). `encounter_id` is null for a weight taken with no visit (feature
- * 11); `patient_id` is the Patient module's table, a plain uuid here with its key in the migration.
+ * its encounter (CR-1, AC-2). Location scoped (IN-5). `encounter_id` is null for a weight taken in the Queue, which
+ * names its `arrival_id` instead and is the visit's that starts from it (ADR 0015); one is refused once the client has
+ * left (lock_parent() on the arrival). `patient_id` is the Patient module's table, a plain uuid here with its key in the migration.
  * `admission_id` arrives with slice 8 as a nullable forward column.
  */
 export const clinicalObservation = pgTable(
@@ -153,6 +163,8 @@ export const clinicalObservation = pgTable(
     patientId: uuid('patient_id').notNull(),
     /** Keyed with `patient_id` to the visit's own pair, so a reading never names another patient's visit. */
     encounterId: uuid('encounter_id'),
+    /** The Scheduling module's, keyed with `patient_id` in the migration. */
+    arrivalId: uuid('arrival_id'),
     kind: text('kind', { enum: OBSERVATION_KINDS }).notNull(),
     value: numeric('value', { precision: 10, scale: 3, mode: 'number' }).notNull(),
     unit: text('unit').notNull(),
@@ -170,6 +182,7 @@ export const clinicalObservation = pgTable(
       'clinical_observation_unit_check',
       sql`case ${table.kind} when 'weight' then ${table.unit} = 'kg' when 'temperature' then ${table.unit} = '°C' when 'pulse' then ${table.unit} = '/min' when 'respiratory_rate' then ${table.unit} = '/min' else ${table.unit} ~ '\\S' end`,
     ),
+    check('clinical_observation_taken_check', sql`${table.encounterId} is null or ${table.arrivalId} is null`),
     check('clinical_observation_occurred_at_check', sql`${table.occurredAt} <= now()`),
     foreignKey({
       name: 'clinical_observation_encounter_patient_fkey',
@@ -179,6 +192,7 @@ export const clinicalObservation = pgTable(
     /** The patient's last weight, and each kind's readings over time. */
     index('clinical_observation_patient_kind_idx').on(table.patientId, table.kind, table.occurredAt),
     index('clinical_observation_encounter_idx').on(table.encounterId),
+    index('clinical_observation_arrival_idx').on(table.arrivalId),
     index('clinical_observation_location_idx').on(table.locationId),
     index('clinical_observation_measured_by_idx').on(table.measuredBy),
   ],

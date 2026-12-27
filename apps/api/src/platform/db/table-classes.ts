@@ -1,6 +1,9 @@
 import { getTableName } from 'drizzle-orm'
 import {
   administration,
+  appointment,
+  appointmentType,
+  arrival,
   auditEvent,
   breed,
   careRelationship,
@@ -30,6 +33,8 @@ import {
   prescriptionLine,
   product,
   productSpeciesDose,
+  resource,
+  resourceBooking,
   service,
   species,
   staffMember,
@@ -183,6 +188,13 @@ export const tableClassRegistry: TableClassRegistry = {
     [getTableName(dispenseEvent), { class: 'append_only' }],
     // Nor is what was given (HS-3, RX-3; #46).
     [getTableName(administration), { class: 'append_only' }],
+    // The Scheduling module (#80, #81): a status says where an appointment, a claim or an arrival stands, and
+    // check_move() which one may follow it (ADR 0015).
+    [getTableName(resource), { class: 'mutable' }],
+    [getTableName(appointmentType), { class: 'mutable' }],
+    [getTableName(appointment), { class: 'mutable' }],
+    [getTableName(resourceBooking), { class: 'mutable' }],
+    [getTableName(arrival), { class: 'mutable' }],
   ]),
   /** A client's balance, the sum of their ledger rows (BL-6; #25). */
   views: new Set(['client_balance']),
