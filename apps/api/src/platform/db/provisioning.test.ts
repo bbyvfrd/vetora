@@ -184,6 +184,9 @@ describe.skipIf(!databaseTestsEnabled())(
       expect(tables.rows.map((row) => row.table_name)).toEqual([
         '__drizzle_migrations',
         'administration',
+        'appointment',
+        'appointment_type',
+        'arrival',
         'audit_event',
         'breed',
         'care_relationship',
@@ -214,6 +217,8 @@ describe.skipIf(!databaseTestsEnabled())(
         'prescription_line',
         'product',
         'product_species_dose',
+        'resource',
+        'resource_booking',
         'service',
         'species',
         'staff_member',
@@ -282,7 +287,7 @@ describe.skipIf(!databaseTestsEnabled())(
           version: 1,
         },
       ])
-      // Four inserts in the audit log, the manager as actor, the command as source (AC-8).
+      // Five inserts in the audit log, the manager as actor, the command as source (AC-8).
       const audit = await migrator.query(
         `select table_name, action, actor_id, source from ${pg.escapeIdentifier(alfa.schema)}.audit_event
          where ${NOT_A_DATA_MIGRATION} order by id`,
@@ -297,6 +302,7 @@ describe.skipIf(!databaseTestsEnabled())(
         },
         { table_name: 'location', action: 'insert', actor_id: manager, source: 'migration:provision-practice' },
         { table_name: 'stock_location', action: 'insert', actor_id: manager, source: 'migration:provision-practice' },
+        { table_name: 'resource', action: 'insert', actor_id: manager, source: 'migration:provision-practice' },
       ])
       // The log carries the slug and the ids, never the names (spec 0002, "Security model": personal data).
       const logged = JSON.stringify(lines)
@@ -312,7 +318,7 @@ describe.skipIf(!databaseTestsEnabled())(
       const alfa = await provision({ slug: 'alfa', name: 'Alfa Vet', locationName: 'Nərimanov' })
       const before = await stateOf(alfa)
       expect(before.staff).toHaveLength(1)
-      expect(before.audit).toHaveLength(4)
+      expect(before.audit).toHaveLength(5)
       expect(before.signIn.logins).toHaveLength(1)
 
       const again = await provisionTestPractice(urls, {
@@ -354,7 +360,7 @@ describe.skipIf(!databaseTestsEnabled())(
       expect(after.staff).toEqual(before.staff)
       expect(after.migrations).toEqual(before.migrations)
       // The hand delete and the rerun's insert are both in the audit log, each attributed (IN-1).
-      expect(after.audit.slice(4).map((row) => [row.table_name, row.action, row.actor_id, row.source])).toEqual([
+      expect(after.audit.slice(5).map((row) => [row.table_name, row.action, row.actor_id, row.source])).toEqual([
         ['practice_settings', 'delete', null, 'migration:provisioning.test'],
         ['practice_settings', 'insert', alfa.managerId, 'migration:provision-practice'],
       ])

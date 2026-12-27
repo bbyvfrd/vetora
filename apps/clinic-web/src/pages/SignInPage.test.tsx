@@ -142,7 +142,7 @@ describe('the sign in page (spec #18, seam 3: the page in a DOM through the real
 
     await fillIn({ code: ' Alfa ', username: 'Dr.Leyla', password: 'correct horse battery staple' })
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Приёмы сегодня' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Сегодня' })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/')
     expect(asked.find((request) => request.path === '/api/auth/sign-in/username')).toEqual({
       method: 'POST',

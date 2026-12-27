@@ -4,6 +4,7 @@ import { readPracticeToday } from '../../platform/practice-day.js'
 import { practiceContext } from '../../platform/request-context.js'
 import { discardVisitInvoice } from '../billing/index.js'
 import { cancelDraftPrescription } from '../prescription-dispensing/index.js'
+import { type Turn, turnDone, turnUndone } from '../scheduling/index.js'
 import { careRelationship, encounter } from './schema.js'
 
 /**
@@ -35,31 +36,56 @@ export type StartOutcome =
   | 'taken'
 
 /**
- * Start a draft visit (spec #18: Start visit) as the actor, its veterinarian, at the request's location, now; `clientId`
- * is the patient's owner, its client and the reporter of what the note will say they told (CR-5). The same id again
- * changes nothing.
+ * Start a draft visit (spec #18: Start visit) as the actor, its veterinarian, at the request's location, now, from
+ * where `turn` says it came (ADR 0015): the arrival or the house call it names, whose client is the visit's and the
+ * reporter of what the note will say they told (CR-5), starting with why they came. The same id again changes nothing.
  */
-export async function startEncounter(input: {
-  id: string
-  patientId: string
-  clientId: string
-}): Promise<StartOutcome> {
+export async function startEncounter({ id, turn }: { id: string; turn: Turn }): Promise<StartOutcome> {
   const { db, location, actor } = practiceContext()
   const created = await db
     .insert(encounter)
     .values({
-      id: input.id,
+      id,
       locationId: location.id,
-      patientId: input.patientId,
-      clientId: input.clientId,
-      reportedByClientId: input.clientId,
+      patientId: turn.patientId,
+      clientId: turn.clientId,
+      arrivalId: turn.arrivalId,
+      appointmentId: turn.appointmentId,
+      reasonForVisit: turn.reason,
+      reportedByClientId: turn.clientId,
       veterinarianId: actor.id,
     })
     .onConflictDoNothing({ target: encounter.id })
     .returning({ id: encounter.id })
   if (created.length > 0) return 'started'
-  const [stored] = await db.select({ patientId: encounter.patientId }).from(encounter).where(eq(encounter.id, input.id))
-  return stored?.patientId === input.patientId ? 'existing' : 'taken'
+  return (await startedVisit(id))?.patientId === turn.patientId ? 'existing' : 'taken'
+}
+
+/** Whose visit an id is, and what it came from, whatever became of it; undefined when nothing was started under it. */
+export async function startedVisit(id: string) {
+  const { db } = practiceContext()
+  const [row] = await db
+    .select({
+      patientId: encounter.patientId,
+      clientId: encounter.clientId,
+      arrivalId: encounter.arrivalId,
+      appointmentId: encounter.appointmentId,
+    })
+    .from(encounter)
+    .where(eq(encounter.id, id))
+  return row
+}
+
+/** The newest visit an appointment led to that is not cancelled; null when there is none. */
+export async function visitOfAppointment(appointmentId: string): Promise<string | null> {
+  const { db } = practiceContext()
+  const [row] = await db
+    .select({ id: encounter.id })
+    .from(encounter)
+    .where(and(eq(encounter.appointmentId, appointmentId), ne(encounter.status, 'discarded')))
+    .orderBy(desc(encounter.startedAt), desc(encounter.id))
+    .limit(1)
+  return row?.id ?? null
 }
 
 /** Blank text is no text: the columns hold null, as the reporter check and the finalise trigger read them. */
@@ -203,13 +229,19 @@ async function renewCareRelationship(patientId: string, encounterId: string): Pr
 /**
  * Complete a visit (spec #18: Complete visit) against the version the person read: the visit locked, the care
  * relationship renewed, then `finalised_at`, `finalised_by` and `ended_at` set at once, which the finalise trigger
- * checks and the freeze then holds. A blank reason, or a visit already final, is the database's refusal, and the
- * request's rollback takes the relationship with it.
+ * checks and the freeze then holds; and its arrival and its appointment done (#81). A blank reason, or a visit already
+ * final, is the database's refusal, and the request's rollback takes the relationship with it.
  */
 export async function completeEncounter(id: string, version: number): Promise<ChangeOutcome> {
   const { db, actor } = practiceContext()
   const [visit] = await db
-    .select({ status: encounter.status, version: encounter.version, patientId: encounter.patientId })
+    .select({
+      status: encounter.status,
+      version: encounter.version,
+      patientId: encounter.patientId,
+      arrivalId: encounter.arrivalId,
+      appointmentId: encounter.appointmentId,
+    })
     .from(encounter)
     .where(eq(encounter.id, id))
     .for('update')
@@ -228,6 +260,7 @@ export async function completeEncounter(id: string, version: number): Promise<Ch
     .where(eq(encounter.id, id))
     .returning({ version: encounter.version })
   if (!done) throw new Error('the locked visit was not updated')
+  await turnDone(visit)
   return { status: 'changed', version: done.version }
 }
 
@@ -255,13 +288,19 @@ export type CancelOutcome =
  * Cancel a draft visit opened by mistake (spec #18: Cancel visit): it is discarded, and a completed one is frozen. The
  * visit is locked against the version the person read, then its draft prescription cancelled with it, through the
  * Prescription & Dispensing module's public interface (#43; spec #41, story 71); one that is issued is the database's
- * refusal (vetora.visit_has_medicines), and so is something given (vetora.visit_has_administrations). Then billing is asked, through its public interface, to discard the visit's
- * draft invoice (#25); when the invoice is issued billing refuses, and so does the cancel.
+ * refusal (vetora.visit_has_medicines), and so is something given (vetora.visit_has_administrations). Whoever it was
+ * goes back to the Queue, and a house call to its appointment (#81). Then billing is asked, through its public interface,
+ * to discard the visit's draft invoice (#25); when the invoice is issued billing refuses, and so does the cancel.
  */
 export async function cancelEncounter(id: string, version: number): Promise<CancelOutcome> {
   const { db } = practiceContext()
   const [visit] = await db
-    .select({ status: encounter.status, version: encounter.version })
+    .select({
+      status: encounter.status,
+      version: encounter.version,
+      arrivalId: encounter.arrivalId,
+      appointmentId: encounter.appointmentId,
+    })
     .from(encounter)
     .where(eq(encounter.id, id))
     .for('update')
@@ -274,6 +313,7 @@ export async function cancelEncounter(id: string, version: number): Promise<Canc
     .where(eq(encounter.id, id))
     .returning({ version: encounter.version })
   if (!cancelled) throw new Error('the locked visit was not updated')
+  await turnUndone(visit)
   if ((await discardVisitInvoice(id)) === 'issued') return { status: 'invoiced' }
   return { status: 'changed', version: cancelled.version }
 }

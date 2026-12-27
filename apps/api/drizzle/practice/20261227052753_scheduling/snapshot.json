@@ -1,0 +1,3398 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "62d13e48-5c7a-432a-ac40-5fd1ca4314ae",
+  "prevIds": [
+    "385b8ecf-0211-4e2c-93e8-168eae95fa85"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "appointment"
+      ],
+      "writes": [
+        "s|tbl|public.appointment",
+        "n|tbl|public.appointment",
+        "e|tbl|public.appointment",
+        "n|rel|public.appointment",
+        "n|type|public.appointment",
+        "n|rel|public.appointment_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "appointment_type"
+      ],
+      "writes": [
+        "s|tbl|public.appointment_type",
+        "n|tbl|public.appointment_type",
+        "e|tbl|public.appointment_type",
+        "n|rel|public.appointment_type",
+        "n|type|public.appointment_type",
+        "n|rel|public.appointment_type_pkey",
+        "n|rel|public.appointment_type_name_en_key"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "arrival"
+      ],
+      "writes": [
+        "s|tbl|public.arrival",
+        "n|tbl|public.arrival",
+        "e|tbl|public.arrival",
+        "n|rel|public.arrival",
+        "n|type|public.arrival",
+        "n|rel|public.arrival_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "resource"
+      ],
+      "writes": [
+        "s|tbl|public.resource",
+        "n|tbl|public.resource",
+        "e|tbl|public.resource",
+        "n|rel|public.resource",
+        "n|type|public.resource",
+        "n|rel|public.resource_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "resource_booking"
+      ],
+      "writes": [
+        "s|tbl|public.resource_booking",
+        "n|tbl|public.resource_booking",
+        "e|tbl|public.resource_booking",
+        "n|rel|public.resource_booking",
+        "n|type|public.resource_booking",
+        "n|rel|public.resource_booking_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "clinical_observation",
+        "arrival_id"
+      ],
+      "writes": [
+        "s|col|public.clinical_observation.arrival_id",
+        "n|col|public.clinical_observation.arrival_id",
+        "e|col|public.clinical_observation.arrival_id"
+      ],
+      "reads": [
+        "n|tbl|public.clinical_observation",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "encounter",
+        "arrival_id"
+      ],
+      "writes": [
+        "s|col|public.encounter.arrival_id",
+        "n|col|public.encounter.arrival_id",
+        "e|col|public.encounter.arrival_id"
+      ],
+      "reads": [
+        "n|tbl|public.encounter",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "encounter",
+        "appointment_id"
+      ],
+      "writes": [
+        "s|col|public.encounter.appointment_id",
+        "n|col|public.encounter.appointment_id",
+        "e|col|public.encounter.appointment_id"
+      ],
+      "reads": [
+        "n|tbl|public.encounter",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "clinical_observation",
+        "clinical_observation_arrival_idx"
+      ],
+      "writes": [
+        "s|idx|public.clinical_observation_arrival_idx",
+        "n|idx|public.clinical_observation_arrival_idx",
+        "e|idx|public.clinical_observation_arrival_idx",
+        "n|rel|public.clinical_observation_arrival_idx"
+      ],
+      "reads": [
+        "n|tbl|public.clinical_observation",
+        "n|sch|public",
+        "n|col|public.clinical_observation.arrival_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "encounter",
+        "encounter_arrival_idx"
+      ],
+      "writes": [
+        "s|idx|public.encounter_arrival_idx",
+        "n|idx|public.encounter_arrival_idx",
+        "e|idx|public.encounter_arrival_idx",
+        "n|rel|public.encounter_arrival_idx"
+      ],
+      "reads": [
+        "n|tbl|public.encounter",
+        "n|sch|public",
+        "n|col|public.encounter.arrival_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "encounter",
+        "encounter_appointment_idx"
+      ],
+      "writes": [
+        "s|idx|public.encounter_appointment_idx",
+        "n|idx|public.encounter_appointment_idx",
+        "e|idx|public.encounter_appointment_idx",
+        "n|rel|public.encounter_appointment_idx"
+      ],
+      "reads": [
+        "n|tbl|public.encounter",
+        "n|sch|public",
+        "n|col|public.encounter.appointment_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "appointment",
+        "appointment_location_starts_idx"
+      ],
+      "writes": [
+        "s|idx|public.appointment_location_starts_idx",
+        "n|idx|public.appointment_location_starts_idx",
+        "e|idx|public.appointment_location_starts_idx",
+        "n|rel|public.appointment_location_starts_idx"
+      ],
+      "reads": [
+        "n|tbl|public.appointment",
+        "n|sch|public",
+        "n|col|public.appointment.location_id",
+        "n|col|public.appointment.starts_at"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "appointment",
+        "appointment_client_idx"
+      ],
+      "writes": [
+        "s|idx|public.appointment_client_idx",
+        "n|idx|public.appointment_client_idx",
+        "e|idx|public.appointment_client_idx",
+        "n|rel|public.appointment_client_idx"
+      ],
+      "reads": [
+        "n|tbl|public.appointment",
+        "n|sch|public",
+        "n|col|public.appointment.client_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "appointment",
+        "appointment_patient_idx"
+      ],
+      "writes": [
+        "s|idx|public.appointment_patient_idx",
+        "n|idx|public.appointment_patient_idx",
+        "e|idx|public.appointment_patient_idx",
+        "n|rel|public.appointment_patient_idx"
+      ],
+      "reads": [
+        "n|tbl|public.appointment",
+        "n|sch|public",
+        "n|col|public.appointment.patient_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "appointment",
+        "appointment_type_idx"
+      ],
+      "writes": [
+        "s|idx|public.appointment_type_idx",
+        "n|idx|public.appointment_type_idx",
+        "e|idx|public.appointment_type_idx",
+        "n|rel|public.appointment_type_idx"
+      ],
+      "reads": [
+        "n|tbl|public.appointment",
+        "n|sch|public",
+        "n|col|public.appointment.appointment_type_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "appointment",
+        "appointment_id_patient_idx"
+      ],
+      "writes": [
+        "s|idx|public.appointment_id_patient_idx",
+        "n|idx|public.appointment_id_patient_idx",
+        "e|idx|public.appointment_id_patient_idx",
+        "n|rel|public.appointment_id_patient_idx"
+      ],
+      "reads": [
+        "n|tbl|public.appointment",
+        "n|sch|public",
+        "n|col|public.appointment.id",
+        "n|col|public.appointment.patient_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "arrival",
+        "arrival_location_arrived_idx"
+      ],
+      "writes": [
+        "s|idx|public.arrival_location_arrived_idx",
+        "n|idx|public.arrival_location_arrived_idx",
+        "e|idx|public.arrival_location_arrived_idx",
+        "n|rel|public.arrival_location_arrived_idx"
+      ],
+      "reads": [
+        "n|tbl|public.arrival",
+        "n|sch|public",
+        "n|col|public.arrival.location_id",
+        "n|col|public.arrival.arrived_at"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "arrival",
+        "arrival_client_idx"
+      ],
+      "writes": [
+        "s|idx|public.arrival_client_idx",
+        "n|idx|public.arrival_client_idx",
+        "e|idx|public.arrival_client_idx",
+        "n|rel|public.arrival_client_idx"
+      ],
+      "reads": [
+        "n|tbl|public.arrival",
+        "n|sch|public",
+        "n|col|public.arrival.client_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "arrival",
+        "arrival_patient_idx"
+      ],
+      "writes": [
+        "s|idx|public.arrival_patient_idx",
+        "n|idx|public.arrival_patient_idx",
+        "e|idx|public.arrival_patient_idx",
+        "n|rel|public.arrival_patient_idx"
+      ],
+      "reads": [
+        "n|tbl|public.arrival",
+        "n|sch|public",
+        "n|col|public.arrival.patient_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "arrival",
+        "arrival_assigned_to_idx"
+      ],
+      "writes": [
+        "s|idx|public.arrival_assigned_to_idx",
+        "n|idx|public.arrival_assigned_to_idx",
+        "e|idx|public.arrival_assigned_to_idx",
+        "n|rel|public.arrival_assigned_to_idx"
+      ],
+      "reads": [
+        "n|tbl|public.arrival",
+        "n|sch|public",
+        "n|col|public.arrival.assigned_to_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "arrival",
+        "arrival_called_by_idx"
+      ],
+      "writes": [
+        "s|idx|public.arrival_called_by_idx",
+        "n|idx|public.arrival_called_by_idx",
+        "e|idx|public.arrival_called_by_idx",
+        "n|rel|public.arrival_called_by_idx"
+      ],
+      "reads": [
+        "n|tbl|public.arrival",
+        "n|sch|public",
+        "n|col|public.arrival.called_by"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "arrival",
+        "arrival_appointment_idx"
+      ],
+      "writes": [
+        "s|idx|public.arrival_appointment_idx",
+        "n|idx|public.arrival_appointment_idx",
+        "e|idx|public.arrival_appointment_idx",
+        "n|rel|public.arrival_appointment_idx"
+      ],
+      "reads": [
+        "n|tbl|public.arrival",
+        "n|sch|public",
+        "n|col|public.arrival.appointment_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "arrival",
+        "arrival_appointment_once_idx"
+      ],
+      "writes": [
+        "s|idx|public.arrival_appointment_once_idx",
+        "n|idx|public.arrival_appointment_once_idx",
+        "e|idx|public.arrival_appointment_once_idx",
+        "n|rel|public.arrival_appointment_once_idx"
+      ],
+      "reads": [
+        "n|tbl|public.arrival",
+        "n|sch|public",
+        "n|col|public.arrival.appointment_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "arrival",
+        "arrival_id_patient_idx"
+      ],
+      "writes": [
+        "s|idx|public.arrival_id_patient_idx",
+        "n|idx|public.arrival_id_patient_idx",
+        "e|idx|public.arrival_id_patient_idx",
+        "n|rel|public.arrival_id_patient_idx"
+      ],
+      "reads": [
+        "n|tbl|public.arrival",
+        "n|sch|public",
+        "n|col|public.arrival.id",
+        "n|col|public.arrival.patient_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "resource",
+        "resource_staff_member_idx"
+      ],
+      "writes": [
+        "s|idx|public.resource_staff_member_idx",
+        "n|idx|public.resource_staff_member_idx",
+        "e|idx|public.resource_staff_member_idx",
+        "n|rel|public.resource_staff_member_idx"
+      ],
+      "reads": [
+        "n|tbl|public.resource",
+        "n|sch|public",
+        "n|col|public.resource.staff_member_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "resource",
+        "resource_location_idx"
+      ],
+      "writes": [
+        "s|idx|public.resource_location_idx",
+        "n|idx|public.resource_location_idx",
+        "e|idx|public.resource_location_idx",
+        "n|rel|public.resource_location_idx"
+      ],
+      "reads": [
+        "n|tbl|public.resource",
+        "n|sch|public",
+        "n|col|public.resource.location_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "resource",
+        "resource_room_name_idx"
+      ],
+      "writes": [
+        "s|idx|public.resource_room_name_idx",
+        "n|idx|public.resource_room_name_idx",
+        "e|idx|public.resource_room_name_idx",
+        "n|rel|public.resource_room_name_idx"
+      ],
+      "reads": [
+        "n|tbl|public.resource",
+        "n|sch|public",
+        "n|col|public.resource.location_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "resource_booking",
+        "resource_booking_resource_idx"
+      ],
+      "writes": [
+        "s|idx|public.resource_booking_resource_idx",
+        "n|idx|public.resource_booking_resource_idx",
+        "e|idx|public.resource_booking_resource_idx",
+        "n|rel|public.resource_booking_resource_idx"
+      ],
+      "reads": [
+        "n|tbl|public.resource_booking",
+        "n|sch|public",
+        "n|col|public.resource_booking.resource_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "resource_booking",
+        "resource_booking_claimant_idx"
+      ],
+      "writes": [
+        "s|idx|public.resource_booking_claimant_idx",
+        "n|idx|public.resource_booking_claimant_idx",
+        "e|idx|public.resource_booking_claimant_idx",
+        "n|rel|public.resource_booking_claimant_idx"
+      ],
+      "reads": [
+        "n|tbl|public.resource_booking",
+        "n|sch|public",
+        "n|col|public.resource_booking.claimant_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "appointment"
+      ],
+      "writes": [
+        "s|fk|public.appointment.appointment_location_id_location_id_fkey",
+        "n|fk|public.appointment.appointment_location_id_location_id_fkey",
+        "e|fk|public.appointment.appointment_location_id_location_id_fkey",
+        "n|con|public.appointment.appointment_location_id_location_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.appointment",
+        "n|sch|public",
+        "n|tbl|public.location",
+        "n|sch|public",
+        "n|col|public.appointment.location_id",
+        "n|col|public.location.id",
+        "e|uniqueness|public.location.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "appointment"
+      ],
+      "writes": [
+        "s|fk|public.appointment.appointment_appointment_type_id_appointment_type_id_fkey",
+        "n|fk|public.appointment.appointment_appointment_type_id_appointment_type_id_fkey",
+        "e|fk|public.appointment.appointment_appointment_type_id_appointment_type_id_fkey",
+        "n|con|public.appointment.appointment_appointment_type_id_appointment_type_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.appointment",
+        "n|sch|public",
+        "n|tbl|public.appointment_type",
+        "n|sch|public",
+        "n|col|public.appointment.appointment_type_id",
+        "n|col|public.appointment_type.id",
+        "e|uniqueness|public.appointment_type.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "appointment"
+      ],
+      "writes": [
+        "s|fk|public.appointment.appointment_created_by_staff_member_id_fkey",
+        "n|fk|public.appointment.appointment_created_by_staff_member_id_fkey",
+        "e|fk|public.appointment.appointment_created_by_staff_member_id_fkey",
+        "n|con|public.appointment.appointment_created_by_staff_member_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.appointment",
+        "n|sch|public",
+        "n|tbl|public.staff_member",
+        "n|sch|public",
+        "n|col|public.appointment.created_by",
+        "n|col|public.staff_member.id",
+        "e|uniqueness|public.staff_member.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "appointment"
+      ],
+      "writes": [
+        "s|fk|public.appointment.appointment_updated_by_staff_member_id_fkey",
+        "n|fk|public.appointment.appointment_updated_by_staff_member_id_fkey",
+        "e|fk|public.appointment.appointment_updated_by_staff_member_id_fkey",
+        "n|con|public.appointment.appointment_updated_by_staff_member_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.appointment",
+        "n|sch|public",
+        "n|tbl|public.staff_member",
+        "n|sch|public",
+        "n|col|public.appointment.updated_by",
+        "n|col|public.staff_member.id",
+        "e|uniqueness|public.staff_member.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "appointment_type"
+      ],
+      "writes": [
+        "s|fk|public.appointment_type.appointment_type_created_by_staff_member_id_fkey",
+        "n|fk|public.appointment_type.appointment_type_created_by_staff_member_id_fkey",
+        "e|fk|public.appointment_type.appointment_type_created_by_staff_member_id_fkey",
+        "n|con|public.appointment_type.appointment_type_created_by_staff_member_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.appointment_type",
+        "n|sch|public",
+        "n|tbl|public.staff_member",
+        "n|sch|public",
+        "n|col|public.appointment_type.created_by",
+        "n|col|public.staff_member.id",
+        "e|uniqueness|public.staff_member.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "appointment_type"
+      ],
+      "writes": [
+        "s|fk|public.appointment_type.appointment_type_updated_by_staff_member_id_fkey",
+        "n|fk|public.appointment_type.appointment_type_updated_by_staff_member_id_fkey",
+        "e|fk|public.appointment_type.appointment_type_updated_by_staff_member_id_fkey",
+        "n|con|public.appointment_type.appointment_type_updated_by_staff_member_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.appointment_type",
+        "n|sch|public",
+        "n|tbl|public.staff_member",
+        "n|sch|public",
+        "n|col|public.appointment_type.updated_by",
+        "n|col|public.staff_member.id",
+        "e|uniqueness|public.staff_member.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "arrival"
+      ],
+      "writes": [
+        "s|fk|public.arrival.arrival_location_id_location_id_fkey",
+        "n|fk|public.arrival.arrival_location_id_location_id_fkey",
+        "e|fk|public.arrival.arrival_location_id_location_id_fkey",
+        "n|con|public.arrival.arrival_location_id_location_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.arrival",
+        "n|sch|public",
+        "n|tbl|public.location",
+        "n|sch|public",
+        "n|col|public.arrival.location_id",
+        "n|col|public.location.id",
+        "e|uniqueness|public.location.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "arrival"
+      ],
+      "writes": [
+        "s|fk|public.arrival.arrival_assigned_to_id_staff_member_id_fkey",
+        "n|fk|public.arrival.arrival_assigned_to_id_staff_member_id_fkey",
+        "e|fk|public.arrival.arrival_assigned_to_id_staff_member_id_fkey",
+        "n|con|public.arrival.arrival_assigned_to_id_staff_member_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.arrival",
+        "n|sch|public",
+        "n|tbl|public.staff_member",
+        "n|sch|public",
+        "n|col|public.arrival.assigned_to_id",
+        "n|col|public.staff_member.id",
+        "e|uniqueness|public.staff_member.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "arrival"
+      ],
+      "writes": [
+        "s|fk|public.arrival.arrival_called_by_staff_member_id_fkey",
+        "n|fk|public.arrival.arrival_called_by_staff_member_id_fkey",
+        "e|fk|public.arrival.arrival_called_by_staff_member_id_fkey",
+        "n|con|public.arrival.arrival_called_by_staff_member_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.arrival",
+        "n|sch|public",
+        "n|tbl|public.staff_member",
+        "n|sch|public",
+        "n|col|public.arrival.called_by",
+        "n|col|public.staff_member.id",
+        "e|uniqueness|public.staff_member.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "arrival"
+      ],
+      "writes": [
+        "s|fk|public.arrival.arrival_created_by_staff_member_id_fkey",
+        "n|fk|public.arrival.arrival_created_by_staff_member_id_fkey",
+        "e|fk|public.arrival.arrival_created_by_staff_member_id_fkey",
+        "n|con|public.arrival.arrival_created_by_staff_member_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.arrival",
+        "n|sch|public",
+        "n|tbl|public.staff_member",
+        "n|sch|public",
+        "n|col|public.arrival.created_by",
+        "n|col|public.staff_member.id",
+        "e|uniqueness|public.staff_member.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "arrival"
+      ],
+      "writes": [
+        "s|fk|public.arrival.arrival_updated_by_staff_member_id_fkey",
+        "n|fk|public.arrival.arrival_updated_by_staff_member_id_fkey",
+        "e|fk|public.arrival.arrival_updated_by_staff_member_id_fkey",
+        "n|con|public.arrival.arrival_updated_by_staff_member_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.arrival",
+        "n|sch|public",
+        "n|tbl|public.staff_member",
+        "n|sch|public",
+        "n|col|public.arrival.updated_by",
+        "n|col|public.staff_member.id",
+        "e|uniqueness|public.staff_member.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "resource"
+      ],
+      "writes": [
+        "s|fk|public.resource.resource_location_id_location_id_fkey",
+        "n|fk|public.resource.resource_location_id_location_id_fkey",
+        "e|fk|public.resource.resource_location_id_location_id_fkey",
+        "n|con|public.resource.resource_location_id_location_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.resource",
+        "n|sch|public",
+        "n|tbl|public.location",
+        "n|sch|public",
+        "n|col|public.resource.location_id",
+        "n|col|public.location.id",
+        "e|uniqueness|public.location.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "resource"
+      ],
+      "writes": [
+        "s|fk|public.resource.resource_staff_member_id_staff_member_id_fkey",
+        "n|fk|public.resource.resource_staff_member_id_staff_member_id_fkey",
+        "e|fk|public.resource.resource_staff_member_id_staff_member_id_fkey",
+        "n|con|public.resource.resource_staff_member_id_staff_member_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.resource",
+        "n|sch|public",
+        "n|tbl|public.staff_member",
+        "n|sch|public",
+        "n|col|public.resource.staff_member_id",
+        "n|col|public.staff_member.id",
+        "e|uniqueness|public.staff_member.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "resource"
+      ],
+      "writes": [
+        "s|fk|public.resource.resource_created_by_staff_member_id_fkey",
+        "n|fk|public.resource.resource_created_by_staff_member_id_fkey",
+        "e|fk|public.resource.resource_created_by_staff_member_id_fkey",
+        "n|con|public.resource.resource_created_by_staff_member_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.resource",
+        "n|sch|public",
+        "n|tbl|public.staff_member",
+        "n|sch|public",
+        "n|col|public.resource.created_by",
+        "n|col|public.staff_member.id",
+        "e|uniqueness|public.staff_member.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "resource"
+      ],
+      "writes": [
+        "s|fk|public.resource.resource_updated_by_staff_member_id_fkey",
+        "n|fk|public.resource.resource_updated_by_staff_member_id_fkey",
+        "e|fk|public.resource.resource_updated_by_staff_member_id_fkey",
+        "n|con|public.resource.resource_updated_by_staff_member_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.resource",
+        "n|sch|public",
+        "n|tbl|public.staff_member",
+        "n|sch|public",
+        "n|col|public.resource.updated_by",
+        "n|col|public.staff_member.id",
+        "e|uniqueness|public.staff_member.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "resource_booking"
+      ],
+      "writes": [
+        "s|fk|public.resource_booking.resource_booking_resource_id_resource_id_fkey",
+        "n|fk|public.resource_booking.resource_booking_resource_id_resource_id_fkey",
+        "e|fk|public.resource_booking.resource_booking_resource_id_resource_id_fkey",
+        "n|con|public.resource_booking.resource_booking_resource_id_resource_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.resource_booking",
+        "n|sch|public",
+        "n|tbl|public.resource",
+        "n|sch|public",
+        "n|col|public.resource_booking.resource_id",
+        "n|col|public.resource.id",
+        "e|uniqueness|public.resource.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "resource_booking"
+      ],
+      "writes": [
+        "s|fk|public.resource_booking.resource_booking_created_by_staff_member_id_fkey",
+        "n|fk|public.resource_booking.resource_booking_created_by_staff_member_id_fkey",
+        "e|fk|public.resource_booking.resource_booking_created_by_staff_member_id_fkey",
+        "n|con|public.resource_booking.resource_booking_created_by_staff_member_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.resource_booking",
+        "n|sch|public",
+        "n|tbl|public.staff_member",
+        "n|sch|public",
+        "n|col|public.resource_booking.created_by",
+        "n|col|public.staff_member.id",
+        "e|uniqueness|public.staff_member.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "resource_booking"
+      ],
+      "writes": [
+        "s|fk|public.resource_booking.resource_booking_updated_by_staff_member_id_fkey",
+        "n|fk|public.resource_booking.resource_booking_updated_by_staff_member_id_fkey",
+        "e|fk|public.resource_booking.resource_booking_updated_by_staff_member_id_fkey",
+        "n|con|public.resource_booking.resource_booking_updated_by_staff_member_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.resource_booking",
+        "n|sch|public",
+        "n|tbl|public.staff_member",
+        "n|sch|public",
+        "n|col|public.resource_booking.updated_by",
+        "n|col|public.staff_member.id",
+        "e|uniqueness|public.staff_member.id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "clinical_observation"
+      ],
+      "writes": [
+        "s|ck|public.clinical_observation.clinical_observation_taken_check",
+        "n|ck|public.clinical_observation.clinical_observation_taken_check",
+        "e|ck|public.clinical_observation.clinical_observation_taken_check",
+        "n|con|public.clinical_observation.clinical_observation_taken_check"
+      ],
+      "reads": [
+        "n|tbl|public.clinical_observation",
+        "n|sch|public",
+        "n|col|public.clinical_observation.encounter_id",
+        "n|col|public.clinical_observation.arrival_id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "appointment",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "appointment_type",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "arrival",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "resource",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "resource_booking",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "clinical_observation",
+        "name": "arrival_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "encounter",
+        "name": "arrival_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "encounter",
+        "name": "appointment_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "appointment",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "appointment",
+        "name": "location_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "appointment",
+        "name": "client_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "appointment",
+        "name": "patient_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "appointment",
+        "name": "appointment_type_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "appointment",
+        "name": "starts_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "appointment",
+        "name": "ends_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "appointment",
+        "name": "status",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'unconfirmed'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "appointment",
+        "name": "reason",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "appointment",
+        "name": "notes",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "appointment",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "appointment",
+        "name": "created_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "appointment",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "appointment",
+        "name": "updated_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "appointment",
+        "name": "version",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "1",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "appointment_type",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "appointment_type",
+        "name": "name_az",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "appointment_type",
+        "name": "name_ru",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "appointment_type",
+        "name": "name_en",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "appointment_type",
+        "name": "duration_min",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "appointment_type",
+        "name": "required_resource_kinds",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 1,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "appointment_type",
+        "name": "category",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "appointment_type",
+        "name": "house_call",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "appointment_type",
+        "name": "needs_patient",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "true",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "appointment_type",
+        "name": "active",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "true",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "appointment_type",
+        "name": "sort",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "appointment_type",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "appointment_type",
+        "name": "created_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "appointment_type",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "appointment_type",
+        "name": "updated_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "appointment_type",
+        "name": "version",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "1",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrival",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrival",
+        "name": "location_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrival",
+        "name": "client_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrival",
+        "name": "patient_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrival",
+        "name": "appointment_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrival",
+        "name": "assigned_to_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrival",
+        "name": "arrived_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrival",
+        "name": "kind",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrival",
+        "name": "priority",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrival",
+        "name": "reason",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrival",
+        "name": "status",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'waiting'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrival",
+        "name": "called_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrival",
+        "name": "called_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrival",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrival",
+        "name": "created_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrival",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrival",
+        "name": "updated_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrival",
+        "name": "version",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "1",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "resource",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "resource",
+        "name": "location_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "resource",
+        "name": "kind",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "resource",
+        "name": "name",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "resource",
+        "name": "staff_member_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "resource",
+        "name": "active",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "true",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "resource",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "resource",
+        "name": "created_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "resource",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "resource",
+        "name": "updated_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "resource",
+        "name": "version",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "1",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "resource_booking",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "resource_booking",
+        "name": "resource_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "resource_booking",
+        "name": "period",
+        "type": "tstzrange",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "resource_booking",
+        "name": "claimant_kind",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "resource_booking",
+        "name": "claimant_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "resource_booking",
+        "name": "status",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'active'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "resource_booking",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "resource_booking",
+        "name": "created_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "resource_booking",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "resource_booking",
+        "name": "updated_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "resource_booking",
+        "name": "version",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "1",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "clinical_observation",
+        "name": "clinical_observation_arrival_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "arrival_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "encounter",
+        "name": "encounter_arrival_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "arrival_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "encounter",
+        "name": "encounter_appointment_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "appointment_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "appointment",
+        "name": "appointment_location_starts_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "location_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "starts_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "appointment",
+        "name": "appointment_client_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "client_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "appointment",
+        "name": "appointment_patient_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "patient_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "appointment",
+        "name": "appointment_type_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "appointment_type_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "appointment",
+        "name": "appointment_id_patient_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "patient_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrival",
+        "name": "arrival_location_arrived_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "location_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "arrived_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrival",
+        "name": "arrival_client_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "client_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrival",
+        "name": "arrival_patient_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "patient_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrival",
+        "name": "arrival_assigned_to_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "assigned_to_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrival",
+        "name": "arrival_called_by_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "called_by",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrival",
+        "name": "arrival_appointment_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "appointment_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrival",
+        "name": "arrival_appointment_once_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "appointment_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "\"status\" <> 'left'",
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrival",
+        "name": "arrival_id_patient_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "patient_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "resource",
+        "name": "resource_staff_member_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "staff_member_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "resource",
+        "name": "resource_location_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "location_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "resource",
+        "name": "resource_room_name_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "location_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "lower(\"name\")",
+            "isExpression": true,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "\"kind\" = 'room'",
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "resource_booking",
+        "name": "resource_booking_resource_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "resource_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "resource_booking",
+        "name": "resource_booking_claimant_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "claimant_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "appointment",
+        "name": "appointment_location_id_location_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "location_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "location",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "appointment",
+        "name": "appointment_appointment_type_id_appointment_type_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "appointment_type_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "appointment_type",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "appointment",
+        "name": "appointment_created_by_staff_member_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "created_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "staff_member",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "appointment",
+        "name": "appointment_updated_by_staff_member_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "updated_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "staff_member",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "appointment_type",
+        "name": "appointment_type_created_by_staff_member_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "created_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "staff_member",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "appointment_type",
+        "name": "appointment_type_updated_by_staff_member_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "updated_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "staff_member",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrival",
+        "name": "arrival_location_id_location_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "location_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "location",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrival",
+        "name": "arrival_assigned_to_id_staff_member_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "assigned_to_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "staff_member",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrival",
+        "name": "arrival_called_by_staff_member_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "called_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "staff_member",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrival",
+        "name": "arrival_created_by_staff_member_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "created_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "staff_member",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrival",
+        "name": "arrival_updated_by_staff_member_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "updated_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "staff_member",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "resource",
+        "name": "resource_location_id_location_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "location_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "location",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "resource",
+        "name": "resource_staff_member_id_staff_member_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "staff_member_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "staff_member",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "resource",
+        "name": "resource_created_by_staff_member_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "created_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "staff_member",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "resource",
+        "name": "resource_updated_by_staff_member_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "updated_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "staff_member",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "resource_booking",
+        "name": "resource_booking_resource_id_resource_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "resource_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "resource",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "resource_booking",
+        "name": "resource_booking_created_by_staff_member_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "created_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "staff_member",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "resource_booking",
+        "name": "resource_booking_updated_by_staff_member_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "updated_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "staff_member",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "appointment",
+        "name": "appointment_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "appointment_type",
+        "name": "appointment_type_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrival",
+        "name": "arrival_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "resource",
+        "name": "resource_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "resource_booking",
+        "name": "resource_booking_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "appointment_type",
+        "name": "appointment_type_name_en_key",
+        "nameExplicit": false,
+        "columns": [
+          "name_en"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "clinical_observation",
+        "name": "clinical_observation_taken_check",
+        "value": "\"encounter_id\" is null or \"arrival_id\" is null",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "appointment",
+        "name": "appointment_status_check",
+        "value": "\"status\" in ('unconfirmed', 'confirmed', 'waiting', 'in_progress', 'completed', 'cancelled', 'no_show')",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "appointment",
+        "name": "appointment_ends_check",
+        "value": "\"ends_at\" > \"starts_at\"",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "appointment_type",
+        "name": "appointment_type_duration_check",
+        "value": "\"duration_min\" between 1 and 1440",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "appointment_type",
+        "name": "appointment_type_resource_kinds_check",
+        "value": "cardinality(\"required_resource_kinds\") > 0 and \"required_resource_kinds\" <@ array['room', 'cage', 'table', 'provider']",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "appointment_type",
+        "name": "appointment_type_category_check",
+        "value": "\"category\" between 1 and 4",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "appointment_type",
+        "name": "appointment_type_house_call_check",
+        "value": "not \"house_call\" or \"required_resource_kinds\" = array['provider']",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrival",
+        "name": "arrival_kind_check",
+        "value": "\"kind\" in ('booked', 'walk_in', 'emergency')",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrival",
+        "name": "arrival_status_check",
+        "value": "\"status\" in ('waiting', 'in_room', 'done', 'left')",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrival",
+        "name": "arrival_appointment_check",
+        "value": "(\"kind\" = 'booked') = (\"appointment_id\" is not null)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrival",
+        "name": "arrival_reason_check",
+        "value": "\"appointment_id\" is null or \"reason\" is null",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrival",
+        "name": "arrival_called_check",
+        "value": "(\"called_at\" is null) = (\"called_by\" is null) and (\"status\" not in ('in_room', 'done') or \"called_at\" is not null) and (\"status\" <> 'waiting' or \"called_at\" is null)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "resource",
+        "name": "resource_kind_check",
+        "value": "\"kind\" in ('room', 'cage', 'table', 'provider')",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "resource",
+        "name": "resource_provider_check",
+        "value": "case when \"kind\" = 'provider' then \"staff_member_id\" is not null and \"location_id\" is null and \"name\" is null else \"staff_member_id\" is null and \"location_id\" is not null and coalesce(\"name\", '') ~ '\\S' end",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "resource_booking",
+        "name": "resource_booking_claimant_kind_check",
+        "value": "\"claimant_kind\" in ('appointment', 'admission', 'boarding_stay')",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "resource_booking",
+        "name": "resource_booking_status_check",
+        "value": "\"status\" in ('active', 'cancelled')",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "resource_booking",
+        "name": "resource_booking_period_check",
+        "value": "not isempty(\"period\")",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

@@ -87,7 +87,7 @@ describe("the profile the rail's account entry opens (spec #18, seam 3)", () => 
     await userEvent.setup().selectOptions(screen.getByRole('combobox', { name: 'Dil' }), 'ru')
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Профиль' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Приёмы сегодня' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Сегодня' })).toBeInTheDocument()
     expect(document.documentElement.lang).toBe('ru')
     expect(asked.filter((request) => request.method === 'PUT')).toEqual([
       { method: 'PUT', path: '/api/me/language', body: { language: 'ru' } },

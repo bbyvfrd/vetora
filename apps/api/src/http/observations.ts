@@ -95,7 +95,8 @@ export const lastWeightRoute = createRoute({
   },
 })
 
-const asJson = ({ occurredAt, ...observation }: ObservationRow) => ({
+/** A reading as the API carries it. */
+export const asJson = ({ occurredAt, ...observation }: ObservationRow) => ({
   ...observation,
   occurredAt: occurredAt.toISOString(),
 })

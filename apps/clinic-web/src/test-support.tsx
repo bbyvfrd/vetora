@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { createMemoryHistory, RouterProvider } from '@tanstack/react-router'
 import { render } from '@testing-library/react'
-import type { Me } from '@vetora/contracts'
+import type { Appointments, Me, Queue, ScheduleSetup } from '@vetora/contracts'
 import type { Mock } from 'vitest'
 import type { axe } from 'vitest-axe'
 import { createAppRouter } from './router'
@@ -75,6 +75,18 @@ export function meOf(overrides: Partial<Me> = {}): Me {
     ...overrides,
   }
 }
+
+/** The Schedule and the Queue of a quiet day, one vet and one room, for the tests of what stands beside them. */
+export const quietSchedule = (me: Me): Routes => ({
+  [`GET /api/p/${me.practice.id}/arrivals`]: () => Response.json({ arrivals: [] } satisfies Queue),
+  [`GET /api/p/${me.practice.id}/appointments`]: () => Response.json({ appointments: [] } satisfies Appointments),
+  [`GET /api/p/${me.practice.id}/schedule/setup`]: () =>
+    Response.json({
+      veterinarians: [{ id: me.id, displayName: me.displayName }],
+      rooms: [],
+      types: [],
+    } satisfies ScheduleSetup),
+})
 
 /** Mount the app at `path` as main.tsx does, without error reporting. */
 export function renderApp(path: string) {

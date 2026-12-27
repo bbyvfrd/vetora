@@ -44,7 +44,7 @@ import { uuidv7 } from '../ids'
 import { fullName, nameIn } from '../names'
 import { meQuery } from '../session'
 import { practiceToday, wallClock } from '../time'
-import { NBSP } from '../units'
+import { weightIn, weightParts } from '../units'
 import { balanceText } from './balance'
 import { GivenCard } from './GivenCard'
 import { VisitInvoiceCard } from './InvoiceCard'
@@ -106,7 +106,7 @@ export function VisitPage({ visitId }: { visitId: string }) {
   const observations = useQuery(observationsQuery(me, visitId))
   const kept = useKeptNote(me.id, visit.data)
   const back = {
-    label: t('visitsToday.title'),
+    label: t('today.title'),
     href: '/',
     onClick: (event: MouseEvent) => {
       event.preventDefault()
@@ -656,15 +656,6 @@ function VisitWork({ me, visit, observations, kept, back }: VisitWorkProps) {
     error: id === 'reasonForVisit' && reasonMissing ? t('field.reasonForVisit') : undefined,
   }))
   const labels = { high: t('visit.high'), low: t('visit.low'), empty: t('visit.notRecorded') }
-  /** A weight as formats.md writes it: kilograms to one decimal, grams under one kilogram. */
-  const weightParts = (kg: number) =>
-    kg < 1
-      ? { value: formatNumber(Math.round(kg * 1000)), unit: t('unit.g') }
-      : { value: formatNumber(kg, { decimals: 1 }), unit: t('unit.kg') }
-  const weightText = (kg: number) => {
-    const { value, unit } = weightParts(kg)
-    return `${value}${NBSP}${unit}`
-  }
   // The note as text (completed, or a person who records nothing): the weight is written, not shown as typed.
   const noteAsText = !writes && !VITALS.some(records)
   const weightRead = noteAsText ? observations.findLast((reading) => reading.kind === 'weight') : undefined
@@ -674,11 +665,11 @@ function VisitWork({ me, visit, observations, kept, back }: VisitWorkProps) {
     label: t(VITAL_WORDS[kind].label),
     unit: t(VITAL_WORDS[kind].unit),
     value: vitals.values[kind],
-    ...(kind === 'weight' && weightRead ? weightParts(weightRead.value) : {}),
+    ...(kind === 'weight' && weightRead ? weightParts(t, weightRead.value) : {}),
     previous:
       kind === 'weight' && weighed
         ? t('visit.lastWeight', {
-            value: weightText(weighed.value),
+            value: weightIn(t, weighed.value),
             date: formatDate(wallClock(weighed.occurredAt, zone)),
           })
         : undefined,

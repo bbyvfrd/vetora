@@ -216,6 +216,10 @@
     },
     "medication": {
       "other": "dərman"
+    },
+    "appointment": {
+      "one": "randevu",
+      "other": "randevu"
     }
   },
   "invoice": {
@@ -283,6 +287,18 @@
       "refund": "Bu satış üçün {{amount}} ödənilib. Əvvəlcə onu qaytarın, sonra satışı ləğv edin.",
       "prepayment": "Satış siyahıdan çıxarılacaq. Ödənilmiş {{amount}} müştərinin avansı kimi qalacaq.",
       "back": "Satışı saxla"
+    },
+    "appointmentCancel": {
+      "title": "Randevu ləğv edilsin?",
+      "body": "Bu vaxt boşalacaq. Müştəriyə mesaj göndərilmir: ona özünüz xəbər verin.",
+      "button": "Randevunu ləğv et",
+      "back": "Randevunu saxla"
+    },
+    "leave": {
+      "title": "{{patient}} növbədən çıxarılsın?",
+      "body": "Getmiş və ya səhvən qeyd edilmiş müştərilər üçündür. Randevusu varsa, o, yenidən “Təsdiqlənib” olacaq.",
+      "button": "Növbədən çıxar",
+      "back": "Növbədə saxla"
     }
   },
   "empty": {
@@ -362,6 +378,12 @@
     },
     "sales": {
       "title": "Bu tarixdə satış yoxdur"
+    },
+    "queue": {
+      "title": "Gözləyən yoxdur"
+    },
+    "expected": {
+      "title": "Bu gün başqa randevu gözlənilmir"
     }
   },
   "error": {
@@ -473,6 +495,19 @@
     "saleChanged": {
       "title": "Satış ləğv edilmədi",
       "body": "Başqa əməkdaş bu satışı dəyişib. Son vəziyyətini yoxlayın."
+    },
+    "turn": {
+      "title": "Növbə artıq dəyişib",
+      "body": "Kimsə sizdən əvvəl bunu etdi. Siyahı yeniləndi."
+    },
+    "booked": {
+      "title": "Bu randevu artıq yaradılıb",
+      "body": "Əvvəlki cəhd yadda saxlanılıb. Onu açın və lazım olanı dəyişin.",
+      "button": "Randevunu aç"
+    },
+    "queued": {
+      "title": "Bu pasiyent artıq növbədədir",
+      "body": "Səhvən əlavə edilibsə, əvvəlcə onu növbədən çıxarın."
     }
   },
   "notice": {
@@ -531,7 +566,18 @@
     "countAgain": "Sayılandan sonra bu seriya azalıb və fərq qalıqdan çoxdur. Yenidən sayın",
     "notSaved": "Yadda saxlanılmadı. Rəqəmi yenidən yazın",
     "placeName": "Saxlama yerinin adını daxil edin",
-    "placeNameTaken": "Bu filialda belə adlı saxlama yeri var"
+    "placeNameTaken": "Bu filialda belə adlı saxlama yeri var",
+    "appointmentType": "Randevu növünü seçin",
+    "vet": "Həkimi seçin",
+    "time": "Vaxtı 09:30 kimi daxil edin",
+    "vetTaken": "Bu vaxt həkim məşğuldur",
+    "roomTaken": "Bu vaxt otaq tutulub",
+    "noFreeRoom": "Bu vaxt boş otaq yoxdur",
+    "dayPast": "Bu günü və ya sonrakı tarixi seçin",
+    "notOffered": "Artıq istifadə olunmur. Başqasını seçin",
+    "roomName": "Otağın adını və ya nömrəsini daxil edin",
+    "roomNameTaken": "Bu filialda belə otaq var",
+    "duration": "Müddəti dəqiqə ilə daxil edin: 5-dən 480-ə qədər, 5-ə bölünən"
   },
   "unit": {
     "kg": "kq",
@@ -635,6 +681,24 @@
     },
     "sale": {
       "cancelled": "Satış ləğv edildi"
+    },
+    "appointment": {
+      "booked": "Randevu yaradıldı",
+      "moved": "Randevunun vaxtı dəyişdirildi",
+      "confirmed": "Randevu təsdiqləndi",
+      "cancelled": "Randevu ləğv edildi",
+      "noShow": "Gəlmədi kimi qeyd edildi"
+    },
+    "queue": {
+      "added": "Növbəyə əlavə edildi",
+      "left": "Növbədən çıxarıldı"
+    },
+    "weight": {
+      "recorded": "Çəki qeyd edildi"
+    },
+    "schedule": {
+      "room": "Otaq yadda saxlanıldı",
+      "type": "Randevu növü yadda saxlanıldı"
     }
   },
   "warning": {
@@ -845,5 +909,80 @@
     "clientHint": "Alıcı qeydiyyatda deyilsə, boş saxlayın. O, tam məbləği dərhal ödəyir.",
     "typeClient": "Ad və ya telefon yazın",
     "searching": "Axtarılır…"
+  },
+  "today": {
+    "title": "Bu gün"
+  },
+  "queue": {
+    "title": "Növbə",
+    "arrived": "Gəliş vaxtı",
+    "waited": "{{duration}} gözləyir",
+    "anyVet": "İstənilən həkim",
+    "vet": "Kimi gözləyir",
+    "kind": {
+      "title": "Necə gəlib",
+      "walk_in": "Randevusuz",
+      "emergency": "Təcili"
+    },
+    "add": "Növbəyə əlavə et",
+    "weigh": "Çəkisini ölç",
+    "leave": "Növbədən çıxar",
+    "expected": "Gözlənilən randevular",
+    "checkIn": "Gəlişi qeyd et"
+  },
+  "schedule": {
+    "title": "Təqvim",
+    "newAppointment": "Yeni randevu",
+    "filters": "Tarix və görünüş",
+    "view": "Görünüş",
+    "day": "Gün",
+    "week": "Həftə",
+    "today": "Bu gün",
+    "previousDay": "Əvvəlki gün",
+    "nextDay": "Növbəti gün",
+    "previousWeek": "Əvvəlki həftə",
+    "nextWeek": "Növbəti həftə",
+    "noVets": "Klinikada hələ həkim yoxdur",
+    "types": "Randevu növləri",
+    "setUp": "Otaqlar və randevu növləri",
+    "rooms": "Otaqlar",
+    "addRoom": "Otaq əlavə et",
+    "roomName": "Ad və ya nömrə",
+    "duration": "Müddət",
+    "durationMinutes": "Müddət, dəq",
+    "needsRoom": "Otaq tələb olunur",
+    "offered": "Yeni randevular üçün",
+    "offeredHint": "Söndürüləndə əvvəlki randevular qalır"
+  },
+  "appointment": {
+    "title": "Randevu",
+    "type": "Randevu növü",
+    "vet": "Həkim",
+    "date": "Tarix",
+    "time": "Vaxt",
+    "endsAt": "Bitmə vaxtı: {{time}}",
+    "room": "Otaq",
+    "anyRoom": "İstənilən boş otaq",
+    "notes": "Qeydlər",
+    "notesHint": "Klinika üçün",
+    "change": "Dəyiş",
+    "confirm": "Təsdiqlə",
+    "reschedule": "Vaxtını dəyiş",
+    "noShow": "Gəlmədi kimi qeyd et",
+    "openVisit": "Qəbulu aç",
+    "status": {
+      "unconfirmed": "Təsdiqlənməyib",
+      "confirmed": "Təsdiqlənib",
+      "waiting": "Gözləyir",
+      "in_progress": "Qəbuldadır",
+      "completed": "Tamamlanıb",
+      "cancelled": "Ləğv edilib",
+      "no_show": "Gəlmədi"
+    },
+    "book": "Randevu yarat"
+  },
+  "live": {
+    "title": "Canlı yenilənmə dayandı",
+    "body": "Bağlantı bərpa olunana qədər səhifə 30 saniyədən bir yenilənir."
   }
 }

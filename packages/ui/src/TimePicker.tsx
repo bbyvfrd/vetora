@@ -18,6 +18,11 @@ export interface TimePickerProps extends FieldProps {
   size?: 'sm' | 'md'
   /** Shown when the typed text is not a time: "Enter a time as 14:30". */
   invalidMessage?: string
+  /**
+   * Called when the typed text stops being a time, and when it is one again. The value stays what it was meanwhile, so a
+   * form holds back until then.
+   */
+  onValidityChange?: (valid: boolean) => void
   /** Form field name. The submitted value is HH:MM. */
   name?: string
   /** Open on first render (for documentation and tests). */
@@ -66,6 +71,7 @@ export function TimePicker({
   max = '20:00',
   size = 'md',
   invalidMessage,
+  onValidityChange,
   name,
   defaultOpen = false,
 }: TimePickerProps) {
@@ -106,18 +112,22 @@ export function TimePicker({
     wasOpen.current = true
   }, [open, active, listId])
 
+  const mark = (next: boolean) => {
+    setBad(next)
+    if (next !== bad) onValidityChange?.(!next)
+  }
   const commit = () => {
     if (!text.trim()) {
-      setBad(false)
+      mark(false)
       if (value) onChange('')
       return
     }
     const t = parseTime(text)
     if (!t) {
-      setBad(true)
+      mark(true)
       return
     }
-    setBad(false)
+    mark(false)
     setText(t)
     if (t !== value) onChange(t)
   }
@@ -126,7 +136,7 @@ export function TimePicker({
     setOpen(true)
   }
   const choose = (t: string) => {
-    setBad(false)
+    mark(false)
     setText(t)
     setOpen(false)
     if (t !== value) onChange(t)

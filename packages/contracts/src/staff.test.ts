@@ -2,12 +2,14 @@ import { describe, expect, it } from 'vitest'
 import { type Action, can, joinRoles, parseRoles, STAFF_ROLES, type StaffRole } from './staff.js'
 
 /**
- * Spec #18's matrix and spec #41's rows ("Contracts"), written out per role from the specs' tables rather than from `permissions`, so a
+ * Spec #18's matrix and the rows of specs #41 and #79 ("Contracts"), written out per role from the specs' tables rather than from `permissions`, so a
  * changed row in the code disagrees with this one.
  */
 const allowedBySpec: Record<StaffRole, Action[]> = {
   manager: [
     'registerClientsAndPatients',
+    'keepSchedule',
+    'setUpSchedule',
     'invoiceAndTakePayment',
     'refundPayments',
     'closeDay',
@@ -18,6 +20,7 @@ const allowedBySpec: Record<StaffRole, Action[]> = {
   ],
   veterinarian: [
     'registerClientsAndPatients',
+    'keepSchedule',
     'recordWeight',
     'recordVitalSignsAndNote',
     'conductEncounter',
@@ -33,6 +36,7 @@ const allowedBySpec: Record<StaffRole, Action[]> = {
   ],
   assistant: [
     'registerClientsAndPatients',
+    'keepSchedule',
     'recordWeight',
     'recordVitalSignsAndNote',
     'invoiceAndTakePayment',
@@ -45,6 +49,7 @@ const allowedBySpec: Record<StaffRole, Action[]> = {
   ],
   receptionist: [
     'registerClientsAndPatients',
+    'keepSchedule',
     'recordWeight',
     'invoiceAndTakePayment',
     'refundPayments',
@@ -58,6 +63,8 @@ const allowedBySpec: Record<StaffRole, Action[]> = {
 
 const actions: Action[] = [
   'registerClientsAndPatients',
+  'keepSchedule',
+  'setUpSchedule',
   'recordWeight',
   'recordVitalSignsAndNote',
   'conductEncounter',

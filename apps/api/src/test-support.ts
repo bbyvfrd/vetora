@@ -195,33 +195,49 @@ export async function receiveLot(
   }
 }
 
+/** A new client, with a phone of their own, and their new patient, as New visit sends them; the ids beside it. */
+function newRegistration(speciesId: string) {
+  const ids = { clientId: uuidv7(), patientId: uuidv7() }
+  const body = {
+    client: {
+      type: 'new',
+      id: ids.clientId,
+      firstName: 'Aysel',
+      lastName: 'Məmmədova',
+      phone: `+994 50 ${Math.floor(1_000_000 + Math.random() * 8_999_999)}`,
+      preferredLanguage: 'az',
+    },
+    patient: {
+      type: 'new',
+      id: ids.patientId,
+      name: 'Şəkər',
+      speciesId,
+      sex: 'female',
+      birthDateIsEstimate: false,
+      isNeutered: true,
+    },
+  }
+  return { ids, body }
+}
+
 /** A visit of a new client and patient, started through the API; the ids. */
 export async function startVisit(practice: ApiPractice, vet: Login, speciesId: string) {
-  const visit = { id: uuidv7(), clientId: uuidv7(), patientId: uuidv7() }
-  const started = await practice.request(vet, `/visits/${visit.id}`, {
-    method: 'PUT',
-    body: {
-      client: {
-        type: 'new',
-        id: visit.clientId,
-        firstName: 'Aysel',
-        lastName: 'Məmmədova',
-        phone: `+994 50 ${Math.floor(1_000_000 + Math.random() * 8_999_999)}`,
-        preferredLanguage: 'az',
-      },
-      patient: {
-        type: 'new',
-        id: visit.patientId,
-        name: 'Şəkər',
-        speciesId,
-        sex: 'female',
-        birthDateIsEstimate: false,
-        isNeutered: true,
-      },
-    },
-  })
+  const { ids, body } = newRegistration(speciesId)
+  const visit = { id: uuidv7(), ...ids }
+  const started = await practice.request(vet, `/visits/${visit.id}`, { method: 'PUT', body })
   if (started.status !== 200) throw new Error(`start visit answered ${started.status}`)
   return visit
+}
+
+/** A new client and their dog, registered through the API; the ids. */
+export async function registerPatient(practice: ApiPractice, login: Login) {
+  const { species } = (await (await practice.request(login, '/species')).json()) as {
+    species: { id: string; code: string }[]
+  }
+  const { ids, body } = newRegistration(species.find(({ code }) => code === 'dog')?.id as string)
+  const registered = await practice.request(login, '/registrations', { method: 'PUT', body })
+  if (registered.status !== 200) throw new Error(`registration answered ${registered.status}`)
+  return ids
 }
 
 /** apps/api: the commands run here, so `--import=tsx` resolves from this workspace and `src/<command>.ts` is relative. */

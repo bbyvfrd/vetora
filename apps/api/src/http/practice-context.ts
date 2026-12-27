@@ -61,23 +61,42 @@ function actorOf(userId: string, roles: readonly StaffRole[]) {
  */
 export type ActionOf = (c: Context<Env>) => Promise<Action>
 
+/**
+ * Whether the person signed in may perform `action` in the practice the path names: the practice and who acts, or the
+ * refusal. A practice route's middleware asks it before its transaction; the live updates (#81), which have none, ask it
+ * alone, without the location.
+ */
+export async function admit(
+  c: Context<Env>,
+  action: Action | ActionOf,
+  beforeAction: () => Response | undefined = () => undefined,
+) {
+  const session = await auth().api.getSession({ headers: c.req.raw.headers })
+  if (!session) return problem(c, 401, 'Not signed in')
+  const practiceId = c.req.param('practiceId') ?? ''
+  const roles = UUID.test(practiceId) ? await rolesIn(practiceId, session.user.id) : []
+  if (roles.length === 0) return problem(c, 403, 'Not a member of this practice')
+  const registered = await registeredPractice(practiceId)
+  if (registered?.status !== 'active') return problem(c, 403, 'No active practice')
+  if (isBehind(registered)) return problem(c, 503, 'The practice is being updated')
+  const refused = beforeAction()
+  if (refused) return refused
+  const actor = actorOf(session.user.id, roles)
+  if (!can(actor.roles, typeof action === 'string' ? action : await action(c))) {
+    return problem(c, 403, 'Not permitted for these roles')
+  }
+  return { registered, actor }
+}
+
 /** The request context of a practice route that performs `action` (spec #18, "Contracts": the permission matrix). */
 export function practiceRoute(action: Action | ActionOf): MiddlewareHandler<Env> {
   return async (c, next) => {
-    const session = await auth().api.getSession({ headers: c.req.raw.headers })
-    if (!session) return problem(c, 401, 'Not signed in')
-    const practiceId = c.req.param('practiceId') ?? ''
-    const roles = UUID.test(practiceId) ? await rolesIn(practiceId, session.user.id) : []
-    if (roles.length === 0) return problem(c, 403, 'Not a member of this practice')
-    const registered = await registeredPractice(practiceId)
-    if (registered?.status !== 'active') return problem(c, 403, 'No active practice')
-    if (isBehind(registered)) return problem(c, 503, 'The practice is being updated')
     const locationId = c.req.header(LOCATION_HEADER) ?? ''
-    if (!UUID.test(locationId)) return problem(c, 400, 'A location is required')
-    const actor = actorOf(session.user.id, roles)
-    if (!can(actor.roles, typeof action === 'string' ? action : await action(c))) {
-      return problem(c, 403, 'Not permitted for these roles')
-    }
+    const admitted = await admit(c, action, () =>
+      UUID.test(locationId) ? undefined : problem(c, 400, 'A location is required'),
+    )
+    if (admitted instanceof Response) return admitted
+    const { registered, actor } = admitted
 
     const requestId = c.get('requestId')
     try {
@@ -92,7 +111,7 @@ export function practiceRoute(action: Action | ActionOf): MiddlewareHandler<Env>
           location: { id: here.id },
           actor,
           db: tx,
-          log: baseLog.child({ requestId, practiceId }),
+          log: baseLog.child({ requestId, practiceId: registered.id }),
         }
         await withPracticeContext(context, () => next())
         if (c.error || c.res.status >= 400) throw new RollBack()

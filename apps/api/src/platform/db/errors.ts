@@ -55,6 +55,8 @@ export const ruleErrors = {
   'vetora.wrong_transfer_lot': 'VT023',
   /** Spec 0002, ADR 0014: a prescription only product sold over the counter (check_sale()). */
   'vetora.needs_prescription': 'VT024',
+  /** Spec 0002, "State machines"; ADR 0015: an appointment or an arrival put in a status that does not follow its own (check_move()). */
+  'vetora.wrong_move': 'VT025',
 } as const satisfies Record<`vetora.${string}`, `VT${string}`>
 
 /**

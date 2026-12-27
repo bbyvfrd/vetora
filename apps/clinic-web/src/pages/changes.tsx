@@ -16,14 +16,16 @@ type Change<T> = () => Promise<{ data?: T; error?: unknown; response: Response }
 
 /**
  * The queue of a card's changes. `apply` puts an answer in the record's place; `conflicts` are the statuses that say
- * the record moved on: a stale version, and any other the card's routes mean it by.
+ * the record moved on: a stale version, and any other the card's routes mean it by. `sending` while one is on its way.
  */
 export function useChanges<T>(apply: (answer: T) => void, conflicts: readonly number[] = [412]) {
   const [problem, setProblem] = useState<Problem>()
+  const [waiting, setWaiting] = useState(0)
   const queue = useRef<Promise<unknown>>(Promise.resolve())
 
   /** Send one change after those before it. Whether it went through. */
   function send(change: Change<T>): Promise<boolean> {
+    setWaiting((count) => count + 1)
     const sent = queue.current.then(async () => {
       try {
         const { data, error, response } = await change()
@@ -40,10 +42,11 @@ export function useChanges<T>(apply: (answer: T) => void, conflicts: readonly nu
       return false
     })
     queue.current = sent
+    void sent.then(() => setWaiting((count) => count - 1))
     return sent
   }
 
-  return { send, problem, clearProblem: () => setProblem(undefined) }
+  return { send, sending: waiting > 0, problem, clearProblem: () => setProblem(undefined) }
 }
 
 /** Why the last change did not go through; `onReload` reads the record as it now stands. */

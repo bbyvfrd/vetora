@@ -289,6 +289,9 @@ describe.skipIf(!databaseTestsEnabled())('the Drizzle declarations match the mig
       ),
     ).toEqual([
       'column "administration.version" is in the schema but not declared',
+      'column "appointment.version" is in the schema but not declared',
+      'column "appointment_type.version" is in the schema but not declared',
+      'column "arrival.version" is in the schema but not declared',
       'column "breed.version" is in the schema but not declared',
       'column "care_relationship.version" is in the schema but not declared',
       'column "cash_day_close.version" is in the schema but not declared',
@@ -317,6 +320,8 @@ describe.skipIf(!databaseTestsEnabled())('the Drizzle declarations match the mig
       'column "prescription_line.version" is in the schema but not declared',
       'column "product.version" is in the schema but not declared',
       'column "product_species_dose.version" is in the schema but not declared',
+      'column "resource.version" is in the schema but not declared',
+      'column "resource_booking.version" is in the schema but not declared',
       'column "service.version" is in the schema but not declared',
       'column "species.version" is in the schema but not declared',
       'column "staff_member.version" is in the schema but not declared',

@@ -15,7 +15,10 @@ export const calendarLabels = (t: TFunction) => ({
 /** What the form holds while what is typed is not a date: no day at all, so a schema of days refuses it. */
 const NOT_A_DATE = 'not a date'
 
-type DateFieldProps = Pick<DatePickerProps, 'label' | 'required' | 'hint' | 'max' | 'rangeMessage' | 'error'> & {
+type DateFieldProps = Pick<
+  DatePickerProps,
+  'label' | 'required' | 'hint' | 'min' | 'max' | 'rangeMessage' | 'error'
+> & {
   /** The form's field, `YYYY-MM-DD` or '' for none. */
   field: Pick<ControllerRenderProps, 'name' | 'value' | 'onChange' | 'ref'>
 }

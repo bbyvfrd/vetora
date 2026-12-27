@@ -361,7 +361,7 @@ describe('the visit page: the patient header and the note (#22, seam 3)', () => 
   })
 
   it.each(languages)(
-    'in %s: Cancel visit asks first; Keep visit keeps it, and Cancel visit discards it and returns to Visits today',
+    'in %s: Cancel visit asks first; Keep visit keeps it, and Cancel visit discards it and returns to Today',
     async (language) => {
       const asked = stubVisit({}, meOf({ language }))
       setLanguage(language)
@@ -384,7 +384,7 @@ describe('the visit page: the patient header and the note (#22, seam 3)', () => 
       expect(
         await screen.findByRole('heading', {
           level: 1,
-          name: { az: 'Bugünkü qəbullar', ru: 'Приёмы сегодня', en: 'Visits today' }[language],
+          name: { az: 'Bu gün', ru: 'Сегодня', en: 'Today' }[language],
         }),
       ).toBeInTheDocument()
       expect(versionsSent()[`${visitPath}/cancel`]).toEqual(['"1"'])

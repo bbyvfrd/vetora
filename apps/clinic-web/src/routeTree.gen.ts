@@ -20,6 +20,9 @@ import { Route as AppClientsIndexRouteImport } from './routes/_app/clients/index
 import { Route as AppClientsClientIdRouteImport } from './routes/_app/clients/$clientId'
 import { Route as AppSalesIndexRouteImport } from './routes/_app/sales/index'
 import { Route as AppSalesInvoiceIdRouteImport } from './routes/_app/sales/$invoiceId'
+import { Route as AppScheduleIndexRouteImport } from './routes/_app/schedule/index'
+import { Route as AppScheduleNewRouteImport } from './routes/_app/schedule/new'
+import { Route as AppScheduleSetupRouteImport } from './routes/_app/schedule/setup'
 import { Route as AppStockIndexRouteImport } from './routes/_app/stock/index'
 import { Route as AppStockProductIdRouteImport } from './routes/_app/stock/$productId'
 import { Route as AppStockPlacesRouteImport } from './routes/_app/stock/places'
@@ -82,6 +85,21 @@ const AppSalesInvoiceIdRoute = AppSalesInvoiceIdRouteImport.update({
   path: '/sales/$invoiceId',
   getParentRoute: () => AppRoute,
 } as any)
+const AppScheduleIndexRoute = AppScheduleIndexRouteImport.update({
+  id: '/schedule/',
+  path: '/schedule/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppScheduleNewRoute = AppScheduleNewRouteImport.update({
+  id: '/schedule/new',
+  path: '/schedule/new',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppScheduleSetupRoute = AppScheduleSetupRouteImport.update({
+  id: '/schedule/setup',
+  path: '/schedule/setup',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppStockIndexRoute = AppStockIndexRouteImport.update({
   id: '/stock/',
   path: '/stock/',
@@ -127,6 +145,8 @@ export interface FileRoutesByFullPath {
   '/till': typeof AppTillRoute
   '/clients/$clientId': typeof AppClientsClientIdRoute
   '/sales/$invoiceId': typeof AppSalesInvoiceIdRoute
+  '/schedule/new': typeof AppScheduleNewRoute
+  '/schedule/setup': typeof AppScheduleSetupRoute
   '/stock/$productId': typeof AppStockProductIdRoute
   '/stock/places': typeof AppStockPlacesRoute
   '/stock/receive': typeof AppStockReceiveRoute
@@ -134,6 +154,7 @@ export interface FileRoutesByFullPath {
   '/visits/new': typeof AppVisitsNewRoute
   '/clients/': typeof AppClientsIndexRoute
   '/sales/': typeof AppSalesIndexRoute
+  '/schedule/': typeof AppScheduleIndexRoute
   '/stock/': typeof AppStockIndexRoute
   '/stock/counts/$countId': typeof AppStockCountsCountIdRoute
 }
@@ -146,6 +167,8 @@ export interface FileRoutesByTo {
   '/': typeof AppIndexRoute
   '/clients/$clientId': typeof AppClientsClientIdRoute
   '/sales/$invoiceId': typeof AppSalesInvoiceIdRoute
+  '/schedule/new': typeof AppScheduleNewRoute
+  '/schedule/setup': typeof AppScheduleSetupRoute
   '/stock/$productId': typeof AppStockProductIdRoute
   '/stock/places': typeof AppStockPlacesRoute
   '/stock/receive': typeof AppStockReceiveRoute
@@ -153,6 +176,7 @@ export interface FileRoutesByTo {
   '/visits/new': typeof AppVisitsNewRoute
   '/clients': typeof AppClientsIndexRoute
   '/sales': typeof AppSalesIndexRoute
+  '/schedule': typeof AppScheduleIndexRoute
   '/stock': typeof AppStockIndexRoute
   '/stock/counts/$countId': typeof AppStockCountsCountIdRoute
 }
@@ -167,6 +191,8 @@ export interface FileRoutesById {
   '/_app/': typeof AppIndexRoute
   '/_app/clients/$clientId': typeof AppClientsClientIdRoute
   '/_app/sales/$invoiceId': typeof AppSalesInvoiceIdRoute
+  '/_app/schedule/new': typeof AppScheduleNewRoute
+  '/_app/schedule/setup': typeof AppScheduleSetupRoute
   '/_app/stock/$productId': typeof AppStockProductIdRoute
   '/_app/stock/places': typeof AppStockPlacesRoute
   '/_app/stock/receive': typeof AppStockReceiveRoute
@@ -174,6 +200,7 @@ export interface FileRoutesById {
   '/_app/visits/new': typeof AppVisitsNewRoute
   '/_app/clients/': typeof AppClientsIndexRoute
   '/_app/sales/': typeof AppSalesIndexRoute
+  '/_app/schedule/': typeof AppScheduleIndexRoute
   '/_app/stock/': typeof AppStockIndexRoute
   '/_app/stock/counts/$countId': typeof AppStockCountsCountIdRoute
 }
@@ -188,6 +215,8 @@ export interface FileRouteTypes {
     | '/till'
     | '/clients/$clientId'
     | '/sales/$invoiceId'
+    | '/schedule/new'
+    | '/schedule/setup'
     | '/stock/$productId'
     | '/stock/places'
     | '/stock/receive'
@@ -195,6 +224,7 @@ export interface FileRouteTypes {
     | '/visits/new'
     | '/clients/'
     | '/sales/'
+    | '/schedule/'
     | '/stock/'
     | '/stock/counts/$countId'
   fileRoutesByTo: FileRoutesByTo
@@ -207,6 +237,8 @@ export interface FileRouteTypes {
     | '/'
     | '/clients/$clientId'
     | '/sales/$invoiceId'
+    | '/schedule/new'
+    | '/schedule/setup'
     | '/stock/$productId'
     | '/stock/places'
     | '/stock/receive'
@@ -214,6 +246,7 @@ export interface FileRouteTypes {
     | '/visits/new'
     | '/clients'
     | '/sales'
+    | '/schedule'
     | '/stock'
     | '/stock/counts/$countId'
   id:
@@ -227,6 +260,8 @@ export interface FileRouteTypes {
     | '/_app/'
     | '/_app/clients/$clientId'
     | '/_app/sales/$invoiceId'
+    | '/_app/schedule/new'
+    | '/_app/schedule/setup'
     | '/_app/stock/$productId'
     | '/_app/stock/places'
     | '/_app/stock/receive'
@@ -234,6 +269,7 @@ export interface FileRouteTypes {
     | '/_app/visits/new'
     | '/_app/clients/'
     | '/_app/sales/'
+    | '/_app/schedule/'
     | '/_app/stock/'
     | '/_app/stock/counts/$countId'
   fileRoutesById: FileRoutesById
@@ -322,6 +358,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSalesInvoiceIdRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/schedule/': {
+      id: '/_app/schedule/'
+      path: '/schedule'
+      fullPath: '/schedule/'
+      preLoaderRoute: typeof AppScheduleIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/schedule/new': {
+      id: '/_app/schedule/new'
+      path: '/schedule/new'
+      fullPath: '/schedule/new'
+      preLoaderRoute: typeof AppScheduleNewRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/schedule/setup': {
+      id: '/_app/schedule/setup'
+      path: '/schedule/setup'
+      fullPath: '/schedule/setup'
+      preLoaderRoute: typeof AppScheduleSetupRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/stock/': {
       id: '/_app/stock/'
       path: '/stock'
@@ -382,6 +439,8 @@ interface AppRouteChildren {
   AppIndexRoute: typeof AppIndexRoute
   AppClientsClientIdRoute: typeof AppClientsClientIdRoute
   AppSalesInvoiceIdRoute: typeof AppSalesInvoiceIdRoute
+  AppScheduleNewRoute: typeof AppScheduleNewRoute
+  AppScheduleSetupRoute: typeof AppScheduleSetupRoute
   AppStockProductIdRoute: typeof AppStockProductIdRoute
   AppStockPlacesRoute: typeof AppStockPlacesRoute
   AppStockReceiveRoute: typeof AppStockReceiveRoute
@@ -389,6 +448,7 @@ interface AppRouteChildren {
   AppVisitsNewRoute: typeof AppVisitsNewRoute
   AppClientsIndexRoute: typeof AppClientsIndexRoute
   AppSalesIndexRoute: typeof AppSalesIndexRoute
+  AppScheduleIndexRoute: typeof AppScheduleIndexRoute
   AppStockIndexRoute: typeof AppStockIndexRoute
   AppStockCountsCountIdRoute: typeof AppStockCountsCountIdRoute
 }
@@ -401,6 +461,8 @@ const AppRouteChildren: AppRouteChildren = {
   AppIndexRoute: AppIndexRoute,
   AppClientsClientIdRoute: AppClientsClientIdRoute,
   AppSalesInvoiceIdRoute: AppSalesInvoiceIdRoute,
+  AppScheduleNewRoute: AppScheduleNewRoute,
+  AppScheduleSetupRoute: AppScheduleSetupRoute,
   AppStockProductIdRoute: AppStockProductIdRoute,
   AppStockPlacesRoute: AppStockPlacesRoute,
   AppStockReceiveRoute: AppStockReceiveRoute,
@@ -408,6 +470,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppVisitsNewRoute: AppVisitsNewRoute,
   AppClientsIndexRoute: AppClientsIndexRoute,
   AppSalesIndexRoute: AppSalesIndexRoute,
+  AppScheduleIndexRoute: AppScheduleIndexRoute,
   AppStockIndexRoute: AppStockIndexRoute,
   AppStockCountsCountIdRoute: AppStockCountsCountIdRoute,
 }
