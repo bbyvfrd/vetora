@@ -17,7 +17,7 @@ import { z } from 'zod'
 import { refusalsOf } from '../api/refusals'
 import { nameIn } from '../names'
 import { practiceToday } from '../time'
-import { ChangeProblem, type Problem } from './changes'
+import { ChangeProblem, isDeceased, type Problem } from './changes'
 import { DateField } from './date-field'
 import { stacked } from './stacked'
 import { TimeField } from './time-field'
@@ -102,7 +102,8 @@ export function AppointmentForm({ me, id, setup, defaults, save, onSaved, onTake
       const refused = refusalsOf(error).filter(({ code }) => isRefusal(code))
       for (const { path, code } of refused) setError(path[0] as PlanField, { type: code }, { shouldFocus: true })
       if (refused.length > 0) return
-      if (onTaken && response.status === 409) onTaken()
+      if (isDeceased(error)) setProblem('deceased')
+      else if (onTaken && response.status === 409) onTaken()
       else setProblem(onReload && [409, 412].includes(response.status) ? 'conflict' : 'save')
     } catch {
       setProblem('save')

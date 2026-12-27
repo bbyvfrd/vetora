@@ -14,7 +14,14 @@ import {
 } from '@vetora/contracts'
 import type { Context } from 'hono'
 import { clientExists, findClientsByPhone, registerClient } from '../modules/client/index.js'
-import { addBreed, listSpecies, ownsPatient, patientsOwnedBy, registerPatient } from '../modules/patient/index.js'
+import {
+  addBreed,
+  listSpecies,
+  mayBring,
+  type PatientRefusal,
+  patientsOwnedBy,
+  registerPatient,
+} from '../modules/patient/index.js'
 import { problem } from '../platform/problem.js'
 import type { Env } from './env.js'
 import { practiceRoute, refusals } from './practice-context.js'
@@ -127,10 +134,45 @@ export const lookUpClients: RouteHandler<typeof lookupRoute, Env> = async (c) =>
   return c.json({ phone, clients: clients.map((found) => ({ ...found, patients: owned.get(found.id) ?? [] })) }, 200)
 }
 
-/** A refusal of one of the patient's fields, shaped as the validation's issues are. */
-const patientFieldProblem = (field: string, code: string, message: string) => ({
-  errors: [{ path: ['patient', field], code, message }],
-})
+/** Why a patient's details cannot stand; a field's refusal is shaped as the validation's issues are, its path under `at`. */
+export function detailsProblem(c: Context<Env>, refusal: PatientRefusal, at: string[]) {
+  const field = (name: string, code: string, message: string) => ({
+    errors: [{ path: [...at, name], code, message }],
+  })
+  switch (refusal) {
+    case 'microchip-taken':
+      return problem(
+        c,
+        409,
+        "The microchip is another patient's",
+        field('microchipNumber', 'taken', 'Recorded for another patient'),
+      )
+    case 'birth-date-in-future':
+      return problem(c, 400, 'Validation failed', field('birthDate', 'future', 'Not after today'))
+    case 'no-species':
+      return problem(c, 404, 'No such species')
+    case 'no-breed':
+      return problem(c, 404, 'No such breed of this species')
+  }
+}
+
+/** Nobody books or brings in a patient whose death is recorded (PT-4). */
+export function deceasedProblem(c: Context<Env>) {
+  const title = 'The patient is recorded as dead'
+  return problem(c, 409, title, { errors: [{ path: ['patient'], code: 'deceased', message: title }] })
+}
+
+/** Why the client cannot book the patient or bring them in; nothing when they can. */
+export async function bringProblem(c: Context<Env>, clientId: string, patientId: string) {
+  switch (await mayBring(clientId, patientId)) {
+    case 'yes':
+      return undefined
+    case 'not-owned':
+      return problem(c, 409, "Not this client's patient")
+    case 'deceased':
+      return deceasedProblem(c)
+  }
+}
 
 /**
  * Write what is new of a registration's client and patient (New visit's Save, and Start visit before its visit, #22):
@@ -148,33 +190,18 @@ export async function register(
     await registerClient({ ...client, phoneNormalised: normalisePhone(client.phone) as string })
   }
   if (patient.type === 'existing') {
-    if (!(await ownsPatient(client.id, patient.id))) return { refusal: problem(c, 409, "Not this client's patient") }
-    return registered
+    const refusal = await bringProblem(c, client.id, patient.id)
+    return refusal ? { refusal } : registered
   }
   const outcome = await registerPatient({ ...patient, ownerId: client.id })
-  switch (outcome.status) {
+  switch (outcome) {
     case 'created':
     case 'existing':
       return registered
     case 'not-owned':
       return { refusal: problem(c, 409, "Not this client's patient") }
-    case 'microchip-taken':
-      return {
-        refusal: problem(
-          c,
-          409,
-          "The microchip is another patient's",
-          patientFieldProblem('microchipNumber', 'taken', 'Recorded for another patient'),
-        ),
-      }
-    case 'birth-date-in-future':
-      return {
-        refusal: problem(c, 400, 'Validation failed', patientFieldProblem('birthDate', 'future', 'Not after today')),
-      }
-    case 'no-species':
-      return { refusal: problem(c, 404, 'No such species') }
-    case 'no-breed':
-      return { refusal: problem(c, 404, 'No such breed of this species') }
+    default:
+      return { refusal: detailsProblem(c, outcome, ['patient']) }
   }
 }
 

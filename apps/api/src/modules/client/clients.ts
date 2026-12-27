@@ -1,5 +1,6 @@
 import { and, asc, eq, inArray, type SQL, type SQLWrapper, sql } from 'drizzle-orm'
 import type { LangCode } from '../../platform/db/domains.js'
+import { holdsWord, wordsOf } from '../../platform/db/text.js'
 import { practiceContext } from '../../platform/request-context.js'
 import { client, clientContact } from './schema.js'
 
@@ -95,6 +96,18 @@ export async function registerClient(input: ClientInput): Promise<'created' | 'e
   return 'created'
 }
 
+/** Whether the client is on record exactly as they are asked for: a retry, and not a correction (docs/practice-routes.md). */
+export async function isRegisteredAs(input: ClientInput): Promise<boolean> {
+  const stored = await readClient(input.id)
+  return (
+    stored?.firstName === input.firstName &&
+    stored.lastName === input.lastName &&
+    stored.patronymic === (input.patronymic || null) &&
+    stored.preferredLanguage === input.preferredLanguage &&
+    stored.phone === input.phone
+  )
+}
+
 /** A client's name, as the clinic writes it from its three parts. */
 export type ClientName = { id: string; firstName: string | null; lastName: string | null; patronymic: string | null }
 
@@ -132,33 +145,17 @@ export async function clientCards(ids: readonly string[]): Promise<Map<string, C
   return new Map((await cards(inArray(client.id, [...ids]))).map((card) => [card.id, card]))
 }
 
-/**
- * A name as it is searched: in small letters, the Azerbaijani letters as the Latin ones a person in a hurry types for
- * them ("memmedova" finds Məmmədova), and Russian ё as е. The dotted capital İ goes first: lower() would split it.
- */
-const folded = (text: SQLWrapper) => sql`translate(lower(translate(${text}, 'İI', 'ii')), 'əğıöüçşё', 'egioucsе')`
+/** A client's whole name, as one text to search. */
+const wholeName = sql`concat_ws(' ', ${client.lastName}, ${client.firstName}, ${client.patronymic}, ${client.organisationName})`
 
-/**
- * The active clients a typed text finds (#62), by name: with a letter in it, those whose name holds every word of it;
- * with digits alone, those with a phone that holds them, however either was written.
- */
-export async function findClients(text: string, limit: number): Promise<ClientCard[]> {
-  const byName = [client.lastName, client.firstName, client.patronymic, client.id]
-  const active = eq(client.status, 'active')
-  if (/\p{L}/u.test(text)) {
-    const name = folded(
-      sql`concat_ws(' ', ${client.lastName}, ${client.firstName}, ${client.patronymic}, ${client.organisationName})`,
-    )
-    // position() and not like, whose wildcards a person could type.
-    const words = text.split(/\s+/).map((word) => sql`position(${folded(sql`${word}::text`)} in ${name}) > 0`)
-    return cards(and(active, ...words), byName, limit)
-  }
+/** The clients with a phone that holds the typed digits, however either was written; undefined when none was typed. */
+function reachedAt(text: string): SQL | undefined {
   // A local number starts with a 0 that its stored form, +994 and the rest, does not have; "+994 (0)50" has both.
   const digits = text
     .replace(/^\s*(\+|00)\s*994\D*0/, '994')
     .replaceAll(/\D/g, '')
     .replace(/^0+/, '')
-  if (digits === '') return []
+  if (digits === '') return undefined
   const { db } = practiceContext()
   const holders = db
     .select({ id: clientContact.clientId })
@@ -169,7 +166,78 @@ export async function findClients(text: string, limit: number): Promise<ClientCa
         inArray(clientContact.kind, [...PHONE_KINDS]),
       ),
     )
-  return cards(and(active, inArray(client.id, holders)), byName, limit)
+  return inArray(client.id, holders)
+}
+
+/**
+ * The active clients a typed text finds (#62), by name: with a letter in it, those whose name holds every word of it;
+ * with digits alone, those with a phone that holds them, however either was written.
+ */
+export async function findClients(text: string, limit: number): Promise<ClientCard[]> {
+  const byName = [client.lastName, client.firstName, client.patronymic, client.id]
+  const active = eq(client.status, 'active')
+  const words = wordsOf(text)
+  if (words) return cards(and(active, ...words.map((word) => holdsWord(wholeName, word))), byName, limit)
+  const reached = reachedAt(text)
+  return reached ? cards(and(active, reached), byName, limit) : []
+}
+
+/** The active clients whose name holds the word (#84: whose animals a text finds). */
+export async function clientsNamed(word: string): Promise<string[]> {
+  const { db } = practiceContext()
+  const rows = await db
+    .select({ id: client.id })
+    .from(client)
+    .where(and(eq(client.status, 'active'), holdsWord(wholeName, word)))
+  return rows.map(({ id }) => id)
+}
+
+/** The active clients a typed number reaches (#84). */
+export async function clientsReachedAt(phone: string): Promise<string[]> {
+  const reached = reachedAt(phone)
+  if (!reached) return []
+  const { db } = practiceContext()
+  const rows = await db
+    .select({ id: client.id })
+    .from(client)
+    .where(and(eq(client.status, 'active'), reached))
+  return rows.map(({ id }) => id)
+}
+
+/** A client as their page shows and corrects them (#85); undefined when there is no such client. */
+export async function readClient(id: string) {
+  const { db } = practiceContext()
+  const [row] = await db
+    .select({ ...NAME_COLUMNS, version: client.version, preferredLanguage: client.preferredLanguage })
+    .from(client)
+    .where(eq(client.id, id))
+  if (!row) return undefined
+  return { ...row, phone: (await clientCard(id))?.phone ?? null }
+}
+
+/**
+ * Correct a client's name, language and primary phone (#85), against the version the person read. The phone's row is
+ * written only when the number is another, so that the audit says what changed.
+ */
+export async function changeClient(input: ClientInput & { version: number }): Promise<'changed' | 'stale' | 'missing'> {
+  const { db } = practiceContext()
+  const { id, version, phone, phoneNormalised, patronymic, ...name } = input
+  const changed = await db
+    .update(client)
+    .set({ ...name, patronymic: patronymic || null })
+    .where(and(eq(client.id, id), eq(client.version, version)))
+    .returning({ id: client.id })
+  if (changed.length === 0) return (await clientExists(id)) ? 'stale' : 'missing'
+  const isPrimary = and(eq(clientContact.clientId, id), eq(clientContact.isPrimary, true))
+  const [primary] = await db.select({ value: clientContact.value }).from(clientContact).where(isPrimary)
+  if (!primary) {
+    await db
+      .insert(clientContact)
+      .values({ clientId: id, kind: 'phone', value: phone, valueNormalised: phoneNormalised, isPrimary: true })
+  } else if (primary.value !== phone) {
+    await db.update(clientContact).set({ value: phone, valueNormalised: phoneNormalised }).where(isPrimary)
+  }
+  return 'changed'
 }
 
 /** The clients' names by id (#22: the rows of Visits today). */

@@ -23,7 +23,7 @@ import {
 import type { Context } from 'hono'
 import { clientCard, clientNames } from '../modules/client/index.js'
 import { visitOfAppointment } from '../modules/clinical-record/index.js'
-import { ownsPatient, patientCard, patientNames } from '../modules/patient/index.js'
+import { patientCard, patientNames } from '../modules/patient/index.js'
 import {
   type AppointmentChange,
   appointmentsBetween,
@@ -42,6 +42,7 @@ import {
 import { problem } from '../platform/problem.js'
 import type { Env } from './env.js'
 import { practiceRoute, refusals } from './practice-context.js'
+import { bringProblem } from './registration.js'
 
 /**
  * The Schedule (spec #79; ADR 0015; #80): the rooms and types appointments are booked with, and the appointments, at the
@@ -285,7 +286,13 @@ export const getAppointment: RouteHandler<typeof appointmentRoute, Env> = async 
     {
       ...summaryOf(row),
       notes: row.notes,
-      patient: { id: patient.id, name: patient.name, species: patient.species, breed: patient.breed },
+      patient: {
+        id: patient.id,
+        name: patient.name,
+        species: patient.species,
+        breed: patient.breed,
+        alerts: patient.alerts,
+      },
       client,
       arrivalId,
       visitId,
@@ -308,7 +315,8 @@ const refused = (c: Context<Env>, { field, code }: PlanRefusal) =>
 export const putAppointment: RouteHandler<typeof bookRoute, Env> = async (c) => {
   const { appointmentId: id } = c.req.valid('param')
   const input = c.req.valid('json')
-  if (!(await ownsPatient(input.clientId, input.patientId))) return problem(c, 409, "Not this client's patient")
+  const refusal = await bringProblem(c, input.clientId, input.patientId)
+  if (refusal) return refusal
   const outcome = await bookAppointment({ id, ...input })
   switch (outcome.status) {
     case 'taken':

@@ -26,7 +26,7 @@ import {
   startedVisit,
   visitsToday,
 } from '../modules/clinical-record/index.js'
-import { patientCard, patientNames } from '../modules/patient/index.js'
+import { isAlive, patientCard, patientNames } from '../modules/patient/index.js'
 import { beginHouseCall, callIn, type Turn, turnUndone, walkStraightIn } from '../modules/scheduling/index.js'
 import { problem } from '../platform/problem.js'
 import type { Env } from './env.js'
@@ -199,7 +199,7 @@ export const putVisit: RouteHandler<typeof startVisitRoute, Env> = async (c) => 
       c,
       visitId,
       (stored) => stored.appointmentId === appointmentId,
-      () => beginHouseCall(appointmentId),
+      () => beginHouseCall(appointmentId, isAlive),
     )
   }
   const registered = await register(c, from)

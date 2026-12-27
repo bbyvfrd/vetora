@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from '@tanstack/react-query'
-import { useNavigate } from '@tanstack/react-router'
+import { Link, useNavigate } from '@tanstack/react-router'
 import {
   actionOfReading,
   can,
@@ -16,14 +16,12 @@ import {
   Banner,
   Button,
   Dialog,
-  formatAge,
   formatDate,
   formatNumber,
   formatPhone,
   type NoteSection,
   PageBody,
   PageHeader,
-  type PatientFact,
   PatientHeader,
   parseNumber,
   Skeleton,
@@ -41,7 +39,7 @@ import { doseBasisKey } from '../api/prescriptions'
 import { visitQuery, visitsTodayQuery } from '../api/visits'
 import { forgetDraft, keepDraft, keptDraft } from '../drafts'
 import { uuidv7 } from '../ids'
-import { fullName, nameIn } from '../names'
+import { fullName } from '../names'
 import { meQuery } from '../session'
 import { practiceToday, wallClock } from '../time'
 import { weightIn, weightParts } from '../units'
@@ -49,6 +47,8 @@ import { balanceText } from './balance'
 import { GivenCard } from './GivenCard'
 import { VisitInvoiceCard } from './InvoiceCard'
 import { PrescriptionCards } from './PrescriptionCard'
+import { ProblemsCard } from './ProblemsCard'
+import { alertBadges, patientFacts } from './patient-facts'
 import { TakePaymentDialog } from './TakePaymentDialog'
 
 /**
@@ -635,19 +635,7 @@ function VisitWork({ me, visit, observations, kept, back }: VisitWorkProps) {
       void navigate({ to: '/clients/$clientId', params: { clientId: owner.id } })
     },
   }
-  const neutered = patient.isNeutered ? `, ${t(`visit.neutered.${patient.sex}`)}` : ''
-  const facts: PatientFact[] = [
-    { label: t('patient.species'), value: nameIn(patient.species, i18n.language) },
-    ...(patient.breed ? [{ label: t('patient.breed'), value: nameIn(patient.breed, i18n.language) }] : []),
-    {
-      label: t('patient.sex'),
-      value: `${t(`sex.${patient.sex}`)}${neutered}`,
-      icon: patient.sex === 'unknown' ? undefined : patient.sex,
-    },
-    ...(patient.birthDate
-      ? [{ label: t('visit.age'), value: formatAge(patient.birthDate, { on: practiceToday(zone) }) }]
-      : []),
-  ]
+  const facts = patientFacts(t, i18n.language, patient, practiceToday(zone))
   const sections: NoteSection[] = SECTIONS.map((id) => ({
     id,
     label: t(`visit.section.${id}`),
@@ -697,6 +685,7 @@ function VisitWork({ me, visit, observations, kept, back }: VisitWorkProps) {
       <PatientHeader
         name={patient.name}
         facts={facts}
+        alerts={alertBadges(t, patient.alerts)}
         owner={{
           label: t('visit.owner'),
           name: fullName(owner),
@@ -799,6 +788,17 @@ function VisitWork({ me, visit, observations, kept, back }: VisitWorkProps) {
             labels={labels}
           />
         </div>
+        <ProblemsCard
+          me={me}
+          patientId={patient.id}
+          // Once the visit is over, what is changed is no longer said at it.
+          visitId={draft ? visit.id : null}
+          footer={
+            <Link className="vt-link" to="/patients/$patientId" params={{ patientId: patient.id }}>
+              {t('patient.open')}
+            </Link>
+          }
+        />
         <GivenCard me={me} visit={visit} />
         <PrescriptionCards me={me} visit={visit} />
         <VisitInvoiceCard me={me} visit={visit} />

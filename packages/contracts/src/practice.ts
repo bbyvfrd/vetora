@@ -32,6 +32,13 @@ export const PracticeHeaders = z.object({
 })
 export type PracticeHeaders = z.infer<typeof PracticeHeaders>
 
+/** The headers of a change to a versioned record: the practice's, and the version the change was made against. */
+export const ChangeHeaders = PracticeHeaders.extend({
+  /** The record's version as the person last read it, `"3"`: a change made against an older one answers 412. */
+  'if-match': VersionTag,
+})
+export type ChangeHeaders = z.infer<typeof ChangeHeaders>
+
 /** A day sent to the API, `YYYY-MM-DD`: ISO 8601 counts a year 0000, which Postgres has no date for. */
 export const CalendarDay = z.iso.date().refine((day) => day >= '0001-01-01', { message: 'A day from the year 1 on' })
 export type CalendarDay = z.infer<typeof CalendarDay>

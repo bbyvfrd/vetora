@@ -138,6 +138,7 @@ describe('the Schedule and booking on it (#80, seam 3)', () => {
       const drawer = await screen.findByRole('dialog', { name: expected.drawer })
       expect(await within(drawer).findByText(expected.status)).toBeInTheDocument()
       expect(within(drawer).getByText('Ehtiyatlı olun')).toBeInTheDocument()
+      expect(within(drawer).getByText('Dişləyir', { exact: false })).toBeInTheDocument()
       expect(violationsOf(await axe(document.body, axeOptions))).toEqual([])
 
       await user.click(within(drawer).getByRole('button', { name: expected.reschedule }))
@@ -270,7 +271,7 @@ describe('the Schedule and booking on it (#80, seam 3)', () => {
             {
               ...booked.client,
               preferredLanguage: 'az',
-              patients: [{ ...booked.patient, speciesId: booked.id, breedId: null, sex: 'male' }],
+              patients: [{ ...booked.patient, speciesId: booked.id, breedId: null, sex: 'male', lifeStatus: 'alive' }],
             },
           ],
         } satisfies PhoneLookupResult),

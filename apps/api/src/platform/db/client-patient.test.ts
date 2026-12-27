@@ -276,7 +276,7 @@ describe.skipIf(!databaseTestsEnabled())('the client and patient tables (#21, se
       { client_id: first, open: false },
       { client_id: second, open: true },
     ])
-    // valid_to is set once, and never on or before valid_from.
+    // valid_to is set once, and never before valid_from.
     const reclosed = await asPractice(app, practice, (client) =>
       client.query(
         `update ${schema}.ownership set valid_to = current_date + 5 where patient_id = $1 and client_id = $2`,

@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useNavigate } from '@tanstack/react-router'
+import { Link, useNavigate } from '@tanstack/react-router'
 import {
   type Appointment,
   type AppointmentPlan,
@@ -24,14 +24,16 @@ import {
 import { type MouseEvent, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api } from '../api/client'
+import { refreshPatients } from '../api/patients'
 import { practiceParams } from '../api/practice'
-import { appointmentQuery, scheduleKey, scheduleSetupQuery } from '../api/schedule'
+import { appointmentQuery, scheduleSetupQuery } from '../api/schedule'
 import { fullName, nameIn } from '../names'
 import { dayOf, practiceToday, wallClock } from '../time'
 import { AppointmentForm } from './AppointmentForm'
 import { AppointmentBadge } from './appointment-status'
 import { ChangeProblem, useChanges } from './changes'
 import { LoadProblem } from './load-problem'
+import { alertBadges } from './patient-facts'
 import { rowActions, stacked } from './stacked'
 import { TurnProblem, useCheckIn, useStartVisit } from './turns'
 
@@ -47,7 +49,7 @@ export function AppointmentDrawer({ me, appointmentId, onClose }: AppointmentDra
   const queryClient = useQueryClient()
   const appointment = useQuery(appointmentQuery(me, appointmentId))
   const [replanning, setReplanning] = useState(false)
-  const reload = () => queryClient.invalidateQueries({ queryKey: scheduleKey(me) })
+  const reload = () => refreshPatients(queryClient, me)
   const { data } = appointment
 
   if (data && replanning && isExpected(data.status)) {
@@ -79,7 +81,7 @@ type OpenedProps = {
   appointment: Appointment
   onClose: () => void
   onReschedule: () => void
-  onReload: () => Promise<void>
+  onReload: () => Promise<unknown>
 }
 
 function Opened({ me, appointment, onClose, onReschedule, onReload }: OpenedProps) {
@@ -178,6 +180,7 @@ function Opened({ me, appointment, onClose, onReschedule, onReload }: OpenedProp
           <PatientHeader
             size="sm"
             name={patient.name}
+            alerts={alertBadges(t, patient.alerts)}
             facts={[
               { label: t('patient.species'), value: nameIn(patient.species, i18n.language) },
               ...(patient.breed ? [{ label: t('patient.breed'), value: nameIn(patient.breed, i18n.language) }] : []),
@@ -193,6 +196,9 @@ function Opened({ me, appointment, onClose, onReschedule, onReload }: OpenedProp
               phone: client.phone ? formatPhone(client.phone) : undefined,
             }}
           />
+          <Link className="vt-link" to="/patients/$patientId" params={{ patientId: patient.id }}>
+            {t('patient.open')}
+          </Link>
           <DetailList
             items={[
               { label: t('visitsToday.status'), value: <AppointmentBadge status={status} /> },
@@ -246,7 +252,7 @@ function Opened({ me, appointment, onClose, onReschedule, onReload }: OpenedProp
   )
 }
 
-type RescheduleProps = { me: Me; appointment: Appointment; onDone: () => void; onReload: () => Promise<void> }
+type RescheduleProps = { me: Me; appointment: Appointment; onDone: () => void; onReload: () => Promise<unknown> }
 
 /** The same form an appointment is booked with, on what it is now. */
 function Reschedule({ me, appointment, onDone, onReload }: RescheduleProps) {

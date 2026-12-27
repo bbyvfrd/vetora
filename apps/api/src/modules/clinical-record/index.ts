@@ -3,7 +3,8 @@
  * saved, completed or cancelled (with its draft invoice, #25, and its draft prescription, #43), and the day's visits at
  * a location (#22); the care relationship a prescription is issued under (#43); a vital sign recorded on a visit, the
  * visit's readings, and the patient's last weight (#23); visits by id, for the controlled drug register (#56);
- * a weight taken in the Queue, and the visit an appointment led to (#80, #81). Every function runs in the request's transaction.
+ * a weight taken in the Queue, and the visit an appointment led to (#80, #81); a patient's visits and weights over time,
+ * and who was seen last (#84). Every function runs in the request's transaction.
  */
 export {
   type CancelOutcome,
@@ -22,6 +23,7 @@ export {
   visitsById,
   visitsToday,
 } from './encounters.js'
+export { lastSeen, patientsSeenLast, visitsOf, weightsOf } from './history.js'
 export {
   type DoseWeight,
   doseWeight,

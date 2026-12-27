@@ -9,8 +9,11 @@ import { refusalsOf } from '../api/refusals'
  * did not go through.
  */
 
-/** Not saved, beaten by a colleague's change, or for more than there is in stock. */
-export type Problem = 'save' | 'conflict' | 'short'
+/** Not saved, beaten by a colleague's change, for more than there is in stock, or for a dead patient (PT-4). */
+export type Problem = 'save' | 'conflict' | 'short' | 'deceased'
+
+/** Whether an answer says that the patient's death is recorded. */
+export const isDeceased = (error: unknown) => refusalsOf(error).some(({ code }) => code === 'deceased')
 
 type Change<T> = () => Promise<{ data?: T; error?: unknown; response: Response }>
 
@@ -50,13 +53,20 @@ export function useChanges<T>(apply: (answer: T) => void, conflicts: readonly nu
 }
 
 /** Why the last change did not go through; `onReload` reads the record as it now stands. */
-export function ChangeProblem({ problem, onReload }: { problem?: Problem; onReload: () => void }) {
+export function ChangeProblem({ problem, onReload }: { problem?: Problem; onReload?: () => void }) {
   const { t } = useTranslation()
   if (!problem) return null
   if (problem === 'short') {
     return (
       <Banner status="danger" title={t('error.notEnough.title')}>
         {t('error.notEnough.body')}
+      </Banner>
+    )
+  }
+  if (problem === 'deceased') {
+    return (
+      <Banner status="warning" title={t('error.deceased.title')}>
+        {t('error.deceased.body')}
       </Banner>
     )
   }
@@ -71,7 +81,7 @@ export function ChangeProblem({ problem, onReload }: { problem?: Problem; onRelo
     <Banner
       status="danger"
       title={t('error.conflict.title')}
-      action={{ label: t('error.conflict.button'), onClick: onReload }}
+      action={onReload && { label: t('error.conflict.button'), onClick: onReload }}
     >
       {t('error.conflict.body')}
     </Banner>

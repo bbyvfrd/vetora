@@ -26,6 +26,8 @@ import {
   lot,
   ownership,
   patient,
+  patientAlert,
+  patientProblem,
   payment,
   paymentAllocation,
   practiceSettings,
@@ -108,6 +110,9 @@ export const tableClassRegistry: TableClassRegistry = {
     [getTableName(breed), { class: 'mutable' }],
     [getTableName(patient), { class: 'mutable' }],
     [getTableName(ownership), { class: 'set_once', setOnce: ['valid_to'] }],
+    // An alert is cleared once, by somebody; a changed one is another row (#84).
+    [getTableName(patientProblem), { class: 'mutable' }],
+    [getTableName(patientAlert), { class: 'set_once', setOnce: ['cleared_at', 'cleared_by'] }],
     // The Clinical Record module (#22): a care relationship ends once and lapses later with each finalised visit
     // (CR-4); a visit freezes when it is finalised or discarded (CR-1, AC-2).
     [

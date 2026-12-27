@@ -41,6 +41,7 @@ function visitOf(status: Visit['status'], owedMinor: number | null): Visit {
       isNeutered: true,
       birthDate: '2022-03-01',
       birthDateIsEstimate: false,
+      alerts: [],
     },
     owner: {
       id: '019a3f00-0000-7000-8000-00000000c1e1',

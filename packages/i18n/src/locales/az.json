@@ -299,6 +299,16 @@
       "body": "Getmiş və ya səhvən qeyd edilmiş müştərilər üçündür. Randevusu varsa, o, yenidən “Təsdiqlənib” olacaq.",
       "button": "Növbədən çıxar",
       "back": "Növbədə saxla"
+    },
+    "death": {
+      "title": "{{patient}}: ölümü qeyd edilsin?",
+      "body": "Kart və bütün tarixçə qalır. Yeni qəbul və randevu üçün pasiyent daha təklif olunmur."
+    },
+    "alertClear": {
+      "title": "Xüsusi qeyd silinsin?",
+      "body": "“{{alert}}” daha pasiyentin adının yanında görünməyəcək.",
+      "button": "Qeydi sil",
+      "back": "Saxla"
     }
   },
   "empty": {
@@ -384,6 +394,27 @@
     },
     "expected": {
       "title": "Bu gün başqa randevu gözlənilmir"
+    },
+    "patients": {
+      "title": "Hələ heç bir pasiyent qəbulda olmayıb"
+    },
+    "patientVisits": {
+      "title": "Hələ qəbul olmayıb"
+    },
+    "booked": {
+      "title": "Randevu yoxdur"
+    },
+    "weights": {
+      "title": "Çəki hələ ölçülməyib"
+    },
+    "problems": {
+      "title": "Problem yoxdur"
+    },
+    "alerts": {
+      "title": "Xüsusi qeyd yoxdur"
+    },
+    "clientPatients": {
+      "title": "Pasiyent yoxdur"
     }
   },
   "error": {
@@ -508,6 +539,10 @@
     "queued": {
       "title": "Bu pasiyent artıq növbədədir",
       "body": "Səhvən əlavə edilibsə, əvvəlcə onu növbədən çıxarın."
+    },
+    "deceased": {
+      "title": "Bu pasiyent ölüb kimi qeyd olunub",
+      "body": "Bu səhvdirsə, əvvəlcə pasiyentin səhifəsində düzəldin."
     }
   },
   "notice": {
@@ -577,7 +612,13 @@
     "notOffered": "Artıq istifadə olunmur. Başqasını seçin",
     "roomName": "Otağın adını və ya nömrəsini daxil edin",
     "roomNameTaken": "Bu filialda belə otaq var",
-    "duration": "Müddəti dəqiqə ilə daxil edin: 5-dən 480-ə qədər, 5-ə bölünən"
+    "duration": "Müddəti dəqiqə ilə daxil edin: 5-dən 480-ə qədər, 5-ə bölünən",
+    "problem": "Problemin adını yazın",
+    "alert": "Nəyə diqqət etmək lazım olduğunu yazın",
+    "deathDate": "Ölüm tarixi gələcəkdə ola bilməz",
+    "owner": "Yeni sahibi seçin",
+    "birthBeforeDeath": "Doğum tarixi ölüm tarixindən sonra ola bilməz",
+    "deathBetween": "Ölüm tarixi doğum tarixindən əvvəl və ya gələcəkdə ola bilməz"
   },
   "unit": {
     "kg": "kq",
@@ -605,7 +646,9 @@
     "lastName": "Soyad",
     "patronymic": "Ata adı",
     "phone": "Telefon",
-    "preferredLanguage": "Ünsiyyət dili"
+    "preferredLanguage": "Ünsiyyət dili",
+    "patients": "Pasiyentlər",
+    "edit": "Müştərinin məlumatlarını redaktə et"
   },
   "patient": {
     "title": "Pasiyent",
@@ -618,7 +661,33 @@
     "birthDateEstimated": "Təxmini tarix",
     "neutered": "Qısırlaşdırılıb",
     "colour": "Rəng",
-    "microchipNumber": "Mikroçip nömrəsi"
+    "microchipNumber": "Mikroçip nömrəsi",
+    "sections": "Pasiyentin kartı",
+    "overview": "Ümumi",
+    "visits": "Qəbullar",
+    "recentVisits": "Son qəbullar",
+    "allVisits": "Bütün qəbullar",
+    "weights": "Çəki, kq",
+    "booked": "Qarşıdakı randevular",
+    "details": "Məlumatlar",
+    "owner": "Sahib",
+    "ownerSince": "Sahib olduğu tarixdən",
+    "earlierOwners": "Əvvəlki sahiblər",
+    "passportNumber": "Pasport nömrəsi",
+    "notes": "Qeydlər",
+    "notesHint": "Klinika üçün: necə tutmalı, nədən qorxur",
+    "deceased": "Ölüb",
+    "deceasedOn": "Ölüm tarixi",
+    "more": "Digər əməliyyatlar",
+    "edit": "Məlumatları redaktə et",
+    "newOwner": "Sahibi dəyiş",
+    "newOwnerWho": "Yeni sahib",
+    "ownerNow": "İndiki sahib",
+    "recordDeath": "Ölümü qeyd et",
+    "aliveAgain": "Ölüm qeydini ləğv et",
+    "open": "Pasiyentin kartını aç",
+    "about": "təxminən {{date}}",
+    "period": "{{from}}–{{to}}"
   },
   "sex": {
     "female": "Dişi",
@@ -644,7 +713,10 @@
   },
   "toast": {
     "patient": {
-      "saved": "Pasiyent yadda saxlanıldı"
+      "saved": "Pasiyent yadda saxlanıldı",
+      "owner": "Yeni sahib qeyd edildi",
+      "deceased": "Ölüm qeyd edildi",
+      "alive": "Ölüm qeydi ləğv edildi"
     },
     "visit": {
       "completed": "Qəbul tamamlandı",
@@ -699,6 +771,16 @@
     "schedule": {
       "room": "Otaq yadda saxlanıldı",
       "type": "Randevu növü yadda saxlanıldı"
+    },
+    "client": {
+      "saved": "Müştəri yadda saxlanıldı"
+    },
+    "problem": {
+      "saved": "Problem yadda saxlanıldı"
+    },
+    "alert": {
+      "set": "Xüsusi qeyd əlavə olundu",
+      "cleared": "Xüsusi qeyd silindi"
     }
   },
   "warning": {
@@ -984,5 +1066,45 @@
   "live": {
     "title": "Canlı yenilənmə dayandı",
     "body": "Bağlantı bərpa olunana qədər səhifə 30 saniyədən bir yenilənir."
+  },
+  "patients": {
+    "title": "Pasiyentlər",
+    "search": "Ləqəb, sahib, telefon və ya mikroçip",
+    "seenLast": "Son qəbulda olanlar",
+    "found": "Tapılan pasiyentlər",
+    "lastVisit": "Son qəbul",
+    "more": "İlk {{shown}} pasiyent göstərilir. Axtarışı dəqiqləşdirin."
+  },
+  "problem": {
+    "list": "Problem siyahısı",
+    "add": "Problem əlavə et",
+    "edit": "Problemi redaktə et",
+    "title": "Problem",
+    "titleHint": "Bir neçə qəbul davam edən xəstəlik və ya şikayət",
+    "note": "Qeyd",
+    "since": "{{date}} tarixindən",
+    "period": "{{from}}–{{to}}",
+    "resolve": "Həll olundu",
+    "reopen": "Yenidən aç",
+    "active": "Aktiv",
+    "resolved": "Həll olunub"
+  },
+  "alert": {
+    "list": "Xüsusi qeydlər",
+    "add": "Xüsusi qeyd əlavə et",
+    "kindTitle": "Növü",
+    "kind": {
+      "allergy": "Allergiya",
+      "behaviour": "Davranış",
+      "contagious": "Yoluxucu",
+      "other": "Digər"
+    },
+    "text": "Mətn",
+    "textHint": "Adın yanında görünür. Məsələn: penisillin, tutanda dişləyir",
+    "worded": "{{kind}}: {{text}}"
+  },
+  "chart": {
+    "chart": "Qrafik",
+    "table": "Cədvəl"
   }
 }

@@ -15,6 +15,7 @@ import { AppointmentForm } from './AppointmentForm'
 import { LoadProblem } from './load-problem'
 import { PatientPicker, type Picked } from './PatientPicker'
 import { PickedPatient } from './PickedPatient'
+import { usePicked } from './picked'
 
 const route = getRouteApi('/_app/schedule/new')
 
@@ -26,7 +27,7 @@ function firstVet({ veterinarians }: ScheduleSetup, named: string | undefined, m
 
 /**
  * New appointment (#80; spec #79, story 1): whom it is for, found by phone or registered, then what it is. It opens on
- * the day, time and vet pressed on the Schedule. Booking goes under an id made with the page, so a second try books once.
+ * the day, time and vet pressed on the Schedule, or for the patient whose page it was opened from. Booking goes under an id made with the page, so a second try books once.
  */
 export function NewAppointmentPage() {
   const { t } = useTranslation()
@@ -34,9 +35,9 @@ export function NewAppointmentPage() {
   const queryClient = useQueryClient()
   const formId = useId()
   const { data: me } = useSuspenseQuery(meQuery)
-  const { day, time, vet } = route.useSearch()
+  const { day, time, vet, patient } = route.useSearch()
   const setup = useQuery(scheduleSetupQuery(me))
-  const [picked, setPicked] = useState<Picked>()
+  const { picked, pending, pick, unpick } = usePicked(me, patient)
   const [appointmentId] = useState(uuidv7)
   /** What an earlier try booked, whose answer was lost: said once the next one asks for something else. */
   const [earlier, setEarlier] = useState<'booked' | 'opened'>()
@@ -65,9 +66,11 @@ export function NewAppointmentPage() {
       />
       <PageBody width="narrow">
         {picked ? (
-          <PickedPatient picked={picked} onChange={() => setPicked(undefined)} />
+          <PickedPatient picked={picked} onChange={unpick} />
+        ) : pending ? (
+          <Skeleton variant="block" lines={2} />
         ) : (
-          <PatientPicker me={me} onPicked={setPicked} />
+          <PatientPicker me={me} onPicked={pick} />
         )}
         {earlier ? (
           <Banner

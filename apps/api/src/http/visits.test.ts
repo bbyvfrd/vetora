@@ -211,6 +211,7 @@ describe.skipIf(!databaseTestsEnabled())('the visit and its note (#22, seam 2)',
         isNeutered: true,
         birthDate: '2022-03-01',
         birthDateIsEstimate: false,
+        alerts: [],
       },
       owner: {
         id: clientId,

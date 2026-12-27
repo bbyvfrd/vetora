@@ -1,5 +1,5 @@
-import { and, asc, eq, ne, sql } from 'drizzle-orm'
-import { isExpected } from '../../platform/db/domains.js'
+import { and, asc, eq, inArray, ne, sql } from 'drizzle-orm'
+import { APPOINTMENT_STATUSES, isExpected } from '../../platform/db/domains.js'
 import { practiceDayOf, practiceToday, staffMember } from '../../platform/db/platform-tables.js'
 import { practiceContext } from '../../platform/request-context.js'
 import { appointmentsById, textOrNull } from './appointments.js'
@@ -13,6 +13,8 @@ import { activeVet } from './setup.js'
 
 export type CheckInOutcome =
   | { status: 'checked-in' }
+  /** A death of the patient is recorded (PT-4). */
+  | { status: 'deceased' }
   /** No such appointment at the location, or no such vet. */
   | { status: 'missing' | 'no-vet' }
   /** Somebody arrived for the appointment already, or it is over, of another day, or a house call. */
@@ -21,6 +23,12 @@ export type CheckInOutcome =
   | { status: 'waiting' }
   /** The id is another arrival, or this one checked in otherwise: the first try went through as it was then. */
   | { status: 'taken' }
+
+/** The states of an appointment whose visit has not begun. */
+const TO_COME = APPOINTMENT_STATUSES.filter((status) => isExpected(status) || status === 'waiting')
+
+/** Whether no death of the patient is recorded, which the Patient module says (PT-4). */
+type IsAlive = (patientId: string) => Promise<boolean>
 
 /** An appointment is kept on its own day: another day's is rescheduled first. */
 const isToday = () => sql<boolean>`${practiceDayOf(sql`${appointment.startsAt}`)} = ${practiceToday()}`
@@ -53,7 +61,7 @@ async function retried(id: string, isSame: (row: typeof arrival.$inferSelect) =>
 }
 
 /** The client of an appointment is here: it waits, for the vet it is booked with. */
-export async function checkInBooked(id: string, appointmentId: string): Promise<CheckInOutcome> {
+export async function checkInBooked(id: string, appointmentId: string, isAlive: IsAlive): Promise<CheckInOutcome> {
   const { db, location } = practiceContext()
   const [found] = await db
     .select({ booked: appointment, today: isToday() })
@@ -66,6 +74,7 @@ export async function checkInBooked(id: string, appointmentId: string): Promise<
   const { booked, today } = found
   const details = (await appointmentsById([appointmentId])).get(appointmentId)
   if (!details || details.type.houseCall || !today || !isExpected(booked.status)) return { status: 'closed' }
+  if (booked.patientId && !(await isAlive(booked.patientId))) return { status: 'deceased' }
   if (await isWaiting(booked.patientId, id)) return { status: 'waiting' }
   await db.insert(arrival).values({
     id,
@@ -217,6 +226,22 @@ export async function arrivalOf(appointmentId: string): Promise<string | null> {
   return row?.id ?? null
 }
 
+/**
+ * What is booked for the patient and where they wait go with them to their new owner (PT-1), at every location, so the
+ * visit that follows is the new owner's. Appointments are taken before arrivals, as everywhere here.
+ */
+export async function giveToOwner(patientId: string, clientId: string): Promise<void> {
+  const { db } = practiceContext()
+  await db
+    .update(appointment)
+    .set({ clientId })
+    .where(and(eq(appointment.patientId, patientId), inArray(appointment.status, TO_COME)))
+  await db
+    .update(arrival)
+    .set({ clientId })
+    .where(and(eq(arrival.patientId, patientId), eq(arrival.status, 'waiting')))
+}
+
 /** What a visit starts from: whose it is, what it came from, and what they said they come for. */
 export type Turn = {
   clientId: string
@@ -246,8 +271,8 @@ export async function callIn(id: string): Promise<Turn | undefined> {
   }
 }
 
-/** Begin a house call from its appointment, for which nobody arrives; undefined when it is not one of today, or is over. */
-export async function beginHouseCall(appointmentId: string): Promise<Turn | undefined> {
+/** Begin a house call from its appointment, for which nobody arrives; undefined when it is not one of today, is over, or is of a dead patient. */
+export async function beginHouseCall(appointmentId: string, isAlive: IsAlive): Promise<Turn | undefined> {
   const { db, location } = practiceContext()
   const [row] = await db
     .select({ booked: appointment, houseCall: appointmentType.houseCall, today: isToday() })
@@ -256,6 +281,7 @@ export async function beginHouseCall(appointmentId: string): Promise<Turn | unde
     .where(and(eq(appointment.id, appointmentId), eq(appointment.locationId, location.id)))
     .for('update', { of: appointment })
   if (!row?.houseCall || !row.today || !row.booked.patientId || !isExpected(row.booked.status)) return undefined
+  if (!(await isAlive(row.booked.patientId))) return undefined
   await setAppointment(appointmentId, 'in_progress')
   const { clientId, patientId, reason } = row.booked
   return { clientId, patientId, arrivalId: null, appointmentId, reason }
