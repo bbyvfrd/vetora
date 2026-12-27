@@ -20,7 +20,6 @@ import {
   Checkbox,
   Combobox,
   compareText,
-  DatePicker,
   FormActions,
   FormSection,
   PageBody,
@@ -47,7 +46,9 @@ import { practiceParams } from '../api/practice'
 import { uuidv7 } from '../ids'
 import { fullName, nameIn } from '../names'
 import { meQuery } from '../session'
+import { DateField } from './date-field'
 import { LoadProblem } from './load-problem'
+import { stacked } from './stacked'
 
 /**
  * New visit (#21; spec #18, "Web app" and "Visit and money behaviour": New visit's Save; stories 23 to 26), a form
@@ -446,7 +447,7 @@ function RegistrationForm({ me, species, phone, client, shared, intent, onSaved,
   const invalid = formState.submitCount > 0 && Object.keys(formState.errors).length > 0
 
   return (
-    <form id="registration" noValidate onSubmit={handleSubmit((values) => save.mutate(values))}>
+    <form id="registration" noValidate style={stacked} onSubmit={handleSubmit((values) => save.mutate(values))}>
       {shared ? (
         <Banner status="warning" title={t('warning.phoneShared.title')}>
           {t('warning.phoneShared.body')}
@@ -591,19 +592,11 @@ function PatientFields({ me, species, control, setValue, errorOf, language }: Pa
         control={control}
         name="patient.birthDate"
         render={({ field, fieldState }) => (
-          <DatePicker
+          <DateField
             label={t('patient.birthDate')}
-            name={field.name}
-            value={typeof field.value === 'string' ? field.value : ''}
-            onChange={field.onChange}
+            field={field}
             max={todayIso()}
-            labels={{
-              open: t('calendar.open'),
-              previousMonth: t('calendar.previousMonth'),
-              nextMonth: t('calendar.nextMonth'),
-              today: t('calendar.today'),
-            }}
-            invalidMessage={errorOf('patient.birthDate', { type: 'format' })}
+            rangeMessage={errorOf('patient.birthDate', { type: 'custom', message: 'future' })}
             error={errorOf('patient.birthDate', fieldState.error)}
           />
         )}

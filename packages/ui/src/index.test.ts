@@ -79,9 +79,10 @@ const artifactValues = [
 
 /**
  * Added in the repo since the fork point (ADR 0005): the money wrapper of ticket #13, minor units to an amount (IN-4),
- * its bare form for a table cell (#25), and its way back from a typed amount (#26).
+ * its bare form for a table cell (#25), and its way back from a typed amount (#26); and the folding of the Combobox's
+ * search, for a list searched on the page (#69).
  */
-const repoValues = ['formatMinorUnits', 'formatMinorUnitsPlain', 'parseMinorUnits']
+const repoValues = ['formatMinorUnits', 'formatMinorUnitsPlain', 'parseMinorUnits', 'fold']
 
 const artifactTypes = [
   'IconProps',

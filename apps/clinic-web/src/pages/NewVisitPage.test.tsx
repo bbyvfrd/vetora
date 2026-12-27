@@ -272,6 +272,31 @@ describe('New visit: find or register the client and the pet (#21, seam 3)', () 
     expect(locationHeaders().length).toBeGreaterThanOrEqual(3)
   })
 
+  it('a date of birth that is not a day is not dropped: nothing is saved until it is mended', async () => {
+    const asked = stubPractice()
+    await openNewVisit()
+    await searchPhone('050 123 45 67')
+    await fillClient(await screen.findByRole('region', { name: 'Müştəri' }))
+    await fillPatient(section('Pasiyent'))
+    const user = userEvent.setup()
+    const birthDate = within(section('Pasiyent')).getByRole('textbox', { name: 'Doğum tarixi' })
+    await user.type(birthDate, '31.02.2024')
+    await user.click(screen.getByRole('button', { name: 'Yadda saxla' }))
+    expect(await screen.findByText('kimi daxil edin', { exact: false })).toBeInTheDocument()
+    expect(asked.some(({ method }) => method === 'PUT')).toBe(false)
+
+    await user.clear(birthDate)
+    await user.type(birthDate, '01.01.2100')
+    await user.tab()
+    expect(screen.getByText('Doğum tarixi gələcəkdə ola bilməz')).toBeInTheDocument()
+
+    await user.clear(birthDate)
+    await user.type(birthDate, '29.02.2024')
+    await user.click(screen.getByRole('button', { name: 'Yadda saxla' }))
+    expect(await screen.findByText('Pasiyent yadda saxlanıldı')).toBeInTheDocument()
+    expect(asked.find(({ method }) => method === 'PUT')?.body).toMatchObject({ patient: { birthDate: '2024-02-29' } })
+  })
+
   it("shows a known phone's client with their patients; New patient registers another pet for that client", async () => {
     const asked = stubPractice({
       lookup: () => Response.json({ phone: '+994501234567', clients: [aysel] } satisfies PhoneLookupResult),

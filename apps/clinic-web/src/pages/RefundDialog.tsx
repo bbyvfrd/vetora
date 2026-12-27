@@ -29,6 +29,7 @@ import { api } from '../api/client'
 import { practiceParams } from '../api/practice'
 import { uuidv7 } from '../ids'
 import { balanceText } from './balance'
+import { stacked } from './stacked'
 import { typedAmount } from './typed-amount'
 
 /**
@@ -140,13 +141,7 @@ export function RefundDialog({ me, account, payment, onClose }: RefundDialogProp
         </>
       }
     >
-      <form
-        id={formId}
-        noValidate
-        // Layout glue: the fields stacked with the form section's gap.
-        style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}
-        onSubmit={refund}
-      >
+      <form id={formId} noValidate style={stacked} onSubmit={refund}>
         {problem ? (
           <Banner status="danger" title={problem === 'above' ? t('error.refundAbove.title') : t('error.save.title')}>
             {problem === 'above' ? t('error.refundAbove.body') : t('error.save.body')}

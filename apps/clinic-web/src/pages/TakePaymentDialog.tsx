@@ -26,7 +26,7 @@ import {
   TextField,
   toast,
 } from '@vetora/ui'
-import { type CSSProperties, useId, useState } from 'react'
+import { useId, useState } from 'react'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
@@ -38,6 +38,7 @@ import { practiceParams } from '../api/practice'
 import { visitQuery, visitsTodayQuery } from '../api/visits'
 import { uuidv7 } from '../ids'
 import { LoadProblem } from './load-problem'
+import { stacked } from './stacked'
 import { typedAmount } from './typed-amount'
 
 /**
@@ -81,9 +82,6 @@ type TakePaymentDialogProps = {
   invoice?: Invoice
   onClose: () => void
 }
-
-/** Layout glue: the fields stacked with the form section's gap. */
-const stacked: CSSProperties = { display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }
 
 export function TakePaymentDialog(props: TakePaymentDialogProps) {
   const { t } = useTranslation()

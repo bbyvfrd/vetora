@@ -1,4 +1,5 @@
 import {
+  DELIVERY_CURRENCY as CONTRACT_DELIVERY_CURRENCY,
   FREQUENCIES as CONTRACT_FREQUENCIES,
   MEDICINE_ROUTES as CONTRACT_MEDICINE_ROUTES,
   PAYMENT_METHODS as CONTRACT_PAYMENT_METHODS,
@@ -102,3 +103,9 @@ export const splitRefund = contractSplitRefund
  * @public
  */
 export const calculateDose = contractCalculateDose
+
+/**
+ * The currency a delivery's costs are in (packages/contracts).
+ * @public
+ */
+export const DELIVERY_CURRENCY = CONTRACT_DELIVERY_CURRENCY

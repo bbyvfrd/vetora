@@ -317,6 +317,23 @@
     },
     "till": {
       "title": "Bu tarixdə ödəniş yoxdur"
+    },
+    "stock": {
+      "all": {
+        "title": "Hələ məhsul yoxdur"
+      },
+      "low": {
+        "title": "Azalan məhsul yoxdur"
+      },
+      "expiring": {
+        "title": "İstifadə müddəti bitən məhsul yoxdur"
+      },
+      "batches": {
+        "title": "Qalıq yoxdur"
+      },
+      "movements": {
+        "title": "Hələ əməliyyat yoxdur"
+      }
     }
   },
   "error": {
@@ -400,6 +417,10 @@
       "title": "Gün artıq bağlanıb",
       "body": "Onu başqa əməkdaş bağlayıb.",
       "own": "Əvvəlki cəhdiniz yadda saxlanılıb. Sayılmış nağd pul: {{amount}}"
+    },
+    "deliveryTaken": {
+      "title": "Bu mədaxil artıq qeydə alınıb",
+      "body": "Əvvəlki cəhd yadda saxlanılıb. Yeni mədaxil etməzdən əvvəl anbarı yoxlayın."
     }
   },
   "notice": {
@@ -443,7 +464,17 @@
     "receivedMin": "{{amount}} məbləğindən az olmayan məbləğ daxil edin",
     "amountMax": "Ən çoxu {{amount}} daxil edin",
     "receiptNumber": "Çekin nömrəsini daxil edin",
-    "reason": "Səbəbi daxil edin"
+    "reason": "Səbəbi daxil edin",
+    "batchNumber": "Qablaşdırmadakı seriya nömrəsini daxil edin",
+    "expired": "Bu tarix keçib: belə seriya mədaxil edilmir",
+    "expiryDiffers": "Bu seriya anbarda başqa son istifadə tarixi ilə qeyd olunub. Qablaşdırmanı yoxlayın",
+    "batchSetAside": "Bu seriya ayrılıb, ona əlavə etmək olmaz",
+    "supplier": "Bu sənədin təchizatçısını daxil edin",
+    "documentReceived": "Təchizatçının bu sənədi artıq mədaxil edilib",
+    "productGone": "Bu məhsul artıq istifadə olunmur. Onu çıxarın",
+    "place": "İstifadədə olan saxlama yeri seçin",
+    "deliveryEmpty": "Ən azı bir məhsul əlavə edin",
+    "quantityMax": "{{max}} qədər miqdar daxil edin"
   },
   "unit": {
     "kg": "kq",
@@ -537,6 +568,9 @@
     },
     "day": {
       "closed": "Gün bağlandı"
+    },
+    "stock": {
+      "received": "Mədaxil qeydə alındı"
     }
   },
   "warning": {
@@ -656,5 +690,38 @@
     "after": "Bundan sonra qəbul edilən ödənişlər növbəti günə yazılacaq. Bağlanmış gün yenidən açılmır.",
     "openDays": "Bağlanmamış günlər",
     "next": "İndi qəbul edilən ödənişlərin günü: {{day}}"
+  },
+  "stock": {
+    "title": "Anbar",
+    "products": "Məhsullar",
+    "search": "Məhsul axtarışı",
+    "all": "Bütün məhsullar",
+    "low": "Az qalıb",
+    "out": "Bitib",
+    "expiring": "İstifadə müddəti bitir",
+    "expired": "İstifadə müddəti keçib",
+    "setAside": "Ayrılıb",
+    "minimum": "Minimum qalıq",
+    "minimumIs": "Minimum qalıq: {{amount}}",
+    "nearestExpiry": "Ən yaxın son istifadə tarixi",
+    "expiry": "Son istifadə tarixi",
+    "state": "Vəziyyət",
+    "batches": "Seriyalar",
+    "place": "Saxlama yeri",
+    "movements": "Əməliyyatlar",
+    "staff": "Əməkdaş",
+    "lastShown": "Son {{shown}} əməliyyat göstərilir.",
+    "receive": "Mədaxil et",
+    "receiving": "Mədaxil",
+    "delivery": "Mədaxil sənədi",
+    "supplier": "Təchizatçı",
+    "supplierHint": "Klinikada əvvəldən olan mal üçün boş saxlayın",
+    "documentNumber": "Sənədin nömrəsi",
+    "addProduct": "Məhsul əlavə et",
+    "batchNumber": "Seriya nömrəsi",
+    "expiryHint": "Yalnız ay yazılıbsa, həmin ayın son gününü daxil edin",
+    "pack": "Bir qabda: {{amount}}",
+    "cost": "Dəyəri, AZN",
+    "costHint": "Bütün miqdar üçün, məlumdursa"
   }
 }

@@ -10,6 +10,7 @@ import { api } from '../api/client'
 import { practiceParams } from '../api/practice'
 import { tillQuery } from '../api/till'
 import { uuidv7 } from '../ids'
+import { stacked } from './stacked'
 import { differenceText } from './till-difference'
 import { typedMoney } from './typed-amount'
 
@@ -103,13 +104,7 @@ export function CloseDayDialog({ me, till: opened, onClose }: CloseDayDialogProp
             : t('error.dayClosed.body')}
         </Banner>
       ) : (
-        <form
-          id={formId}
-          noValidate
-          // Layout glue: the fields stacked with the form section's gap.
-          style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}
-          onSubmit={closeDay}
-        >
+        <form id={formId} noValidate style={stacked} onSubmit={closeDay}>
           {problem ? (
             <Banner
               status="danger"

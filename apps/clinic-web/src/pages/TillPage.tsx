@@ -27,6 +27,7 @@ import { fullName } from '../names'
 import { meQuery } from '../session'
 import { dayAfter, dayOf, practiceToday, wallClock } from '../time'
 import { CloseDayDialog } from './CloseDayDialog'
+import { calendarLabels } from './date-field'
 import { LoadProblem } from './load-problem'
 import { differenceText } from './till-difference'
 
@@ -77,12 +78,7 @@ export function TillPage() {
             // The next day too: money taken once today is closed counts there.
             max={dayAfter(today)}
             onChange={setDay}
-            labels={{
-              open: t('calendar.open'),
-              previousMonth: t('calendar.previousMonth'),
-              nextMonth: t('calendar.nextMonth'),
-              today: t('calendar.today'),
-            }}
+            labels={calendarLabels(t)}
             invalidMessage={t('field.date', { example: formatDate(today) })}
             onValidityChange={setTyped}
             error={typed && day === '' ? t('field.required') : undefined}

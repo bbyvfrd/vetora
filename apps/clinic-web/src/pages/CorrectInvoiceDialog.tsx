@@ -5,6 +5,7 @@ import { type ReactNode, useId, useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { uuidv7 } from '../ids'
+import { stacked } from './stacked'
 
 /**
  * Correct invoice (#63; spec #59, story 13; ADR 0012): what will happen, said before it does, and why, which is kept
@@ -52,8 +53,7 @@ export function CorrectInvoiceDialog({ invoice, onClose, onCorrect, problem }: C
       <form
         id={formId}
         noValidate
-        // Layout glue: the fields stacked with the form section's gap.
-        style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}
+        style={stacked}
         onSubmit={handleSubmit(async ({ reason }) => {
           if (await onCorrect({ id, reason })) onClose()
         })}

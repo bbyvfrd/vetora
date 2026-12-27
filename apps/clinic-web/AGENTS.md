@@ -31,8 +31,7 @@ Each file's own comments say what it owns and why; this index finds the file.
 | `src/api/visits.ts` | `visitsTodayQuery(me)`, the list two pages share (a visit's change marks it stale); `visitQuery(me, visitId)` |
 | `src/api/observations.ts` | The vital signs the visit page reads; a reading recorded there marks them stale |
 | `src/pages/InvoiceCard.tsx`, `PrescriptionCard.tsx`, `GivenCard.tsx` | The visit page's cards, each reading through its file in `src/api/`; changes go one at a time (`changes.tsx`), and `medicine-act.tsx` is what Dispense and Give share |
-| `src/pages/ControlledDrugsPage.tsx` | The register, printed (#56) |
-| `src/pages/ClientsPage.tsx`, `ClientPage.tsx` | Clients, their account (#62) |
+| `src/pages/date-field.tsx` | `DateField`, a form's date: text that is not a day is refused, not dropped |
 | `src/drafts.ts` | The draft note's copy on this computer (IndexedDB, keyed by person and visit, deleted at sign out); `useNote` in `src/pages/VisitPage.tsx` owns the save rhythm over it |
 | `src/time.ts`, `src/names.ts`, `src/units.ts` | The time zone boundary: `wallClock()` and `practiceToday()` in `me.practice.timeZone`; names; stock units |
 | `src/i18n.ts`, `src/i18next.d.ts` | i18next and the per browser language; the typed translation keys |

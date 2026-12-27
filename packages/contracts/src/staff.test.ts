@@ -13,6 +13,7 @@ const allowedBySpec: Record<StaffRole, Action[]> = {
     'closeDay',
     'readRecords',
     'readMedicines',
+    'keepStock',
     'readRegister',
   ],
   veterinarian: [
@@ -27,6 +28,7 @@ const allowedBySpec: Record<StaffRole, Action[]> = {
     'dispenseControlled',
     'give',
     'readMedicines',
+    'keepStock',
     'readRegister',
   ],
   assistant: [
@@ -39,6 +41,7 @@ const allowedBySpec: Record<StaffRole, Action[]> = {
     'dispenseControlled',
     'give',
     'readMedicines',
+    'keepStock',
   ],
   receptionist: [
     'registerClientsAndPatients',
@@ -67,6 +70,7 @@ const actions: Action[] = [
   'dispenseControlled',
   'give',
   'readMedicines',
+  'keepStock',
   'readRegister',
 ]
 
