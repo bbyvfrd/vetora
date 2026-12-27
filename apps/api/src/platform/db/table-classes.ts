@@ -4,6 +4,7 @@ import {
   auditEvent,
   breed,
   careRelationship,
+  cashDayClose,
   client,
   clientContact,
   clinicalObservation,
@@ -147,6 +148,8 @@ export const tableClassRegistry: TableClassRegistry = {
     [getTableName(paymentAllocation), { class: 'append_only' }],
     // Nor is a fiscal receipt's number: a corrected one is a new row that replaces it (BL-4, ADR 0012; #62).
     [getTableName(fiscalReceipt), { class: 'append_only' }],
+    /** A closed day is never opened again (#64). */
+    [getTableName(cashDayClose), { class: 'append_only' }],
     // The Prescription & Dispensing module (#43): a prescription freezes at issue, except to cancel it, and its lines
     // with it; a draft line's directions change and its removal is set once (ADR 0010).
     [getTableName(prescription), { class: 'frozen_by_status' }],

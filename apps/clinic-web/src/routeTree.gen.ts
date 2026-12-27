@@ -15,6 +15,7 @@ import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppControlledDrugsRouteImport } from './routes/_app/controlled-drugs'
 import { Route as AppProfileRouteImport } from './routes/_app/profile'
 import { Route as AppStatusRouteImport } from './routes/_app/status'
+import { Route as AppTillRouteImport } from './routes/_app/till'
 import { Route as AppClientsIndexRouteImport } from './routes/_app/clients/index'
 import { Route as AppClientsClientIdRouteImport } from './routes/_app/clients/$clientId'
 import { Route as AppVisitsVisitIdRouteImport } from './routes/_app/visits.$visitId'
@@ -49,6 +50,11 @@ const AppStatusRoute = AppStatusRouteImport.update({
   path: '/status',
   getParentRoute: () => AppRoute,
 } as any)
+const AppTillRoute = AppTillRouteImport.update({
+  id: '/till',
+  path: '/till',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppClientsIndexRoute = AppClientsIndexRouteImport.update({
   id: '/clients/',
   path: '/clients/',
@@ -76,6 +82,7 @@ export interface FileRoutesByFullPath {
   '/controlled-drugs': typeof AppControlledDrugsRoute
   '/profile': typeof AppProfileRoute
   '/status': typeof AppStatusRoute
+  '/till': typeof AppTillRoute
   '/clients/$clientId': typeof AppClientsClientIdRoute
   '/visits/$visitId': typeof AppVisitsVisitIdRoute
   '/visits/new': typeof AppVisitsNewRoute
@@ -86,6 +93,7 @@ export interface FileRoutesByTo {
   '/controlled-drugs': typeof AppControlledDrugsRoute
   '/profile': typeof AppProfileRoute
   '/status': typeof AppStatusRoute
+  '/till': typeof AppTillRoute
   '/': typeof AppIndexRoute
   '/clients/$clientId': typeof AppClientsClientIdRoute
   '/visits/$visitId': typeof AppVisitsVisitIdRoute
@@ -99,6 +107,7 @@ export interface FileRoutesById {
   '/_app/controlled-drugs': typeof AppControlledDrugsRoute
   '/_app/profile': typeof AppProfileRoute
   '/_app/status': typeof AppStatusRoute
+  '/_app/till': typeof AppTillRoute
   '/_app/': typeof AppIndexRoute
   '/_app/clients/$clientId': typeof AppClientsClientIdRoute
   '/_app/visits/$visitId': typeof AppVisitsVisitIdRoute
@@ -113,6 +122,7 @@ export interface FileRouteTypes {
     | '/controlled-drugs'
     | '/profile'
     | '/status'
+    | '/till'
     | '/clients/$clientId'
     | '/visits/$visitId'
     | '/visits/new'
@@ -123,6 +133,7 @@ export interface FileRouteTypes {
     | '/controlled-drugs'
     | '/profile'
     | '/status'
+    | '/till'
     | '/'
     | '/clients/$clientId'
     | '/visits/$visitId'
@@ -135,6 +146,7 @@ export interface FileRouteTypes {
     | '/_app/controlled-drugs'
     | '/_app/profile'
     | '/_app/status'
+    | '/_app/till'
     | '/_app/'
     | '/_app/clients/$clientId'
     | '/_app/visits/$visitId'
@@ -191,6 +203,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppStatusRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/till': {
+      id: '/_app/till'
+      path: '/till'
+      fullPath: '/till'
+      preLoaderRoute: typeof AppTillRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/clients/': {
       id: '/_app/clients/'
       path: '/clients'
@@ -226,6 +245,7 @@ interface AppRouteChildren {
   AppControlledDrugsRoute: typeof AppControlledDrugsRoute
   AppProfileRoute: typeof AppProfileRoute
   AppStatusRoute: typeof AppStatusRoute
+  AppTillRoute: typeof AppTillRoute
   AppIndexRoute: typeof AppIndexRoute
   AppClientsClientIdRoute: typeof AppClientsClientIdRoute
   AppVisitsVisitIdRoute: typeof AppVisitsVisitIdRoute
@@ -237,6 +257,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppControlledDrugsRoute: AppControlledDrugsRoute,
   AppProfileRoute: AppProfileRoute,
   AppStatusRoute: AppStatusRoute,
+  AppTillRoute: AppTillRoute,
   AppIndexRoute: AppIndexRoute,
   AppClientsClientIdRoute: AppClientsClientIdRoute,
   AppVisitsVisitIdRoute: AppVisitsVisitIdRoute,

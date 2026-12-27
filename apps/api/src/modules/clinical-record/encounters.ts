@@ -1,5 +1,6 @@
 import { and, desc, eq, gt, inArray, isNull, ne, or, sql } from 'drizzle-orm'
-import { practiceSettings, practiceToday, staffMember } from '../../platform/db/platform-tables.js'
+import { practiceSettings, staffMember } from '../../platform/db/platform-tables.js'
+import { readPracticeToday } from '../../platform/practice-day.js'
 import { practiceContext } from '../../platform/request-context.js'
 import { discardVisitInvoice } from '../billing/index.js'
 import { cancelDraftPrescription } from '../prescription-dispensing/index.js'
@@ -285,10 +286,7 @@ export async function cancelEncounter(id: string, version: number): Promise<Canc
 export async function visitsToday() {
   const { db, location } = practiceContext()
   const zone = sql`(select ${practiceSettings.timeZone} from ${practiceSettings})`
-  const { rows } = await db.execute<{ day: string | null }>(sql`select ${practiceToday()}::text as day`)
-  const day = rows[0]?.day
-  // Fail closed: without the practice's settings no day can be told.
-  if (!day) throw new Error('the practice has no settings row to read its time zone from')
+  const day = await readPracticeToday()
   const visits = await db
     .select({
       id: encounter.id,

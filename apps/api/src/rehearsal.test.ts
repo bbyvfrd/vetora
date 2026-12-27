@@ -323,6 +323,7 @@ describe.skipIf(!databaseTestsEnabled())(
         'audit_event',
         'breed',
         'care_relationship',
+        'cash_day_close',
         'client',
         'client_contact',
         'clinical_observation',

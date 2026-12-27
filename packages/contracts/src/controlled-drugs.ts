@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { Descriptions } from './descriptions.js'
-import { PracticePath } from './practice.js'
+import { CalendarDay, PracticePath } from './practice.js'
 import { Batch, StockUnit } from './products.js'
 import { ClientName, StaffName } from './visits.js'
 
@@ -46,9 +46,9 @@ export function isRegisterPeriod({ from, to }: { from: string; to: string }): bo
 export const RegisterPeriod = z
   .object({
     /** The first day, `YYYY-MM-DD`. */
-    from: z.iso.date(),
+    from: CalendarDay,
     /** The last day, `YYYY-MM-DD`. */
-    to: z.iso.date(),
+    to: CalendarDay,
   })
   .refine(isRegisterPeriod, { message: `from 1 to ${REGISTER_DAYS_MAX} days, the last not before the first` })
 export type RegisterPeriod = z.infer<typeof RegisterPeriod>

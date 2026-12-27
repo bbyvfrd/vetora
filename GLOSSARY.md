@@ -54,4 +54,6 @@ _Avoid_: email, login (the pair, not the part)
 
 2026-12-25 (ticket #56, read and print the register): no new model terms. The design system glossary (artifact versions 40 and 41) gained the page Controlled drugs (Nəzarət olunan dərmanlar, Препараты на учёте), the document Controlled drug register, Movement (Əməliyyat, Операция) with the kinds it lacked (Sale, Correction, Return, Transfer), Dose given, Visit not completed, Signed by, Responsible person, Period, From and To; Claude's drafts, for jeff to look over.
 
+2026-12-27 (tickets #60 to #64, payments and client debt): no new model terms. The design system glossary (artifact version 44) gained the words of discounts, a client's account, refunds, corrections and the till in Money, their buttons in Actions, and Clients who owe; an opening balance shows as Əvvəlki borc, Прежний долг, a void invoice as Ləğv edilib, Аннулирован. Claude's drafts, for jeff to look over.
+
 Last fold: 2026-10-22, from the `/grill-with-docs` session; see domain.md's change log, `docs/adr/0001-administration-belongs-to-dispensing.md`, and `docs/research/2026-10-22-grilling-domain-terms.md` for the spec and scope edits it implies.

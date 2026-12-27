@@ -1,5 +1,5 @@
 import { TZDate, tz } from '@date-fns/tz'
-import { format } from 'date-fns'
+import { addDays, format, parseISO } from 'date-fns'
 
 /**
  * The time zone boundary (docs/design.md, "Formatters": Time; docs/domain.md §10): the API sends instants in UTC and the
@@ -12,3 +12,9 @@ export const wallClock = (instant: string, timeZone: string): Date => new TZDate
 
 /** The practice's today, `YYYY-MM-DD`, for `formatAge` and `formatDate`'s `relativeTo`. */
 export const practiceToday = (timeZone: string): string => format(new Date(), 'yyyy-MM-dd', { in: tz(timeZone) })
+
+/** The day after a day, both `YYYY-MM-DD`. */
+export const dayAfter = (day: string): string => format(addDays(parseISO(day), 1), 'yyyy-MM-dd')
+
+/** The day an instant falls on where the practice is, `YYYY-MM-DD`. */
+export const dayOf = (instant: string, timeZone: string): string => format(wallClock(instant, timeZone), 'yyyy-MM-dd')
