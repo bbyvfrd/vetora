@@ -25,6 +25,7 @@ function checkSchema(config: string): Promise<{ code: number | null; output: str
         S3_BUCKET: 'nothing',
         S3_ACCESS_KEY_ID: 'nobody',
         S3_SECRET_ACCESS_KEY: 'nothing',
+        RENDERER_URL: 'http://127.0.0.1:1',
         DATABASE_URL_POOLED: 'postgres://nobody:nobody@127.0.0.1:1/nowhere',
         DATABASE_URL_DIRECT: 'postgres://nobody:nobody@127.0.0.1:1/nowhere',
       },
