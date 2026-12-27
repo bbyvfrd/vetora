@@ -15,31 +15,33 @@ import { typedMoney } from './typed-amount'
 
 /**
  * Close day (#64; spec #59, stories 15 and 17): the day's cash, the cash counted, the difference said as it is typed,
- * and a note for it. It closes against the cash as it was read: a payment recorded while the person counted is said,
- * with the new amount, and what was typed stays.
+ * and a note for it. It keeps the day as the person read it and closes against that cash, whatever the page behind it
+ * reads again: a payment recorded while they counted is said when they close, with the new amount, and what was typed
+ * stays.
  */
 
-const NOTE_MAX = 500
+const NOTE_MAX = NewDayClose.shape.note.unwrap().maxLength ?? undefined
 
 type CloseDayDialogProps = {
   me: Me
-  /** The day as the page has it now. */
+  /** The day as the page showed it when the dialog was opened. */
   till: Till
   onClose: () => void
 }
 
-export function CloseDayDialog({ me, till, onClose }: CloseDayDialogProps) {
+export function CloseDayDialog({ me, till: opened, onClose }: CloseDayDialogProps) {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
   const formId = useId()
   // Made once, when the dialog opens: every try sends the same id.
   const [closeId] = useState(uuidv7)
+  const [till, setTill] = useState(opened)
   const [problem, setProblem] = useState<'save' | 'cash-changed' | 'closed'>()
   const { currency, totals, day } = till
-  const { queryKey } = tillQuery(me, day)
+  const dayQuery = tillQuery(me, day)
   const fields = z.object({
     counted: typedMoney(currency).pipe(NewDayClose.shape.countedCashMinor),
-    note: z.string().trim().max(NOTE_MAX),
+    note: z.union([z.string().trim().length(0), NewDayClose.shape.note.unwrap()]),
   })
   const { control, handleSubmit, formState } = useForm<z.input<typeof fields>, unknown, z.output<typeof fields>>({
     resolver: zodResolver(fields),
@@ -57,11 +59,11 @@ export function CloseDayDialog({ me, till, onClose }: CloseDayDialogProps) {
       })
       if (response.status === 409) {
         const refusal = error as { errors?: { code?: string }[] } | undefined
-        await queryClient.invalidateQueries({ queryKey })
+        setTill(await queryClient.fetchQuery(dayQuery))
         return setProblem(refusal?.errors?.[0]?.code === 'cash_changed' ? 'cash-changed' : 'closed')
       }
       if (!data) return setProblem('save')
-      queryClient.setQueryData(queryKey, data)
+      queryClient.setQueryData(dayQuery.queryKey, data)
       toast({ title: t('toast.day.closed'), status: 'success' })
       onClose()
     } catch {
@@ -70,7 +72,7 @@ export function CloseDayDialog({ me, till, onClose }: CloseDayDialogProps) {
   })
   /** Closed after a try with no answer, which may have been saved: the page shows what the API holds. */
   const close = () => {
-    if (problem) void queryClient.invalidateQueries({ queryKey })
+    if (problem) void queryClient.invalidateQueries({ queryKey: dayQuery.queryKey })
     onClose()
   }
 
@@ -96,7 +98,9 @@ export function CloseDayDialog({ me, till, onClose }: CloseDayDialogProps) {
     >
       {problem === 'closed' ? (
         <Banner status="danger" title={t('error.dayClosed.title')}>
-          {t('error.dayClosed.body')}
+          {till.close?.id === closeId
+            ? t('error.dayClosed.own', { amount: formatMinorUnits(till.close.countedCashMinor, currency) })
+            : t('error.dayClosed.body')}
         </Banner>
       ) : (
         <form

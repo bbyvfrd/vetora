@@ -1,8 +1,9 @@
-import { and, asc, eq, gt, inArray, isNull, lte, or, sql } from 'drizzle-orm'
+import { and, asc, eq, gt, inArray, isNull, lte, or } from 'drizzle-orm'
 import type { CommandSession } from '../../platform/db/command-session.js'
 import type { LangCode } from '../../platform/db/domains.js'
 import { violatedKeyOf } from '../../platform/db/errors.js'
 import { practiceToday } from '../../platform/db/platform-tables.js'
+import { readPracticeToday } from '../../platform/practice-day.js'
 import { practiceContext } from '../../platform/request-context.js'
 import { breed, ownership, patient, type SEXES, species } from './schema.js'
 
@@ -114,11 +115,7 @@ export async function registerPatient(input: PatientInput): Promise<PatientOutco
   const { db } = practiceContext()
   const [existing] = await db.select({ id: patient.id }).from(patient).where(eq(patient.id, input.id))
   if (existing) return (await ownsPatient(input.ownerId, input.id)) ? { status: 'existing' } : { status: 'not-owned' }
-  const { rows } = await db.execute<{ today: string | null }>(sql`select ${practiceToday()}::text as today`)
-  const today = rows[0]?.today
-  // Fail closed: without the practice's today no birth date can be checked against it.
-  if (!today) throw new Error('the practice has no settings row to read its time zone from')
-  if (input.birthDate && input.birthDate > today) return { status: 'birth-date-in-future' }
+  if (input.birthDate && input.birthDate > (await readPracticeToday())) return { status: 'birth-date-in-future' }
   const [known] = await db.select({ id: species.id }).from(species).where(eq(species.id, input.speciesId))
   if (!known) return { status: 'no-species' }
   if (input.breedId) {

@@ -398,7 +398,8 @@
     },
     "dayClosed": {
       "title": "Gün artıq bağlanıb",
-      "body": "Onu başqa əməkdaş bağlayıb."
+      "body": "Onu başqa əməkdaş bağlayıb.",
+      "own": "Əvvəlki cəhdiniz yadda saxlanılıb. Sayılmış nağd pul: {{amount}}"
     }
   },
   "notice": {
@@ -653,6 +654,7 @@
     "closedBy": "Bağlayan",
     "closedAt": "Bağlanma vaxtı",
     "after": "Bundan sonra qəbul edilən ödənişlər növbəti günə yazılacaq. Bağlanmış gün yenidən açılmır.",
-    "openDays": "Bağlanmamış günlər"
+    "openDays": "Bağlanmamış günlər",
+    "next": "İndi qəbul edilən ödənişlərin günü: {{day}}"
   }
 }

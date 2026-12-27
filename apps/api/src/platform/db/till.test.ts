@@ -140,6 +140,24 @@ describe.skipIf(!databaseTestsEnabled())('the till closed for the day (#64, seam
       expect(await refusalOf(asManager((client) => client.query(sql, [at])))).toMatchObject(PERMISSION_DENIED)
   })
 
+  it('without the settings no day can be told, so none is closed', async () => {
+    const at = await location('Sabunçu')
+    await migrator.query('begin')
+    try {
+      await migrator.query(`delete from ${schema}.practice_settings`)
+      const refused = migrator.query(
+        `insert into ${schema}.cash_day_close
+           (location_id, business_date, expected_cash_minor, counted_cash_minor, card_total_minor, transfer_total_minor,
+            difference_minor, closed_by)
+         values ($1, '2026-01-01', 0, 0, 0, 0, 0, $2)`,
+        [at, practice.managerId],
+      )
+      expect(ruleOf(await refusalOf(refused))).toBe('vetora.day_to_come')
+    } finally {
+      await migrator.query('rollback')
+    }
+  })
+
   it('a payment and a close at once: the second of them waits, then counts what the first wrote', async () => {
     const other = new pg.Client({ connectionString: urls.app, application_name: 'till.test other' })
     await other.connect()

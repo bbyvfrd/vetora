@@ -25,7 +25,7 @@ import { useTranslation } from 'react-i18next'
 import { tillQuery } from '../api/till'
 import { fullName } from '../names'
 import { meQuery } from '../session'
-import { practiceToday, wallClock } from '../time'
+import { dayAfter, dayOf, practiceToday, wallClock } from '../time'
 import { CloseDayDialog } from './CloseDayDialog'
 import { LoadProblem } from './load-problem'
 import { differenceText } from './till-difference'
@@ -42,7 +42,8 @@ export function TillPage() {
   const [day, setDay] = useState(today)
   // A date typed wrong is not in `day`, which keeps the last good one: nothing is shown until it is mended.
   const [typed, setTyped] = useState(true)
-  const [closing, setClosing] = useState(false)
+  // The day as it was read when Close day was pressed: reading it again behind the dialog changes nothing in it.
+  const [closing, setClosing] = useState<Till>()
   const whole = typed && day !== ''
   const till = useQuery({ ...tillQuery(me, day), enabled: whole })
   const shown = whole && !till.isError ? till.data : undefined
@@ -53,7 +54,7 @@ export function TillPage() {
         title={t('till.title')}
         actions={
           shown?.closable && !shown.close ? (
-            <Button variant="primary" onClick={() => setClosing(true)}>
+            <Button variant="primary" onClick={() => setClosing(shown)}>
               {t('till.close')}
             </Button>
           ) : undefined
@@ -73,7 +74,8 @@ export function TillPage() {
           <DatePicker
             label={t('till.day')}
             value={day}
-            max={today}
+            // The next day too: money taken once today is closed counts there.
+            max={dayAfter(today)}
             onChange={setDay}
             labels={{
               open: t('calendar.open'),
@@ -86,24 +88,33 @@ export function TillPage() {
             error={typed && day === '' ? t('field.required') : undefined}
           />
         </FilterBar>
-        {till.isError ? <LoadProblem onRetry={() => void till.refetch()} /> : null}
-        {whole && till.isPending ? <Skeleton variant="block" lines={4} /> : null}
-        {shown ? <Day me={me} till={shown} /> : null}
+        <section aria-label={t('till.title')} aria-busy={till.isFetching || undefined}>
+          {till.isError ? <LoadProblem onRetry={() => void till.refetch()} /> : null}
+          {whole && till.isPending ? <Skeleton variant="block" lines={4} /> : null}
+          {shown ? <Day me={me} till={shown} onDay={setDay} /> : null}
+        </section>
       </PageBody>
-      {closing && shown ? <CloseDayDialog me={me} till={shown} onClose={() => setClosing(false)} /> : null}
+      {closing ? <CloseDayDialog me={me} till={closing} onClose={() => setClosing(undefined)} /> : null}
     </>
   )
 }
 
 type Payment = Till['payments'][number]
 
-function Day({ me, till }: { me: Me; till: Till }) {
+function Day({ me, till, onDay }: { me: Me; till: Till; onDay: (day: string) => void }) {
   const { t, i18n } = useTranslation()
   const { currency, totals, close } = till
-  const clock = (instant: string) => wallClock(instant, me.practice.timeZone)
+  const { timeZone } = me.practice
+  const next = close && till.day === practiceToday(timeZone) ? dayAfter(till.day) : undefined
+  const clock = (instant: string) => wallClock(instant, timeZone)
+  /** The time, after its date when the payment counts in another day than the one it was taken on. */
+  const taken = (instant: string) =>
+    dayOf(instant, timeZone) === till.day
+      ? formatTime(clock(instant))
+      : `${formatDate(clock(instant))}, ${formatTime(clock(instant))}`
   const money = (minor: number) => formatMinorUnits(minor, currency)
   const columns: TableColumn<Payment>[] = [
-    { key: 'occurredAt', header: t('till.time'), render: ({ occurredAt }) => formatTime(clock(occurredAt)) },
+    { key: 'occurredAt', header: t('till.time'), render: ({ occurredAt }) => taken(occurredAt) },
     {
       key: 'client',
       header: t('visitsToday.client'),
@@ -149,6 +160,11 @@ function Day({ me, till }: { me: Me; till: Till }) {
               ...(close.note ? [{ label: t('till.note'), value: close.note }] : []),
             ]}
           />
+          {next ? (
+            <Button variant="ghost" onClick={() => onDay(next)}>
+              {t('till.next', { day: formatDate(next) })}
+            </Button>
+          ) : null}
         </Card>
       ) : null}
       <Card title={t('till.payments')} padding="none">

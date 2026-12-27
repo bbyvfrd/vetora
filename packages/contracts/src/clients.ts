@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { Language } from './me.js'
 import { Sex } from './patients.js'
 import { Phone } from './phone.js'
+import { CalendarDay } from './practice.js'
 
 /**
  * Finding a client by phone and registering a client and a pet (spec #18, "Contracts" and "Visit and money
@@ -75,7 +76,7 @@ export const NewPatient = z.object({
   breedId: z.uuid().nullish(),
   sex: Sex,
   /** `YYYY-MM-DD`, not after the practice's today. */
-  birthDate: z.iso.date().nullish(),
+  birthDate: CalendarDay.nullish(),
   /** The owner knows the birth date only roughly. */
   birthDateIsEstimate: z.boolean().default(false),
   isNeutered: z.boolean().default(false),

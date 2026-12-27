@@ -31,3 +31,7 @@ export const PracticeHeaders = z.object({
   [LOCATION_HEADER]: z.uuid(),
 })
 export type PracticeHeaders = z.infer<typeof PracticeHeaders>
+
+/** A day sent to the API, `YYYY-MM-DD`: ISO 8601 counts a year 0000, which Postgres has no date for. */
+export const CalendarDay = z.iso.date().refine((day) => day >= '0001-01-01', { message: 'A day from the year 1 on' })
+export type CalendarDay = z.infer<typeof CalendarDay>

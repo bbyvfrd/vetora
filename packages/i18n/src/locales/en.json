@@ -402,7 +402,8 @@
     },
     "dayClosed": {
       "title": "The day is already closed",
-      "body": "A colleague closed it."
+      "body": "A colleague closed it.",
+      "own": "Your earlier try was saved. Cash counted: {{amount}}"
     }
   },
   "notice": {
@@ -657,6 +658,7 @@
     "closedBy": "Closed by",
     "closedAt": "Closed at",
     "after": "Payments taken after this count in the next day. A closed day is not opened again.",
-    "openDays": "Days not closed"
+    "openDays": "Days not closed",
+    "next": "Payments taken now count on: {{day}}"
   }
 }

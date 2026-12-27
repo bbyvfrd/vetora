@@ -7,7 +7,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
 import { setLanguage } from '../i18n'
 import { axeOptions, meOf, renderApp, stubApi, violationsOf } from '../test-support'
-import { practiceToday } from '../time'
+import { dayAfter, practiceToday } from '../time'
 
 const fetchMock = vi.hoisted(() => {
   const mock = vi.fn<typeof fetch>()
@@ -23,7 +23,7 @@ const staffOf = (role: StaffRole, language: Language = 'en') =>
 
 const aysel = { id: '019a3f00-0000-7000-8000-0000000000d1', displayName: 'Aysel Quliyeva' }
 
-/** A day with 50,00 ₼ paid in cash, 10,00 ₼ of it given back, and 20,00 ₼ by card. */
+/** A day with 50,00 ₼ paid in cash, 10,00 ₼ of it given back, and 20,00 ₼ by card, all taken today. */
 const tillOf = (day: string): Till => ({
   day,
   closable: true,
@@ -32,7 +32,7 @@ const tillOf = (day: string): Till => ({
   payments: [[-1000, 'cash', null] as const, [2000, 'card', null] as const, [5000, 'cash', '0077'] as const].map(
     ([amountMinor, method, fiscalReceiptNumber], index) => ({
       id: `019a3f00-0000-7000-8000-00000000aa0${index}`,
-      occurredAt: '2026-10-27T05:40:00.000Z',
+      occurredAt: `${today}T05:40:00.000Z`,
       amountMinor,
       method,
       client: {
@@ -213,6 +213,80 @@ describe('The till (#64, seam 3)', () => {
     await user.click(dialog.getByRole('button', { name: 'Close day' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     expect(asked.at(-1)?.body).toMatchObject({ expectedCashMinor: 4500, countedCashMinor: 4500, note: null })
+  })
+
+  it('reading the day again behind the dialog, or failing to, changes nothing in it: it closes against the cash the person read', async () => {
+    const server = { till: tillOf(today) }
+    const asked = stubTillApi(server)
+    setLanguage('en')
+    const user = userEvent.setup()
+    const { queryClient } = renderApp('/till')
+    await user.click(await screen.findByRole('button', { name: 'Close day' }))
+    const dialog = within(await screen.findByRole('dialog'))
+    await user.type(dialog.getByRole('textbox', { name: 'Cash counted, AZN' }), '40')
+    server.till = { ...server.till, totals: { ...server.till.totals, cashMinor: 4500 } }
+    await queryClient.refetchQueries({ queryKey: ['till'] })
+    await waitFor(() => expect(read(document.body)).toContain('45.00'))
+    expect(dialog.getByText('Cash for the day: AZN 40.00')).toBeInTheDocument()
+
+    const answer = fetchMock.getMockImplementation() as typeof fetch
+    fetchMock.mockImplementation(async () => new Response(null, { status: 503 }))
+    await queryClient.refetchQueries({ queryKey: ['till'] })
+    expect(await screen.findByText('This page could not be loaded')).toBeInTheDocument()
+    expect(dialog.getByRole('textbox', { name: 'Cash counted, AZN' })).toHaveValue('40')
+    fetchMock.mockImplementation(answer)
+    await user.click(dialog.getByRole('button', { name: 'Close day' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(asked.at(-1)?.body).toMatchObject({ expectedCashMinor: 4000, countedCashMinor: 4000 })
+  })
+
+  it('a try whose answer was lost, sent again with another count, says that the first was saved', async () => {
+    const server: Parameters<typeof stubTillApi>[0] = { till: tillOf(today) }
+    const asked = stubTillApi(server)
+    setLanguage('en')
+    const user = userEvent.setup()
+    renderApp('/till')
+    await user.click(await screen.findByRole('button', { name: 'Close day' }))
+    const dialog = within(await screen.findByRole('dialog'))
+    await user.type(dialog.getByRole('textbox', { name: 'Cash counted, AZN' }), '40')
+    server.refuse = () => new Response(null, { status: 504 })
+    await user.click(dialog.getByRole('button', { name: 'Close day' }))
+    expect(await dialog.findByText('The changes could not be saved')).toBeInTheDocument()
+    const id = asked.at(-1)?.path.split('/').at(-1) as string
+    server.refuse = () => {
+      const at = '2026-10-27T15:00:00.000Z'
+      const kept = { countedCashMinor: 4000, differenceMinor: 0, note: null, closedBy: aysel, closedAt: at }
+      server.till = { ...server.till, close: { id, ...kept } }
+      return Response.json({ title: 'The close id is another close', status: 409 }, { status: 409 })
+    }
+    await user.type(dialog.getByRole('textbox', { name: 'Cash counted, AZN' }), '.5')
+    await user.click(dialog.getByRole('button', { name: 'Close day' }))
+    expect(read(await dialog.findByText(/Your earlier try was saved/))).toContain('Cash counted: AZN 40.00')
+  })
+
+  it('once today is closed, says the day that money counts in now and opens it, each payment with the date it was taken', async () => {
+    const close = {
+      id: '019a3f00-0000-7000-8000-00000000cc01',
+      countedCashMinor: 4000,
+      differenceMinor: 0,
+      note: null,
+      closedBy: aysel,
+      closedAt: '2026-10-27T15:00:00.000Z',
+    }
+    const tomorrow = dayAfter(today)
+    const server = { till: { ...tillOf(today), close } as Till }
+    stubTillApi(server)
+    setLanguage('en')
+    const user = userEvent.setup()
+    renderApp('/till')
+    const next = await screen.findByRole('button', { name: /^Payments taken now count on/ })
+    expect(read(next)).toBe(`Payments taken now count on: ${formatDate(tomorrow).replaceAll('\u00a0', ' ')}`)
+    server.till = { ...tillOf(tomorrow), closable: false }
+    await user.click(next)
+    expect(screen.getByRole('textbox', { name: /^Day/ })).toHaveValue(tomorrow.split('-').reverse().join('/'))
+    const taken = `${formatDate(today).replaceAll('\u00a0', ' ')}, 09:40`
+    await waitFor(() => expect(screen.getAllByRole('cell').map(read)).toContain(taken))
+    expect(screen.queryByRole('button', { name: 'Close day' })).toBeNull()
   })
 
   it('a day a colleague closed meanwhile says so and closes no more', async () => {

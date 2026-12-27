@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { Currency, MinorUnits } from './invoices.js'
 import { PAYMENT_MAX_MINOR, PaymentMethod } from './payments.js'
-import { PracticePath } from './practice.js'
+import { CalendarDay, PracticePath } from './practice.js'
 import { ClientName, StaffName } from './visits.js'
 
 /**
@@ -12,7 +12,7 @@ import { ClientName, StaffName } from './visits.js'
 /** GET /api/p/{practiceId}/till query. */
 export const TillQuery = z.object({
   /** The day, `YYYY-MM-DD` where the practice is; left out for today. */
-  day: z.iso.date().optional(),
+  day: CalendarDay.optional(),
 })
 export type TillQuery = z.infer<typeof TillQuery>
 
@@ -64,7 +64,7 @@ export type DayClosePath = z.infer<typeof DayClosePath>
 /** PUT /api/p/{practiceId}/till/closes/{closeId} request. */
 export const NewDayClose = z.object({
   /** The day to close: today, or one before it. */
-  day: z.iso.date(),
+  day: CalendarDay,
   /** The day's cash as the person read it; a payment taken since answers 409. */
   expectedCashMinor: MinorUnits,
   /** The cash in the till, without what is kept there overnight. */

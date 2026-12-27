@@ -1,6 +1,7 @@
 import { and, asc, desc, eq, isNull, lt, type SQL, sql } from 'drizzle-orm'
 import type { CurrencyCode } from '../../platform/db/domains.js'
-import { location, practiceDayOf, practiceToday, staffMember } from '../../platform/db/platform-tables.js'
+import { location, practiceDayOf, staffMember } from '../../platform/db/platform-tables.js'
+import { readPracticeToday } from '../../platform/practice-day.js'
 import { practiceContext } from '../../platform/request-context.js'
 import { currentReceipts } from './fiscal-receipts.js'
 import type { PaymentMethod } from './payments.js'
@@ -99,18 +100,10 @@ async function openDaysBefore(today: string): Promise<string[]> {
   return rows.map(({ day }) => day)
 }
 
-async function today(): Promise<string> {
-  const { db } = practiceContext()
-  const { rows } = await db.execute<{ day: string }>(sql`select ${practiceToday()}::text as day`)
-  const [row] = rows
-  if (!row) throw new Error('a practice without its settings')
-  return row.day
-}
-
 /** A day of the till, today when none is named. */
 export async function tillDay(named?: string): Promise<TillDay> {
   const { db, location: at } = practiceContext()
-  const now = await today()
+  const now = await readPracticeToday()
   const day = named ?? now
   const rows = await db
     .select({
@@ -170,7 +163,7 @@ export async function closeDay(input: {
     return same ? { status: 'closed', day } : { status: 'taken' }
   }
   if (await closeOf(day)) return { status: 'closed-already' }
-  if (day > (await today())) return { status: 'to-come' }
+  if (day > (await readPracticeToday())) return { status: 'to-come' }
   const totals = await totalsOf(day)
   if (totals.cash !== input.expectedCashMinor) return { status: 'cash-changed' }
   const inserted = await db
