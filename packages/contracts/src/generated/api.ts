@@ -919,6 +919,31 @@ export interface paths {
                                 treatment: string;
                                 recommendations: string;
                             };
+                            diagnoses: {
+                                /** Format: uuid */
+                                id: string;
+                                text: string;
+                                /** @enum {string} */
+                                kind: "working" | "definitive";
+                                /** Format: uuid */
+                                problemId: string | null;
+                            }[];
+                            amendments: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                section: "reasonForVisit" | "anamnesis" | "examination" | "diagnosis" | "treatment" | "recommendations" | "other";
+                                priorText: string;
+                                newText: string;
+                                reason: string;
+                                author: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    displayName: string;
+                                };
+                                /** Format: date-time */
+                                amendedAt: string;
+                            }[];
                         };
                     };
                 };
@@ -1498,6 +1523,324 @@ export interface paths {
             };
         };
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/p/{practiceId}/visits/{visitId}/diagnoses/{diagnosisId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Add a diagnosis to a draft visit
+         * @description Adds a diagnosis, preliminary or final, and with a problem id puts it on the patient's problem list as opened at this visit. The ids are UUID v7s the client generates: the same request again changes nothing.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header: {
+                    "vetora-location": string;
+                };
+                path: {
+                    practiceId: string;
+                    visitId: string;
+                    diagnosisId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        text: string;
+                        /** @enum {string} */
+                        kind: "working" | "definitive";
+                        /** Format: uuid */
+                        problemId: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description The visit's diagnoses */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            diagnoses: {
+                                /** Format: uuid */
+                                id: string;
+                                text: string;
+                                /** @enum {string} */
+                                kind: "working" | "definitive";
+                                /** Format: uuid */
+                                problemId: string | null;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Validation failed, or no location header or one not of this practice (problem details) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No session (problem details) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No such visit, or a cancelled one (problem details) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The visit is completed, or an id is another diagnosis or problem (problem details) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The practice is being updated (problem details) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/p/{practiceId}/visits/{visitId}/diagnoses/{diagnosisId}/remove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take a diagnosis off a draft visit
+         * @description The visit no longer lists it; the record keeps it, and a problem it opened stays on the list. Taking it off twice changes nothing.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "vetora-location": string;
+                };
+                path: {
+                    practiceId: string;
+                    visitId: string;
+                    diagnosisId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The visit's diagnoses */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            diagnoses: {
+                                /** Format: uuid */
+                                id: string;
+                                text: string;
+                                /** @enum {string} */
+                                kind: "working" | "definitive";
+                                /** Format: uuid */
+                                problemId: string | null;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Validation failed, or no location header or one not of this practice (problem details) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No session (problem details) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No such diagnosis of the visit (problem details) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The visit is completed (problem details naming the rule) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The practice is being updated (problem details) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/p/{practiceId}/visits/{visitId}/amendments/{amendmentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Amend a completed visit
+         * @description Says what a section of the note should have said, or adds what belongs to none, with why. The visit stays as it was completed; the note reads as it was last amended (CR-1). The text the person read goes with it, and the amendment is refused when the section says something else by now. The id is a UUID v7 the client generates: the same request again changes nothing.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header: {
+                    "vetora-location": string;
+                };
+                path: {
+                    practiceId: string;
+                    visitId: string;
+                    amendmentId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        section: "reasonForVisit" | "anamnesis" | "examination" | "diagnosis" | "treatment" | "recommendations" | "other";
+                        priorText: string;
+                        newText: string;
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The visit's amendments */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            amendments: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                section: "reasonForVisit" | "anamnesis" | "examination" | "diagnosis" | "treatment" | "recommendations" | "other";
+                                priorText: string;
+                                newText: string;
+                                reason: string;
+                                author: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    displayName: string;
+                                };
+                                /** Format: date-time */
+                                amendedAt: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Validation failed, or no location header or one not of this practice (problem details) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No session (problem details) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No such visit (problem details) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The section was amended since it was read, the visit is a draft or cancelled, or the id is another amendment (problem details) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The practice is being updated (problem details) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
         post?: never;
         delete?: never;
         options?: never;

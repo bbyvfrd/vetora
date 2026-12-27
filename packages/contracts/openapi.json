@@ -1741,6 +1741,103 @@
                         "treatment",
                         "recommendations"
                       ]
+                    },
+                    "diagnoses": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "text": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "working",
+                              "definitive"
+                            ]
+                          },
+                          "problemId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "uuid"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "text",
+                          "kind",
+                          "problemId"
+                        ]
+                      }
+                    },
+                    "amendments": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "section": {
+                            "type": "string",
+                            "enum": [
+                              "reasonForVisit",
+                              "anamnesis",
+                              "examination",
+                              "diagnosis",
+                              "treatment",
+                              "recommendations",
+                              "other"
+                            ]
+                          },
+                          "priorText": {
+                            "type": "string"
+                          },
+                          "newText": {
+                            "type": "string"
+                          },
+                          "reason": {
+                            "type": "string"
+                          },
+                          "author": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "displayName": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "displayName"
+                            ]
+                          },
+                          "amendedAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "section",
+                          "priorText",
+                          "newText",
+                          "reason",
+                          "author",
+                          "amendedAt"
+                        ]
+                      }
                     }
                   },
                   "required": [
@@ -1752,7 +1849,9 @@
                     "veterinarian",
                     "patient",
                     "owner",
-                    "note"
+                    "note",
+                    "diagnoses",
+                    "amendments"
                   ]
                 }
               }
@@ -2238,6 +2337,454 @@
           },
           "403": {
             "description": "Not a member, a practice not active, or an action the roles may not perform (problem details)"
+          },
+          "503": {
+            "description": "The practice is being updated (problem details)"
+          }
+        }
+      }
+    },
+    "/api/p/{practiceId}/visits/{visitId}/diagnoses/{diagnosisId}": {
+      "put": {
+        "summary": "Add a diagnosis to a draft visit",
+        "description": "Adds a diagnosis, preliminary or final, and with a problem id puts it on the patient's problem list as opened at this visit. The ids are UUID v7s the client generates: the same request again changes nothing.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "practiceId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "visitId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "diagnosisId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "vetora-location",
+            "in": "header"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "working",
+                      "definitive"
+                    ]
+                  },
+                  "problemId": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "format": "uuid"
+                  }
+                },
+                "required": [
+                  "text",
+                  "kind",
+                  "problemId"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The visit's diagnoses",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "diagnoses": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "text": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "working",
+                              "definitive"
+                            ]
+                          },
+                          "problemId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "uuid"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "text",
+                          "kind",
+                          "problemId"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "diagnoses"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed, or no location header or one not of this practice (problem details)"
+          },
+          "401": {
+            "description": "No session (problem details)"
+          },
+          "403": {
+            "description": "Not a member, a practice not active, or an action the roles may not perform (problem details)"
+          },
+          "404": {
+            "description": "No such visit, or a cancelled one (problem details)"
+          },
+          "409": {
+            "description": "The visit is completed, or an id is another diagnosis or problem (problem details)"
+          },
+          "503": {
+            "description": "The practice is being updated (problem details)"
+          }
+        }
+      }
+    },
+    "/api/p/{practiceId}/visits/{visitId}/diagnoses/{diagnosisId}/remove": {
+      "post": {
+        "summary": "Take a diagnosis off a draft visit",
+        "description": "The visit no longer lists it; the record keeps it, and a problem it opened stays on the list. Taking it off twice changes nothing.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "practiceId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "visitId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "diagnosisId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "vetora-location",
+            "in": "header"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The visit's diagnoses",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "diagnoses": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "text": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "working",
+                              "definitive"
+                            ]
+                          },
+                          "problemId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "uuid"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "text",
+                          "kind",
+                          "problemId"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "diagnoses"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed, or no location header or one not of this practice (problem details)"
+          },
+          "401": {
+            "description": "No session (problem details)"
+          },
+          "403": {
+            "description": "Not a member, a practice not active, or an action the roles may not perform (problem details)"
+          },
+          "404": {
+            "description": "No such diagnosis of the visit (problem details)"
+          },
+          "409": {
+            "description": "The visit is completed (problem details naming the rule)"
+          },
+          "503": {
+            "description": "The practice is being updated (problem details)"
+          }
+        }
+      }
+    },
+    "/api/p/{practiceId}/visits/{visitId}/amendments/{amendmentId}": {
+      "put": {
+        "summary": "Amend a completed visit",
+        "description": "Says what a section of the note should have said, or adds what belongs to none, with why. The visit stays as it was completed; the note reads as it was last amended (CR-1). The text the person read goes with it, and the amendment is refused when the section says something else by now. The id is a UUID v7 the client generates: the same request again changes nothing.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "practiceId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "visitId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "amendmentId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "vetora-location",
+            "in": "header"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "section": {
+                    "type": "string",
+                    "enum": [
+                      "reasonForVisit",
+                      "anamnesis",
+                      "examination",
+                      "diagnosis",
+                      "treatment",
+                      "recommendations",
+                      "other"
+                    ]
+                  },
+                  "priorText": {
+                    "type": "string",
+                    "maxLength": 20000
+                  },
+                  "newText": {
+                    "type": "string",
+                    "maxLength": 20000
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500
+                  }
+                },
+                "required": [
+                  "section",
+                  "priorText",
+                  "newText",
+                  "reason"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The visit's amendments",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "amendments": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "section": {
+                            "type": "string",
+                            "enum": [
+                              "reasonForVisit",
+                              "anamnesis",
+                              "examination",
+                              "diagnosis",
+                              "treatment",
+                              "recommendations",
+                              "other"
+                            ]
+                          },
+                          "priorText": {
+                            "type": "string"
+                          },
+                          "newText": {
+                            "type": "string"
+                          },
+                          "reason": {
+                            "type": "string"
+                          },
+                          "author": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "displayName": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "displayName"
+                            ]
+                          },
+                          "amendedAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "section",
+                          "priorText",
+                          "newText",
+                          "reason",
+                          "author",
+                          "amendedAt"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "amendments"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed, or no location header or one not of this practice (problem details)"
+          },
+          "401": {
+            "description": "No session (problem details)"
+          },
+          "403": {
+            "description": "Not a member, a practice not active, or an action the roles may not perform (problem details)"
+          },
+          "404": {
+            "description": "No such visit (problem details)"
+          },
+          "409": {
+            "description": "The section was amended since it was read, the visit is a draft or cancelled, or the id is another amendment (problem details)"
           },
           "503": {
             "description": "The practice is being updated (problem details)"

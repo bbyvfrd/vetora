@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { BreedNames, Names, PatientAlert } from './patients.js'
 import { CalendarDay, PracticeHeaders, PracticePath, VersionTag } from './practice.js'
-import { ClientName, StaffName } from './visits.js'
+import { ClientName, StaffName } from './visit-parts.js'
 
 /**
  * The Schedule (spec #79; ADR 0015): the vets, rooms and appointment types a booking is made of, and the appointments,

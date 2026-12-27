@@ -5,7 +5,7 @@ import { Currency, InvoicePath, InvoiceStatus, MinorUnits } from './invoices.js'
 import { PaymentMethod } from './payments.js'
 import { CalendarDay } from './practice.js'
 import { StockUnit } from './products.js'
-import { ClientName, StaffName } from './visits.js'
+import { ClientName, StaffName } from './visit-parts.js'
 
 /**
  * Sales over the counter (spec #75; docs/domain.md §2.3, BL-1; ADR 0014): an invoice with no visit, of products, to a

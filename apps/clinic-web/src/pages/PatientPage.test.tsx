@@ -547,6 +547,8 @@ describe('Where a patient is met (#84, seam 3)', () => {
     patient: { ...reks, alerts: [{ id: otitis.id, kind: 'contagious', text: 'parvovirus' }] },
     owner: { ...aysel, balance: null },
     note: { reasonForVisit: '', anamnesis: '', examination: '', diagnosis: '', treatment: '', recommendations: '' },
+    diagnoses: [],
+    amendments: [],
   }
 
   it('CR-6: the visit shows the alerts beside the name and the Problem list, and a problem resolved there names the visit', async () => {

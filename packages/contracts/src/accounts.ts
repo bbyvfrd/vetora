@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { Currency, MinorUnits } from './invoices.js'
 import { ClientDebt, ClientPath, FiscalReceiptNumber, PAYMENT_MAX_MINOR, PaymentMethod } from './payments.js'
 import { PracticePath } from './practice.js'
-import { ClientName, StaffName } from './visits.js'
+import { ClientName, StaffName } from './visit-parts.js'
 
 /**
  * A client's money without a visit (#62; spec #59, "Routes for the client", "`fiscal_receipt`"; stories 8 to 11; BL-4,

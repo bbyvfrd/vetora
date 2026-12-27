@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { Currency, MinorUnits } from './invoices.js'
 import { PAYMENT_MAX_MINOR, PaymentMethod } from './payments.js'
 import { CalendarDay, PracticePath } from './practice.js'
-import { ClientName, StaffName } from './visits.js'
+import { ClientName, StaffName } from './visit-parts.js'
 
 /**
  * The till (#64; spec #59, "`cash_day_close`"; stories 15 to 17; ADR 0012): what a location took on a day by method,

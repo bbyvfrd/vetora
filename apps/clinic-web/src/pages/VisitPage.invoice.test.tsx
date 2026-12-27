@@ -49,6 +49,8 @@ const visit: Visit = {
     balance: null,
   },
   note: { reasonForVisit: '', anamnesis: '', examination: '', diagnosis: '', treatment: '', recommendations: '' },
+  diagnoses: [],
+  amendments: [],
 }
 
 /** The price list: a consultation at 25,00 ₼ and a vaccination at 18,50 ₼, in minor units. */

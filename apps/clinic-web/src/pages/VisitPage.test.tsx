@@ -65,6 +65,8 @@ const draft: Visit = {
     balance: null,
   },
   note: emptyNote,
+  diagnoses: [],
+  amendments: [],
 }
 
 /** The visit page's words in each language, from the design system glossary and messages through packages/i18n. */

@@ -2,7 +2,9 @@ import { z } from 'zod'
 import { Registered } from './clients.js'
 import { ClientBalance, InvoiceState } from './invoices.js'
 import { BreedNames, Names, PatientAlert, Sex } from './patients.js'
-import { PracticeHeaders, PracticePath, VersionTag } from './practice.js'
+import { PracticeHeaders, VersionTag } from './practice.js'
+import { ClientName, StaffName } from './visit-parts.js'
+import { type AmendmentSection, VisitAmendment, VisitDiagnosis } from './visit-record.js'
 
 /**
  * A visit and its note (spec #18, "Visit and money behaviour": Start visit, the draft note's versioned save, Complete
@@ -11,10 +13,6 @@ import { PracticeHeaders, PracticePath, VersionTag } from './practice.js'
  * version it was made against in `If-Match` and is refused with 412 when another change came first (spec 0001, "API
  * conventions").
  */
-
-/** The path of a visit: its id, a UUID v7 the client generates when it starts the visit. */
-export const VisitPath = PracticePath.extend({ visitId: z.uuidv7() })
-export type VisitPath = z.infer<typeof VisitPath>
 
 /** The headers of a change to a visit: the practice's, and the version the change was made against. */
 export const VisitChangeHeaders = PracticeHeaders.extend({
@@ -50,17 +48,6 @@ export type VisitNote = z.infer<typeof VisitNote>
 export const VisitStatus = z.enum(['draft', 'finalised'])
 export type VisitStatus = z.infer<typeof VisitStatus>
 
-/** A staff member as a visit names them. */
-export const StaffName = z.object({ id: z.uuid(), displayName: z.string() })
-
-/** A client's name, as the clinic writes it: last name, first name, patronymic. */
-export const ClientName = z.object({
-  id: z.uuid(),
-  firstName: z.string().nullable(),
-  lastName: z.string().nullable(),
-  patronymic: z.string().nullable(),
-})
-
 /** GET /api/p/{practiceId}/visits/{visitId} response: the visit with what its patient header shows. */
 export const Visit = z.object({
   id: z.uuid(),
@@ -91,9 +78,20 @@ export const Visit = z.object({
     /** What the client owes across visits, read from their ledger (#26); null when nothing was ever charged. */
     balance: ClientBalance.nullable(),
   }),
+  /** As it was completed: `amendedNote()` says what it reads as now. */
   note: VisitNote,
+  diagnoses: z.array(VisitDiagnosis),
+  /** The oldest first; none on a draft. */
+  amendments: z.array(VisitAmendment),
 })
 export type Visit = z.infer<typeof Visit>
+
+/** What a completed visit's note reads as: each section as it was last amended (CR-1). */
+export function amendedNote({ note, amendments }: Pick<Visit, 'note' | 'amendments'>): VisitNote {
+  const amended = new Map<AmendmentSection, string>(amendments.map(({ section, newText }) => [section, newText]))
+  amended.delete('other')
+  return { ...note, ...Object.fromEntries(amended) }
+}
 
 /** What a change to a visit answers: its new version. */
 export const VisitVersion = z.object({ version: z.number().int().positive() })

@@ -32,6 +32,7 @@ import { problem } from '../platform/problem.js'
 import type { Env } from './env.js'
 import { practiceRoute, refusals } from './practice-context.js'
 import { register } from './registration.js'
+import { amendmentList, diagnosisList } from './visit-record.js'
 
 /**
  * A visit and its note (#22; spec #18, "Visit and money behaviour": Start visit, the draft note's versioned save,
@@ -215,10 +216,12 @@ export const putVisit: RouteHandler<typeof startVisitRoute, Env> = async (c) => 
 export const getVisit: RouteHandler<typeof visitRoute, Env> = async (c) => {
   const visit = await readEncounter(c.req.valid('param').visitId)
   if (!visit) return problem(c, 404, 'No such visit')
-  const [patient, owner, balances] = await Promise.all([
+  const [patient, owner, balances, diagnoses, amendments] = await Promise.all([
     patientCard(visit.patientId),
     clientCard(visit.clientId),
     clientBalances([visit.clientId]),
+    diagnosisList(visit.id),
+    amendmentList(visit.id),
   ])
   // The keys hold the two rows, which are never deleted (IN-6).
   if (!patient || !owner) throw new Error('a visit names a patient or a client that is not there')
@@ -231,6 +234,8 @@ export const getVisit: RouteHandler<typeof visitRoute, Env> = async (c) => {
       startedAt: visit.startedAt.toISOString(),
       finalisedAt: visit.finalisedAt?.toISOString() ?? null,
       patient,
+      diagnoses,
+      amendments,
       owner: { ...owner, balance: balance ? { ...balance, amountMinor: Number(balance.amountMinor) } : null },
     },
     200,

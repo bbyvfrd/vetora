@@ -1,6 +1,8 @@
 import { and, asc, desc, eq, inArray, isNull, max, ne, or } from 'drizzle-orm'
 import { staffMember } from '../../platform/db/platform-tables.js'
 import { practiceContext } from '../../platform/request-context.js'
+import { amendmentsOf } from './amendments.js'
+import { diagnosesOf } from './diagnoses.js'
 import { clinicalObservation, encounter } from './schema.js'
 
 /**
@@ -8,7 +10,10 @@ import { clinicalObservation, encounter } from './schema.js'
  * whichever location: the record follows the animal (PT-1). A cancelled visit reads as gone, and its weights with it.
  */
 
-/** The patient's visits, the newest first. */
+/**
+ * The patient's visits, the newest first, each with its reason and its diagnosis as they read now: as they were last
+ * amended (CR-1), else its diagnoses as a list, else the note's text.
+ */
 export async function visitsOf(patientId: string) {
   const { db } = practiceContext()
   const rows = await db
@@ -25,13 +30,22 @@ export async function visitsOf(patientId: string) {
     .innerJoin(staffMember, eq(staffMember.id, encounter.veterinarianId))
     .where(and(eq(encounter.patientId, patientId), ne(encounter.status, 'discarded')))
     .orderBy(desc(encounter.startedAt), desc(encounter.id))
+  const ids = rows.map(({ id }) => id)
+  const [amendments, diagnoses] = await Promise.all([amendmentsOf(ids), diagnosesOf(ids)])
+  const amended = (id: string, section: string) =>
+    amendments.get(id)?.findLast((amendment) => amendment.section === section)?.newText
+  const listed = (id: string) =>
+    diagnoses
+      .get(id)
+      ?.map(({ text }) => text)
+      .join(', ')
   return rows.map(({ status, veterinarianId, veterinarianName, reasonForVisit, diagnosis, ...visit }) => ({
     ...visit,
     // The cancelled ones were filtered out above.
     status: status as 'draft' | 'finalised',
     veterinarian: { id: veterinarianId, displayName: veterinarianName },
-    reasonForVisit: reasonForVisit ?? '',
-    diagnosis: diagnosis ?? '',
+    reasonForVisit: amended(visit.id, 'reasonForVisit') ?? reasonForVisit ?? '',
+    diagnosis: amended(visit.id, 'diagnosis') ?? listed(visit.id) ?? diagnosis ?? '',
   }))
 }
 

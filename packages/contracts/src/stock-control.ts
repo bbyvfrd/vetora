@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { PracticePath } from './practice.js'
 import { Batch } from './products.js'
 import { STOCK_QUANTITY_MAX, StockProduct, stockQuantity } from './stock.js'
-import { StaffName } from './visits.js'
+import { StaffName } from './visit-parts.js'
 
 /**
  * Keeping the stock right (spec #68; ADR 0013): the places it is kept in, moving part of a batch to another, writing

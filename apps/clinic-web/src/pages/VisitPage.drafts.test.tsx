@@ -78,6 +78,8 @@ const draftOf = (note: VisitNote = emptyNote, version = 1): Visit => ({
     balance: null,
   },
   note,
+  diagnoses: [],
+  amendments: [],
 })
 
 /** The words these tests read, from the design system's messages and glossary through packages/i18n. */

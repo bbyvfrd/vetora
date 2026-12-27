@@ -5,7 +5,9 @@ import { Language } from './me.js'
 import { ALERT_KINDS, BreedNames, LifeStatus, Names, PatientAlert, PatientPath, Sex } from './patients.js'
 import { CalendarDay } from './practice.js'
 import { AppointmentStatus } from './schedule.js'
-import { ClientName, StaffName, VisitStatus } from './visits.js'
+import { ClientName, StaffName } from './visit-parts.js'
+import { DIAGNOSIS_TEXT_MAX } from './visit-record.js'
+import { VisitStatus } from './visits.js'
 
 /**
  * An animal's page (spec #83; CR-6, PT-1, PT-4): the patients a text finds, and everything about one of them but its
@@ -52,8 +54,8 @@ export const PROBLEM_STATUSES = ['active', 'resolved'] as const
 export const ProblemStatus = z.enum(PROBLEM_STATUSES)
 export type ProblemStatus = z.infer<typeof ProblemStatus>
 
-/** The longest a problem's title, its note, and an alert may be. */
-export const PROBLEM_TITLE_MAX = 200
+/** The longest a problem's title, which may be a diagnosis's words, its note, and an alert may be. */
+export const PROBLEM_TITLE_MAX = DIAGNOSIS_TEXT_MAX
 export const PROBLEM_NOTE_MAX = 2000
 /** Short enough to read at a glance beside the animal's name. */
 export const ALERT_TEXT_MAX = 120

@@ -1,0 +1,1156 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "fc81b7e3-0b33-4f75-9b98-6f03210d7041",
+  "prevIds": [
+    "32b836bf-fa5d-4f56-b6e1-5af59d48dc20"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "encounter_amendment"
+      ],
+      "writes": [
+        "s|tbl|public.encounter_amendment",
+        "n|tbl|public.encounter_amendment",
+        "e|tbl|public.encounter_amendment",
+        "n|rel|public.encounter_amendment",
+        "n|type|public.encounter_amendment",
+        "n|rel|public.encounter_amendment_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "encounter_diagnosis"
+      ],
+      "writes": [
+        "s|tbl|public.encounter_diagnosis",
+        "n|tbl|public.encounter_diagnosis",
+        "e|tbl|public.encounter_diagnosis",
+        "n|rel|public.encounter_diagnosis",
+        "n|type|public.encounter_diagnosis",
+        "n|rel|public.encounter_diagnosis_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "encounter_amendment",
+        "encounter_amendment_encounter_idx"
+      ],
+      "writes": [
+        "s|idx|public.encounter_amendment_encounter_idx",
+        "n|idx|public.encounter_amendment_encounter_idx",
+        "e|idx|public.encounter_amendment_encounter_idx",
+        "n|rel|public.encounter_amendment_encounter_idx"
+      ],
+      "reads": [
+        "n|tbl|public.encounter_amendment",
+        "n|sch|public",
+        "n|col|public.encounter_amendment.encounter_id",
+        "n|col|public.encounter_amendment.amended_at"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "encounter_amendment",
+        "encounter_amendment_author_idx"
+      ],
+      "writes": [
+        "s|idx|public.encounter_amendment_author_idx",
+        "n|idx|public.encounter_amendment_author_idx",
+        "e|idx|public.encounter_amendment_author_idx",
+        "n|rel|public.encounter_amendment_author_idx"
+      ],
+      "reads": [
+        "n|tbl|public.encounter_amendment",
+        "n|sch|public",
+        "n|col|public.encounter_amendment.author_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "encounter_amendment",
+        "encounter_amendment_reported_by_idx"
+      ],
+      "writes": [
+        "s|idx|public.encounter_amendment_reported_by_idx",
+        "n|idx|public.encounter_amendment_reported_by_idx",
+        "e|idx|public.encounter_amendment_reported_by_idx",
+        "n|rel|public.encounter_amendment_reported_by_idx"
+      ],
+      "reads": [
+        "n|tbl|public.encounter_amendment",
+        "n|sch|public",
+        "n|col|public.encounter_amendment.reported_by_client_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "encounter_diagnosis",
+        "encounter_diagnosis_encounter_idx"
+      ],
+      "writes": [
+        "s|idx|public.encounter_diagnosis_encounter_idx",
+        "n|idx|public.encounter_diagnosis_encounter_idx",
+        "e|idx|public.encounter_diagnosis_encounter_idx",
+        "n|rel|public.encounter_diagnosis_encounter_idx"
+      ],
+      "reads": [
+        "n|tbl|public.encounter_diagnosis",
+        "n|sch|public",
+        "n|col|public.encounter_diagnosis.encounter_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "encounter_diagnosis",
+        "encounter_diagnosis_problem_idx"
+      ],
+      "writes": [
+        "s|idx|public.encounter_diagnosis_problem_idx",
+        "n|idx|public.encounter_diagnosis_problem_idx",
+        "e|idx|public.encounter_diagnosis_problem_idx",
+        "n|rel|public.encounter_diagnosis_problem_idx"
+      ],
+      "reads": [
+        "n|tbl|public.encounter_diagnosis",
+        "n|sch|public",
+        "n|col|public.encounter_diagnosis.patient_problem_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "patient_problem",
+        "patient_problem_id_patient_idx"
+      ],
+      "writes": [
+        "s|idx|public.patient_problem_id_patient_idx",
+        "n|idx|public.patient_problem_id_patient_idx",
+        "e|idx|public.patient_problem_id_patient_idx",
+        "n|rel|public.patient_problem_id_patient_idx"
+      ],
+      "reads": [
+        "n|tbl|public.patient_problem",
+        "n|sch|public",
+        "n|col|public.patient_problem.id",
+        "n|col|public.patient_problem.patient_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "encounter_amendment"
+      ],
+      "writes": [
+        "s|fk|public.encounter_amendment.encounter_amendment_encounter_id_encounter_id_fkey",
+        "n|fk|public.encounter_amendment.encounter_amendment_encounter_id_encounter_id_fkey",
+        "e|fk|public.encounter_amendment.encounter_amendment_encounter_id_encounter_id_fkey",
+        "n|con|public.encounter_amendment.encounter_amendment_encounter_id_encounter_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.encounter_amendment",
+        "n|sch|public",
+        "n|tbl|public.encounter",
+        "n|sch|public",
+        "n|col|public.encounter_amendment.encounter_id",
+        "n|col|public.encounter.id",
+        "e|uniqueness|public.encounter.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "encounter_amendment"
+      ],
+      "writes": [
+        "s|fk|public.encounter_amendment.encounter_amendment_author_id_staff_member_id_fkey",
+        "n|fk|public.encounter_amendment.encounter_amendment_author_id_staff_member_id_fkey",
+        "e|fk|public.encounter_amendment.encounter_amendment_author_id_staff_member_id_fkey",
+        "n|con|public.encounter_amendment.encounter_amendment_author_id_staff_member_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.encounter_amendment",
+        "n|sch|public",
+        "n|tbl|public.staff_member",
+        "n|sch|public",
+        "n|col|public.encounter_amendment.author_id",
+        "n|col|public.staff_member.id",
+        "e|uniqueness|public.staff_member.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "encounter_amendment"
+      ],
+      "writes": [
+        "s|fk|public.encounter_amendment.encounter_amendment_created_by_staff_member_id_fkey",
+        "n|fk|public.encounter_amendment.encounter_amendment_created_by_staff_member_id_fkey",
+        "e|fk|public.encounter_amendment.encounter_amendment_created_by_staff_member_id_fkey",
+        "n|con|public.encounter_amendment.encounter_amendment_created_by_staff_member_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.encounter_amendment",
+        "n|sch|public",
+        "n|tbl|public.staff_member",
+        "n|sch|public",
+        "n|col|public.encounter_amendment.created_by",
+        "n|col|public.staff_member.id",
+        "e|uniqueness|public.staff_member.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "encounter_amendment"
+      ],
+      "writes": [
+        "s|fk|public.encounter_amendment.encounter_amendment_updated_by_staff_member_id_fkey",
+        "n|fk|public.encounter_amendment.encounter_amendment_updated_by_staff_member_id_fkey",
+        "e|fk|public.encounter_amendment.encounter_amendment_updated_by_staff_member_id_fkey",
+        "n|con|public.encounter_amendment.encounter_amendment_updated_by_staff_member_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.encounter_amendment",
+        "n|sch|public",
+        "n|tbl|public.staff_member",
+        "n|sch|public",
+        "n|col|public.encounter_amendment.updated_by",
+        "n|col|public.staff_member.id",
+        "e|uniqueness|public.staff_member.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "encounter_diagnosis"
+      ],
+      "writes": [
+        "s|fk|public.encounter_diagnosis.encounter_diagnosis_created_by_staff_member_id_fkey",
+        "n|fk|public.encounter_diagnosis.encounter_diagnosis_created_by_staff_member_id_fkey",
+        "e|fk|public.encounter_diagnosis.encounter_diagnosis_created_by_staff_member_id_fkey",
+        "n|con|public.encounter_diagnosis.encounter_diagnosis_created_by_staff_member_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.encounter_diagnosis",
+        "n|sch|public",
+        "n|tbl|public.staff_member",
+        "n|sch|public",
+        "n|col|public.encounter_diagnosis.created_by",
+        "n|col|public.staff_member.id",
+        "e|uniqueness|public.staff_member.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "encounter_diagnosis"
+      ],
+      "writes": [
+        "s|fk|public.encounter_diagnosis.encounter_diagnosis_updated_by_staff_member_id_fkey",
+        "n|fk|public.encounter_diagnosis.encounter_diagnosis_updated_by_staff_member_id_fkey",
+        "e|fk|public.encounter_diagnosis.encounter_diagnosis_updated_by_staff_member_id_fkey",
+        "n|con|public.encounter_diagnosis.encounter_diagnosis_updated_by_staff_member_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.encounter_diagnosis",
+        "n|sch|public",
+        "n|tbl|public.staff_member",
+        "n|sch|public",
+        "n|col|public.encounter_diagnosis.updated_by",
+        "n|col|public.staff_member.id",
+        "e|uniqueness|public.staff_member.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "encounter_diagnosis"
+      ],
+      "writes": [
+        "s|fk|public.encounter_diagnosis.encounter_diagnosis_encounter_patient_fkey",
+        "n|fk|public.encounter_diagnosis.encounter_diagnosis_encounter_patient_fkey",
+        "e|fk|public.encounter_diagnosis.encounter_diagnosis_encounter_patient_fkey",
+        "n|con|public.encounter_diagnosis.encounter_diagnosis_encounter_patient_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.encounter_diagnosis",
+        "n|sch|public",
+        "n|tbl|public.encounter",
+        "n|sch|public",
+        "n|col|public.encounter_diagnosis.encounter_id",
+        "n|col|public.encounter_diagnosis.patient_id",
+        "n|col|public.encounter.id",
+        "n|col|public.encounter.patient_id",
+        "e|uniqueness|public.encounter.id.patient_id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "encounter_amendment",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "encounter_diagnosis",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "encounter_amendment",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "encounter_amendment",
+        "name": "encounter_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "encounter_amendment",
+        "name": "section",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "encounter_amendment",
+        "name": "prior_text",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "encounter_amendment",
+        "name": "new_text",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "encounter_amendment",
+        "name": "reported_by_client_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "encounter_amendment",
+        "name": "reason",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "encounter_amendment",
+        "name": "author_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "encounter_amendment",
+        "name": "amended_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "encounter_amendment",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "encounter_amendment",
+        "name": "created_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "encounter_amendment",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "encounter_amendment",
+        "name": "updated_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "encounter_amendment",
+        "name": "version",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "1",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "encounter_diagnosis",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "encounter_diagnosis",
+        "name": "encounter_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "encounter_diagnosis",
+        "name": "patient_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "encounter_diagnosis",
+        "name": "text",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "encounter_diagnosis",
+        "name": "kind",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "encounter_diagnosis",
+        "name": "patient_problem_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "encounter_diagnosis",
+        "name": "removed_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "encounter_diagnosis",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "encounter_diagnosis",
+        "name": "created_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "encounter_diagnosis",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "encounter_diagnosis",
+        "name": "updated_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "encounter_diagnosis",
+        "name": "version",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "1",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "encounter_amendment",
+        "name": "encounter_amendment_encounter_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "encounter_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "amended_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "encounter_amendment",
+        "name": "encounter_amendment_author_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "author_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "encounter_amendment",
+        "name": "encounter_amendment_reported_by_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "reported_by_client_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "encounter_diagnosis",
+        "name": "encounter_diagnosis_encounter_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "encounter_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "encounter_diagnosis",
+        "name": "encounter_diagnosis_problem_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "patient_problem_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "patient_problem",
+        "name": "patient_problem_id_patient_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "patient_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "encounter_amendment",
+        "name": "encounter_amendment_encounter_id_encounter_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "encounter_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "encounter",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "encounter_amendment",
+        "name": "encounter_amendment_author_id_staff_member_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "author_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "staff_member",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "encounter_amendment",
+        "name": "encounter_amendment_created_by_staff_member_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "created_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "staff_member",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "encounter_amendment",
+        "name": "encounter_amendment_updated_by_staff_member_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "updated_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "staff_member",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "encounter_diagnosis",
+        "name": "encounter_diagnosis_created_by_staff_member_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "created_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "staff_member",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "encounter_diagnosis",
+        "name": "encounter_diagnosis_updated_by_staff_member_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "updated_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "staff_member",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "encounter_diagnosis",
+        "name": "encounter_diagnosis_encounter_patient_fkey",
+        "nameExplicit": true,
+        "columns": [
+          "encounter_id",
+          "patient_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "encounter",
+        "columnsTo": [
+          "id",
+          "patient_id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "encounter_amendment",
+        "name": "encounter_amendment_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "encounter_diagnosis",
+        "name": "encounter_diagnosis_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "encounter_amendment",
+        "name": "encounter_amendment_section_check",
+        "value": "\"section\" in ('reasonForVisit', 'anamnesis', 'examination', 'diagnosis', 'treatment', 'recommendations', 'other')",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "encounter_amendment",
+        "name": "encounter_amendment_reason_check",
+        "value": "\"reason\" ~ '\\S'",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "encounter_amendment",
+        "name": "encounter_amendment_text_check",
+        "value": "\"new_text\" ~ '\\S' or \"section\" not in ('reasonForVisit', 'other')",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "encounter_amendment",
+        "name": "encounter_amendment_reporter_check",
+        "value": "\"reported_by_client_id\" is not null or \"section\" not in ('reasonForVisit', 'anamnesis')",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "encounter_diagnosis",
+        "name": "encounter_diagnosis_text_check",
+        "value": "\"text\" ~ '\\S'",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "encounter_diagnosis",
+        "name": "encounter_diagnosis_kind_check",
+        "value": "\"kind\" in ('working', 'definitive')",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

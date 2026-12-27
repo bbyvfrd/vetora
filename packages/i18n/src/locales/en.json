@@ -419,6 +419,12 @@
     },
     "clientPatients": {
       "title": "No patients"
+    },
+    "diagnoses": {
+      "title": "No diagnoses"
+    },
+    "amendments": {
+      "title": "No amendments"
     }
   },
   "error": {
@@ -622,7 +628,13 @@
     "deathDate": "The date of death cannot be in the future",
     "owner": "Choose the new owner",
     "birthBeforeDeath": "The date of birth cannot be after the date of death",
-    "deathBetween": "The date of death cannot be before the date of birth or in the future"
+    "deathBetween": "The date of death cannot be before the date of birth or in the future",
+    "diagnosis": "Enter the diagnosis",
+    "amendment": {
+      "blank": "Enter the text",
+      "unchanged": "The text is the same as in the note: change it",
+      "reason": "Enter the reason for the amendment"
+    }
   },
   "unit": {
     "kg": "kg",
@@ -785,6 +797,12 @@
     "alert": {
       "set": "Alert added",
       "cleared": "Alert cleared"
+    },
+    "diagnosis": {
+      "added": "Diagnosis added"
+    },
+    "amendment": {
+      "saved": "Amendment saved"
     }
   },
   "warning": {
@@ -1110,5 +1128,29 @@
   "chart": {
     "chart": "Chart",
     "table": "Table"
+  },
+  "diagnosis": {
+    "list": "Diagnoses",
+    "add": "Add diagnosis",
+    "kindTitle": "Kind of diagnosis",
+    "kind": {
+      "working": "Preliminary",
+      "definitive": "Final"
+    },
+    "toProblems": "Add to the problem list too"
+  },
+  "amendment": {
+    "list": "Amendments to the note",
+    "add": "Amend note",
+    "section": "Section",
+    "other": "Addition",
+    "amended": "{{section}} (amended)",
+    "now": "The note says now",
+    "text": "New text",
+    "reason": "Reason for the amendment",
+    "reasonHint": "For example: the dose was written wrong",
+    "before": "Earlier text",
+    "why": "Reason",
+    "explain": "The note of a completed visit does not change: the amendment is kept beside it, with who made it and why."
   }
 }

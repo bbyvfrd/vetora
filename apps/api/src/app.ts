@@ -191,6 +191,14 @@ import {
 } from './http/stock-control.js'
 import { closeDayRoute, getTill, putDayClose, tillRoute } from './http/till.js'
 import {
+  addDiagnosisRoute,
+  amendRoute,
+  postRemoveDiagnosis,
+  putAmendment,
+  putDiagnosis,
+  removeDiagnosisRoute,
+} from './http/visit-record.js'
+import {
   cancelRoute,
   completeRoute,
   getVisit,
@@ -263,6 +271,9 @@ app.openapi(noteRoute, putNote)
 app.openapi(completeRoute, postComplete)
 app.openapi(cancelRoute, postCancel)
 app.openapi(visitsTodayRoute, getVisitsToday)
+app.openapi(addDiagnosisRoute, putDiagnosis)
+app.openapi(removeDiagnosisRoute, postRemoveDiagnosis)
+app.openapi(amendRoute, putAmendment)
 app.openapi(recordObservationRoute, putObservation)
 app.openapi(visitObservationsRoute, getVisitObservations)
 app.openapi(lastWeightRoute, getLastWeight)

@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from '@tansta
 import { Link, useNavigate } from '@tanstack/react-router'
 import {
   actionOfReading,
+  amendedNote,
   can,
   type Me,
   NewObservation,
@@ -43,7 +44,9 @@ import { fullName } from '../names'
 import { meQuery } from '../session'
 import { practiceToday, wallClock } from '../time'
 import { weightIn, weightParts } from '../units'
+import { AmendmentsCard } from './AmendmentsCard'
 import { balanceText } from './balance'
+import { DiagnosesCard } from './DiagnosesCard'
 import { GivenCard } from './GivenCard'
 import { VisitInvoiceCard } from './InvoiceCard'
 import { PrescriptionCards } from './PrescriptionCard'
@@ -59,7 +62,8 @@ import { TakePaymentDialog } from './TakePaymentDialog'
  * without it the field says so and takes the focus, and nothing typed is lost. Once completed the note is read only.
  * Above the sections, the vital signs (#23; stories 39 to 42): each reading saved when its field is left, a new reading
  * for each new value, the last weight and its date under the weight; a receptionist records the weight and reads the
- * rest. Under the note, the Given in the room card (#46, `GivenCard.tsx`), the Prescription card (#43,
+ * rest. Under the note, once the visit is completed, what was amended since (#86, `AmendmentsCard.tsx`), then the
+ * Diagnoses (#86, `DiagnosesCard.tsx`), the Problem list, the Given in the room card (#46, `GivenCard.tsx`), the Prescription card (#43,
  * `PrescriptionCard.tsx`) and the invoice card (#25, `InvoiceCard.tsx`); Cancel visit is refused once its invoice is
  * issued, something was given, or while a prescription is issued.
  * While anything on the invoice is unpaid, Take payment opens its dialog (#26, `TakePaymentDialog.tsx`; stories 62 to
@@ -636,9 +640,13 @@ function VisitWork({ me, visit, observations, kept, back }: VisitWorkProps) {
     },
   }
   const facts = patientFacts(t, i18n.language, patient, practiceToday(zone))
-  const sections: NoteSection[] = SECTIONS.map((id) => ({
+  const amended = new Set<string>(visit.amendments.map(({ section }) => section))
+  const written = draft ? note.values : amendedNote(visit)
+  // A completed visit whose diagnoses are listed does not say that none was recorded.
+  const shown = SECTIONS.filter((id) => draft || id !== 'diagnosis' || written[id] || visit.diagnoses.length === 0)
+  const sections: NoteSection[] = shown.map((id) => ({
     id,
-    label: t(`visit.section.${id}`),
+    label: amended.has(id) ? t('amendment.amended', { section: t(`visit.section.${id}`) }) : t(`visit.section.${id}`),
     required: id === 'reasonForVisit',
     rows: id === 'examination' ? 3 : undefined,
     error: id === 'reasonForVisit' && reasonMissing ? t('field.reasonForVisit') : undefined,
@@ -775,7 +783,8 @@ function VisitWork({ me, visit, observations, kept, back }: VisitWorkProps) {
             onVitalChange={(id, value) => vitals.change(id as VitalKind, value)}
             onVitalBlur={(id) => vitals.leave(id as VitalKind)}
             sections={sections}
-            values={note.values}
+            // A completed note reads as it was last amended (CR-1); the history is in the card under it.
+            values={written}
             onChange={(id, value) => {
               note.change(id as (typeof SECTIONS)[number], value)
               if (id === 'reasonForVisit' && value.trim() !== '') setReasonMissing(false)
@@ -788,6 +797,8 @@ function VisitWork({ me, visit, observations, kept, back }: VisitWorkProps) {
             labels={labels}
           />
         </div>
+        <AmendmentsCard me={me} visit={visit} />
+        <DiagnosesCard me={me} visit={visit} />
         <ProblemsCard
           me={me}
           patientId={patient.id}

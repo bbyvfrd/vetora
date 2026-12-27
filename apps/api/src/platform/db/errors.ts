@@ -57,6 +57,8 @@ export const ruleErrors = {
   'vetora.needs_prescription': 'VT024',
   /** Spec 0002, "State machines"; ADR 0015: an appointment or an arrival put in a status that does not follow its own (check_move()). */
   'vetora.wrong_move': 'VT025',
+  /** CR-1, ADR 0016: an amendment of a visit that is still a draft, or was cancelled (check_amendment()). */
+  'vetora.not_finalised': 'VT026',
 } as const satisfies Record<`vetora.${string}`, `VT${string}`>
 
 /**

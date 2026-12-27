@@ -415,6 +415,12 @@
     },
     "clientPatients": {
       "title": "Pasiyent yoxdur"
+    },
+    "diagnoses": {
+      "title": "Diaqnoz yoxdur"
+    },
+    "amendments": {
+      "title": "Düzəliş yoxdur"
     }
   },
   "error": {
@@ -618,7 +624,13 @@
     "deathDate": "Ölüm tarixi gələcəkdə ola bilməz",
     "owner": "Yeni sahibi seçin",
     "birthBeforeDeath": "Doğum tarixi ölüm tarixindən sonra ola bilməz",
-    "deathBetween": "Ölüm tarixi doğum tarixindən əvvəl və ya gələcəkdə ola bilməz"
+    "deathBetween": "Ölüm tarixi doğum tarixindən əvvəl və ya gələcəkdə ola bilməz",
+    "diagnosis": "Diaqnozu yazın",
+    "amendment": {
+      "blank": "Mətni yazın",
+      "unchanged": "Mətn qeyddəki kimidir: dəyişiklik edin",
+      "reason": "Düzəlişin səbəbini yazın"
+    }
   },
   "unit": {
     "kg": "kq",
@@ -781,6 +793,12 @@
     "alert": {
       "set": "Xüsusi qeyd əlavə olundu",
       "cleared": "Xüsusi qeyd silindi"
+    },
+    "diagnosis": {
+      "added": "Diaqnoz əlavə edildi"
+    },
+    "amendment": {
+      "saved": "Düzəliş yadda saxlanıldı"
     }
   },
   "warning": {
@@ -1106,5 +1124,29 @@
   "chart": {
     "chart": "Qrafik",
     "table": "Cədvəl"
+  },
+  "diagnosis": {
+    "list": "Diaqnozlar",
+    "add": "Diaqnoz əlavə et",
+    "kindTitle": "Diaqnozun növü",
+    "kind": {
+      "working": "İlkin",
+      "definitive": "Yekun"
+    },
+    "toProblems": "Problem siyahısına da əlavə et"
+  },
+  "amendment": {
+    "list": "Qeydə düzəlişlər",
+    "add": "Qeydə düzəliş et",
+    "section": "Bölmə",
+    "other": "Əlavə qeyd",
+    "amended": "{{section}} (düzəliş edilib)",
+    "now": "Hazırda qeyddə",
+    "text": "Yeni mətn",
+    "reason": "Düzəlişin səbəbi",
+    "reasonHint": "Məsələn: doza səhv yazılıb",
+    "before": "Əvvəlki mətn",
+    "why": "Səbəb",
+    "explain": "Tamamlanmış qəbulun qeydi dəyişmir: düzəliş onun yanında, müəllifi və səbəbi ilə saxlanılır."
   }
 }

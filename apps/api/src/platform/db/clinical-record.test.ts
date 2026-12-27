@@ -530,4 +530,119 @@ describe.skipIf(!databaseTestsEnabled())('the care relationship and the visit (#
       )
     })
   })
+
+  describe('its diagnoses and amendments (#86; ADR 0016)', () => {
+    /** Run one statement as `actor`; what it was refused with, a rule or a constraint, or undefined. */
+    const refusedAs = (actor: string, sql: string, values: unknown[]) =>
+      asPractice(app, practice, (client) => client.query(sql, values), { actor }).then(
+        () => undefined,
+        (error: { constraint?: string }) => ruleOf(error) ?? error.constraint ?? String(error),
+      )
+    const diagnose = (visitId: string, patientId: string, problemId: string | null = null) =>
+      refusedAs(
+        staff.assistant,
+        `insert into ${schema}.encounter_diagnosis (encounter_id, patient_id, text, kind, patient_problem_id)
+         values ($1, $2, 'Otitis externa', 'working', $3)`,
+        [visitId, patientId, problemId],
+      )
+    const amend = (visitId: string, over: Record<string, unknown> = {}, actor = staff.vet) => {
+      const row = { section: 'treatment', new_text: 'Meloxicam', reason: 'Wrong dose', author_id: actor, ...over }
+      const names = Object.keys(row)
+      return refusedAs(
+        actor,
+        `insert into ${schema}.encounter_amendment (encounter_id, ${names.join(', ')})
+         values ($1, ${names.map((_, index) => `$${index + 2}`).join(', ')})`,
+        [visitId, ...Object.values(row)],
+      )
+    }
+    const completed = async () => {
+      const visit = await draftVisit()
+      await finalise(visit.visitId, staff.vet, await relationship(visit.patientId, staff.vet))
+      return visit
+    }
+    const trail = async (visitId: string) =>
+      (
+        await migrator.query<{ prior_text: string | null; new_text: string }>(
+          `select prior_text, new_text from ${schema}.encounter_amendment where encounter_id = $1 order by amended_at`,
+          [visitId],
+        )
+      ).rows.map(({ prior_text, new_text }) => [prior_text, new_text])
+
+    it('AC-2, CR-1: a diagnosis is added and taken off once while the visit is a draft, and freezes with it', async () => {
+      const { visitId, patientId } = await draftVisit()
+      expect(await diagnose(visitId, patientId)).toBeUndefined()
+      const off = `update ${schema}.encounter_diagnosis set removed_at = now() where encounter_id = $1`
+      expect(await refusedAs(staff.vet, off, [visitId])).toBeUndefined()
+      expect(await refusedAs(staff.vet, off, [visitId])).toBe('vetora.set_once')
+      expect(await diagnose(visitId, (await draftVisit()).patientId)).toBe('encounter_diagnosis_encounter_patient_fkey')
+
+      const over = await completed()
+      expect(await diagnose(over.visitId, over.patientId)).toBe('vetora.frozen_record')
+      const kept = await draftVisit()
+      await diagnose(kept.visitId, kept.patientId)
+      await finalise(kept.visitId, staff.vet, await relationship(kept.patientId, staff.vet))
+      expect(await refusedAs(staff.vet, off, [kept.visitId])).toBe('vetora.frozen_record')
+    })
+
+    it('CR-6: a diagnosis names only a problem of its own patient', async () => {
+      const { visitId, patientId } = await draftVisit()
+      const problemOf = async (patient: string) =>
+        (
+          await asPractice(app, practice, (client) =>
+            client.query<{ id: string }>(
+              `insert into ${schema}.patient_problem (patient_id, title) values ($1, 'Otitis externa') returning id`,
+              [patient],
+            ),
+          )
+        ).rows[0]?.id as string
+      expect(await diagnose(visitId, patientId, await problemOf((await draftVisit()).patientId))).toBe(
+        'encounter_diagnosis_problem_patient_fkey',
+      )
+      expect(await diagnose(visitId, patientId, await problemOf(patientId))).toBeUndefined()
+    })
+
+    it('CR-1: only a completed visit is amended, by the acting vet, and an amendment never changes', async () => {
+      const draft = await draftVisit()
+      expect(await amend(draft.visitId)).toBe('vetora.not_finalised')
+      await refusedAs(staff.vet, `update ${schema}.encounter set status = 'discarded' where id = $1`, [draft.visitId])
+      expect(await amend(draft.visitId)).toBe('vetora.not_finalised')
+
+      const { visitId } = await completed()
+      expect(await amend(visitId, {}, staff.assistant)).toBe('vetora.not_veterinarian')
+      expect(await amend(visitId, { author_id: staff.otherVet })).toBe('vetora.not_veterinarian')
+      expect(await amend(visitId, {}, staff.otherVet)).toBeUndefined()
+      expect(
+        await refusedAs(staff.vet, `update ${schema}.encounter_amendment set reason = 'x' where encounter_id = $1`, [
+          visitId,
+        ]),
+      ).toMatch(/permission denied/)
+    })
+
+    it('CR-1: the earlier text is what the section said, whatever is sent, and two at once each follow the other', async () => {
+      const { visitId, clientId } = await completed()
+      const reason = { section: 'reasonForVisit', reported_by_client_id: clientId }
+      expect(
+        await amend(visitId, { ...reason, new_text: 'Not eating for a week', prior_text: 'Forged' }),
+      ).toBeUndefined()
+      expect(await trail(visitId)).toEqual([['Not eating since yesterday', 'Not eating for a week']])
+
+      const texts = ['One', 'Two', 'Three', 'Four']
+      const answers = await Promise.all(texts.map((new_text) => amend(visitId, { ...reason, new_text })))
+      expect(answers).toEqual(texts.map(() => undefined))
+      const all = await trail(visitId)
+      expect(all.slice(1).map(([prior]) => prior)).toEqual(all.slice(0, -1).map(([, text]) => text))
+    })
+
+    it('CR-5: an amended reason or history names who told it, and a visit is never left without a reason', async () => {
+      const { visitId, clientId } = await completed()
+      expect(await amend(visitId, { section: 'anamnesis' })).toBe('encounter_amendment_reporter_check')
+      expect(await amend(visitId, { section: 'anamnesis', reported_by_client_id: clientId })).toBeUndefined()
+      expect(await amend(visitId, { section: 'reasonForVisit', new_text: ' ', reported_by_client_id: clientId })).toBe(
+        'encounter_amendment_text_check',
+      )
+      expect(await amend(visitId, { section: 'other', new_text: '' })).toBe('encounter_amendment_text_check')
+      expect(await amend(visitId, { reason: ' ' })).toBe('encounter_amendment_reason_check')
+      expect(await amend(visitId, { new_text: '' })).toBeUndefined()
+    })
+  })
 })

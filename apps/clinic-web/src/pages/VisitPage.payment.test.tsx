@@ -59,6 +59,8 @@ function visitOf(status: Visit['status'], owedMinor: number | null): Visit {
       treatment: '',
       recommendations: '',
     },
+    diagnoses: [],
+    amendments: [],
   }
 }
 

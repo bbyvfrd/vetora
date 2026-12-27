@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { Descriptions } from './descriptions.js'
 import { CalendarDay, PracticePath } from './practice.js'
 import { Batch, StockUnit } from './products.js'
-import { ClientName, StaffName } from './visits.js'
+import { ClientName, StaffName } from './visit-parts.js'
 
 /**
  * The controlled drug register (docs/domain.md §8.3: RX-2, RX-4; ADR 0011; spec #54, "Contracts and routes"; stories 10
