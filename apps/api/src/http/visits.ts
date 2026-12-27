@@ -27,6 +27,7 @@ import {
   visitsToday,
 } from '../modules/clinical-record/index.js'
 import { isAlive, patientCard, patientNames } from '../modules/patient/index.js'
+import { endRecheck } from '../modules/preventive-care/index.js'
 import { beginHouseCall, callIn, type Turn, turnUndone, walkStraightIn } from '../modules/scheduling/index.js'
 import { problem } from '../platform/problem.js'
 import type { Env } from './env.js'
@@ -126,7 +127,7 @@ export const cancelRoute = createRoute({
   middleware: [practiceRoute('conductEncounter')],
   summary: 'Cancel a draft visit',
   description:
-    'Discards a draft visit opened by mistake, against the version in If-Match, with its draft prescription and its draft invoice; a completed one is refused, and so is one with an issued prescription or whose invoice is issued.',
+    'Discards a draft visit opened by mistake, against the version in If-Match, with its draft prescription, its draft invoice and the recheck it asked for; a completed one is refused, and so is one with an issued prescription or whose invoice is issued.',
   request: { params: VisitPath, headers: VisitChangeHeaders },
   responses: {
     200: { description: 'Cancelled', content: { 'application/json': { schema: VisitVersion } } },
@@ -271,6 +272,7 @@ export const postCancel: RouteHandler<typeof cancelRoute, Env> = async (c) => {
   const outcome = await cancelEncounter(visitId, versionOfTag(c.req.valid('header')['if-match']))
   // The answer rolls the request back, the visit with it (practice-routes.md, "The answer decides the transaction").
   if (outcome.status === 'invoiced') return problem(c, 409, "The visit's invoice is issued")
+  if (outcome.status === 'changed') await endRecheck(visitId, 'cancelled')
   return changed(c, outcome)
 }
 

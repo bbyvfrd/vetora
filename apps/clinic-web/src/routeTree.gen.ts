@@ -18,6 +18,7 @@ import { Route as AppStatusRouteImport } from './routes/_app/status'
 import { Route as AppTillRouteImport } from './routes/_app/till'
 import { Route as AppClientsIndexRouteImport } from './routes/_app/clients/index'
 import { Route as AppClientsClientIdRouteImport } from './routes/_app/clients/$clientId'
+import { Route as AppDueIndexRouteImport } from './routes/_app/due/index'
 import { Route as AppDueProtocolsRouteImport } from './routes/_app/due/protocols'
 import { Route as AppPatientsIndexRouteImport } from './routes/_app/patients/index'
 import { Route as AppPatientsPatientIdRouteImport } from './routes/_app/patients/$patientId'
@@ -76,6 +77,11 @@ const AppClientsIndexRoute = AppClientsIndexRouteImport.update({
 const AppClientsClientIdRoute = AppClientsClientIdRouteImport.update({
   id: '/clients/$clientId',
   path: '/clients/$clientId',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppDueIndexRoute = AppDueIndexRouteImport.update({
+  id: '/due/',
+  path: '/due/',
   getParentRoute: () => AppRoute,
 } as any)
 const AppDueProtocolsRoute = AppDueProtocolsRouteImport.update({
@@ -173,6 +179,7 @@ export interface FileRoutesByFullPath {
   '/visits/$visitId': typeof AppVisitsVisitIdRoute
   '/visits/new': typeof AppVisitsNewRoute
   '/clients/': typeof AppClientsIndexRoute
+  '/due/': typeof AppDueIndexRoute
   '/patients/': typeof AppPatientsIndexRoute
   '/sales/': typeof AppSalesIndexRoute
   '/schedule/': typeof AppScheduleIndexRoute
@@ -198,6 +205,7 @@ export interface FileRoutesByTo {
   '/visits/$visitId': typeof AppVisitsVisitIdRoute
   '/visits/new': typeof AppVisitsNewRoute
   '/clients': typeof AppClientsIndexRoute
+  '/due': typeof AppDueIndexRoute
   '/patients': typeof AppPatientsIndexRoute
   '/sales': typeof AppSalesIndexRoute
   '/schedule': typeof AppScheduleIndexRoute
@@ -225,6 +233,7 @@ export interface FileRoutesById {
   '/_app/visits/$visitId': typeof AppVisitsVisitIdRoute
   '/_app/visits/new': typeof AppVisitsNewRoute
   '/_app/clients/': typeof AppClientsIndexRoute
+  '/_app/due/': typeof AppDueIndexRoute
   '/_app/patients/': typeof AppPatientsIndexRoute
   '/_app/sales/': typeof AppSalesIndexRoute
   '/_app/schedule/': typeof AppScheduleIndexRoute
@@ -252,6 +261,7 @@ export interface FileRouteTypes {
     | '/visits/$visitId'
     | '/visits/new'
     | '/clients/'
+    | '/due/'
     | '/patients/'
     | '/sales/'
     | '/schedule/'
@@ -277,6 +287,7 @@ export interface FileRouteTypes {
     | '/visits/$visitId'
     | '/visits/new'
     | '/clients'
+    | '/due'
     | '/patients'
     | '/sales'
     | '/schedule'
@@ -303,6 +314,7 @@ export interface FileRouteTypes {
     | '/_app/visits/$visitId'
     | '/_app/visits/new'
     | '/_app/clients/'
+    | '/_app/due/'
     | '/_app/patients/'
     | '/_app/sales/'
     | '/_app/schedule/'
@@ -378,6 +390,13 @@ declare module '@tanstack/react-router' {
       path: '/clients/$clientId'
       fullPath: '/clients/$clientId'
       preLoaderRoute: typeof AppClientsClientIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/due/': {
+      id: '/_app/due/'
+      path: '/due'
+      fullPath: '/due/'
+      preLoaderRoute: typeof AppDueIndexRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/due/protocols': {
@@ -506,6 +525,7 @@ interface AppRouteChildren {
   AppVisitsVisitIdRoute: typeof AppVisitsVisitIdRoute
   AppVisitsNewRoute: typeof AppVisitsNewRoute
   AppClientsIndexRoute: typeof AppClientsIndexRoute
+  AppDueIndexRoute: typeof AppDueIndexRoute
   AppPatientsIndexRoute: typeof AppPatientsIndexRoute
   AppSalesIndexRoute: typeof AppSalesIndexRoute
   AppScheduleIndexRoute: typeof AppScheduleIndexRoute
@@ -531,6 +551,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppVisitsVisitIdRoute: AppVisitsVisitIdRoute,
   AppVisitsNewRoute: AppVisitsNewRoute,
   AppClientsIndexRoute: AppClientsIndexRoute,
+  AppDueIndexRoute: AppDueIndexRoute,
   AppPatientsIndexRoute: AppPatientsIndexRoute,
   AppSalesIndexRoute: AppSalesIndexRoute,
   AppScheduleIndexRoute: AppScheduleIndexRoute,

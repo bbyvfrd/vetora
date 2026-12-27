@@ -4,6 +4,7 @@ CREATE TABLE "due_item" (
 	"protocol_id" uuid,
 	"record_id" uuid,
 	"source_encounter_id" uuid,
+	"reason" text,
 	"due_on" date NOT NULL,
 	"status" text DEFAULT 'due' NOT NULL,
 	"appointment_id" uuid,
@@ -17,6 +18,7 @@ CREATE TABLE "due_item" (
 	"version" integer DEFAULT 1 NOT NULL,
 	CONSTRAINT "due_item_status_check" CHECK ("status" in ('due', 'contacted', 'booked', 'declined', 'done', 'cancelled')),
 	CONSTRAINT "due_item_source_check" CHECK (("protocol_id" is null) = ("record_id" is null) and ("protocol_id" is null) = ("source_encounter_id" is not null)),
+	CONSTRAINT "due_item_reason_check" CHECK ("reason" is null or "source_encounter_id" is not null),
 	CONSTRAINT "due_item_booked_check" CHECK ("status" <> 'booked' or "appointment_id" is not null),
 	CONSTRAINT "due_item_handled_check" CHECK (("handled_by" is null) = ("handled_at" is null))
 );
@@ -126,6 +128,9 @@ CREATE TRIGGER "audit_row" AFTER INSERT OR UPDATE OR DELETE ON "preventive_recor
 CREATE TRIGGER "set_updated_at" BEFORE INSERT OR UPDATE ON "due_item" FOR EACH ROW EXECUTE FUNCTION "set_updated_at"();
 --> statement-breakpoint
 CREATE TRIGGER "audit_row" AFTER INSERT OR UPDATE OR DELETE ON "due_item" FOR EACH ROW EXECUTE FUNCTION "audit_row"();
+--> statement-breakpoint
+-- The due list, live with the Schedule, whose appointments it books.
+CREATE TRIGGER "tell_change" AFTER INSERT OR UPDATE ON "due_item" FOR EACH STATEMENT EXECUTE FUNCTION "tell_change"('schedule');
 --> statement-breakpoint
 -- The set once class (table-classes.ts).
 CREATE TRIGGER "set_once" BEFORE UPDATE ON "preventive_record" FOR EACH ROW EXECUTE FUNCTION "set_once"('removed_at', 'removed_by');

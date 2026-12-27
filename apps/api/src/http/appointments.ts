@@ -24,6 +24,7 @@ import type { Context } from 'hono'
 import { clientCard, clientNames } from '../modules/client/index.js'
 import { visitOfAppointment } from '../modules/clinical-record/index.js'
 import { patientCard, patientNames } from '../modules/patient/index.js'
+import { bookDue } from '../modules/preventive-care/index.js'
 import {
   type AppointmentChange,
   appointmentsBetween,
@@ -141,7 +142,7 @@ export const bookRoute = createRoute({
   middleware: [practiceRoute('keepSchedule')],
   summary: 'Book an appointment',
   description:
-    "Books a registered client and patient at the request's location, unconfirmed: the type sets how long it lasts and whether it takes a room, the first free one when none is named. The id is a UUID v7 the client generates: the same request again changes nothing.",
+    "Books a registered client and patient at the request's location, unconfirmed: the type sets how long it lasts and whether it takes a room, the first free one when none is named. With a due item of the patient's, that one is booked by it. The id is a UUID v7 the client generates: the same request again changes nothing.",
   request: {
     params: AppointmentPath,
     headers: PracticeHeaders,
@@ -150,7 +151,7 @@ export const bookRoute = createRoute({
   responses: {
     200: changed,
     409: {
-      description: `${planRefusals}; the patient is not the client's, or the id is another appointment, or this one asked for otherwise`,
+      description: `${planRefusals}; the patient is not the client's, or the due item is not the patient's, or the id is another appointment, or this one asked for otherwise`,
     },
     ...refusals,
   },
@@ -324,6 +325,10 @@ export const putAppointment: RouteHandler<typeof bookRoute, Env> = async (c) => 
     case 'refused':
       return refused(c, outcome.refused)
     case 'booked':
+      if (input.dueItemId && !(await bookDue(input.dueItemId, input.patientId, id))) {
+        return problem(c, 409, 'The patient is not due for this')
+      }
+      return c.json({ id, version: outcome.version }, 200)
     case 'existing':
       return c.json({ id, version: outcome.version }, 200)
   }

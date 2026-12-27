@@ -29,6 +29,7 @@ import {
 } from '../modules/preventive-care/index.js'
 import { problem } from '../platform/problem.js'
 import { practiceContext } from '../platform/request-context.js'
+import { dueItems } from './due.js'
 import type { Env } from './env.js'
 import { practiceRoute, refusals } from './practice-context.js'
 
@@ -62,7 +63,11 @@ export const patientPreventiveRoute = createRoute({
 
 /** What an animal was given on a schedule and is due for, as the contract writes it. */
 async function preventiveBody(patientId: string, speciesId: string): Promise<PatientPreventive> {
-  const [records, due, protocols] = await Promise.all([recordsOf(patientId), dueOf(patientId), protocolsFor(speciesId)])
+  const [records, due, protocols] = await Promise.all([
+    recordsOf(patientId),
+    dueOf(patientId).then(dueItems),
+    protocolsFor(speciesId),
+  ])
   const medicines = await whatWasGiven(records.flatMap(({ given }) => given?.administrationId ?? []))
   return {
     records: records.map(({ given, elsewhere, ...record }) => {

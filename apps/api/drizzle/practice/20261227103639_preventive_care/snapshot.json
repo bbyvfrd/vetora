@@ -2,7 +2,7 @@
   "type": "diff",
   "version": "9",
   "dialect": "postgres",
-  "id": "7f2ae33e-c4e8-4e1c-9e66-694f30796c1c",
+  "id": "823812a2-f5ec-4136-b3ae-52028eeec496",
   "prevIds": [
     "c0d6276c-920b-4b69-a6bf-f8ee017ebd4d"
   ],
@@ -832,6 +832,22 @@
         "table": "due_item",
         "name": "source_encounter_id",
         "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "due_item",
+        "name": "reason",
+        "type": "text",
         "typeSchema": null,
         "notNull": false,
         "dimensions": 0,
@@ -2357,6 +2373,16 @@
         "table": "due_item",
         "name": "due_item_source_check",
         "value": "(\"protocol_id\" is null) = (\"record_id\" is null) and (\"protocol_id\" is null) = (\"source_encounter_id\" is not null)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "due_item",
+        "name": "due_item_reason_check",
+        "value": "\"reason\" is null or \"source_encounter_id\" is not null",
         "entityType": "checks"
       }
     },

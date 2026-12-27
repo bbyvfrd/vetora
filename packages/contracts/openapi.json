@@ -2094,7 +2094,7 @@
     "/api/p/{practiceId}/visits/{visitId}/cancel": {
       "post": {
         "summary": "Cancel a draft visit",
-        "description": "Discards a draft visit opened by mistake, against the version in If-Match, with its draft prescription and its draft invoice; a completed one is refused, and so is one with an issued prescription or whose invoice is issued.",
+        "description": "Discards a draft visit opened by mistake, against the version in If-Match, with its draft prescription, its draft invoice and the recheck it asked for; a completed one is refused, and so is one with an issued prescription or whose invoice is issued.",
         "parameters": [
           {
             "schema": {
@@ -4805,7 +4805,7 @@
       },
       "put": {
         "summary": "Book an appointment",
-        "description": "Books a registered client and patient at the request's location, unconfirmed: the type sets how long it lasts and whether it takes a room, the first free one when none is named. The id is a UUID v7 the client generates: the same request again changes nothing.",
+        "description": "Books a registered client and patient at the request's location, unconfirmed: the type sets how long it lasts and whether it takes a room, the first free one when none is named. With a due item of the patient's, that one is booked by it. The id is a UUID v7 the client generates: the same request again changes nothing.",
         "parameters": [
           {
             "schema": {
@@ -4880,6 +4880,10 @@
                   "patientId": {
                     "type": "string",
                     "format": "uuid"
+                  },
+                  "dueItemId": {
+                    "type": "string",
+                    "format": "uuid"
                   }
                 },
                 "required": [
@@ -4932,7 +4936,7 @@
             "description": "Not a member, a practice not active, or an action the roles may not perform (problem details)"
           },
           "409": {
-            "description": "The vet or the room is booked at that time (`taken`), no room is free (`none_free`), the day is over (`past`), or the type, the vet or the room is not offered (`not_offered`), each beside its field; the patient is not the client's, or the id is another appointment, or this one asked for otherwise"
+            "description": "The vet or the room is booked at that time (`taken`), no room is free (`none_free`), the day is over (`past`), or the type, the vet or the room is not offered (`not_offered`), each beside its field; the patient is not the client's, or the due item is not the patient's, or the id is another appointment, or this one asked for otherwise"
           },
           "503": {
             "description": "The practice is being updated (problem details)"
@@ -14401,8 +14405,15 @@
                             "type": "string",
                             "format": "uuid"
                           },
+                          "version": {
+                            "type": "integer",
+                            "exclusiveMinimum": 0
+                          },
                           "protocol": {
-                            "type": "object",
+                            "type": [
+                              "object",
+                              "null"
+                            ],
                             "properties": {
                               "id": {
                                 "type": "string",
@@ -14451,15 +14462,109 @@
                               "name"
                             ]
                           },
+                          "recheck": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "visitId": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "reason": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "visitId",
+                              "reason"
+                            ]
+                          },
                           "dueOn": {
                             "type": "string",
                             "format": "date"
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "due",
+                              "contacted",
+                              "booked"
+                            ]
+                          },
+                          "handled": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "by": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "displayName": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "displayName"
+                                ]
+                              },
+                              "at": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "note": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "by",
+                              "at",
+                              "note"
+                            ]
+                          },
+                          "appointment": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "startsAt": {
+                                "type": "string",
+                                "format": "date-time"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "startsAt"
+                            ]
                           }
                         },
                         "required": [
                           "id",
+                          "version",
                           "protocol",
-                          "dueOn"
+                          "recheck",
+                          "dueOn",
+                          "status",
+                          "handled",
+                          "appointment"
                         ]
                       }
                     },
@@ -14896,8 +15001,15 @@
                             "type": "string",
                             "format": "uuid"
                           },
+                          "version": {
+                            "type": "integer",
+                            "exclusiveMinimum": 0
+                          },
                           "protocol": {
-                            "type": "object",
+                            "type": [
+                              "object",
+                              "null"
+                            ],
                             "properties": {
                               "id": {
                                 "type": "string",
@@ -14946,15 +15058,109 @@
                               "name"
                             ]
                           },
+                          "recheck": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "visitId": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "reason": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "visitId",
+                              "reason"
+                            ]
+                          },
                           "dueOn": {
                             "type": "string",
                             "format": "date"
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "due",
+                              "contacted",
+                              "booked"
+                            ]
+                          },
+                          "handled": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "by": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "displayName": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "displayName"
+                                ]
+                              },
+                              "at": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "note": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "by",
+                              "at",
+                              "note"
+                            ]
+                          },
+                          "appointment": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "startsAt": {
+                                "type": "string",
+                                "format": "date-time"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "startsAt"
+                            ]
                           }
                         },
                         "required": [
                           "id",
+                          "version",
                           "protocol",
-                          "dueOn"
+                          "recheck",
+                          "dueOn",
+                          "status",
+                          "handled",
+                          "appointment"
                         ]
                       }
                     },
@@ -15352,8 +15558,15 @@
                             "type": "string",
                             "format": "uuid"
                           },
+                          "version": {
+                            "type": "integer",
+                            "exclusiveMinimum": 0
+                          },
                           "protocol": {
-                            "type": "object",
+                            "type": [
+                              "object",
+                              "null"
+                            ],
                             "properties": {
                               "id": {
                                 "type": "string",
@@ -15402,15 +15615,109 @@
                               "name"
                             ]
                           },
+                          "recheck": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "visitId": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "reason": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "visitId",
+                              "reason"
+                            ]
+                          },
                           "dueOn": {
                             "type": "string",
                             "format": "date"
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "due",
+                              "contacted",
+                              "booked"
+                            ]
+                          },
+                          "handled": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "by": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "displayName": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "displayName"
+                                ]
+                              },
+                              "at": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "note": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "by",
+                              "at",
+                              "note"
+                            ]
+                          },
+                          "appointment": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "startsAt": {
+                                "type": "string",
+                                "format": "date-time"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "startsAt"
+                            ]
                           }
                         },
                         "required": [
                           "id",
+                          "version",
                           "protocol",
-                          "dueOn"
+                          "recheck",
+                          "dueOn",
+                          "status",
+                          "handled",
+                          "appointment"
                         ]
                       }
                     },
@@ -15533,6 +15840,962 @@
           },
           "404": {
             "description": "No such record of the patient (problem details)"
+          },
+          "503": {
+            "description": "The practice is being updated (problem details)"
+          }
+        }
+      }
+    },
+    "/api/p/{practiceId}/due": {
+      "get": {
+        "summary": "What is due",
+        "description": "What the living patients are due for from one day to another and nobody has finished, the first due first: vaccinations, dewormings, parasite treatments and rechecks, each with the owner as of today and their phone, and what was last done about it. One whose appointment was cancelled, missed, or is over without it is due again.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "practiceId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "required": true,
+            "name": "from",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "required": true,
+            "name": "until",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "vetora-location",
+            "in": "header"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "What is due",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "version": {
+                            "type": "integer",
+                            "exclusiveMinimum": 0
+                          },
+                          "protocol": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "vaccine",
+                                  "deworming",
+                                  "parasite"
+                                ]
+                              },
+                              "name": {
+                                "type": "object",
+                                "properties": {
+                                  "az": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "ru": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "en": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "az",
+                                  "ru",
+                                  "en"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "kind",
+                              "name"
+                            ]
+                          },
+                          "recheck": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "visitId": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "reason": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "visitId",
+                              "reason"
+                            ]
+                          },
+                          "dueOn": {
+                            "type": "string",
+                            "format": "date"
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "due",
+                              "contacted",
+                              "booked"
+                            ]
+                          },
+                          "handled": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "by": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "displayName": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "displayName"
+                                ]
+                              },
+                              "at": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "note": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "by",
+                              "at",
+                              "note"
+                            ]
+                          },
+                          "appointment": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "startsAt": {
+                                "type": "string",
+                                "format": "date-time"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "startsAt"
+                            ]
+                          },
+                          "patient": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "species": {
+                                "type": "object",
+                                "properties": {
+                                  "az": {
+                                    "type": "string"
+                                  },
+                                  "ru": {
+                                    "type": "string"
+                                  },
+                                  "en": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "az",
+                                  "ru",
+                                  "en"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "name",
+                              "species"
+                            ]
+                          },
+                          "client": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "firstName": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "lastName": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "patronymic": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "phone": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "firstName",
+                              "lastName",
+                              "patronymic",
+                              "phone"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "version",
+                          "protocol",
+                          "recheck",
+                          "dueOn",
+                          "status",
+                          "handled",
+                          "appointment",
+                          "patient",
+                          "client"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed, or no location header or one not of this practice (problem details)"
+          },
+          "401": {
+            "description": "No session (problem details)"
+          },
+          "403": {
+            "description": "Not a member, a practice not active, or an action the roles may not perform (problem details)"
+          },
+          "503": {
+            "description": "The practice is being updated (problem details)"
+          }
+        }
+      }
+    },
+    "/api/p/{practiceId}/due/{dueItemId}": {
+      "put": {
+        "summary": "Say what became of something due",
+        "description": "The client was contacted, declined, or it is done, with a note, as the person says now, against the version in If-Match. Declined or done, it leaves the list.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "practiceId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "dueItemId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "vetora-location",
+            "in": "header"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^\"[1-9]\\d*\"$"
+            },
+            "required": true,
+            "name": "if-match",
+            "in": "header"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "contacted",
+                      "declined",
+                      "done"
+                    ]
+                  },
+                  "note": {
+                    "type": "string",
+                    "maxLength": 500
+                  }
+                },
+                "required": [
+                  "status",
+                  "note"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Its version",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "version": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "version"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed, or no location header or one not of this practice (problem details)"
+          },
+          "401": {
+            "description": "No session (problem details)"
+          },
+          "403": {
+            "description": "Not a member, a practice not active, or an action the roles may not perform (problem details)"
+          },
+          "404": {
+            "description": "No such item, or it is finished (problem details)"
+          },
+          "409": {
+            "description": "It is booked: the appointment is cancelled first (problem details)"
+          },
+          "412": {
+            "description": "The item changed since it was read (problem details)"
+          },
+          "503": {
+            "description": "The practice is being updated (problem details)"
+          }
+        }
+      }
+    },
+    "/api/p/{practiceId}/visits/{visitId}/recheck": {
+      "get": {
+        "summary": "The recheck a visit asks for",
+        "description": "By when, what for, and what was done about it; null when none is asked for, or it took place.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "practiceId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "visitId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "vetora-location",
+            "in": "header"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The recheck, until it is done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "recheck": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "version": {
+                          "type": "integer",
+                          "exclusiveMinimum": 0
+                        },
+                        "protocol": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "vaccine",
+                                "deworming",
+                                "parasite"
+                              ]
+                            },
+                            "name": {
+                              "type": "object",
+                              "properties": {
+                                "az": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "ru": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "en": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "az",
+                                "ru",
+                                "en"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "kind",
+                            "name"
+                          ]
+                        },
+                        "recheck": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "visitId": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "reason": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "visitId",
+                            "reason"
+                          ]
+                        },
+                        "dueOn": {
+                          "type": "string",
+                          "format": "date"
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "due",
+                            "contacted",
+                            "booked"
+                          ]
+                        },
+                        "handled": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "by": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                },
+                                "displayName": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "displayName"
+                              ]
+                            },
+                            "at": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "note": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "by",
+                            "at",
+                            "note"
+                          ]
+                        },
+                        "appointment": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "startsAt": {
+                              "type": "string",
+                              "format": "date-time"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "startsAt"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "version",
+                        "protocol",
+                        "recheck",
+                        "dueOn",
+                        "status",
+                        "handled",
+                        "appointment"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "recheck"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed, or no location header or one not of this practice (problem details)"
+          },
+          "401": {
+            "description": "No session (problem details)"
+          },
+          "403": {
+            "description": "Not a member, a practice not active, or an action the roles may not perform (problem details)"
+          },
+          "404": {
+            "description": "No such visit, or a cancelled one (problem details)"
+          },
+          "503": {
+            "description": "The practice is being updated (problem details)"
+          }
+        }
+      },
+      "put": {
+        "summary": "Ask for a recheck",
+        "description": "Writes the recheck as it should stand, or takes it off with null, also once the visit is completed: it is a plan and not part of the record. A visit asks for one at most.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "practiceId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "visitId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "vetora-location",
+            "in": "header"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "recheck": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "properties": {
+                      "dueOn": {
+                        "type": "string",
+                        "format": "date"
+                      },
+                      "reason": {
+                        "type": "string",
+                        "maxLength": 500
+                      }
+                    },
+                    "required": [
+                      "dueOn",
+                      "reason"
+                    ]
+                  }
+                },
+                "required": [
+                  "recheck"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The recheck, until it is done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "recheck": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "version": {
+                          "type": "integer",
+                          "exclusiveMinimum": 0
+                        },
+                        "protocol": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "vaccine",
+                                "deworming",
+                                "parasite"
+                              ]
+                            },
+                            "name": {
+                              "type": "object",
+                              "properties": {
+                                "az": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "ru": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "en": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "az",
+                                "ru",
+                                "en"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "kind",
+                            "name"
+                          ]
+                        },
+                        "recheck": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "visitId": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "reason": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "visitId",
+                            "reason"
+                          ]
+                        },
+                        "dueOn": {
+                          "type": "string",
+                          "format": "date"
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "due",
+                            "contacted",
+                            "booked"
+                          ]
+                        },
+                        "handled": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "by": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                },
+                                "displayName": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "displayName"
+                              ]
+                            },
+                            "at": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "note": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "by",
+                            "at",
+                            "note"
+                          ]
+                        },
+                        "appointment": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "startsAt": {
+                              "type": "string",
+                              "format": "date-time"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "startsAt"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "version",
+                        "protocol",
+                        "recheck",
+                        "dueOn",
+                        "status",
+                        "handled",
+                        "appointment"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "recheck"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed, or no location header or one not of this practice (problem details)"
+          },
+          "401": {
+            "description": "No session (problem details)"
+          },
+          "403": {
+            "description": "Not a member, a practice not active, or an action the roles may not perform (problem details)"
+          },
+          "404": {
+            "description": "No such visit, or a cancelled one (problem details)"
+          },
+          "409": {
+            "description": "The patient is recorded as dead (problem details naming `deceased`)"
           },
           "503": {
             "description": "The practice is being updated (problem details)"

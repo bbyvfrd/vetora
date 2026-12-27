@@ -63,6 +63,16 @@ import {
   getDrugRegister,
 } from './http/controlled-drugs.js'
 import { dispenseRoute, getUsableLots, putDispense, usableLotsRoute } from './http/dispenses.js'
+import {
+  changeRecheckRoute,
+  dueListRoute,
+  getDueList,
+  getRecheck,
+  markDueRoute,
+  putDueMark,
+  putRecheck,
+  recheckRoute,
+} from './http/due.js'
 import type { Env } from './http/env.js'
 import { eventsRoute, getEvents } from './http/events.js'
 import {
@@ -351,6 +361,10 @@ app.openapi(patientLifeRoute, putPatientLife)
 app.openapi(patientPreventiveRoute, getPatientPreventive)
 app.openapi(recordElsewhereRoute, putElsewhere)
 app.openapi(takeOffRoute, postTakeOff)
+app.openapi(dueListRoute, getDueList)
+app.openapi(markDueRoute, putDueMark)
+app.openapi(recheckRoute, getRecheck)
+app.openapi(changeRecheckRoute, putRecheck)
 app.openapi(protocolsRoute, getProtocols)
 app.openapi(addProtocolRoute, putProtocol)
 app.openapi(changeProtocolRoute, putProtocolEntry)

@@ -5,6 +5,7 @@ import { Banner, Button, FormActions, PageBody, PageHeader, Skeleton, toast } fr
 import { type MouseEvent, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api } from '../api/client'
+import { preventiveQuery } from '../api/patients'
 import { practiceParams } from '../api/practice'
 import { scheduleKey, scheduleSetupQuery } from '../api/schedule'
 import { uuidv7 } from '../ids'
@@ -12,6 +13,7 @@ import { meQuery } from '../session'
 import { practiceToday } from '../time'
 import { AppointmentDrawer } from './AppointmentDrawer'
 import { AppointmentForm } from './AppointmentForm'
+import { dueName } from './due-item'
 import { LoadProblem } from './load-problem'
 import { PatientPicker, type Picked } from './PatientPicker'
 import { PickedPatient } from './PickedPatient'
@@ -27,40 +29,47 @@ function firstVet({ veterinarians }: ScheduleSetup, named: string | undefined, m
 
 /**
  * New appointment (#80; spec #79, story 1): whom it is for, found by phone or registered, then what it is. It opens on
- * the day, time and vet pressed on the Schedule, or for the patient whose page it was opened from. Booking goes under an id made with the page, so a second try books once.
+ * the day, time and vet pressed on the Schedule, or for the patient whose page it was opened from. From the
+ * due list it books what is due, its reason the visit's, and goes back there (#93). Booking goes under an id made with the page, so a second try books once.
  */
 export function NewAppointmentPage() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const formId = useId()
   const { data: me } = useSuspenseQuery(meQuery)
-  const { day, time, vet, patient } = route.useSearch()
+  const { day, time, vet, patient, due } = route.useSearch()
   const setup = useQuery(scheduleSetupQuery(me))
   const { picked, pending, pick, unpick } = usePicked(me, patient)
   const [appointmentId] = useState(uuidv7)
+  const care = useQuery({ ...preventiveQuery(me, patient ?? ''), enabled: due !== undefined && patient !== undefined })
+  /** What it is booked for, while it is still due and for the patient it was opened for. */
+  const dueItem = picked?.patient.id === patient ? care.data?.due.find(({ id }) => id === due) : undefined
   /** What an earlier try booked, whose answer was lost: said once the next one asks for something else. */
   const [earlier, setEarlier] = useState<'booked' | 'opened'>()
 
   const toSchedule = (shown = day) => navigate({ to: '/schedule', search: { day: shown } })
+  const goBack = (shown = day) => (due ? navigate({ to: '/due' }) : toSchedule(shown))
   const book = useMutation({
     mutationFn: ({ plan, whom }: { plan: AppointmentPlan; whom: Picked }) =>
       api.PUT('/api/p/{practiceId}/appointments/{appointmentId}', {
         params: { ...practiceParams(me), path: { practiceId: me.practice.id, appointmentId } },
-        body: { ...plan, clientId: whom.client.id, patientId: whom.patient.id },
+        body: { ...plan, clientId: whom.client.id, patientId: whom.patient.id, dueItemId: dueItem?.id },
       }),
   })
+
+  const ready = due === undefined || patient === undefined || care.data !== undefined
 
   return (
     <>
       <PageHeader
         title={t('schedule.newAppointment')}
         back={{
-          label: t('schedule.title'),
-          href: '/schedule',
+          label: t(due ? 'due.title' : 'schedule.title'),
+          href: due ? '/due' : '/schedule',
           onClick: (event: MouseEvent) => {
             event.preventDefault()
-            void toSchedule()
+            void goBack()
           },
         }}
       />
@@ -82,8 +91,9 @@ export function NewAppointmentPage() {
           </Banner>
         ) : null}
         {setup.isError ? <LoadProblem onRetry={() => void setup.refetch()} /> : null}
-        {picked && setup.isPending ? <Skeleton variant="block" lines={4} /> : null}
-        {picked && setup.data ? (
+        {care.isError ? <LoadProblem onRetry={() => void care.refetch()} /> : null}
+        {picked && (setup.isPending || care.isLoading) ? <Skeleton variant="block" lines={4} /> : null}
+        {picked && setup.data && ready ? (
           <AppointmentForm
             me={me}
             id={formId}
@@ -94,22 +104,22 @@ export function NewAppointmentPage() {
               day: day ?? practiceToday(me.practice.timeZone),
               time: time ?? '',
               roomId: null,
-              reason: '',
+              reason: dueItem ? (dueItem.recheck?.reason ?? dueName(t, dueItem, i18n.language)) : '',
               notes: '',
             }}
             save={(plan) => book.mutateAsync({ plan, whom: picked })}
             onSaved={(plan) => {
               void queryClient.invalidateQueries({ queryKey: scheduleKey(me) })
               toast({ title: t('toast.appointment.booked'), status: 'success' })
-              void toSchedule(plan.day)
+              void goBack(plan.day)
             }}
             onTaken={() => setEarlier('booked')}
           />
         ) : null}
       </PageBody>
-      {picked && setup.data ? (
+      {picked && setup.data && ready ? (
         <FormActions>
-          <Button onClick={() => void toSchedule()}>{t('action.cancel')}</Button>
+          <Button onClick={() => void goBack()}>{t('action.cancel')}</Button>
           <Button variant="primary" type="submit" form={formId} loading={book.isPending}>
             {t('appointment.book')}
           </Button>

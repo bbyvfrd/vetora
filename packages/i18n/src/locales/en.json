@@ -444,6 +444,12 @@
     },
     "vaccinations": {
       "title": "No vaccinations recorded"
+    },
+    "due": {
+      "title": "Nothing is due"
+    },
+    "recheck": {
+      "title": "No recheck set"
     }
   },
   "error": {
@@ -859,6 +865,17 @@
     },
     "protocol": {
       "saved": "Protocol saved"
+    },
+    "due": {
+      "recorded": "Outcome recorded"
+    },
+    "phone": {
+      "copied": "Phone number copied",
+      "notCopied": "Phone number not copied"
+    },
+    "recheck": {
+      "saved": "Recheck saved",
+      "removed": "Recheck removed"
     }
   },
   "warning": {
@@ -1255,6 +1272,42 @@
     "youngInterval": "Until the next while young, days",
     "youngHint": "Leave both blank if age does not matter",
     "offered": "In use",
-    "offeredHint": "Switched off, earlier records and dates stay"
+    "offeredHint": "Switched off, earlier records and dates stay",
+    "howOften": "How often",
+    "whileYoung": "Under {{weeks}} weeks old: {{days}}"
+  },
+  "due": {
+    "title": "Due list",
+    "subtitle": "Overdue and due in the next 30 days",
+    "overdueFor": "Overdue",
+    "period": {
+      "quarter": "Up to 3 months",
+      "year": "Up to 1 year"
+    },
+    "what": "What for",
+    "on": "Due",
+    "status": {
+      "due": "Not contacted",
+      "contacted": "Contacted",
+      "booked": "Booked",
+      "again": "Still due"
+    },
+    "record": "Record outcome",
+    "outcome": "Outcome",
+    "mark": {
+      "contacted": "Contacted",
+      "declined": "Declined",
+      "done": "Done"
+    },
+    "leaves": "Declined or done, it leaves the list",
+    "note": "Note",
+    "copyPhone": "Copy phone number"
+  },
+  "recheck": {
+    "title": "Recheck",
+    "set": "Set a recheck",
+    "dueOn": "By when",
+    "reason": "What for",
+    "remove": "Remove recheck"
   }
 }

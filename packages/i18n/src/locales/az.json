@@ -440,6 +440,12 @@
     },
     "vaccinations": {
       "title": "Peyvənd qeyd edilməyib"
+    },
+    "due": {
+      "title": "Vaxtı çatan yoxdur"
+    },
+    "recheck": {
+      "title": "Təkrar müayinə təyin edilməyib"
     }
   },
   "error": {
@@ -855,6 +861,17 @@
     },
     "protocol": {
       "saved": "Protokol yadda saxlanıldı"
+    },
+    "due": {
+      "recorded": "Nəticə qeyd edildi"
+    },
+    "phone": {
+      "copied": "Telefon nömrəsi kopyalandı",
+      "notCopied": "Telefon nömrəsi kopyalanmadı"
+    },
+    "recheck": {
+      "saved": "Təkrar müayinə yadda saxlanıldı",
+      "removed": "Təkrar müayinə ləğv edildi"
     }
   },
   "warning": {
@@ -1251,6 +1268,42 @@
     "youngInterval": "Bala ikən növbətiyədək, gün",
     "youngHint": "Yaşın əhəmiyyəti yoxdursa, hər ikisini boş saxlayın",
     "offered": "İstifadə olunur",
-    "offeredHint": "Söndürüləndə əvvəlki qeydlər və tarixlər qalır"
+    "offeredHint": "Söndürüləndə əvvəlki qeydlər və tarixlər qalır",
+    "howOften": "Nə qədərdən bir",
+    "whileYoung": "{{weeks}} həftəyədək: {{days}}"
+  },
+  "due": {
+    "title": "Vaxtı çatanlar",
+    "subtitle": "Gecikənlər və növbəti 30 gündə vaxtı çatanlar",
+    "overdueFor": "Gecikənlər",
+    "period": {
+      "quarter": "3 aya qədər",
+      "year": "1 ilə qədər"
+    },
+    "what": "Nə üçün",
+    "on": "Tarix",
+    "status": {
+      "due": "Əlaqə saxlanılmayıb",
+      "contacted": "Əlaqə saxlanılıb",
+      "booked": "Randevu var",
+      "again": "Hələ edilməyib"
+    },
+    "record": "Nəticəni qeyd et",
+    "outcome": "Nəticə",
+    "mark": {
+      "contacted": "Əlaqə saxlanılıb",
+      "declined": "İmtina edib",
+      "done": "Edilib"
+    },
+    "leaves": "“İmtina edib” və ya “Edilib” seçiləndə siyahıdan çıxır",
+    "note": "Qeyd",
+    "copyPhone": "Telefon nömrəsini kopyala"
+  },
+  "recheck": {
+    "title": "Təkrar müayinə",
+    "set": "Təkrar müayinə təyin et",
+    "dueOn": "Hansı tarixədək",
+    "reason": "Nə üçün",
+    "remove": "Təkrar müayinəni ləğv et"
   }
 }

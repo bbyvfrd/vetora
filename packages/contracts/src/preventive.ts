@@ -1,8 +1,9 @@
 import { z } from 'zod'
 import { Descriptions } from './descriptions.js'
-import { PatientPath } from './patients.js'
+import { Names, PatientPath } from './patients.js'
 import { CalendarDay, PracticePath } from './practice.js'
 import { Batch } from './products.js'
+import { ClientName, StaffName } from './visit-parts.js'
 
 /**
  * What is given on a schedule (docs/domain.md §7.3: Vaccination; PT-3; spec #90; ADR 0017): the protocols that say how
@@ -90,18 +91,33 @@ export const PreventiveRecord = z.object({
 })
 export type PreventiveRecord = z.infer<typeof PreventiveRecord>
 
+/**
+ * Something an animal is due for and nobody has finished: the next one under a protocol, or a recheck a visit asked for.
+ * One booked is due again by itself once its appointment is cancelled, missed, or over without it (ADR 0017).
+ */
+export const DueItem = z.object({
+  id: z.uuid(),
+  /** What the next change sends back in `If-Match`. */
+  version: z.number().int().positive(),
+  /** Null for a recheck. */
+  protocol: ProtocolName.nullable(),
+  /** The visit that asked for the recheck, and what for; null for a protocol's. */
+  recheck: z.object({ visitId: z.uuid(), reason: z.string().nullable() }).nullable(),
+  dueOn: z.iso.date(),
+  status: DueStatus.extract(OPEN_DUE_STATUSES),
+  /** Who last said how it stands, when, and what they noted; null while nobody has. */
+  handled: z.object({ by: StaffName, at: z.iso.datetime(), note: z.string().nullable() }).nullable(),
+  /** What it is booked for, while that stands. */
+  appointment: z.object({ id: z.uuid(), startsAt: z.iso.datetime() }).nullable(),
+})
+export type DueItem = z.infer<typeof DueItem>
+
 /** GET /api/p/{practiceId}/patients/{patientId}/preventive response. */
 export const PatientPreventive = z.object({
   /** The last given first. */
   records: z.array(PreventiveRecord),
   /** What nobody has finished yet, the first due first. */
-  due: z.array(
-    z.object({
-      id: z.uuid(),
-      protocol: ProtocolName,
-      dueOn: z.iso.date(),
-    }),
-  ),
+  due: z.array(DueItem),
   /** The active protocols of the patient's species. */
   protocols: z.array(
     Protocol.extend({
@@ -177,3 +193,67 @@ export type NewProtocol = z.infer<typeof NewProtocol>
 /** PUT /api/p/{practiceId}/preventive/protocols/{protocolId}/entry request: the protocol as it should stand. */
 export const ProtocolChange = NewProtocol.pick({ name: true, interval: true }).extend({ active: z.boolean() })
 export type ProtocolChange = z.infer<typeof ProtocolChange>
+
+/** How many days of the due list one reading may cover. */
+export const DUE_DAYS_MAX = 400
+
+/** GET /api/p/{practiceId}/due query: what is due from one day to another, both included. */
+export const DueQuery = z
+  .object({ from: CalendarDay, until: CalendarDay })
+  .refine(({ from, until }) => until >= from && Date.parse(until) - Date.parse(from) < DUE_DAYS_MAX * DAY_MS, {
+    message: `From the first day to the last, ${DUE_DAYS_MAX} days at most`,
+    path: ['until'],
+  })
+export type DueQuery = z.infer<typeof DueQuery>
+
+/** GET /api/p/{practiceId}/due response: what is due and not finished, the first due first, for the living alone (PT-4). */
+export const DueList = z.object({
+  items: z.array(
+    DueItem.extend({
+      patient: z.object({ id: z.uuid(), name: z.string(), species: Names }),
+      /** Who owns the patient today (PT-1), with the primary phone as it was typed. */
+      client: ClientName.extend({ phone: z.string().nullable() }),
+    }),
+  ),
+})
+export type DueList = z.infer<typeof DueList>
+
+/** The path of a due item. */
+export const DueItemPath = PracticePath.extend({ dueItemId: z.uuid() })
+export type DueItemPath = z.infer<typeof DueItemPath>
+
+/** The longest a note on a due item, and what a recheck is for, may be. */
+export const DUE_NOTE_MAX = 500
+const DueText = z.string().trim().max(DUE_NOTE_MAX)
+
+/** What somebody can say of a due item themselves: booking it does the rest. */
+export const DUE_MARKS = ['contacted', 'declined', 'done'] as const satisfies readonly DueStatus[]
+
+/** PUT /api/p/{practiceId}/due/{dueItemId} request. */
+export const DueMark = z.object({
+  status: z.enum(DUE_MARKS),
+  /** Blank for none. */
+  note: DueText,
+})
+export type DueMark = z.infer<typeof DueMark>
+
+/** What marking a due item answers. */
+export const DueMarked = z.object({ id: z.uuid(), version: z.number().int().positive() })
+export type DueMarked = z.infer<typeof DueMarked>
+
+/** GET and PUT /api/p/{practiceId}/visits/{visitId}/recheck response: the recheck the visit asks for, until it is done. */
+export const VisitRecheck = z.object({ recheck: DueItem.nullable() })
+export type VisitRecheck = z.infer<typeof VisitRecheck>
+
+/** PUT /api/p/{practiceId}/visits/{visitId}/recheck request: the recheck as it should stand; null takes it off. */
+export const RecheckChange = z.object({
+  recheck: z
+    .object({
+      /** By when, today or later, or the day it had. */
+      dueOn: CalendarDay,
+      /** What for; blank for not said. */
+      reason: DueText,
+    })
+    .nullable(),
+})
+export type RecheckChange = z.infer<typeof RecheckChange>

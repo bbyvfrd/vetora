@@ -121,7 +121,12 @@ export const AppointmentPlan = z.object({
 export type AppointmentPlan = z.infer<typeof AppointmentPlan>
 
 /** PUT /api/p/{practiceId}/appointments/{appointmentId} request: a registered client and their patient. */
-export const NewAppointment = AppointmentPlan.extend({ clientId: z.uuid(), patientId: z.uuid() })
+export const NewAppointment = AppointmentPlan.extend({
+  clientId: z.uuid(),
+  patientId: z.uuid(),
+  /** What the patient is due for and is booked for by this (spec #90). */
+  dueItemId: z.uuid().optional(),
+})
 export type NewAppointment = z.infer<typeof NewAppointment>
 
 /** The path of an appointment: its id is a UUID v7 the client generates when it books. */

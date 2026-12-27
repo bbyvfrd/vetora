@@ -24,7 +24,7 @@ _These are recommendations to keep your build orderly, not requirements. You dec
 | 10 | Counter sales | Slice 4 | done |
 | 11 | Bookings and waiting room | Slice 5 | done |
 | 12 | Patient chart | Slice 6 | done |
-| 13 | Vaccinations and due list | Slice 6 | planned |
+| 13 | Vaccinations and due list | Slice 6 | done |
 | 14 | Client printouts | Slice 6 | planned |
 | 15 | Practice settings | Slice 7 | planned |
 | 16 | Client and pet import | Slice 7 | planned |
@@ -128,9 +128,10 @@ Find any animal by client name or phone and open one page for it: visits over ti
 **Done when:** the problem list lives on the patient across visits (CR-6); an amendment shows author, time, reason, and the earlier text (CR-1); files attach to a patient or a visit; a rehomed or deceased animal keeps its full history (PT-1, PT-4).
 _Spec #83, tickets #84 to #87, grilled on 2026-12-27 (`docs/research/2026-12-27-grilling-feature-12.md`, ADR 0016): one page per animal, an amendment's earlier text is written by the database, and files go through the API to the storage._
 
-### 13. Vaccinations and due list · decide first
+### 13. Vaccinations and due list
 Record vaccinations with the vaccine lot, work out when the next ones are due per species, and give reception a list of vaccinations and rechecks that are due, with the client's phone and messenger at hand. Automated messages wait for OPEN-9.
 **Done when:** a vaccination records vaccine, lot, and date; due dates follow a protocol per species (PT-3); staff mark each due item as contacted, booked, or declined.
+_Spec #90, tickets #91 to #93, grilled on 2026-12-27 (`docs/research/2026-12-27-grilling-feature-13.md`, ADR 0017): recorded in the act of giving, one open due item per animal and protocol, and a booking stands as its appointment does. The design partner's vet checks the intervals every clinic starts with._
 
 ### 14. Client printouts
 Print or save as PDF, in the client's language (Azerbaijani, Russian, or English) with the clinic's letterhead: the prescription, the discharge summary (выписка, one document for a visit or a stay), the invoice, and a consent form filled in with client and pet details (basis: builds on the design system's print sheets, rendered to PDF in the worker, ADR 0004, so no new decision).

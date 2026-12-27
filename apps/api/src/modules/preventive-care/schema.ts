@@ -120,12 +120,15 @@ export const dueItem = pgTable(
     recordId: uuid('record_id'),
     /** The visit that asked for a recheck. */
     sourceEncounterId: uuid('source_encounter_id'),
+    /** What the recheck is for, in the words of whoever asked for it. */
+    reason: text('reason'),
     dueOn: date('due_on').notNull(),
     status: text('status', { enum: DUE_STATUSES }).notNull().default('due'),
     appointmentId: uuid('appointment_id'),
     /** Who last said how it stands, and when; null while nobody has. */
     handledBy: uuid('handled_by').references(() => staffMember.id),
     handledAt: timestamp('handled_at', { withTimezone: true }),
+    /** What they said of it. */
     note: text('note'),
     ...standardColumns(),
   },
@@ -135,6 +138,7 @@ export const dueItem = pgTable(
       'due_item_source_check',
       sql`(${table.protocolId} is null) = (${table.recordId} is null) and (${table.protocolId} is null) = (${table.sourceEncounterId} is not null)`,
     ),
+    check('due_item_reason_check', sql`${table.reason} is null or ${table.sourceEncounterId} is not null`),
     check('due_item_booked_check', sql`${table.status} <> 'booked' or ${table.appointmentId} is not null`),
     check('due_item_handled_check', sql`(${table.handledBy} is null) = (${table.handledAt} is null)`),
     foreignKey({

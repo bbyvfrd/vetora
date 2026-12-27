@@ -13,6 +13,8 @@ const Search = z.object({
   time: TimeOfDay.optional().catch(undefined),
   vet: z.uuid().optional().catch(undefined),
   patient: z.uuid().optional().catch(undefined),
+  /** What on the due list it is booked for (#93). */
+  due: z.uuid().optional().catch(undefined),
 })
 
 export const Route = createFileRoute('/_app/schedule/new')({

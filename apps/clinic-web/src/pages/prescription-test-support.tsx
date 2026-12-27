@@ -31,7 +31,7 @@ export const NBSP = '\u00a0'
 export const me = meOf()
 const practicePath = `/api/p/${me.practice.id}`
 export const visitId = '019a3f00-0000-7000-8000-0000000000f1'
-const visitPath = `${practicePath}/visits/${visitId}`
+export const visitPath = `${practicePath}/visits/${visitId}`
 
 /** A draft visit of Şəkər, started by Leyla at 09:05 in Baku. */
 export const visit: Visit = {
@@ -267,6 +267,7 @@ export function stubPrescriptionApi(fetchMock: Mock<typeof fetch>, prescriptions
     [`GET ${practicePath}/services`]: () => Response.json({ services: server.services }),
     [`GET ${visitPath}/prescriptions`]: () => Response.json({ prescriptions: server.prescriptions }),
     [`GET ${visitPath}/administrations`]: () => Response.json({ administrations: server.administrations }),
+    [`GET ${visitPath}/recheck`]: () => Response.json({ recheck: null }),
     [`GET ${practicePath}/products`]: () => Response.json({ products }),
     ...Object.fromEntries(
       products.map((product) => [

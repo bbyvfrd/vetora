@@ -1,17 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { can, type Me, type NewPreventiveRecord, type PatientPreventive, type PatientRecord } from '@vetora/contracts'
-import {
-  Button,
-  Card,
-  Dialog,
-  EmptyState,
-  formatCount,
-  formatDate,
-  Skeleton,
-  Timeline,
-  type TimelineItem,
-  toast,
-} from '@vetora/ui'
+import { Button, Card, Dialog, EmptyState, formatDate, Skeleton, Timeline, type TimelineItem, toast } from '@vetora/ui'
 import type { TFunction } from 'i18next'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -20,27 +9,16 @@ import { patientParams, preventiveQuery } from '../api/patients'
 import { administrationsKey } from '../api/prescriptions'
 import { nameIn } from '../names'
 import { nameOf } from '../products'
-import { daysFrom, practiceToday } from '../time'
+import { practiceToday } from '../time'
 import { ChangeProblem, useChanges } from './changes'
+import { dueLine } from './due-item'
 import { ElsewhereDialog } from './ElsewhereDialog'
 import { LoadProblem } from './load-problem'
 
 type Vaccination = PatientPreventive['records'][number]
 
-/** Something due within so many days is said to be. */
-const SOON_DAYS = 30
-
-/** How near a due day is, as a badge says it; nothing while it is far. */
-export function dueStatus(t: TFunction, dueOn: string, today: string): Pick<TimelineItem, 'status' | 'statusLabel'> {
-  const left = daysFrom(today, dueOn)
-  const days = formatCount(Math.abs(left), t('count.day', { returnObjects: true }))
-  if (left < 0) return { status: 'danger', statusLabel: t('preventive.overdue', { days }) }
-  if (left === 0) return { status: 'warning', statusLabel: t('preventive.dueToday') }
-  return left <= SOON_DAYS ? { status: 'warning', statusLabel: t('preventive.dueIn', { days }) } : {}
-}
-
 /**
- * A patient's vaccinations, dewormings and parasite treatments (#91; spec #90, story 3; ADR 0017): what is due first,
+ * A patient's vaccinations, dewormings and parasite treatments (#91; spec #90, story 3; ADR 0017): what is due first, a recheck too (#93),
  * then what was given, the last first, with its product, batch and who recorded it. Nothing is due for the dead (PT-4).
  * What was given elsewhere is added here from the passport, and a record made by mistake is taken off (#92).
  */
@@ -111,13 +89,7 @@ export function VaccinationsCard({ me, patient }: { me: Me; patient: PatientReco
   )
   const labelOf = (record: Vaccination) => `${nameIn(record.protocol.name, language)}, ${formatDate(record.givenOn)}`
   const items: TimelineItem[] = [
-    ...due.map(({ id, protocol, dueOn }) => ({
-      id,
-      title: nameIn(protocol.name, language),
-      date: formatDate(dueOn),
-      upcoming: true,
-      ...dueStatus(t, dueOn, today),
-    })),
+    ...due.map((item) => dueLine(t, me, item, language)),
     ...records.map((record) => ({
       id: record.id,
       title: nameIn(record.protocol.name, language),

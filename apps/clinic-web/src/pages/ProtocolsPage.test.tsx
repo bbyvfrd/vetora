@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { NewProtocol, ProtocolChange, Protocols, StaffRole } from '@vetora/contracts'
 import { type Language, languages } from '@vetora/i18n'
-import { dismissToast } from '@vetora/ui'
+import { dismissToast, formatCount } from '@vetora/ui'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
 import { i18next, setLanguage } from '../i18n'
@@ -76,6 +76,7 @@ async function opened(
   return { asked, user: userEvent.setup() }
 }
 const t = (key: string) => i18next.t(key as 'action.save')
+const days = (count: number) => formatCount(count, i18next.t('count.day', { returnObjects: true }))
 const rows = () =>
   within(screen.getByRole('table', { name: t('protocol.title') }))
     .getAllByRole('row')
@@ -83,7 +84,7 @@ const rows = () =>
     .map((row) =>
       within(row)
         .getAllByRole('cell')
-        .slice(0, 7)
+        .slice(0, 5)
         .map((cell) => cell.textContent),
     )
 
@@ -103,8 +104,12 @@ describe('the protocols (#92, seam 3)', () => {
       item.name[language],
     ]
     expect(rows()).toEqual([
-      [...named(deworming, species[0] as (typeof species)[number]), '90', '26', '30', t('answer.no')],
-      [...named(rabies, species[1] as (typeof species)[number]), '365', '', '', t('answer.yes')],
+      [
+        ...named(deworming, species[0] as (typeof species)[number]),
+        `${days(90)}${i18next.t('protocol.whileYoung', { weeks: 26, days: days(30) })}`,
+        t('answer.no'),
+      ],
+      [...named(rabies, species[1] as (typeof species)[number]), days(365), t('answer.yes')],
     ])
     await user.click(screen.getByRole('button', { name: t('protocol.add') }))
     const dialog = within(await screen.findByRole('dialog', { name: t('protocol.add') }))

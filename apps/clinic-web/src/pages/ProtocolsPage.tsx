@@ -1,7 +1,8 @@
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query'
+import { useNavigate } from '@tanstack/react-router'
 import type { Protocols } from '@vetora/contracts'
-import { Button, formatNumber, PageBody, PageHeader, Skeleton, Table, type TableColumn } from '@vetora/ui'
-import { useState } from 'react'
+import { Button, formatCount, PageBody, PageHeader, Skeleton, Table, type TableColumn } from '@vetora/ui'
+import { type MouseEvent, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { protocolsQuery } from '../api/protocols'
 import { nameIn } from '../names'
@@ -18,6 +19,7 @@ type Protocol = Protocols['protocols'][number]
  */
 export function ProtocolsPage() {
   const { t, i18n } = useTranslation()
+  const navigate = useNavigate()
   const { data: me } = useSuspenseQuery(meQuery)
   const protocols = useQuery(protocolsQuery(me))
   const species = useQuery(speciesQuery(me))
@@ -25,7 +27,7 @@ export function ProtocolsPage() {
   const bySpecies = species.data?.species ?? []
   const rows = bySpecies.flatMap(({ id }) => protocols.data?.protocols.filter((item) => item.speciesId === id) ?? [])
   const nameOf = (names: Protocol['name']) => nameIn(names, i18n.language)
-  const number = (value: number | undefined) => (value === undefined ? null : formatNumber(value))
+  const inDays = (days: number) => formatCount(days, t('count.day', { returnObjects: true }))
 
   const columns: TableColumn<Protocol>[] = [
     {
@@ -38,18 +40,19 @@ export function ProtocolsPage() {
     },
     { key: 'kind', header: t('protocol.kindTitle'), render: ({ kind }) => t(`protocol.kind.${kind}`) },
     { key: 'name', header: t('protocol.name'), render: ({ name }) => nameOf(name) },
-    { key: 'days', header: t('protocol.interval'), numeric: true, render: ({ interval }) => number(interval.days) },
     {
-      key: 'youngUntil',
-      header: t('protocol.youngUntil'),
-      numeric: true,
-      render: ({ interval }) => number(interval.young?.untilWeeks),
-    },
-    {
-      key: 'youngDays',
-      header: t('protocol.youngInterval'),
-      numeric: true,
-      render: ({ interval }) => number(interval.young?.days),
+      key: 'interval',
+      header: t('protocol.howOften'),
+      render: ({ interval: { days, young } }) => (
+        <>
+          {inDays(days)}
+          {young ? (
+            <div className="caption">
+              {t('protocol.whileYoung', { weeks: young.untilWeeks, days: inDays(young.days) })}
+            </div>
+          ) : null}
+        </>
+      ),
     },
     {
       key: 'active',
@@ -77,6 +80,14 @@ export function ProtocolsPage() {
     <>
       <PageHeader
         title={t('protocol.title')}
+        back={{
+          label: t('due.title'),
+          href: '/due',
+          onClick: (event: MouseEvent) => {
+            event.preventDefault()
+            void navigate({ to: '/due' })
+          },
+        }}
         actions={
           <Button variant="primary" icon="add" disabled={!species.data} onClick={() => setEditing('new')}>
             {t('protocol.add')}

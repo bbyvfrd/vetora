@@ -1,10 +1,15 @@
-import { and, asc, desc, eq, inArray, isNull } from 'drizzle-orm'
-import { OPEN_DUE_STATUSES } from '../../platform/db/domains.js'
+import { and, asc, desc, eq, gte, inArray, isNull, lte, type SQL, sql } from 'drizzle-orm'
+import { type APPOINTMENT_STATUSES, OPEN_DUE_STATUSES } from '../../platform/db/domains.js'
+import { staffMember } from '../../platform/db/platform-tables.js'
+import { readPracticeToday } from '../../platform/practice-day.js'
 import { practiceContext } from '../../platform/request-context.js'
 import { protocolName } from './protocols.js'
 import { dueItem, preventiveProtocol, preventiveRecord } from './schema.js'
 
-/** What an animal is due for (ADR 0017): at most one open item for a protocol, which follows the latest record. */
+/**
+ * What an animal is due for (ADR 0017): at most one open item for a protocol, which follows the latest record, and at
+ * most one recheck for a visit; and what the front desk did about each (#93).
+ */
 
 /** An item nobody has finished yet. */
 const isOpen = () => inArray(dueItem.status, [...OPEN_DUE_STATUSES])
@@ -54,18 +59,130 @@ export async function followLatest(patientId: string, protocolId: string, { take
   if (!own) {
     await db.insert(dueItem).values({ patientId, protocolId, recordId: latest.id, dueOn: latest.nextDueOn })
   } else if (takenOff && own.status === 'done') {
-    await db.update(dueItem).set({ status: 'due' }).where(eq(dueItem.id, own.id))
+    // Whatever was said of it was said before.
+    await db
+      .update(dueItem)
+      .set({ status: 'due', appointmentId: null, handledBy: null, handledAt: null, note: null })
+      .where(eq(dueItem.id, own.id))
   }
 }
 
-/** What an animal is due for under a protocol and nobody has finished, the first due first. */
-export async function dueOf(patientId: string) {
+type DueRow = typeof dueItem.$inferSelect
+type AppointmentStatus = (typeof APPOINTMENT_STATUSES)[number]
+type OpenStatus = (typeof OPEN_DUE_STATUSES)[number]
+
+/**
+ * How an open item stands, given what became of the appointment it is booked for (ADR 0017): due again once that was
+ * cancelled, missed, or is over without it, but a recheck is done once it is over.
+ */
+export function standingOf(
+  item: Pick<DueRow, 'status' | 'protocolId'>,
+  appointment: AppointmentStatus | undefined,
+): OpenStatus | 'done' {
+  const status = OPEN_DUE_STATUSES.find((one) => one === item.status) ?? 'done'
+  if (status !== 'booked' || !appointment) return status
+  if (appointment === 'completed') return item.protocolId ? 'due' : 'done'
+  return appointment === 'cancelled' || appointment === 'no_show' ? 'due' : 'booked'
+}
+
+/** The open items `where` selects, the first due first. How one booked stands is its appointment's to say. */
+async function read(where: SQL | undefined) {
   const { db } = practiceContext()
   const rows = await db
-    .select({ id: dueItem.id, dueOn: dueItem.dueOn, protocol: preventiveProtocol })
+    .select({
+      item: dueItem,
+      protocol: preventiveProtocol,
+      handledBy: { id: staffMember.id, displayName: staffMember.displayName },
+    })
     .from(dueItem)
-    .innerJoin(preventiveProtocol, eq(preventiveProtocol.id, dueItem.protocolId))
-    .where(and(eq(dueItem.patientId, patientId), isOpen()))
+    .leftJoin(preventiveProtocol, eq(preventiveProtocol.id, dueItem.protocolId))
+    .leftJoin(staffMember, eq(staffMember.id, dueItem.handledBy))
+    .where(and(isOpen(), where))
     .orderBy(asc(dueItem.dueOn), asc(dueItem.id))
-  return rows.map(({ protocol, ...row }) => ({ ...row, protocol: protocolName(protocol) }))
+  return rows.map(({ item, protocol, handledBy }) => ({
+    ...item,
+    protocol: protocol && protocolName(protocol),
+    recheck: item.sourceEncounterId ? { visitId: item.sourceEncounterId, reason: item.reason } : null,
+    handled: handledBy && item.handledAt ? { by: handledBy, at: item.handledAt, note: item.note } : null,
+  }))
+}
+export type OpenItem = Awaited<ReturnType<typeof read>>[number]
+
+/** What an animal is due for. */
+export const dueOf = (patientId: string) => read(eq(dueItem.patientId, patientId))
+
+/** What the practice's animals are due for from one day to another, both included. */
+export const dueBetween = (from: string, until: string) =>
+  read(and(gte(dueItem.dueOn, from), lte(dueItem.dueOn, until)))
+
+/** One item; undefined when there is none, or it is finished. */
+export async function openItem(id: string): Promise<OpenItem | undefined> {
+  const [item] = await read(eq(dueItem.id, id))
+  return item
+}
+
+/** The recheck a visit asks for. */
+export async function recheckOf(visitId: string): Promise<OpenItem | undefined> {
+  const [item] = await read(eq(dueItem.sourceEncounterId, visitId))
+  return item
+}
+
+/** Who says how an item stands, now. */
+const handledNow = () => ({ handledBy: practiceContext().actor.id, handledAt: sql`now()` })
+
+/** Say how an open item stands, against the version the person read; its new version, or `stale`. */
+export async function markDue(
+  { id, version }: { id: string; version: number },
+  { status, note }: { status: 'contacted' | 'declined' | 'done'; note: string },
+): Promise<number | 'stale'> {
+  const { db } = practiceContext()
+  const [marked] = await db
+    .update(dueItem)
+    .set({ status, note: note || null, appointmentId: null, ...handledNow() })
+    .where(and(eq(dueItem.id, id), eq(dueItem.version, version), isOpen()))
+    .returning({ version: dueItem.version })
+  return marked?.version ?? 'stale'
+}
+
+/**
+ * Note that an appointment was booked for an item. One finished meanwhile stays so: the appointment stands without it.
+ * Whether the item is the patient's.
+ */
+export async function bookDue(id: string, patientId: string, appointmentId: string): Promise<boolean> {
+  const { db } = practiceContext()
+  const its = and(eq(dueItem.id, id), eq(dueItem.patientId, patientId))
+  const booked = await db
+    .update(dueItem)
+    .set({ status: 'booked', appointmentId, ...handledNow() })
+    .where(and(its, isOpen()))
+    .returning({ id: dueItem.id })
+  if (booked.length > 0) return true
+  const [finished] = await db.select({ id: dueItem.id }).from(dueItem).where(its)
+  return finished !== undefined
+}
+
+/** End a visit's recheck: `cancelled` when it is asked for no more, `done` when the visit it led to is over. */
+export async function endRecheck(visitId: string, status: 'cancelled' | 'done'): Promise<void> {
+  const { db } = practiceContext()
+  await db
+    .update(dueItem)
+    .set({ status })
+    .where(and(eq(dueItem.sourceEncounterId, visitId), isOpen()))
+}
+
+/**
+ * Ask for a recheck by a day, or change the one the visit asks for, for a patient the caller holds: a visit has one at
+ * most. What was said of it, and what it is booked for, stay.
+ */
+export async function askRecheck(
+  visit: { id: string; patientId: string },
+  { dueOn, reason }: { dueOn: string; reason: string },
+): Promise<'asked' | 'past'> {
+  const { db } = practiceContext()
+  const before = await recheckOf(visit.id)
+  if (dueOn !== before?.dueOn && dueOn < (await readPracticeToday())) return 'past'
+  const values = { dueOn, reason: reason || null }
+  if (before) await db.update(dueItem).set(values).where(eq(dueItem.id, before.id))
+  else await db.insert(dueItem).values({ patientId: visit.patientId, sourceEncounterId: visit.id, ...values })
+  return 'asked'
 }

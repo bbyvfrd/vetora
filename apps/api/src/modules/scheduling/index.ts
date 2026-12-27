@@ -5,6 +5,7 @@
  */
 export {
   type AppointmentChange,
+  appointmentStates,
   appointmentsBetween,
   appointmentsOf,
   bookAppointment,

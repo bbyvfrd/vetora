@@ -190,7 +190,7 @@ describe.skipIf(!databaseTestsEnabled())('preventive care (#91, #92, seam 2)', (
         recordedBy: { id: logins.assistant.userId, displayName: 'Staff assistant' },
       },
     ])
-    expect(after.due).toEqual([{ id: expect.any(String), protocol, dueOn: schedule.nextDueOn }])
+    expect(after.due).toMatchObject([{ status: 'due', recheck: null, protocol, dueOn: schedule.nextDueOn }])
     const { invoice } = await read<VisitInvoice>(`/visits/${visit.id}/invoice`)
     expect(invoice?.totalMinor).toBe(1500)
   })
@@ -217,7 +217,7 @@ describe.skipIf(!databaseTestsEnabled())('preventive care (#91, #92, seam 2)', (
     await give(visit.id, nextIn(rabies, 21))
     await give(visit.id, nextIn(rabies, 365))
     const due = async () =>
-      (await preventive(visit.patientId)).due.map(({ protocol, dueOn }) => [protocol.name.en, dueOn])
+      (await preventive(visit.patientId)).due.map(({ protocol, dueOn }) => [protocol?.name.en, dueOn])
     expect(await due()).toEqual([
       ['Deworming', dateInBaku(90)],
       ['Rabies', dateInBaku(365)],

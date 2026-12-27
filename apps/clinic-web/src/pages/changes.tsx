@@ -38,6 +38,7 @@ export function useChanges<T>(apply: (answer: T) => void, conflicts: readonly nu
           return true
         }
         if (refusalsOf(error).some(({ code }) => code === 'more_than_on_hand')) setProblem('short')
+        else if (isDeceased(error)) setProblem('deceased')
         else setProblem(conflicts.includes(response.status) ? 'conflict' : 'save')
       } catch {
         setProblem('save')

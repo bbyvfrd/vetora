@@ -181,5 +181,10 @@ describe.skipIf(!databaseTestsEnabled())('preventive care (#91, seam 1)', () => 
     expect(await recheck(reks.visitId)).toBe('due_item_open_recheck_idx')
     const booked = run(`update ${schema}.due_item set status = 'booked' where patient_id = $1`, [reks.patientId])
     expect(await refusal(booked)).toBe('due_item_booked_check')
+    // What for is the visit's to say, of its recheck alone.
+    const id = await insertedId('preventive_record', record(bonka))
+    expect(await due(bonka.patientId, id)).toBeUndefined()
+    const given = run(`update ${schema}.due_item set reason = 'Tikişlər' where patient_id = $1`, [bonka.patientId])
+    expect(await refusal(given)).toBe('due_item_reason_check')
   })
 })

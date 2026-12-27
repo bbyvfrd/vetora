@@ -1,6 +1,6 @@
 import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent, { type UserEvent } from '@testing-library/user-event'
-import type { PatientPreventive, PatientRecord, StaffRole } from '@vetora/contracts'
+import type { DueItem, PatientPreventive, PatientRecord, StaffRole } from '@vetora/contracts'
 import { type Language, languages } from '@vetora/i18n'
 import { dismissToast } from '@vetora/ui'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -46,6 +46,17 @@ const rabies = protocol('vaccine', 'd01', ['Quduzluq', 'Бешенство', 'Ra
 const deworming = protocol('deworming', 'd02', ['Dehelmintizasiya', 'Дегельминтизация', 'Deworming'])
 const leyla = { id: me.id, displayName: 'Leyla Həsənova' }
 
+const dueItem = (end: string, protocol: DueItem['protocol'], days: number): DueItem => ({
+  id: idOf(end),
+  version: 1,
+  protocol,
+  recheck: null,
+  dueOn: daysAfter(today, days),
+  status: 'due',
+  handled: null,
+  appointment: null,
+})
+
 const preventive: PatientPreventive = {
   records: [
     {
@@ -72,11 +83,7 @@ const preventive: PatientPreventive = {
       recordedBy: leyla,
     },
   ],
-  due: [
-    { id: idOf('f01'), protocol: deworming, dueOn: daysAfter(today, -12) },
-    { id: idOf('f02'), protocol: rabies, dueOn: daysAfter(today, 5) },
-    { id: idOf('f03'), protocol: rabies, dueOn: daysAfter(today, 200) },
-  ],
+  due: [dueItem('f01', deworming, -12), dueItem('f02', rabies, 5), dueItem('f03', rabies, 200)],
   protocols: [
     { ...rabies, interval: { days: 365, young: null }, productIds: [] },
     { ...deworming, interval: { days: 90, young: { untilWeeks: 26, days: 30 } }, productIds: [] },

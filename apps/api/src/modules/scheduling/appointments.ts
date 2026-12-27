@@ -328,3 +328,14 @@ export async function appointmentsById(ids: readonly string[]) {
   const rows = await read(inArray(appointment.id, [...ids]))
   return new Map(rows.map((row) => [row.id, row]))
 }
+
+/** When appointments are and what became of them, by id, wherever they are (#93: what a due item is booked for). */
+export async function appointmentStates(ids: readonly string[]) {
+  if (ids.length === 0) return new Map<string, { status: typeof appointment.$inferSelect.status; startsAt: Date }>()
+  const { db } = practiceContext()
+  const rows = await db
+    .select({ id: appointment.id, status: appointment.status, startsAt: appointment.startsAt })
+    .from(appointment)
+    .where(inArray(appointment.id, [...ids]))
+  return new Map(rows.map(({ id, ...row }) => [id, row]))
+}
