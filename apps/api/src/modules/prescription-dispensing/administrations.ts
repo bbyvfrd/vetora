@@ -107,7 +107,7 @@ export async function give(
       status: 'given',
       performedBy: actor.id,
     })
-    .onConflictDoNothing({ target: administration.id })
+    .onConflictDoNothing()
     .returning({ id: administration.id })
   // The same request sent twice at once: the first held the invoice until it was done.
   if (inserted.length === 0) return { status: (await storedAs(visit.id, input)) ?? 'taken' }

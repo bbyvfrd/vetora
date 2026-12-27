@@ -1848,6 +1848,759 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/p/{practiceId}/documents/contents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * What a document would say
+         * @description Reads a document from the record as it stands, with the language of its client: what the preview shows. It writes nothing.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "vetora-location": string;
+                };
+                path: {
+                    practiceId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        kind: "prescription";
+                        /** Format: uuid */
+                        prescriptionId: string;
+                    } | {
+                        /** @enum {string} */
+                        kind: "discharge_summary";
+                        /** Format: uuid */
+                        visitId: string;
+                    } | {
+                        /** @enum {string} */
+                        kind: "invoice";
+                        /** Format: uuid */
+                        invoiceId: string;
+                    } | {
+                        /** @enum {string} */
+                        kind: "vaccination_certificate";
+                        /** Format: uuid */
+                        patientId: string;
+                    } | {
+                        /** @enum {string} */
+                        kind: "consent_form";
+                        /** Format: uuid */
+                        patientId: string;
+                        /** Format: uuid */
+                        visitId: string | null;
+                        /** @enum {string} */
+                        scope: "surgery" | "anaesthesia" | "procedure" | "euthanasia";
+                        procedure: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The contents */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            contents: {
+                                /** @enum {string} */
+                                kind: "prescription";
+                                clinic: {
+                                    name: string;
+                                    address: string | null;
+                                    phone: string | null;
+                                    taxId: string | null;
+                                };
+                                isDraft: boolean;
+                                /** Format: date */
+                                issuedOn: string | null;
+                                veterinarian: string;
+                                client: {
+                                    firstName: string | null;
+                                    lastName: string | null;
+                                    patronymic: string | null;
+                                    phone: string | null;
+                                    address: string | null;
+                                };
+                                patient: {
+                                    name: string;
+                                    species: {
+                                        az: string;
+                                        ru: string;
+                                        en: string;
+                                    };
+                                    breed: {
+                                        az: string | null;
+                                        ru: string | null;
+                                        en: string | null;
+                                    } | null;
+                                    /** @enum {string} */
+                                    sex: "male" | "female" | "unknown";
+                                    isNeutered: boolean;
+                                    /** Format: date */
+                                    birthDate: string | null;
+                                    birthDateIsEstimate: boolean;
+                                    colour: string | null;
+                                    microchipNumber: string | null;
+                                };
+                                weightKg: number | null;
+                                medicines: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    names: {
+                                        az: string | null;
+                                        ru: string | null;
+                                        en: string | null;
+                                    };
+                                    strength: string | null;
+                                    isControlled: boolean;
+                                    /** @enum {string} */
+                                    unit: "ml" | "tablet" | "piece" | "gram" | "ampoule";
+                                    dose: number | null;
+                                    /** @enum {string|null} */
+                                    route: "oral" | "subcutaneous" | "intramuscular" | "intravenous" | "topical" | "eye" | "ear" | null;
+                                    /** @enum {string|null} */
+                                    frequency: "once" | "once_a_day" | "twice_a_day" | "three_times_a_day" | "four_times_a_day" | "every_other_day" | "weekly" | null;
+                                    days: number | null;
+                                    quantity: number;
+                                    note: string;
+                                    suppliedByClinic: boolean;
+                                }[];
+                            } | {
+                                /** @enum {string} */
+                                kind: "discharge_summary";
+                                clinic: {
+                                    name: string;
+                                    address: string | null;
+                                    phone: string | null;
+                                    taxId: string | null;
+                                };
+                                isDraft: boolean;
+                                /** Format: date */
+                                visitOn: string;
+                                veterinarian: string;
+                                client: {
+                                    firstName: string | null;
+                                    lastName: string | null;
+                                    patronymic: string | null;
+                                    phone: string | null;
+                                    address: string | null;
+                                };
+                                patient: {
+                                    name: string;
+                                    species: {
+                                        az: string;
+                                        ru: string;
+                                        en: string;
+                                    };
+                                    breed: {
+                                        az: string | null;
+                                        ru: string | null;
+                                        en: string | null;
+                                    } | null;
+                                    /** @enum {string} */
+                                    sex: "male" | "female" | "unknown";
+                                    isNeutered: boolean;
+                                    /** Format: date */
+                                    birthDate: string | null;
+                                    birthDateIsEstimate: boolean;
+                                    colour: string | null;
+                                    microchipNumber: string | null;
+                                };
+                                weightKg: number | null;
+                                temperatureC: number | null;
+                                diagnoses: {
+                                    text: string;
+                                    /** @enum {string} */
+                                    kind: "working" | "definitive";
+                                }[];
+                                diagnosis: string;
+                                treatment: string;
+                                recommendations: string;
+                                medicines: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    names: {
+                                        az: string | null;
+                                        ru: string | null;
+                                        en: string | null;
+                                    };
+                                    strength: string | null;
+                                    isControlled: boolean;
+                                    /** @enum {string} */
+                                    unit: "ml" | "tablet" | "piece" | "gram" | "ampoule";
+                                    dose: number | null;
+                                    /** @enum {string|null} */
+                                    route: "oral" | "subcutaneous" | "intramuscular" | "intravenous" | "topical" | "eye" | "ear" | null;
+                                    /** @enum {string|null} */
+                                    frequency: "once" | "once_a_day" | "twice_a_day" | "three_times_a_day" | "four_times_a_day" | "every_other_day" | "weekly" | null;
+                                    days: number | null;
+                                    quantity: number;
+                                    note: string;
+                                    suppliedByClinic: boolean;
+                                }[];
+                                nextVisit: {
+                                    /** Format: date */
+                                    on: string;
+                                    /** Format: time */
+                                    at: string | null;
+                                    type: {
+                                        az: string;
+                                        ru: string;
+                                        en: string;
+                                    } | null;
+                                    reason: string | null;
+                                } | null;
+                            } | {
+                                /** @enum {string} */
+                                kind: "invoice";
+                                clinic: {
+                                    name: string;
+                                    address: string | null;
+                                    phone: string | null;
+                                    taxId: string | null;
+                                };
+                                isDraft: boolean;
+                                number: string | null;
+                                /** @enum {string} */
+                                currency: "AZN";
+                                subtotalMinor: number;
+                                discount: {
+                                    percent: number | null;
+                                    amountMinor: number;
+                                    reason: string;
+                                } | null;
+                                totalMinor: number;
+                                paidMinor: number;
+                                remainderMinor: number;
+                                /** Format: date */
+                                issuedOn: string | null;
+                                client: {
+                                    firstName: string | null;
+                                    lastName: string | null;
+                                    patronymic: string | null;
+                                    phone: string | null;
+                                    address: string | null;
+                                } | null;
+                                patient: {
+                                    name: string;
+                                    species: {
+                                        az: string;
+                                        ru: string;
+                                        en: string;
+                                    };
+                                    breed: {
+                                        az: string | null;
+                                        ru: string | null;
+                                        en: string | null;
+                                    } | null;
+                                    /** @enum {string} */
+                                    sex: "male" | "female" | "unknown";
+                                    isNeutered: boolean;
+                                    /** Format: date */
+                                    birthDate: string | null;
+                                    birthDateIsEstimate: boolean;
+                                    colour: string | null;
+                                    microchipNumber: string | null;
+                                } | null;
+                                veterinarian: string | null;
+                                lines: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    description: {
+                                        az: string | null;
+                                        ru: string | null;
+                                        en: string | null;
+                                    };
+                                    quantity: number;
+                                    /** @enum {string|null} */
+                                    unit: "ml" | "tablet" | "piece" | "gram" | "ampoule" | null;
+                                    unitPriceMinor: number;
+                                    grossMinor: number;
+                                    discount: {
+                                        percent: number | null;
+                                        amountMinor: number;
+                                        reason: string;
+                                    } | null;
+                                    totalMinor: number;
+                                    batchNumber: string | null;
+                                }[];
+                            } | {
+                                /** @enum {string} */
+                                kind: "vaccination_certificate";
+                                clinic: {
+                                    name: string;
+                                    address: string | null;
+                                    phone: string | null;
+                                    taxId: string | null;
+                                };
+                                isDraft: boolean;
+                                /** Format: date */
+                                issuedOn: string;
+                                veterinarian: string | null;
+                                client: {
+                                    firstName: string | null;
+                                    lastName: string | null;
+                                    patronymic: string | null;
+                                    phone: string | null;
+                                    address: string | null;
+                                } | null;
+                                patient: {
+                                    name: string;
+                                    species: {
+                                        az: string;
+                                        ru: string;
+                                        en: string;
+                                    };
+                                    breed: {
+                                        az: string | null;
+                                        ru: string | null;
+                                        en: string | null;
+                                    } | null;
+                                    /** @enum {string} */
+                                    sex: "male" | "female" | "unknown";
+                                    isNeutered: boolean;
+                                    /** Format: date */
+                                    birthDate: string | null;
+                                    birthDateIsEstimate: boolean;
+                                    colour: string | null;
+                                    microchipNumber: string | null;
+                                };
+                                vaccinations: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** Format: date */
+                                    givenOn: string;
+                                    protocol: {
+                                        az: string | null;
+                                        ru: string | null;
+                                        en: string | null;
+                                    };
+                                    product: {
+                                        az: string | null;
+                                        ru: string | null;
+                                        en: string | null;
+                                    } | null;
+                                    batchNumber: string | null;
+                                    /** Format: date */
+                                    nextDueOn: string | null;
+                                    veterinarian: string | null;
+                                }[];
+                            } | {
+                                /** @enum {string} */
+                                kind: "consent_form";
+                                clinic: {
+                                    name: string;
+                                    address: string | null;
+                                    phone: string | null;
+                                    taxId: string | null;
+                                };
+                                isDraft: boolean;
+                                /** Format: date */
+                                issuedOn: string;
+                                veterinarian: string | null;
+                                client: {
+                                    firstName: string | null;
+                                    lastName: string | null;
+                                    patronymic: string | null;
+                                    phone: string | null;
+                                    address: string | null;
+                                } | null;
+                                patient: {
+                                    name: string;
+                                    species: {
+                                        az: string;
+                                        ru: string;
+                                        en: string;
+                                    };
+                                    breed: {
+                                        az: string | null;
+                                        ru: string | null;
+                                        en: string | null;
+                                    } | null;
+                                    /** @enum {string} */
+                                    sex: "male" | "female" | "unknown";
+                                    isNeutered: boolean;
+                                    /** Format: date */
+                                    birthDate: string | null;
+                                    birthDateIsEstimate: boolean;
+                                    colour: string | null;
+                                    microchipNumber: string | null;
+                                };
+                                /** @enum {string} */
+                                scope: "surgery" | "anaesthesia" | "procedure" | "euthanasia";
+                                procedure: string;
+                            };
+                            /** @enum {string} */
+                            language: "az" | "ru" | "en";
+                        };
+                    };
+                };
+                /** @description Validation failed, or no location header or one not of this practice (problem details) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No session (problem details) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No such prescription, visit, invoice or patient (problem details) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The prescription was cancelled, or the invoice is void or cancelled (problem details) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The practice is being updated (problem details) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/p/{practiceId}/documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The documents issued
+         * @description What was issued of a patient, of a visit or of an invoice, the newest first.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    patientId?: string;
+                    visitId?: string;
+                    invoiceId?: string;
+                };
+                header: {
+                    "vetora-location": string;
+                };
+                path: {
+                    practiceId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The documents */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            documents: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                kind: "prescription" | "discharge_summary" | "invoice" | "vaccination_certificate" | "consent_form";
+                                /** @enum {string} */
+                                language: "az" | "ru" | "en";
+                                /** Format: date-time */
+                                issuedAt: string;
+                                issuedBy: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    displayName: string;
+                                };
+                                /** Format: uuid */
+                                visitId: string | null;
+                                invoiceNumber: string | null;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Validation failed, or no location header or one not of this practice (problem details) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No session (problem details) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The practice is being updated (problem details) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Issue a document
+         * @description Prints the document to PDF and keeps it as it is. What it says is read from the record now; when the same was issued before, in the same language, that document is the answer.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "vetora-location": string;
+                };
+                path: {
+                    practiceId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        document: {
+                            /** @enum {string} */
+                            kind: "prescription";
+                            /** Format: uuid */
+                            prescriptionId: string;
+                        } | {
+                            /** @enum {string} */
+                            kind: "discharge_summary";
+                            /** Format: uuid */
+                            visitId: string;
+                        } | {
+                            /** @enum {string} */
+                            kind: "invoice";
+                            /** Format: uuid */
+                            invoiceId: string;
+                        } | {
+                            /** @enum {string} */
+                            kind: "vaccination_certificate";
+                            /** Format: uuid */
+                            patientId: string;
+                        } | {
+                            /** @enum {string} */
+                            kind: "consent_form";
+                            /** Format: uuid */
+                            patientId: string;
+                            /** Format: uuid */
+                            visitId: string | null;
+                            /** @enum {string} */
+                            scope: "surgery" | "anaesthesia" | "procedure" | "euthanasia";
+                            procedure: string;
+                        };
+                        /** @enum {string} */
+                        language: "az" | "ru" | "en";
+                    };
+                };
+            };
+            responses: {
+                /** @description The document */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** @enum {string} */
+                            kind: "prescription" | "discharge_summary" | "invoice" | "vaccination_certificate" | "consent_form";
+                            /** @enum {string} */
+                            language: "az" | "ru" | "en";
+                            /** Format: date-time */
+                            issuedAt: string;
+                            issuedBy: {
+                                /** Format: uuid */
+                                id: string;
+                                displayName: string;
+                            };
+                            /** Format: uuid */
+                            visitId: string | null;
+                            invoiceNumber: string | null;
+                        };
+                    };
+                };
+                /** @description Validation failed, or no location header or one not of this practice (problem details) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No session (problem details) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No such prescription, visit, invoice or patient (problem details) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description It is a draft, was cancelled or is void, or the patient has no vaccination (problem details) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The practice is being updated, or the renderer or the storage did not answer (problem details) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/p/{practiceId}/documents/{documentId}/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A link to a document
+         * @description An address of the storage that shows the PDF for five minutes, to whoever has it.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header: {
+                    "vetora-location": string;
+                };
+                path: {
+                    practiceId: string;
+                    documentId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The link */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uri */
+                            url: string;
+                            /** Format: date-time */
+                            expiresAt: string;
+                        };
+                    };
+                };
+                /** @description Validation failed, or no location header or one not of this practice (problem details) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No session (problem details) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not a member, a practice not active, or an action the roles may not perform (problem details) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No such document (problem details) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The practice is being updated (problem details) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/p/{practiceId}/patients/{patientId}/files": {
         parameters: {
             query?: never;

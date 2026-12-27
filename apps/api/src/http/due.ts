@@ -193,7 +193,7 @@ export const changeRecheckRoute = createRoute({
 })
 
 /** The recheck a visit asks for, as the contract writes it; null once it is done, and for the dead (PT-4). */
-async function recheckBody({ id, patientId }: { id: string; patientId: string }): Promise<VisitRecheck> {
+export async function visitRecheck({ id, patientId }: { id: string; patientId: string }): Promise<VisitRecheck> {
   const recheck = await standing(await recheckOf(id))
   return { recheck: recheck && (await isAlive(patientId)) ? recheck : null }
 }
@@ -208,7 +208,7 @@ export const getRecheck: RouteHandler<typeof recheckRoute, Env> = async (c) => {
   const { visitId } = c.req.valid('param')
   const visit = await standingVisit(visitId)
   if (!visit) return problem(c, 404, 'No such visit')
-  return c.json(await recheckBody(visit), 200)
+  return c.json(await visitRecheck(visit), 200)
 }
 
 export const putRecheck: RouteHandler<typeof changeRecheckRoute, Env> = async (c) => {
@@ -221,7 +221,7 @@ export const putRecheck: RouteHandler<typeof changeRecheckRoute, Env> = async (c
   const before = await standing(await recheckOf(visitId))
   const read = c.req.valid('header')['if-match']
   if ((read && versionOfTag(read)) !== before?.version) {
-    if (read === undefined && isAsked(asked, before)) return c.json(await recheckBody(visit), 200)
+    if (read === undefined && isAsked(asked, before)) return c.json(await visitRecheck(visit), 200)
     return problem(c, 412, 'The recheck changed since it was read')
   }
   // One that took place is over: whoever asks now asks for another.
@@ -232,5 +232,5 @@ export const putRecheck: RouteHandler<typeof changeRecheckRoute, Env> = async (c
       errors: [{ path: ['recheck', 'dueOn'], code: 'past', message: 'Today or later' }],
     })
   }
-  return c.json(await recheckBody(visit), 200)
+  return c.json(await visitRecheck(visit), 200)
 }

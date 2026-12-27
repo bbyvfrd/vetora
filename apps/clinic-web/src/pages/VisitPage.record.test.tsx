@@ -58,6 +58,7 @@ function stubVisit(visit: Visit, who = me, { diagnosis, amend }: Changes = {}) {
     [`GET ${path}`]: () => Response.json(server.visit),
     [`GET ${path}/observations`]: () => Response.json({ observations: [] }),
     [`GET ${practice}/patients/${visit.patient.id}/files`]: () => Response.json({ files: [] }),
+    [`GET ${practice}/documents`]: () => Response.json({ documents: [] }),
     [`GET ${practice}/patients/${visit.patient.id}/last-weight`]: () => Response.json({ lastWeight: null }),
     [`GET ${practice}/patients/${visit.patient.id}`]: () => Response.json(recordOf({ problems: [] })),
     [`GET ${path}/prescriptions`]: () => Response.json({ prescriptions: [] }),

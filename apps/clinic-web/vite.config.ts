@@ -45,6 +45,8 @@ export default defineConfig(({ mode }) => {
       // matchers and the cleanup after each test.
       environment: 'jsdom',
       setupFiles: ['./src/test-setup.ts'],
+      // A walk through a page with axe at every step takes seconds, and more while the API's tests run beside it.
+      testTimeout: 15_000,
     },
   }
 })

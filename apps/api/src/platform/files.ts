@@ -3,7 +3,7 @@ import { and, desc, eq, isNull, sql } from 'drizzle-orm'
 import { file, staffMember } from './db/platform-tables.js'
 import { practiceContext } from './request-context.js'
 import { holds } from './rows.js'
-import { linkToObject, storeObject } from './storage.js'
+import { linkToObject, sha256Of, storeObject } from './storage.js'
 
 /**
  * The files of a patient (#87; spec #83, stories 12 and 13; ADR 0016): the row is the record, the bytes are in the
@@ -69,7 +69,7 @@ type NewFile = {
 export async function attachFile({ id, patientId, visitId, kind, sent, contentType }: NewFile) {
   const { db, actor } = practiceContext()
   const bytes = new Uint8Array(await sent.arrayBuffer())
-  const sha256 = Buffer.from(await crypto.subtle.digest('SHA-256', bytes)).toString('hex')
+  const sha256 = await sha256Of(bytes)
   const row = { patientId, encounterId: visitId, kind, sha256, originalName: endOf(sent.name.trim()) || null }
   const added = await db
     .insert(file)

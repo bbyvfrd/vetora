@@ -77,7 +77,7 @@ export async function recordElsewhere(
   const written = await db
     .insert(preventiveRecord)
     .values({ id, ...row, recordedBy: actor.id })
-    .onConflictDoNothing({ target: preventiveRecord.id })
+    .onConflictDoNothing()
     .returning({ id: preventiveRecord.id })
   if (written.length === 0) return 'taken'
   await followLatest(patient.id, protocolId)

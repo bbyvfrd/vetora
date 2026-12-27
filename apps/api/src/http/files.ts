@@ -19,6 +19,7 @@ import { problem } from '../platform/problem.js'
 import { StorageUnavailable } from '../platform/storage.js'
 import type { Env } from './env.js'
 import { admit, locationRefused, practiceRoute, refusals } from './practice-context.js'
+import { turns } from './turns.js'
 
 /**
  * A patient's files (#87; spec #83, stories 12 and 13; ADR 0016): attached through the API, which reads what the bytes
@@ -58,23 +59,6 @@ function receiveFile(action: Action): MiddlewareHandler<Env> {
       else if (!(await typeOfFile(sent))) c.res = problem(c, 415, notAttachable)
       else await inTurn(next)
     })
-  }
-}
-
-/** Runs what it is given, at most so many at once, the rest in the order they came. */
-export function turns(most: number) {
-  let running = 0
-  const waiting: (() => void)[] = []
-  return async (run: () => Promise<void>) => {
-    if (running < most) running += 1
-    else await new Promise<void>((resolve) => waiting.push(resolve))
-    try {
-      await run()
-    } finally {
-      const next = waiting.shift()
-      if (next) next()
-      else running -= 1
-    }
   }
 }
 

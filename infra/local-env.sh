@@ -3,8 +3,8 @@
 # side (AGENTS.md, "Worktrees"; the sources are docs/research/2026-10-26-worktrees-for-parallel-sessions.md).
 #
 # Each checkout holds a slot: 0 is the main checkout, a linked worktree takes the lowest free number from 1. The slot
-# fixes every port (API 3000+n, web 5173+n, Postgres 5432+n, S3 8333+n) and the Compose project (vetora, then
-# vetora-s<n>), so two checkouts never share a port or a database cluster (the API's tests reset vetora_test and
+# fixes every port (API 3000+n, renderer 3100+n, web 5173+n, Postgres 5432+n, S3 8333+n) and the Compose project
+# (vetora, then vetora-s<n>), so two checkouts never share a port or a database cluster (the API's tests reset vetora_test and
 # create cluster wide roles). The slot lives in the checkout's own .env, which git ignores, so it stays for the life
 # of the worktree and goes with it. compose.yaml and apps/clinic-web/vite.config.ts read that .env; the API reads
 # apps/api/.env, written here from .env.example with the slot's ports; .claude/launch.json tells the Claude app's
@@ -12,8 +12,8 @@
 #
 # Usage: infra/local-env.sh <command> [options]      (pnpm local:setup | local:status | local:destroy | local:gc)
 #   setup [--up] [--force] [--quiet] [--no-install]
-#                   write .env, apps/api/.env and .claude/launch.json for this checkout, install dependencies when
-#                   the lockfile is newer than node_modules; --up also starts this checkout's Postgres and S3;
+#                   write .env, apps/api/.env, apps/renderer/.env and .claude/launch.json for this checkout, install
+#                   dependencies when the lockfile is newer than node_modules; --up also starts this checkout's Postgres and S3;
 #                   --force rewrites an apps/api/.env that already exists
 #   status          the slot, its ports and Compose project, and whether its containers run
 #   destroy         stop this checkout's containers and delete their volumes (its databases go with them)
@@ -74,6 +74,7 @@ port_busy() { lsof -nP -iTCP:"$1" -sTCP:LISTEN -t >/dev/null 2>&1; }
 set_ports() {
   SLOT=$1
   API_PORT=$((3000 + SLOT))
+  RENDERER_PORT=$((3100 + SLOT))
   WEB_PORT=$((5173 + SLOT))
   PG_PORT=$((5432 + SLOT))
   S3_PORT=$((8333 + SLOT))
@@ -81,7 +82,7 @@ set_ports() {
 }
 
 # The slot of this checkout: the one its .env records, else 0 in the main checkout, else the lowest number no other
-# worktree holds and whose four ports nothing listens on.
+# worktree holds and whose five ports nothing listens on.
 choose_slot() {
   local current used n p busy
   current=$(env_value "$ROOT/.env" VETORA_SLOT)
@@ -93,7 +94,7 @@ choose_slot() {
     if ! printf '%s\n' "$used" | grep -qx "$n"; then
       set_ports "$n"
       busy=""
-      for p in "$API_PORT" "$WEB_PORT" "$PG_PORT" "$S3_PORT"; do
+      for p in "$API_PORT" "$RENDERER_PORT" "$WEB_PORT" "$PG_PORT" "$S3_PORT"; do
         if port_busy "$p"; then busy="$busy $p"; fi
       done
       if [ -z "$busy" ]; then return; fi
@@ -113,6 +114,7 @@ COMPOSE_PROJECT_NAME=$PROJECT
 VETORA_POSTGRES_PORT=$PG_PORT
 VETORA_S3_PORT=$S3_PORT
 VETORA_API_PORT=$API_PORT
+VETORA_RENDERER_PORT=$RENDERER_PORT
 VETORA_WEB_PORT=$WEB_PORT
 ENV
 }
@@ -138,7 +140,15 @@ write_api_env() {
   sed -e "s/^PORT=.*/PORT=$API_PORT/" \
     -e "s#^PUBLIC_ORIGIN=.*#PUBLIC_ORIGIN=http://localhost:$WEB_PORT#" \
     -e "s/localhost:5432/localhost:$PG_PORT/g" \
+    -e "s/localhost:3100/localhost:$RENDERER_PORT/g" \
     -e "s/localhost:8333/localhost:$S3_PORT/g" "$example" > "$file"
+}
+
+# apps/renderer/.env with the slot's port; an existing file, which may name a browser of the person's own, is kept.
+write_renderer_env() {
+  local file="$ROOT/apps/renderer/.env"
+  if [ -f "$file" ] && [ "$FORCE" != 1 ]; then return; fi
+  sed -e "s/^PORT=.*/PORT=$RENDERER_PORT/" "$ROOT/apps/renderer/.env.example" > "$file"
 }
 
 # .claude/launch.json: the Claude app starts the dev servers from it and opens its browser on these ports.
@@ -203,7 +213,7 @@ running_services() { compose ps --status running --format '{{.Service}}' 2>/dev/
 print_status() {
   local kind="main checkout" running
   if is_linked_worktree; then kind="worktree"; fi
-  echo "slot $SLOT ($kind): API http://localhost:$API_PORT, web http://localhost:$WEB_PORT, Postgres localhost:$PG_PORT, S3 localhost:$S3_PORT, Compose project $PROJECT"
+  echo "slot $SLOT ($kind): API http://localhost:$API_PORT, web http://localhost:$WEB_PORT, renderer http://localhost:$RENDERER_PORT, Postgres localhost:$PG_PORT, S3 localhost:$S3_PORT, Compose project $PROJECT"
   if [ "$kind" = worktree ]; then echo "$GUARD_RULE"; fi
   if docker_ok; then
     running=$(running_services)
@@ -217,6 +227,7 @@ cmd_setup() {
   choose_slot
   write_root_env
   write_api_env
+  write_renderer_env
   write_launch_json
   install_deps
   if [ "$UP" = 1 ]; then
@@ -444,6 +455,7 @@ cmd_session_start() {
   choose_slot
   write_root_env
   write_api_env
+  write_renderer_env
   write_launch_json
   install_deps
   local running="" started=""
@@ -451,7 +463,7 @@ cmd_session_start() {
     if is_linked_worktree; then compose up -d --wait >/dev/null 2>&1 && started=", started now" || true; fi
     running=$(running_services)
   fi
-  echo "vetora local environment, slot $SLOT: API http://localhost:$API_PORT, web http://localhost:$WEB_PORT, Postgres localhost:$PG_PORT, Compose project $PROJECT (running: ${running:-none}$started; pnpm local:up starts it). .env, apps/api/.env and .claude/launch.json match this slot and dependencies are installed. Rules: AGENTS.md, Worktrees."
+  echo "vetora local environment, slot $SLOT: API http://localhost:$API_PORT, web http://localhost:$WEB_PORT, renderer http://localhost:$RENDERER_PORT, Postgres localhost:$PG_PORT, Compose project $PROJECT (running: ${running:-none}$started; pnpm local:up starts it). .env, apps/api/.env, apps/renderer/.env and .claude/launch.json match this slot and dependencies are installed. Rules: AGENTS.md, Worktrees."
   if is_linked_worktree; then echo "$GUARD_RULE"; fi
   local swept
   swept=$(cmd_gc 2>/dev/null | grep -v '^Docker is not running' || true)

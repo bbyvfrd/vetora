@@ -1,0 +1,12 @@
+{
+  "extends": "@vetora/config/tsconfig.node.json",
+  "compilerOptions": {
+    "rootDir": "./src",
+    "outDir": "./dist",
+    // The sheets are shown in the browser and rendered in the renderer (ADR 0018), as @vetora/ui is.
+    "lib": ["ES2024", "DOM", "DOM.Iterable"],
+    "jsx": "react-jsx",
+    "types": ["node"]
+  },
+  "include": ["src"]
+}

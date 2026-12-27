@@ -14,3 +14,11 @@ export async function readPracticeToday(): Promise<string> {
   if (!day) throw new Error('the practice has no settings row to read its time zone from')
   return day
 }
+
+/** An instant as a clock in the time zone shows it: its day, `YYYY-MM-DD`, and the time of it, `HH:MM`. @public */
+export function wallClock(instant: Date, timeZone: string): { on: string; at: string } {
+  const [on = '', at = ''] = new Intl.DateTimeFormat('sv-SE', { timeZone, dateStyle: 'short', timeStyle: 'short' })
+    .format(instant)
+    .split(' ')
+  return { on, at }
+}

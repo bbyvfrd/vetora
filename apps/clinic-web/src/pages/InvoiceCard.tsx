@@ -37,6 +37,7 @@ import { type ShownInvoice, useInvoice } from './invoice-changes'
 import { stateOf, stateWord } from './invoice-state'
 import { invoiceLines, invoiceTableLabels, invoiceTotals } from './invoice-table'
 import { LoadProblem } from './load-problem'
+import { PrintButton } from './PrintDocument'
 import { awaitsDispensing } from './prescription-changes'
 import { Replaces, VoidInvoiceDialog } from './VoidInvoiceDialog'
 
@@ -136,6 +137,17 @@ export function InvoiceCard({ me, invoice, waiting = 0, onCorrected }: InvoiceCa
     <Card
       title={title}
       subtitle={current ? t(stateWord(stateOf(current))) : undefined}
+      actions={
+        current && current.lines.length > 0 && (current.status === 'draft' || issued) ? (
+          <PrintButton
+            me={me}
+            document={{ kind: 'invoice', invoiceId: current.id }}
+            aria-label={`${t('action.print')}: ${title}`}
+          >
+            {t('action.print')}
+          </PrintButton>
+        ) : undefined
+      }
       padding="none"
       footer={
         editable && current && current.lines.length > 0 ? (

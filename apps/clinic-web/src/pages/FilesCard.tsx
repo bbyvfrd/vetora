@@ -29,6 +29,7 @@ import { Controller, useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { attachFile, filesQuery, linkToFile, looksAttachable, removeFile } from '../api/files'
 import { uuidv7 } from '../ids'
+import { openInTab } from '../open-in-tab'
 import { wallClock } from '../time'
 import { fileSize } from '../units'
 import { ChangeProblem, useChanges } from './changes'
@@ -74,18 +75,9 @@ export function FilesCard({ me, patientId, visitId }: FilesCardProps) {
   const files = loaded.data?.files.filter((file) => visitId === undefined || file.visitId === visitId)
   const nameOf = (file: PatientFile) => file.name || t('file.unnamed')
 
-  /** The tab is opened by the press itself, or the browser would block it, and led to the file once the link is there. */
   const open = async (file: PatientFile) => {
     setUnopened(false)
-    const tab = window.open('', '_blank')
-    const url = await linkToFile(me, patientId, file.id)
-    if (tab && url) {
-      tab.opener = null
-      tab.location.replace(url)
-      return
-    }
-    tab?.close()
-    setUnopened(true)
+    setUnopened(!(await openInTab(() => linkToFile(me, patientId, file.id))))
   }
   const remove = async (file: PatientFile) => {
     if (!(await changes.send(() => removeFile(me, patientId, file.id)))) return

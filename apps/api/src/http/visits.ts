@@ -226,7 +226,7 @@ export const getVisit: RouteHandler<typeof visitRoute, Env> = async (c) => {
   ])
   // The keys hold the two rows, which are never deleted (IN-6).
   if (!patient || !owner) throw new Error('a visit names a patient or a client that is not there')
-  const { patientId: _patient, clientId: _client, ...rest } = visit
+  const { patientId: _patient, clientId: _client, locationId: _location, ...rest } = visit
   const balance = balances.get(visit.clientId)
   c.header('etag', versionTag(visit.version))
   return c.json(

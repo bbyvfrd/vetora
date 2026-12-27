@@ -2,7 +2,7 @@
 
 ## Overview
 
-`@vetora/ui`: the vetora design system as a workspace package (ADR 0003). The design system artifact's tokens compiled to CSS variables, Roboto self hosted, the icon set, the component stylesheet, 53 React components with their helpers and formatters, and the repo's own money wrapper, built with the repo's TypeScript to `dist/` and imported by the web app today and by the API's worker from feature 14 (ADR 0004). What the code needs from the design system, who decides each kind of thing, and the ledger of the repo's changes to the sources are `docs/design.md`; the brand book's prose stays in the artifact (link in `docs/specs/0001-stack-architecture/rationale.md`).
+`@vetora/ui`: the vetora design system as a workspace package (ADR 0003). The design system artifact's tokens compiled to CSS variables, Roboto self hosted, the icon set, the component stylesheet, 53 React components with their helpers and formatters, and the repo's own money wrapper, built with the repo's TypeScript to `dist/` and imported by the web app and, for what is printed to PDF, by the renderer (ADR 0004, ADR 0018). What the code needs from the design system, who decides each kind of thing, and the ledger of the repo's changes to the sources are `docs/design.md`; the brand book's prose stays in the artifact (link in `docs/specs/0001-stack-architecture/rationale.md`).
 
 ## Key files
 
@@ -53,4 +53,4 @@ pnpm exec vitest run --project @vetora/ui   # at the root; pnpm test runs every 
 ## Related specs
 
 - [`docs/design.md`](../../docs/design.md): the design system as the code needs it, and the ledger
-- ADR 0003 (the vendoring), ADR 0004 (the print sheets, rendered to PDF in the worker), ADR 0005 (the source of truth by kind); spec #9 (feature 4, a GitHub issue)
+- ADR 0003 (the vendoring), ADR 0004 and ADR 0018 (the print sheets, rendered to PDF by `apps/renderer`), ADR 0005 (the source of truth by kind); spec #9 (feature 4, a GitHub issue)

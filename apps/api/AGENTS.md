@@ -38,7 +38,7 @@ Each file's own comments say what it owns and why; this index finds the file.
 | `src/platform/db/test-database.ts`, `test-support.ts`, `test-setup.ts`, `src/test-support.ts` | The test database and its reset; the database tests' helpers; the API seam's (`provisionApiPractice()`, `call()`, `runCommand()`) |
 | `src/rehearsal.test.ts` | The two practice rehearsal through the shipped commands, one walk in order |
 | `src/platform/log.ts`, `problem.ts`, `prompt.ts`, `ids.ts` | The logger (redacted, synchronous, `scrubError()`), problem details, the password prompt, `uuidv7()` |
-| `src/platform/storage.ts`, `files.ts` | The object storage, its signed writes and links; patients' files (#87) |
+| `src/platform/storage.ts`, `files.ts`, `documents.ts`, `renderer.ts` | The object storage; attached files (#87); issued documents (#96) |
 | `drizzle/control/`, `drizzle/practice/` | The migration sets, their SQL finished by hand (`docs/database.md`) |
 | `.env.example` | Every variable the API and its commands read; `pnpm local:setup` writes `.env` from it |
 

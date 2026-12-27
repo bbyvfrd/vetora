@@ -19,6 +19,7 @@ import {
   type Visit,
 } from '@vetora/contracts'
 import type { Mock } from 'vitest'
+import { i18next } from '../i18n'
 import { type Answer, meOf, problemAnswer, stubApi } from '../test-support'
 
 /**
@@ -28,6 +29,11 @@ import { type Answer, meOf, problemAnswer, stubApi } from '../test-support'
 
 /** What stands between a number and its noun or unit (formats.md, Units). */
 export const NBSP = '\u00a0'
+/** What there is to press on a card beside Print, which everyone who reads it has. */
+export const pressable = (region: HTMLElement) =>
+  within(region)
+    .queryAllByRole('button')
+    .filter((button) => !button.getAttribute('aria-label')?.startsWith(`${i18next.t('action.print')}: `))
 export const me = meOf()
 const practicePath = `/api/p/${me.practice.id}`
 export const visitId = '019a3f00-0000-7000-8000-0000000000f1'
@@ -261,6 +267,7 @@ export function stubPrescriptionApi(fetchMock: Mock<typeof fetch>, prescriptions
     [`GET ${visitPath}`]: () => (server.visitGone ? problemAnswer(404, 'No such visit') : Response.json(visit)),
     [`GET ${visitPath}/observations`]: () => Response.json({ observations: [] }),
     [`GET ${practicePath}/patients/${visit.patient.id}/files`]: () => Response.json({ files: [] }),
+    [`GET ${practicePath}/documents`]: () => Response.json({ documents: [] }),
     [`GET ${practicePath}/patients/${visit.patient.id}/preventive`]: () => Response.json(server.preventive),
     [`GET ${practicePath}/patients/${visit.patient.id}/last-weight`]: () => Response.json({ lastWeight: null }),
     [`GET ${visitPath}/invoice`]: () => (server.loseInvoice ? 'offline' : Response.json({ invoice: server.invoice })),

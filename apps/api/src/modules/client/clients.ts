@@ -208,7 +208,12 @@ export async function clientsReachedAt(phone: string): Promise<string[]> {
 export async function readClient(id: string) {
   const { db } = practiceContext()
   const [row] = await db
-    .select({ ...NAME_COLUMNS, version: client.version, preferredLanguage: client.preferredLanguage })
+    .select({
+      ...NAME_COLUMNS,
+      version: client.version,
+      preferredLanguage: client.preferredLanguage,
+      address: client.address,
+    })
     .from(client)
     .where(eq(client.id, id))
   if (!row) return undefined

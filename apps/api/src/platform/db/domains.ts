@@ -6,6 +6,7 @@ import {
   ARRIVAL_STATUSES as CONTRACT_ARRIVAL_STATUSES,
   DELIVERY_CURRENCY as CONTRACT_DELIVERY_CURRENCY,
   DIAGNOSIS_KINDS as CONTRACT_DIAGNOSIS_KINDS,
+  DOCUMENT_KINDS as CONTRACT_DOCUMENT_KINDS,
   DUE_STATUSES as CONTRACT_DUE_STATUSES,
   FILE_KINDS as CONTRACT_FILE_KINDS,
   FILE_TYPES as CONTRACT_FILE_TYPES,
@@ -169,6 +170,9 @@ export const AMENDMENT_SECTIONS = CONTRACT_AMENDMENT_SECTIONS
  */
 export const FILE_KINDS = CONTRACT_FILE_KINDS
 export const FILE_TYPES = CONTRACT_FILE_TYPES
+
+/** What the clinic prints for a client (packages/contracts), for the platform's issued documents. */
+export const DOCUMENT_KINDS = CONTRACT_DOCUMENT_KINDS
 
 /**
  * What a protocol is for, and how a due item stands (packages/contracts), for the Preventive Care tables.

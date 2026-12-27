@@ -14,6 +14,7 @@ import { DispenseDialog } from './DispenseDialog'
 import { Calculated } from './DoseCalculator'
 import { LoadProblem } from './load-problem'
 import { PrescriptionLineForm } from './PrescriptionLineForm'
+import { PrintButton } from './PrintDocument'
 import {
   awaitsDispensing,
   draftOf,
@@ -148,6 +149,11 @@ export function PrescriptionCards({ me, visit }: { me: Me; visit: Visit }) {
           subtitle={draft ? t('prescription.status.draft') : undefined}
           lines={draft?.lines ?? []}
           emptyText={t('empty.prescriptions.title')}
+          print={
+            draft && draft.lines.length > 0 ? (
+              <PrintPrescription me={me} id={draft.id} title={titleAt(stored.length)} />
+            ) : undefined
+          }
         />
       ) : null}
     </>
@@ -159,6 +165,8 @@ type LinesCardProps = {
   subtitle?: string
   lines: Line[]
   emptyText: string
+  /** In the header: Print. */
+  print?: ReactNode
   /** Above the table: the search, or a line's directions. */
   children?: ReactNode
   footer?: ReactNode
@@ -175,6 +183,7 @@ function LinesCard({
   subtitle,
   lines,
   emptyText,
+  print,
   children,
   footer,
   dispensing,
@@ -225,10 +234,24 @@ function LinesCard({
       : []),
   ]
   return (
-    <Card title={title} subtitle={subtitle} padding="none" footer={footer}>
+    <Card title={title} subtitle={subtitle} actions={print} padding="none" footer={footer}>
       {children}
       <Table caption={title} columns={columns} rows={lines} rowKey={(line) => line.id} emptyText={emptyText} />
     </Card>
+  )
+}
+
+/** Print, on a prescription's card. */
+function PrintPrescription({ me, id, title }: { me: Me; id: string; title: string }) {
+  const { t } = useTranslation()
+  return (
+    <PrintButton
+      me={me}
+      document={{ kind: 'prescription', prescriptionId: id }}
+      aria-label={`${t('action.print')}: ${title}`}
+    >
+      {t('action.print')}
+    </PrintButton>
   )
 }
 
@@ -287,6 +310,7 @@ function StoredPrescription({ title, me, prescription, problem, settled, onCance
         lines={prescription.lines}
         emptyText={t('empty.prescriptions.title')}
         dispensing={prescription.status === 'issued'}
+        print={cancelled ? undefined : <PrintPrescription me={me} id={prescription.id} title={title} />}
         actionsLabel={t('dispense.action')}
         actions={
           prescription.lines.some(mayDispense)
@@ -393,6 +417,7 @@ function DraftPrescription({ title, me, visitId, draft, work, form, focused, onI
       subtitle={draft ? t('prescription.status.draft') : undefined}
       lines={lines}
       emptyText={t('empty.prescriptionLines.title')}
+      print={draft && lines.length > 0 && !busy ? <PrintPrescription me={me} id={draft.id} title={title} /> : undefined}
       actionsLabel={t('action.edit')}
       actions={(item, name) => (
         <span style={{ display: 'flex', justifyContent: 'flex-end', gap: 'var(--space-1)' }}>

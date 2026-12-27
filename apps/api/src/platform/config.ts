@@ -22,6 +22,8 @@ const schema = z.object({
   S3_BUCKET: z.string().min(1),
   S3_ACCESS_KEY_ID: z.string().min(1),
   S3_SECRET_ACCESS_KEY: z.string().min(1),
+  /** The renderer beside the API, which prints the documents (platform/renderer.ts; ADR 0018). */
+  RENDERER_URL: z.url(),
   SENTRY_DSN_API: z.string().optional(),
 })
 

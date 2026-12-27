@@ -88,7 +88,7 @@ export async function bookAppointment(
       reason: textOrNull(input.reason),
       notes: textOrNull(input.notes),
     })
-    .onConflictDoNothing({ target: appointment.id })
+    .onConflictDoNothing()
     .returning({ version: appointment.version })
   // The same request at the same moment was first.
   if (!written) return (await booked(input)) ?? { status: 'taken' }

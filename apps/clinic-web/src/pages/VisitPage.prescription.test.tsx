@@ -16,6 +16,7 @@ import {
   me,
   NBSP,
   prescriptionOf,
+  pressable,
   stubPrescriptionApi as stub,
   visitId,
 } from './prescription-test-support'
@@ -242,11 +243,11 @@ describe('the Prescription card on the visit page (#43, seam 3)', () => {
       await waitFor(() => expect(screen.getByRole('group', { name: w.title })).toHaveFocus())
       expect(within(issued).getByText(w.issuedLine)).toBeInTheDocument()
       expect(within(issued).queryByRole('combobox')).toBeNull()
-      expect(
-        within(issued)
-          .getAllByRole('button')
-          .map((button) => button.textContent),
-      ).toEqual([`${w.dispense}: ${w.names[0]}`, w.cancel, w.another])
+      expect(pressable(issued).map((button) => button.textContent)).toEqual([
+        `${w.dispense}: ${w.names[0]}`,
+        w.cancel,
+        w.another,
+      ])
 
       // Cancelled with a reason; without one the dialog says so and sends nothing.
       await user.click(within(issued).getByRole('button', { name: w.cancel }))
@@ -284,32 +285,35 @@ describe('the Prescription card on the visit page (#43, seam 3)', () => {
     20_000,
   )
 
-  it.each(languages)('in %s, a receptionist reads the prescriptions with nothing to press', async (language) => {
-    const cancelled = prescriptionOf({
-      status: 'cancelled',
-      cancelledAt: '2026-10-27T05:40:00.000Z',
-      cancelReason: 'səhv doza',
-    })
-    const draft = prescriptionOf({ id: '019a3f00-0000-7000-8000-0000000009a2' })
-    const { asked } = stubPrescriptionApi([cancelled, draft], as('receptionist', language))
-    setLanguage(language)
-    renderApp(`/visits/${visitId}`)
-    const w = words[language]
+  it.each(languages)(
+    'in %s, a receptionist reads the prescriptions with nothing to press but Print',
+    async (language) => {
+      const cancelled = prescriptionOf({
+        status: 'cancelled',
+        cancelledAt: '2026-10-27T05:40:00.000Z',
+        cancelReason: 'səhv doza',
+      })
+      const draft = prescriptionOf({ id: '019a3f00-0000-7000-8000-0000000009a2' })
+      const { asked } = stubPrescriptionApi([cancelled, draft], as('receptionist', language))
+      setLanguage(language)
+      renderApp(`/visits/${visitId}`)
+      const w = words[language]
 
-    const first = await card(w.numbered(1))
-    expect(within(first).getByText(w.cancelledLine)).toBeInTheDocument()
-    const second = await card(w.numbered(2))
-    expect(within(second).getByText(w.draft)).toBeInTheDocument()
-    for (const region of [first, second]) {
-      expect(linesOf(region)).toEqual([
-        [w.names[0], w.first[0].replace(w.withFood, 'yeməklə'), w.quantities[0], w.clinic],
-      ])
-      expect(within(region).queryByRole('button')).toBeNull()
-      expect(within(region).queryByRole('combobox')).toBeNull()
-    }
-    expect(asked).toEqual([])
-    expect(await violations()).toEqual([])
-  })
+      const first = await card(w.numbered(1))
+      expect(within(first).getByText(w.cancelledLine)).toBeInTheDocument()
+      const second = await card(w.numbered(2))
+      expect(within(second).getByText(w.draft)).toBeInTheDocument()
+      for (const region of [first, second]) {
+        expect(linesOf(region)).toEqual([
+          [w.names[0], w.first[0].replace(w.withFood, 'yeməklə'), w.quantities[0], w.clinic],
+        ])
+        expect(pressable(region)).toEqual([])
+        expect(within(region).queryByRole('combobox')).toBeNull()
+      }
+      expect(asked).toEqual([])
+      expect(await violations()).toEqual([])
+    },
+  )
 
   it('an assistant on a visit without one reads that there is none', async () => {
     stubPrescriptionApi([], as('assistant'))

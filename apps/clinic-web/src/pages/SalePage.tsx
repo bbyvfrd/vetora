@@ -26,6 +26,7 @@ import { invoicePaymentsQuery } from '../api/sales'
 import { uuidv7 } from '../ids'
 import { meQuery } from '../session'
 import { wallClock } from '../time'
+import { DocumentsCard } from './DocumentsCard'
 import { FiscalReceiptDialog } from './FiscalReceiptDialog'
 import { InvoiceCard } from './InvoiceCard'
 import { refreshAround, useInvoice } from './invoice-changes'
@@ -111,6 +112,7 @@ export function SalePage({ invoiceId }: { invoiceId: string }) {
           />
         )}
         {current && current.paidMinor > 0 ? <PaymentsCard me={me} invoice={current} /> : null}
+        {current?.number ? <DocumentsCard me={me} of={{ invoiceId: current.id }} /> : null}
       </PageBody>
       {open === 'payment' && current ? (
         <TakePaymentDialog me={me} clientId={clientId} invoice={current} onClose={close} />

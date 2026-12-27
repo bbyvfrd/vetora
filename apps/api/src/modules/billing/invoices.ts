@@ -49,6 +49,7 @@ export type InvoiceView = {
   version: number
   number: string | null
   issuedAt: Date | null
+  locationId: string
   visitId: string | null
   patientId: string | null
   clientId: string | null
@@ -176,6 +177,7 @@ export async function invoiceById(id: string): Promise<InvoiceView | undefined> 
     version: row.version,
     number: row.number,
     issuedAt: row.issuedAt,
+    locationId: row.locationId,
     visitId: row.encounterId,
     patientId: row.patientId,
     clientId: row.clientId,
@@ -656,6 +658,17 @@ export async function issueLocked(id: string): Promise<IssueRefusal | undefined>
   if (!issued.clientId) return above > 0n ? { status: 'overpaid' } : undefined
   await release(paid, above)
   await settle(issued.clientId, id)
+}
+
+/** The numbers of invoices by id, those that were issued. */
+export async function invoiceNumbers(ids: readonly string[]): Promise<Map<string, string>> {
+  if (ids.length === 0) return new Map()
+  const { db } = practiceContext()
+  const rows = await db
+    .select({ id: invoice.id, number: invoice.number })
+    .from(invoice)
+    .where(inArray(invoice.id, [...ids]))
+  return new Map(rows.flatMap(({ id, number }) => (number === null ? [] : [[id, number] as const])))
 }
 
 /** The visit's live invoice, draft or issued; null when it has none. */

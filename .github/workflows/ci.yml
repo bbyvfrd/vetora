@@ -36,6 +36,7 @@ jobs:
           S3_BUCKET: nothing
           S3_ACCESS_KEY_ID: nobody
           S3_SECRET_ACCESS_KEY: nothing
+          RENDERER_URL: http://127.0.0.1:1
           DATABASE_URL_POOLED: postgres://nobody:nobody@127.0.0.1:1/nowhere
           DATABASE_URL_DIRECT: postgres://nobody:nobody@127.0.0.1:1/nowhere
       - name: OpenAPI document and generated types are current
@@ -48,6 +49,8 @@ jobs:
         run: |
           cp .env.example .env
           docker compose up -d --wait postgres
+      - name: The browser the renderer's tests print with (ADR 0018)
+        run: pnpm --filter @vetora/renderer exec playwright-core install --with-deps --only-shell chromium
       - run: pnpm test
         env:
           # The compose init script's local values (infra/postgres/init/01-vetora.sql); the tests use vetora_test.

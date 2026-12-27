@@ -39,6 +39,8 @@ export default defineConfig({
       S3_BUCKET: 'vetora-test',
       S3_ACCESS_KEY_ID: 'test',
       S3_SECRET_ACCESS_KEY: 'test-only',
+      // The renderer a test file starts itself (startRenderer()), likewise.
+      RENDERER_URL: `http://127.0.0.1:${10_000 + (process.pid % 10_000)}`,
       ...(app ? { DATABASE_URL_POOLED: app, DATABASE_URL_DIRECT: app } : {}),
     },
     globalSetup: ['./src/platform/db/test-database.ts'],

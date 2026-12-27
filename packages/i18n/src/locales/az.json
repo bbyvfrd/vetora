@@ -171,9 +171,6 @@
     "signedBy": "İmza edən",
     "visitOpen": "Qəbul tamamlanmayıb",
     "responsible": "Məsul şəxs",
-    "signature": "İmza",
-    "stamp": "M.Y.",
-    "issued": "Verilmə tarixi",
     "kind": {
       "receipt": "Mədaxil",
       "dispense": "Buraxılış",
@@ -450,6 +447,9 @@
     },
     "recheck": {
       "title": "Təkrar müayinə təyin edilməyib"
+    },
+    "documents": {
+      "title": "Hələ sənəd verilməyib"
     }
   },
   "error": {
@@ -596,6 +596,16 @@
     "dueBooked": {
       "title": "Randevu artıq var",
       "body": "Həmkarınız bunun üçün artıq randevu yaradıb. “Vaxtı çatanlar” siyahısına baxın."
+    },
+    "document": {
+      "issue": {
+        "title": "Sənəd saxlanmadı",
+        "body": "PDF hazırlamaq alınmadı. Bir azdan yenidən cəhd edin."
+      },
+      "changed": {
+        "title": "Qeyd dəyişib",
+        "body": "Bu sənədi indi vermək olmur. Pəncərəni bağlayın və səhifəni yeniləyin."
+      }
     }
   },
   "notice": {
@@ -684,7 +694,8 @@
     "givenBetween": "Doğum tarixi ilə bu gün arasında bir gün seçin",
     "protocolName": "Adı daxil edin",
     "interval": "1–3650 arasında gün sayı daxil edin",
-    "youngUntil": "1–260 arasında həftə sayı daxil edin"
+    "youngUntil": "1–260 arasında həftə sayı daxil edin",
+    "consentProcedure": "Nə ediləcəyini yazın"
   },
   "unit": {
     "kg": "kq",
@@ -880,6 +891,9 @@
     "recheck": {
       "saved": "Təkrar müayinə yadda saxlanıldı",
       "removed": "Təkrar müayinə ləğv edildi"
+    },
+    "document": {
+      "issued": "Sənəd saxlanıldı"
     }
   },
   "warning": {
@@ -1313,5 +1327,56 @@
     "dueOn": "Hansı tarixədək",
     "reason": "Nə üçün",
     "remove": "Təkrar müayinəni ləğv et"
+  },
+  "document": {
+    "title": "Sənədlər",
+    "kind": {
+      "prescription": "Resept",
+      "discharge_summary": "Çıxarış",
+      "invoice": "Hesab-faktura",
+      "vaccination_certificate": "Peyvənd arayışı",
+      "consent_form": "Razılıq forması"
+    },
+    "number": "№ {{number}}",
+    "draft": "Qaralama",
+    "issuedOn": "Verilmə tarixi",
+    "visitOn": "Qəbul tarixi",
+    "person": "Ad və soyad",
+    "address": "Ünvan",
+    "taxId": "VÖEN {{number}}",
+    "signature": "İmza",
+    "stamp": "M.Y.",
+    "treatmentPlan": "Müalicə planı",
+    "nextVisit": "Növbəti qəbul",
+    "vaccine": "Vaksin",
+    "validUntil": "Etibarlılıq müddəti",
+    "discount": "Endirim: {{amount}}",
+    "stateForm": "Nəzarət olunan dərmanlar üçün dövlət nümunəsinə uyğun ayrıca resept blankı tələb olunur.",
+    "notPassport": "Bu arayış baytarlıq pasportunu əvəz etmir.",
+    "consent": {
+      "scopeTitle": "Nəyə razılıq verilir",
+      "scope": {
+        "surgery": "Əməliyyat",
+        "anaesthesia": "Sedasiya və ya anesteziya",
+        "procedure": "Prosedur",
+        "euthanasia": "Evtanaziya"
+      },
+      "procedure": "Nə ediləcək",
+      "statementTitle": "Mən təsdiq edirəm",
+      "statement": {
+        "surgery": "Mənə əməliyyatın məqsədi, gedişi, mümkün fəsadları və digər müalicə yolları izah edilib.\nHər bir əməliyyatın pasiyentin həyatı üçün risk daşıdığını və nəticəyə zəmanət verilmədiyini başa düşürəm.\nYuxarıda göstərilən əməliyyata və onun gedişində pasiyentin həyatını xilas etmək üçün lazım olan tədbirlərə razıyam.",
+        "anaesthesia": "Mənə sedasiyanın və ya anesteziyanın məqsədi və mümkün fəsadları izah edilib.\nHər bir anesteziyanın, sağlam pasiyentdə belə, həyat üçün risk daşıdığını başa düşürəm.\nPasiyentin xəstəlikləri, qəbul etdiyi dərmanlar və axırıncı dəfə nə vaxt yem yediyi barədə məlumat vermişəm.\nYuxarıda göstərilənlərə razıyam.",
+        "procedure": "Mənə prosedurun məqsədi, gedişi, mümkün fəsadları və digər müalicə yolları izah edilib.\nNəticəyə zəmanət verilmədiyini başa düşürəm.\nYuxarıda göstərilən prosedura razıyam.",
+        "euthanasia": "Pasiyentin həyatına ağrısız son qoyulmasını xahiş edirəm.\nMənə digər yollar izah edilib və bunun geri dönüşü olmadığını başa düşürəm.\nBildiyimə görə, pasiyent son 10 gündə insanı və ya başqa heyvanı dişləməyib."
+      },
+      "owner": "Pasiyentin sahibiyəm və ya sahibinin razılığı ilə hərəkət edirəm.",
+      "signedBy": "Sahib və ya onun nümayəndəsi",
+      "fill": "Razılıq formasını doldur",
+      "procedureHint": "Əməliyyatın və ya prosedurun tam adı, bədənin hansı hissəsi",
+      "preview": "Önizləmə",
+      "signature": "Ad, soyad və imza"
+    },
+    "language": "Sənədin dili",
+    "issue": "PDF saxla və aç"
   }
 }

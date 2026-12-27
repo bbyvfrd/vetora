@@ -1,0 +1,33 @@
+{
+  "name": "@vetora/renderer",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "node --env-file-if-exists=.env --watch --import=tsx src/index.ts",
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "start": "node dist/index.js",
+    "browser": "playwright-core install --only-shell chromium"
+  },
+  "dependencies": {
+    "@hono/node-server": "^2.1.5",
+    "@vetora/contracts": "workspace:*",
+    "@vetora/documents": "workspace:*",
+    "@vetora/ui": "workspace:*",
+    "hono": "^4.13.13",
+    "pino": "^10.4.0",
+    "playwright-core": "1.66.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "@vetora/config": "workspace:*",
+    "tsx": "^4.23.15",
+    "typescript": "catalog:"
+  }
+}

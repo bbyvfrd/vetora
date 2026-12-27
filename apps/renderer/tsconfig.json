@@ -1,0 +1,12 @@
+{
+  "extends": "@vetora/config/tsconfig.node.json",
+  "compilerOptions": {
+    "rootDir": "./src",
+    "outDir": "./dist",
+    // The DOM's types for what runs in the page.
+    "lib": ["ES2024", "DOM"],
+    "jsx": "react-jsx",
+    "types": ["node"]
+  },
+  "include": ["src"]
+}

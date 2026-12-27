@@ -323,7 +323,7 @@ export const postCorrect: RouteHandler<typeof correctRoute, Env> = async (c) => 
 const discountAsJson = (given: GivenDiscount | null) => given && { ...given, amountMinor: Number(given.amountMinor) }
 
 /** The invoice on the wire: instants as ISO strings, money as whole minor units (IN-4). */
-const asJson = (view: InvoiceView) => ({
+export const invoiceAsJson = ({ locationId: _location, ...view }: InvoiceView) => ({
   ...view,
   issuedAt: view.issuedAt?.toISOString() ?? null,
   lines: view.lines.map((line) => ({
@@ -343,7 +343,7 @@ const asJson = (view: InvoiceView) => ({
 /** The answer with an invoice: its version as the entity tag, so the next change can send it back. */
 export function answer(c: Context<Env>, view: InvoiceView) {
   c.header('etag', versionTag(view.version))
-  return c.json(asJson(view), 200)
+  return c.json(invoiceAsJson(view), 200)
 }
 
 /** The answer to a change against a version: the invoice, 412 when it was stale, 404 when there is none. */
@@ -366,7 +366,7 @@ export const getServices: RouteHandler<typeof servicesRoute, Env> = async (c) =>
 export const getVisitInvoice: RouteHandler<typeof visitInvoiceRoute, Env> = async (c) => {
   const view = await visitInvoice(c.req.valid('param').visitId)
   if (view) c.header('etag', versionTag(view.version))
-  return c.json({ invoice: view ? asJson(view) : null }, 200)
+  return c.json({ invoice: view ? invoiceAsJson(view) : null }, 200)
 }
 
 export const putInvoice: RouteHandler<typeof createInvoiceRoute, Env> = async (c) => {

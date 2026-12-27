@@ -4,7 +4,7 @@ import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { LOCATION_HEADER, type StaffRole } from '@vetora/contracts'
+import { LOCATION_HEADER, type RenderRequest, type StaffRole } from '@vetora/contracts'
 import { app } from './app.js'
 import { addStaff } from './modules/identity-access/index.js'
 import { receiveStock } from './modules/inventory/index.js'
@@ -326,6 +326,7 @@ export function commandEnv(urls: TestDatabaseUrls, logLevel: 'info' | 'silent' =
     PUBLIC_ORIGIN: testOrigin(),
     BETTER_AUTH_SECRET: process.env.BETTER_AUTH_SECRET ?? '',
     ...Object.fromEntries(Object.entries(process.env).filter(([name]) => name.startsWith('S3_'))),
+    RENDERER_URL: process.env.RENDERER_URL ?? '',
     LOG_LEVEL: logLevel,
   }
 }
@@ -357,4 +358,22 @@ export async function startStorage() {
   })
   await new Promise<void>((done) => server.listen(Number(new URL(process.env.S3_ENDPOINT ?? '').port), done))
   return storage
+}
+
+/**
+ * A renderer of a test file's own (ADR 0018), listening where the configuration says: what it was asked to print, and
+ * `answer`, the status it gives; anything but 200 is a renderer that failed. Its PDF is the request's own words.
+ */
+export async function startRenderer() {
+  const asked: RenderRequest[] = []
+  const renderer = { asked, answer: 200, close: () => new Promise((done) => server.close(done)) }
+  const server = createServer(async (request, response) => {
+    const chunks: Buffer[] = []
+    for await (const chunk of request) chunks.push(chunk as Buffer)
+    if (renderer.answer !== 200) return response.writeHead(renderer.answer).end()
+    asked.push(JSON.parse(Buffer.concat(chunks).toString()) as RenderRequest)
+    return response.writeHead(200, { 'content-type': 'application/pdf' }).end(`%PDF-1.7 ${Buffer.concat(chunks)}`)
+  })
+  await new Promise<void>((done) => server.listen(Number(new URL(process.env.RENDERER_URL ?? '').port), done))
+  return renderer
 }

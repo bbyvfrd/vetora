@@ -171,9 +171,6 @@
     "signedBy": "Signed by",
     "visitOpen": "Visit not completed",
     "responsible": "Responsible person",
-    "signature": "Signature",
-    "stamp": "Stamp",
-    "issued": "Date of issue",
     "kind": {
       "receipt": "Stock received",
       "dispense": "Dispensing",
@@ -455,6 +452,9 @@
     },
     "recheck": {
       "title": "No recheck set"
+    },
+    "documents": {
+      "title": "No documents issued yet"
     }
   },
   "error": {
@@ -601,6 +601,16 @@
     "dueBooked": {
       "title": "Already booked",
       "body": "A colleague has booked an appointment for this. See the due list."
+    },
+    "document": {
+      "issue": {
+        "title": "The document was not saved",
+        "body": "The PDF could not be made. Try again shortly."
+      },
+      "changed": {
+        "title": "The record has changed",
+        "body": "This document cannot be issued now. Close it and refresh the page."
+      }
     }
   },
   "notice": {
@@ -689,7 +699,8 @@
     "givenBetween": "Choose a day between the date of birth and today",
     "protocolName": "Enter the name",
     "interval": "Enter a number of days from 1 to 3650",
-    "youngUntil": "Enter a number of weeks from 1 to 260"
+    "youngUntil": "Enter a number of weeks from 1 to 260",
+    "consentProcedure": "Enter what will be done"
   },
   "unit": {
     "kg": "kg",
@@ -885,6 +896,9 @@
     "recheck": {
       "saved": "Recheck saved",
       "removed": "Recheck removed"
+    },
+    "document": {
+      "issued": "Document saved"
     }
   },
   "warning": {
@@ -1318,5 +1332,56 @@
     "dueOn": "By when",
     "reason": "What for",
     "remove": "Remove recheck"
+  },
+  "document": {
+    "title": "Documents",
+    "kind": {
+      "prescription": "Prescription",
+      "discharge_summary": "Discharge summary",
+      "invoice": "Invoice",
+      "vaccination_certificate": "Vaccination certificate",
+      "consent_form": "Consent form"
+    },
+    "number": "No. {{number}}",
+    "draft": "Draft",
+    "issuedOn": "Date of issue",
+    "visitOn": "Visit date",
+    "person": "Name",
+    "address": "Address",
+    "taxId": "TIN {{number}}",
+    "signature": "Signature",
+    "stamp": "Stamp",
+    "treatmentPlan": "Treatment plan",
+    "nextVisit": "Next visit",
+    "vaccine": "Vaccine",
+    "validUntil": "Valid until",
+    "discount": "Discount: {{amount}}",
+    "stateForm": "Controlled drugs also need a prescription on the state form.",
+    "notPassport": "This certificate does not replace the veterinary passport.",
+    "consent": {
+      "scopeTitle": "Consent to",
+      "scope": {
+        "surgery": "Operation",
+        "anaesthesia": "Sedation or anaesthesia",
+        "procedure": "Procedure",
+        "euthanasia": "Euthanasia"
+      },
+      "procedure": "What will be done",
+      "statementTitle": "I confirm",
+      "statement": {
+        "surgery": "I have been told what the operation is for, how it is done, what may go wrong and what else could be done.\nI understand that any operation is a risk to the patient’s life and that no result can be promised.\nI agree to the operation described above, and to whatever becomes necessary during it to save the patient’s life.",
+        "anaesthesia": "I have been told what the sedation or anaesthesia is for and what may go wrong.\nI understand that any anaesthesia is a risk to life, even for a healthy patient.\nI have said which illnesses the patient has, which medication it takes and when it last ate.\nI agree to what is described above.",
+        "procedure": "I have been told what the procedure is for, how it is done, what may go wrong and what else could be done.\nI understand that no result can be promised.\nI agree to the procedure described above.",
+        "euthanasia": "I ask for the patient’s life to be ended without pain.\nI have been told what else could be done, and I understand that this cannot be undone.\nAs far as I know, the patient has not bitten a person or another animal in the last 10 days."
+      },
+      "owner": "I am the patient’s owner, or act with the owner’s consent.",
+      "signedBy": "Owner or their representative",
+      "fill": "Fill in a consent form",
+      "procedureHint": "The full name of the operation or procedure, and the part of the body",
+      "preview": "Preview",
+      "signature": "Full name and signature"
+    },
+    "language": "Language of the document",
+    "issue": "Save and open PDF"
   }
 }

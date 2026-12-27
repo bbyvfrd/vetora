@@ -34,6 +34,7 @@ export {
   type IssueOutcome,
   type IssueRefusal,
   invoiceById,
+  invoiceNumbers,
   invoiceStates,
   issueInvoice,
   type LineOutcome,
