@@ -229,7 +229,8 @@
       "draft": "Draft",
       "unpaid": "Unpaid",
       "partlyPaid": "Partly paid",
-      "paid": "Paid"
+      "paid": "Paid",
+      "void": "Void"
     },
     "addService": "Add a service",
     "issue": "Issue invoice",
@@ -386,6 +387,10 @@
     "receiptChanged": {
       "title": "The receipt number has changed",
       "body": "Someone else recorded a number. Check the one that stands now."
+    },
+    "refundAbove": {
+      "title": "What is left of this payment has changed",
+      "body": "A colleague has refunded part of it. Check the amount and try again."
     }
   },
   "notice": {
@@ -428,7 +433,8 @@
     "discountReason": "Enter the reason for the discount",
     "receivedMin": "Enter at least {{amount}}",
     "amountMax": "Enter no more than {{amount}}",
-    "receiptNumber": "Enter the receipt number"
+    "receiptNumber": "Enter the receipt number",
+    "reason": "Enter the reason"
   },
   "unit": {
     "kg": "kg",
@@ -502,10 +508,12 @@
       "cancelled": "Visit cancelled"
     },
     "invoice": {
-      "issued": "Invoice issued"
+      "issued": "Invoice issued",
+      "corrected": "Draft opened for the correction"
     },
     "payment": {
-      "recorded": "Payment recorded"
+      "recorded": "Payment recorded",
+      "refunded": "Payment refunded"
     },
     "prescription": {
       "issued": "Prescription issued",
@@ -593,5 +601,23 @@
     "numbered": "Fiscal receipt No. {{number}}",
     "add": "Add receipt number",
     "correct": "Correct receipt number"
+  },
+  "refund": {
+    "open": "Refund",
+    "title": "Refund payment",
+    "left": "Can be refunded of this payment: {{amount}}",
+    "method": "How it is refunded",
+    "reason": "Reason for the refund",
+    "fromPrepayment": "Taken from the prepayment: {{amount}}",
+    "fromInvoice": "Owed again, invoice No. {{number}}: {{amount}}",
+    "after": "After the refund"
+  },
+  "correction": {
+    "open": "Correct invoice",
+    "explain": "Invoice No. {{number}} will be void and stay readable. A draft with the same lines opens in its place.",
+    "paid": "The {{amount}} paid goes to the new invoice when you issue it.",
+    "medicines": "Medicines dispensed or given stay on it: they have left the stock.",
+    "reason": "Reason for the correction",
+    "replaces": "In place of invoice No. {{number}}: {{reason}}"
   }
 }

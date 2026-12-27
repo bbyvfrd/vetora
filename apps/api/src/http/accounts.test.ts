@@ -253,6 +253,174 @@ describe.skipIf(!databaseTestsEnabled())("a client's account (#62, seam 2)", () 
     expect((await record(paymentId, ' ', null)).status).toBe(400)
   })
 
+  const refund = (
+    paymentId: string,
+    amountMinor: number,
+    { refundId = uuidv7(), login = desk, method = 'cash', reason = 'Typed wrong' } = {},
+  ) =>
+    practice.request(login, `/payments/${paymentId}/refunds/${refundId}`, {
+      method: 'PUT',
+      body: { amountMinor, method, reason },
+    })
+  /** The balance the ledger's rows add up to, which every scenario ends equal to. */
+  const ledgerOf = async (clientId: string) => {
+    const { rows } = await migrator.query<{ sum: string }>(
+      `select coalesce(sum(amount_minor), 0) as sum from ${schema()}.ledger_entry where client_id = $1`,
+      [clientId],
+    )
+    return Number(rows[0]?.sum)
+  }
+
+  it('a refund takes what is unused of the payment first, then releases its invoices, the newest first; never more than the payment, and a retry changes nothing (#63)', async () => {
+    const client = await registered('Babayev', 'Elçin', '051 600 10 20')
+    const { clientId } = client
+    const first = await charged(client)
+    const second = await charged(client, 2)
+    const paymentId = uuidv7()
+    await pay(clientId, { amountMinor: 8000, owedMinor: 7500 }, paymentId)
+    const payment = (account: ClientAccount) =>
+      account.entries.find((entry) => entry.payment?.id === paymentId)?.payment
+    expect(payment(await accountOf(clientId))).toMatchObject({
+      unusedMinor: 500,
+      settled: [
+        { invoiceId: second.id, number: second.number, remainderMinor: 5000 },
+        { invoiceId: first.id, number: first.number, remainderMinor: 2500 },
+      ],
+    })
+
+    const above = await refund(paymentId, 8001)
+    expect(above.status).toBe(409)
+    expect(await above.json()).toMatchObject({ errors: [{ path: ['amountMinor'], code: 'refund_above' }] })
+    const refundId = uuidv7()
+    const response = await refund(paymentId, 1500, { refundId, method: 'card' })
+    expect(response.status).toBe(200)
+    const account = (await response.json()) as ClientAccount
+    expect(account).toMatchObject({
+      balanceMinor: 1000,
+      debt: { unpaid: [{ invoiceId: second.id, remainderMinor: 1000 }], prepaymentMinor: 0 },
+    })
+    expect(account.entries.at(-1)).toMatchObject({
+      kind: 'refund',
+      amountMinor: 1500,
+      balanceAfterMinor: 1000,
+      payment: { id: refundId, method: 'card', unusedMinor: 0, settled: [] },
+      reason: 'Typed wrong',
+    })
+    expect(payment(account)).toMatchObject({
+      unusedMinor: 0,
+      settled: [{ remainderMinor: 4000 }, { remainderMinor: 2500 }],
+    })
+    expect(await (await refund(paymentId, 1500, { refundId, method: 'card' })).json()).toEqual(account)
+    expect((await refund(paymentId, 1400, { refundId, method: 'card' })).status).toBe(409)
+    expect((await refund(refundId, 100)).status).toBe(404)
+
+    // The rest of it, twice at once: one is given back.
+    const both = await Promise.all([refund(paymentId, 6500), refund(paymentId, 6500)])
+    expect(both.map(({ status }) => status).sort()).toEqual([200, 409])
+    expect(await accountOf(clientId)).toMatchObject({ balanceMinor: 7500, debt: { prepaymentMinor: 0 } })
+    expect(await ledgerOf(clientId)).toBe(7500)
+  })
+
+  it('what a client paid ahead elsewhere settles what a refund released (#63)', async () => {
+    const client = await registered('Nəbiyev', 'Orxan', '051 600 10 30')
+    const { clientId } = client
+    const paid = uuidv7()
+    await charged(client)
+    await pay(clientId, { amountMinor: 2500, owedMinor: 2500 }, paid)
+    await pay(clientId, { amountMinor: 1000, owedMinor: 0 })
+    expect(await (await refund(paid, 2500)).json()).toMatchObject({
+      balanceMinor: 1500,
+      debt: { unpaid: [{ remainderMinor: 1500 }], prepaymentMinor: 0 },
+    })
+  })
+
+  const correct = (invoice: Invoice, { id = uuidv7(), version = invoice.version, login = desk } = {}) =>
+    practice.request(login, `/invoices/${invoice.id}/correct`, {
+      method: 'POST',
+      headers: { 'if-match': `"${version}"` },
+      body: { id, reason: 'Wrong service' },
+    })
+
+  it('BL-6: an issued invoice is corrected by a draft with its lines, itself left void and readable; what was paid of it settles the new one when issued (#63)', async () => {
+    const client = await registered('Rzayev', 'Samir', '051 600 10 40')
+    const { clientId } = client
+    const wrong = await charged(client, 2)
+    await pay(clientId, { amountMinor: 3000, owedMinor: 5000 })
+    const issued = (await (await practice.request(desk, `/invoices/${wrong.id}`)).json()) as Invoice
+    expect((await correct(issued, { version: 1 })).status).toBe(412)
+    const id = uuidv7()
+    const response = await correct(issued, { id })
+    expect(response.status).toBe(200)
+    const draft = (await response.json()) as Invoice
+    expect(draft).toMatchObject({
+      id,
+      status: 'draft',
+      number: null,
+      visitId: wrong.visitId,
+      totalMinor: 5000,
+      paidMinor: 0,
+      replaces: { id: wrong.id, number: wrong.number, reason: 'Wrong service' },
+      lines: [{ serviceId: consultation, quantity: 2, unitPriceMinor: 2500 }],
+    })
+    // A retry answers the same; a draft is edited, not corrected.
+    expect(await (await correct(issued, { id })).json()).toEqual(draft)
+    expect((await correct(draft)).status).toBe(409)
+    expect((await correct(issued)).status).toBe(412)
+    expect(await (await practice.request(desk, `/invoices/${wrong.id}`)).json()).toMatchObject({
+      status: 'void',
+      number: wrong.number,
+      issuedAt: wrong.issuedAt,
+      lines: wrong.lines,
+      totalMinor: 5000,
+      paidMinor: 0,
+      replaces: null,
+    })
+    const visitInvoice = await practice.request(desk, `/visits/${wrong.visitId}/invoice`)
+    expect(await visitInvoice.json()).toEqual({ invoice: draft })
+    expect(await accountOf(clientId)).toMatchObject({
+      balanceMinor: -3000,
+      debt: { unpaid: [], prepaymentMinor: 3000 },
+    })
+
+    const change = async (path: string, version: number, method: 'POST' | 'PUT', body?: unknown) => {
+      const changed = await practice.request(desk, `/invoices/${id}${path}`, {
+        method,
+        headers: { 'if-match': `"${version}"` },
+        ...(body === undefined ? {} : { body }),
+      })
+      expect(changed.status).toBe(200)
+      return (await changed.json()) as Invoice
+    }
+    const fixed = await change(`/lines/${draft.lines[0]?.id}/quantity`, draft.version, 'PUT', { quantity: 1 })
+    expect(await change('/issue', fixed.version, 'POST')).toMatchObject({
+      number: String(Number(wrong.number) + 1),
+      totalMinor: 2500,
+      paidMinor: 2500,
+      remainderMinor: 0,
+    })
+    const account = await accountOf(clientId)
+    expect(account).toMatchObject({ balanceMinor: -500, debt: { unpaid: [], prepaymentMinor: 500 } })
+    expect(account.entries.map(({ kind, amountMinor, reason }) => [kind, amountMinor, reason])).toEqual([
+      ['charge', 5000, null],
+      ['payment', -3000, null],
+      ['charge_reversal', -5000, 'Wrong service'],
+      ['charge', 2500, null],
+    ])
+    expect(await ledgerOf(clientId)).toBe(-500)
+  })
+
+  it('only a manager or a receptionist refunds; a vet corrects an invoice, a groomer neither (#63)', async () => {
+    const client = await registered('Seyidov', 'Fuad', '051 600 10 50')
+    const paymentId = uuidv7()
+    const invoice = await charged(client)
+    await pay(client.clientId, { amountMinor: 1000, owedMinor: 2500 }, paymentId)
+    expect((await refund(paymentId, 100, { login: vet })).status).toBe(403)
+    expect((await refund(paymentId, 100, { reason: ' ' })).status).toBe(400)
+    expect((await correct(invoice, { login: groomer })).status).toBe(403)
+    const { version } = (await (await practice.request(vet, `/invoices/${invoice.id}`)).json()) as Invoice
+    expect((await correct(invoice, { login: vet, version })).status).toBe(200)
+  })
+
   it('a groomer reads none of it and takes nothing; an unknown client is not found', async () => {
     const { clientId } = await registered('Əsədov', 'Murad', '051 333 22 11')
     for (const [what, response] of [

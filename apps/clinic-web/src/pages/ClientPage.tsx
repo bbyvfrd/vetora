@@ -1,6 +1,6 @@
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
-import type { AccountEntry, ClientAccount, Me } from '@vetora/contracts'
+import { type AccountEntry, type ClientAccount, can, type Me } from '@vetora/contracts'
 import {
   Button,
   Card,
@@ -24,12 +24,14 @@ import { wallClock } from '../time'
 import { balanceText } from './balance'
 import { FiscalReceiptDialog } from './FiscalReceiptDialog'
 import { LoadProblem } from './load-problem'
+import { RefundDialog, refundable } from './RefundDialog'
 import { TakePaymentDialog } from './TakePaymentDialog'
 
 /**
  * A client's page (#62; spec #59, stories 9 to 11): what they owe or paid ahead, the invoices not paid in full, and the
  * whole account, the newest entry first, each with what they owed after it (BL-6). Take payment settles the oldest
- * invoices with no visit open; a payment's fiscal receipt number is recorded or corrected on its entry (BL-4). An
+ * invoices with no visit open; a payment's fiscal receipt number is recorded or corrected on its entry (BL-4), and a manager or a receptionist
+ * refunds it there (#63). An
  * invoice opens its visit. Patients and contacts arrive with the patient's chart (feature 12).
  */
 export function ClientPage({ clientId }: { clientId: string }) {
@@ -104,6 +106,9 @@ type Paid = NonNullable<AccountEntry['payment']>
 function Entries({ me, clientId, account }: { me: Me; clientId: string; account: ClientAccount }) {
   const { t, i18n } = useTranslation()
   const [recording, setRecording] = useState<Paid>()
+  const [refundingId, setRefundingId] = useState<string>()
+  // As the account has it now, not as it was when the dialog opened.
+  const refunding = account.entries.find((entry) => entry.payment && entry.payment.id === refundingId)?.payment
   const { currency } = account.debt
   const plain = (minor: number) => formatMinorUnitsPlain(minor, currency, i18n.language)
   const clock = (instant: string) => wallClock(instant, me.practice.timeZone)
@@ -136,7 +141,13 @@ function Entries({ me, clientId, account }: { me: Me; clientId: string; account:
     {
       key: 'kind',
       header: t('clientAccount.entry'),
-      render: (entry) => <Entry entry={entry} onReceipt={setRecording} />,
+      render: (entry) => (
+        <Entry
+          entry={entry}
+          onReceipt={setRecording}
+          onRefund={can(me.practice.roles, 'refundPayments') ? setRefundingId : undefined}
+        />
+      ),
     },
     {
       key: 'amountMinor',
@@ -183,12 +194,22 @@ function Entries({ me, clientId, account }: { me: Me; clientId: string; account:
           onClose={() => setRecording(undefined)}
         />
       ) : null}
+      {refunding ? (
+        <RefundDialog me={me} account={account} payment={refunding} onClose={() => setRefundingId(undefined)} />
+      ) : null}
     </>
   )
 }
 
-/** What moved the balance: an invoice, or a payment with its method, who took it and its fiscal receipt. */
-function Entry({ entry, onReceipt }: { entry: AccountEntry; onReceipt: (payment: Paid) => void }) {
+type EntryProps = {
+  entry: AccountEntry
+  onReceipt: (payment: Paid) => void
+  /** Refund the payment of this id; left out for whoever may not. */
+  onRefund?: (paymentId: string) => void
+}
+
+/** What moved the balance: an invoice, or a payment with its method, who took it and its fiscal receipt; and why. */
+function Entry({ entry, onReceipt, onRefund }: EntryProps) {
   const { t } = useTranslation()
   const { kind, invoice, payment } = entry
   const number = invoice?.number ?? ''
@@ -198,6 +219,7 @@ function Entry({ entry, onReceipt }: { entry: AccountEntry; onReceipt: (payment:
   return (
     <>
       {t(`clientAccount.kind.${kind}`, { number })}
+      {entry.reason ? <div className="caption">{entry.reason}</div> : null}
       {payment ? (
         <>
           <div className="caption">
@@ -210,6 +232,11 @@ function Entry({ entry, onReceipt }: { entry: AccountEntry; onReceipt: (payment:
           <Button variant="ghost" size="sm" onClick={() => onReceipt(payment)}>
             {payment.fiscalReceipt ? t('receipt.correct') : t('receipt.add')}
           </Button>
+          {onRefund && refundable(payment) > 0 ? (
+            <Button variant="ghost" size="sm" onClick={() => onRefund(payment.id)}>
+              {t('refund.open')}
+            </Button>
+          ) : null}
         </>
       ) : null}
     </>

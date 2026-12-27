@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import type { ClientAccount, ClientsFound } from '@vetora/contracts'
+import type { AccountEntry, ClientAccount, ClientsFound, StaffRole } from '@vetora/contracts'
 import { type Language, languages } from '@vetora/i18n'
 import { dismissToast } from '@vetora/ui'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -44,6 +44,8 @@ function accountOf(): ClientAccount {
     method: 'card' as const,
     receivedBy: { id: me.id, displayName: 'Aysel Quliyeva' },
     fiscalReceipt: null,
+    unusedMinor: 0,
+    settled: [{ invoiceId: invoice('41').id, number: '41', remainderMinor: 2000 }],
   }
   return {
     client: aysel,
@@ -77,6 +79,7 @@ function accountOf(): ClientAccount {
         balanceAfterMinor: 4350,
         invoice: invoice('41'),
         payment: null,
+        reason: null,
       },
       {
         id: '019a3f00-0000-7000-8000-00000000e1e2',
@@ -86,6 +89,7 @@ function accountOf(): ClientAccount {
         balanceAfterMinor: 2350,
         invoice: null,
         payment: paid,
+        reason: null,
       },
       {
         id: '019a3f00-0000-7000-8000-00000000e1e3',
@@ -95,6 +99,7 @@ function accountOf(): ClientAccount {
         balanceAfterMinor: 3850,
         invoice: invoice('52'),
         payment: null,
+        reason: null,
       },
     ],
   }
@@ -103,6 +108,15 @@ function accountOf(): ClientAccount {
 /** The pages' words in each language (the design system glossary and messages, through packages/i18n). */
 const words = {
   az: {
+    refund: 'Qaytar',
+    refundPayment: 'Ödənişi qaytar',
+    left: 'Bu ödənişdən qaytarıla bilər: 20,00 ₼',
+    again: 'Yenidən borc olur, hesab-faktura № 41: 5,00 ₼',
+    after: 'Qaytarmadan sonra: Borc: 43,50 ₼',
+    max: 'Ən çoxu 20,00 ₼ daxil edin',
+    why: 'Qaytarma səbəbi',
+    needed: 'Səbəbi daxil edin',
+    refunded: 'Ödəniş qaytarıldı',
     clients: 'Müştərilər',
     search: 'Ad və ya telefon',
     owing: 'Borcu olan müştərilər',
@@ -126,6 +140,15 @@ const words = {
     plain: (amount: string) => amount.replace('.', ','),
   },
   ru: {
+    refund: 'Вернуть',
+    refundPayment: 'Вернуть оплату',
+    left: 'Можно вернуть из этой оплаты: 20,00 ₼',
+    again: 'Снова долг, счёт № 41: 5,00 ₼',
+    after: 'После возврата: Долг: 43,50 ₼',
+    max: 'Введите не больше 20,00 ₼',
+    why: 'Причина возврата',
+    needed: 'Введите причину',
+    refunded: 'Оплата возвращена',
     clients: 'Клиенты',
     search: 'Имя или телефон',
     owing: 'Клиенты с долгом',
@@ -149,6 +172,15 @@ const words = {
     plain: (amount: string) => amount.replace('.', ','),
   },
   en: {
+    refund: 'Refund',
+    refundPayment: 'Refund payment',
+    left: 'Can be refunded of this payment: AZN 20.00',
+    again: 'Owed again, invoice No. 41: AZN 5.00',
+    after: 'After the refund: Balance due: AZN 43.50',
+    max: 'Enter no more than AZN 20.00',
+    why: 'Reason for the refund',
+    needed: 'Enter the reason',
+    refunded: 'Payment refunded',
     clients: 'Clients',
     search: 'Name or phone',
     owing: 'Clients who owe',
@@ -173,8 +205,15 @@ const words = {
   },
 } as const satisfies Record<Language, unknown>
 
+/** Someone of the practice in one role. */
+const staffOf = (role: StaffRole, language: Language) => meOf({ language, practice: { ...me.practice, roles: [role] } })
+
 /** The two pages' routes, with the account kept as the API keeps it. */
-function stubClientsApi(language: Language, server: { account: ClientAccount; receipts?: 'changed' }) {
+function stubClientsApi(
+  language: Language,
+  server: { account: ClientAccount; receipts?: 'changed'; refunds?: 'above' },
+  who = staffOf('receptionist', language),
+) {
   const found = (text: string): ClientsFound => {
     if (text === '') return { clients: [{ ...aysel, balance: { amountMinor: 3850, currency: 'AZN' } }], more: false }
     if (text === 'tural')
@@ -185,7 +224,7 @@ function stubClientsApi(language: Language, server: { account: ClientAccount; re
     return { clients: [], more: false }
   }
   return stubApi(fetchMock, {
-    'GET /api/me': () => Response.json(meOf({ language })),
+    'GET /api/me': () => Response.json(who),
     [`GET ${practicePath}/visits`]: () => Response.json({ day: '2026-10-27', visits: [] }),
     [`POST ${practicePath}/clients/search`]: (body) => Response.json(found((body as { text: string }).text)),
     [`GET ${practicePath}/clients/${clientId}/account`]: () => Response.json(server.account),
@@ -200,6 +239,19 @@ function stubClientsApi(language: Language, server: { account: ClientAccount; re
         ),
       }
       return server.receipts ? problemAnswer(409, 'The fiscal receipt changed') : Response.json(recorded)
+    },
+    [`PUT ${practicePath}/payments/${paymentId}/refunds/*`]: () => {
+      if (server.refunds) {
+        const [charge, paid, last] = server.account.entries
+        const payment = paid?.payment && {
+          ...paid.payment,
+          settled: paid.payment.settled.map((item) => ({ ...item, remainderMinor: 300 })),
+        }
+        server.account = { ...server.account, entries: [charge, { ...paid, payment }, last] as AccountEntry[] }
+        return problemAnswer(409, 'More than what is left of the payment')
+      }
+      server.account = { ...server.account, balanceMinor: 4350 }
+      return Response.json(server.account)
     },
     [`PUT ${practicePath}/clients/${clientId}/payments/*`]: () => {
       server.account = {
@@ -267,7 +319,7 @@ describe('Clients and a client’s page (#62, seam 3)', () => {
       const entries = () => rowsOf(screen.getByRole('table', { name: w.entries })).map((cells) => cells.slice(1))
       expect(entries()).toEqual([
         [w.invoice('52'), `+${w.plain('15.00')}`, w.plain('38.50')],
-        [`${w.payment}${w.card} · Aysel Quliyeva${w.add}`, `−${w.plain('20.00')}`, w.plain('23.50')],
+        [`${w.payment}${w.card} · Aysel Quliyeva${w.add}${w.refund}`, `−${w.plain('20.00')}`, w.plain('23.50')],
         [w.invoice('41'), `+${w.plain('43.50')}`, w.plain('43.50')],
       ])
       expect(violationsOf(await axe(document.body, axeOptions))).toEqual([])
@@ -337,4 +389,62 @@ describe('Clients and a client’s page (#62, seam 3)', () => {
       expect(await screen.findByText(new RegExp(w.nothingOwed))).toBeInTheDocument()
     },
   )
+
+  it.each(languages)(
+    'in %s: Refund says what the client owes again before it is recorded, never above what is left, and asks why; axe finds no violation (#63)',
+    async (language) => {
+      const asked = stubClientsApi(language, { account: accountOf() })
+      setLanguage(language)
+      const user = userEvent.setup()
+      renderApp(`/clients/${clientId}`)
+      const w = words[language]
+      await user.click(await screen.findByRole('button', { name: w.refund }))
+      const dialog = within(await screen.findByRole('dialog', { name: w.refundPayment }))
+      const amount = dialog.getByRole('textbox', { name: w.amount })
+      expect(amount).toHaveValue(w.plain('20.00'))
+      expect(dialog.getByText(w.left)).toBeInTheDocument()
+      // Back by the way it came, unless told otherwise.
+      expect(dialog.getByRole('radio', { name: w.card })).toBeChecked()
+      await user.clear(amount)
+      await user.type(amount, '21')
+      await user.click(dialog.getByRole('button', { name: w.refundPayment }))
+      expect(await dialog.findByText(w.max)).toBeInTheDocument()
+      expect(dialog.getByText(w.needed)).toBeInTheDocument()
+      await user.clear(amount)
+      await user.type(amount, '5')
+      expect(dialog.getByText(w.again)).toBeInTheDocument()
+      expect(dialog.getByText(w.after)).toBeInTheDocument()
+      await user.type(dialog.getByRole('textbox', { name: w.why }), 'Səhv məbləğ')
+      expect(violationsOf(await axe(document.body, axeOptions))).toEqual([])
+      await user.click(dialog.getByRole('button', { name: w.refundPayment }))
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+      expect(asked.find(({ method }) => method === 'PUT')?.body).toEqual({
+        amountMinor: 500,
+        method: 'card',
+        reason: 'Səhv məbləğ',
+      })
+      expect(await screen.findByText(w.refunded)).toBeInTheDocument()
+    },
+  )
+
+  it('a refund a colleague beat says so and shows what is left now (#63)', async () => {
+    stubClientsApi('en', { account: accountOf(), refunds: 'above' })
+    setLanguage('en')
+    const user = userEvent.setup()
+    renderApp(`/clients/${clientId}`)
+    await user.click(await screen.findByRole('button', { name: 'Refund' }))
+    const dialog = within(await screen.findByRole('dialog'))
+    await user.type(dialog.getByRole('textbox', { name: 'Reason for the refund' }), 'Typed wrong')
+    await user.click(dialog.getByRole('button', { name: 'Refund payment' }))
+    expect(await dialog.findByText('What is left of this payment has changed')).toBeInTheDocument()
+    expect(dialog.getByText('Can be refunded of this payment: AZN 3.00')).toBeInTheDocument()
+  })
+
+  it('a vet reads the account and is offered no refund (#63)', async () => {
+    stubClientsApi('en', { account: accountOf() }, staffOf('veterinarian', 'en'))
+    setLanguage('en')
+    renderApp(`/clients/${clientId}`)
+    expect(await screen.findByRole('button', { name: 'Add receipt number' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Refund' })).toBeNull()
+  })
 })

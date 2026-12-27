@@ -204,6 +204,7 @@ export const emptyInvoice: Invoice = {
   totalMinor: 0,
   paidMinor: 0,
   remainderMinor: 0,
+  replaces: null,
 }
 
 /**

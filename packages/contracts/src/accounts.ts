@@ -1,13 +1,13 @@
 import { z } from 'zod'
 import { Currency, MinorUnits } from './invoices.js'
-import { ClientDebt, ClientPath, FiscalReceiptNumber, PaymentMethod } from './payments.js'
+import { ClientDebt, ClientPath, FiscalReceiptNumber, PAYMENT_MAX_MINOR, PaymentMethod } from './payments.js'
 import { PracticePath } from './practice.js'
 import { ClientName, StaffName } from './visits.js'
 
 /**
  * A client's money without a visit (#62; spec #59, "Routes for the client", "`fiscal_receipt`"; stories 8 to 11; BL-4,
  * BL-6): the clients found by name or phone or by what they owe, one client's account, a payment taken there, and the
- * number of a payment's fiscal receipt. Names and phones travel in bodies, never in a URL.
+ * number of a payment's fiscal receipt, and a payment given back (#63). Names and phones travel in bodies, never in a URL.
  */
 
 /** What a client owes, or paid ahead when it is below zero, in one currency. */
@@ -56,8 +56,19 @@ export const AccountEntry = z.object({
   invoice: z.object({ id: z.uuid(), number: z.string(), visitId: z.uuid().nullable() }).nullable(),
   /** The payment taken; null for an entry of none. */
   payment: z
-    .object({ id: z.uuid(), method: PaymentMethod, receivedBy: StaffName, fiscalReceipt: FiscalReceipt.nullable() })
+    .object({
+      id: z.uuid(),
+      method: PaymentMethod,
+      receivedBy: StaffName,
+      fiscalReceipt: FiscalReceipt.nullable(),
+      /** What of it no invoice took and nobody refunded; a refund gives this back first. Zero for a refund. */
+      unusedMinor: MinorUnits.nonnegative(),
+      /** What it settled and still does, the newest invoice first, as a refund releases them (`splitRefund()`). */
+      settled: z.array(z.object({ invoiceId: z.uuid(), number: z.string(), remainderMinor: MinorUnits.positive() })),
+    })
     .nullable(),
+  /** Why the payment was refunded or the invoice corrected; null for any other entry. */
+  reason: z.string().nullable(),
 })
 export type AccountEntry = z.infer<typeof AccountEntry>
 
@@ -76,6 +87,21 @@ export type ClientAccount = z.infer<typeof ClientAccount>
 /** The path of a payment taken from a client with no visit: its id, a UUID v7 the client generates. */
 export const ClientPaymentPath = ClientPath.extend({ paymentId: z.uuidv7() })
 export type ClientPaymentPath = z.infer<typeof ClientPaymentPath>
+
+/** The path of a refund of a payment: its id, a UUID v7 the client generates (#63). */
+export const RefundPath = PracticePath.extend({ paymentId: z.uuid(), refundId: z.uuidv7() })
+export type RefundPath = z.infer<typeof RefundPath>
+
+/** PUT /api/p/{practiceId}/payments/{paymentId}/refunds/{refundId} request: what is given back, how and why. */
+export const NewRefund = z.object({
+  /** Above zero, and at most what is left of the payment. */
+  amountMinor: MinorUnits.positive().max(PAYMENT_MAX_MINOR),
+  /** How the client gets it back. */
+  method: PaymentMethod,
+  /** Why, kept with the refund. */
+  reason: z.string().trim().min(1).max(200),
+})
+export type NewRefund = z.infer<typeof NewRefund>
 
 /** The path of a payment's fiscal receipt: its id, a UUID v7 the client generates. */
 export const FiscalReceiptPath = PracticePath.extend({ paymentId: z.uuid(), receiptId: z.uuidv7() })

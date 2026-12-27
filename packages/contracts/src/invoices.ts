@@ -120,8 +120,8 @@ export const GivenDiscount = z.object({
 })
 export type GivenDiscount = z.infer<typeof GivenDiscount>
 
-/** draft while lines are added; issued once it has its number and its charge (frozen from then on). */
-export const InvoiceStatus = z.enum(['draft', 'issued'])
+/** draft while lines are added; issued once it has its number and its charge (frozen from then on); void once corrected (#63). */
+export const InvoiceStatus = z.enum(['draft', 'issued', 'void'])
 export type InvoiceStatus = z.infer<typeof InvoiceStatus>
 
 /** What a line charges for: a service from the price list, a medicine dispensed (#45), or one given in the room (#46). */
@@ -182,8 +182,22 @@ export const Invoice = z.object({
   paidMinor: MinorUnits.nonnegative(),
   /** Balance due once issued: the total less what was paid, what Take payment offers. */
   remainderMinor: MinorUnits,
+  /** The invoice this one corrects, void since, and why it was corrected; null for any other (#63). */
+  replaces: z.object({ id: z.uuid(), number: z.string(), reason: z.string() }).nullable(),
 })
 export type Invoice = z.infer<typeof Invoice>
+
+/**
+ * POST /api/p/{practiceId}/invoices/{invoiceId}/correct request (#63, ADR 0012): the issued invoice turns void and a
+ * draft takes its place, under an id the client generates, so a retry changes nothing.
+ */
+export const InvoiceCorrection = z.object({
+  /** The new draft's id, a UUID v7. */
+  id: z.uuidv7(),
+  /** Why, kept with the void invoice. */
+  reason: z.string().trim().min(1).max(200),
+})
+export type InvoiceCorrection = z.infer<typeof InvoiceCorrection>
 
 /** GET /api/p/{practiceId}/visits/{visitId}/invoice response: the visit's invoice, or null before its first line. */
 export const VisitInvoice = z.object({ invoice: Invoice.nullable() })

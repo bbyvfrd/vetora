@@ -4,6 +4,7 @@ import {
   DiscountChange,
   Invoice,
   InvoiceChangeHeaders,
+  InvoiceCorrection,
   InvoiceLinePath,
   InvoicePath,
   LineQuantity,
@@ -20,12 +21,14 @@ import {
 import type { Context } from 'hono'
 import {
   addLine,
+  correctInvoice,
   createInvoice,
   type GivenDiscount,
   type InvoiceChange,
   type InvoiceView,
   issueInvoice,
   type LineOutcome,
+  readInvoice,
   removeLine,
   setInvoiceDiscount,
   setLineDiscount,
@@ -207,6 +210,66 @@ export const issueRoute = createRoute({
     ...refusals,
   },
 })
+
+export const invoiceRoute = createRoute({
+  method: 'get',
+  path: '/api/p/{practiceId}/invoices/{invoiceId}',
+  middleware: [practiceRoute('readRecords')],
+  summary: 'An invoice',
+  description: 'An invoice by its id, a void one as it was issued, with its lines, its totals and what it replaced.',
+  request: { params: InvoicePath, headers: PracticeHeaders },
+  responses: {
+    200: { description: 'The invoice', ...invoiceContent },
+    404: { description: 'No such invoice, or a discarded one (problem details)' },
+    ...refusals,
+  },
+})
+
+export const getInvoice: RouteHandler<typeof invoiceRoute, Env> = async (c) => {
+  const view = await readInvoice(c.req.valid('param').invoiceId)
+  return view ? answer(c, view) : problem(c, 404, 'No such invoice')
+}
+
+export const correctRoute = createRoute({
+  method: 'post',
+  path: '/api/p/{practiceId}/invoices/{invoiceId}/correct',
+  middleware: [practiceRoute('invoiceAndTakePayment')],
+  summary: 'Correct an issued invoice',
+  description:
+    "Voids the issued invoice against its version in If-Match, with why, and opens a draft in its place with the same lines and discounts, in one transaction: the client's charge is reversed and what was paid of the invoice is theirs again, which settles the draft once it is issued. The void invoice stays as it was issued. The draft's id is a UUID v7 the client generates: the same request again changes nothing.",
+  request: {
+    params: InvoicePath,
+    headers: InvoiceChangeHeaders,
+    body: { content: { 'application/json': { schema: InvoiceCorrection } }, required: true },
+  },
+  responses: {
+    200: { description: 'Corrected: the draft in its place', ...invoiceContent },
+    404: { description: 'No such invoice, or a discarded one (problem details)' },
+    409: { description: "The invoice is a draft, which is edited instead, or the draft's id is another invoice" },
+    412: { description: 'Another change came first: the version is stale (problem details)' },
+    ...refusals,
+  },
+})
+
+export const postCorrect: RouteHandler<typeof correctRoute, Env> = async (c) => {
+  const outcome = await correctInvoice({
+    invoiceId: c.req.valid('param').invoiceId,
+    version: versionOfTag(c.req.valid('header')['if-match']),
+    ...c.req.valid('json'),
+  })
+  switch (outcome.status) {
+    case 'missing':
+      return problem(c, 404, 'No such invoice')
+    case 'stale':
+      return problem(c, 412, 'The invoice changed since it was read')
+    case 'draft':
+      return problem(c, 409, 'The invoice is a draft')
+    case 'taken':
+      return problem(c, 409, "The new invoice's id is another invoice")
+    case 'corrected':
+      return answer(c, outcome.invoice)
+  }
+}
 
 const discountAsJson = (given: GivenDiscount | null) => given && { ...given, amountMinor: Number(given.amountMinor) }
 

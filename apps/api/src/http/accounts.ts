@@ -10,15 +10,19 @@ import {
   FiscalReceiptPath,
   NewFiscalReceipt,
   NewPayment,
+  NewRefund,
   PracticeHeaders,
   PracticePath,
+  RefundPath,
 } from '@vetora/contracts'
+import type { Context } from 'hono'
 import {
   type ClientBalance,
   clientAccount,
   clientBalances,
   debtors,
   recordReceipt,
+  refundPayment,
   takeClientPayment,
 } from '../modules/billing/index.js'
 import { type ClientCard, clientCard, clientCards, findClients } from '../modules/client/index.js'
@@ -30,7 +34,7 @@ import { practiceRoute, refusals } from './practice-context.js'
 /**
  * A client's money without a visit (#62; spec #59, "Routes for the client"; stories 8 to 11, 18), behind the action
  * whoever invoices performs, so a groomer reads none of it: finding clients, one's account, a payment on what they owe,
- * and the number of a payment's fiscal receipt (BL-4). A name or a phone travels in a body (spec 0001, "API
+ * the number of a payment's fiscal receipt (BL-4), and a payment given back, by a manager or a receptionist (#63). A name or a phone travels in a body (spec 0001, "API
  * conventions").
  */
 
@@ -112,6 +116,11 @@ async function accountBody(clientId: string): Promise<ClientAccount | undefined>
       occurredAt: entry.occurredAt.toISOString(),
       amountMinor: Number(entry.amountMinor),
       balanceAfterMinor: Number(entry.balanceAfterMinor),
+      payment: entry.payment && {
+        ...entry.payment,
+        unusedMinor: Number(entry.payment.unusedMinor),
+        settled: entry.payment.settled.map((item) => ({ ...item, remainderMinor: Number(item.remainderMinor) })),
+      },
     })),
   }
 }
@@ -119,6 +128,13 @@ async function accountBody(clientId: string): Promise<ClientAccount | undefined>
 export const getClientAccount: RouteHandler<typeof clientAccountRoute, Env> = async (c) => {
   const account = await accountBody(c.req.valid('param').clientId)
   return account ? c.json(account, 200) : problem(c, 404, 'No such client')
+}
+
+/** The account after money moved on it, whose client is there. */
+async function accountAnswer(c: Context<Env>, clientId: string) {
+  const account = await accountBody(clientId)
+  if (!account) throw new Error('a client whose money moved is not there')
+  return c.json(account, 200)
 }
 
 export const clientPaymentRoute = createRoute({
@@ -157,11 +173,53 @@ export const putClientPayment: RouteHandler<typeof clientPaymentRoute, Env> = as
     case 'debt-changed':
       return paymentRefused(c, outcome.status)
     case 'paid':
-    case 'existing': {
-      const account = await accountBody(clientId)
-      if (!account) throw new Error('a client who just paid is not there')
-      return c.json(account, 200)
-    }
+    case 'existing':
+      return accountAnswer(c, clientId)
+  }
+}
+
+export const refundRoute = createRoute({
+  method: 'put',
+  path: '/api/p/{practiceId}/payments/{paymentId}/refunds/{refundId}',
+  middleware: [practiceRoute('refundPayments')],
+  summary: 'Refund a payment',
+  description:
+    'Gives a payment back, whole or in part, with why, as a payment of its own below zero: what no invoice took of it first, then what it settled, the newest invoice first, which the client owes again. The refund id is a UUID v7 the client generates: the same request again changes nothing.',
+  request: {
+    params: RefundPath,
+    headers: PracticeHeaders,
+    body: { content: { 'application/json': { schema: NewRefund } }, required: true },
+  },
+  responses: {
+    200: {
+      description: 'Refunded: the account as it now stands',
+      content: { 'application/json': { schema: ClientAccount } },
+    },
+    404: { description: 'No such payment, or a refund itself (problem details)' },
+    409: {
+      description:
+        'More than what is left of the payment (problem details naming `amountMinor` in `errors`), or the refund id is another payment',
+    },
+    ...refusals,
+  },
+})
+
+export const putRefund: RouteHandler<typeof refundRoute, Env> = async (c) => {
+  const { paymentId, refundId } = c.req.valid('param')
+  const { amountMinor, ...body } = c.req.valid('json')
+  const outcome = await refundPayment({ id: refundId, paymentId, amountMinor: BigInt(amountMinor), ...body })
+  switch (outcome.status) {
+    case 'missing':
+      return problem(c, 404, 'No such payment')
+    case 'taken':
+      return problem(c, 409, 'The refund id is another payment')
+    case 'above':
+      return problem(c, 409, 'More than what is left of the payment', {
+        errors: [{ path: ['amountMinor'], code: 'refund_above', message: 'Read what is left of the payment again' }],
+      })
+    case 'refunded':
+    case 'existing':
+      return accountAnswer(c, outcome.clientId)
   }
 }
 

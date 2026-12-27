@@ -2,8 +2,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   can,
   type Discount,
-  type GivenDiscount,
   type Invoice,
+  type InvoiceCorrection,
   type Me,
   type Visit,
   versionTag,
@@ -14,12 +14,8 @@ import {
   Card,
   Combobox,
   formatCount,
-  formatDate,
   formatMinorUnits,
-  formatNumber,
-  type InvoiceLine,
   InvoiceTable,
-  type InvoiceTotal,
   Skeleton,
   toast,
 } from '@vetora/ui'
@@ -32,11 +28,13 @@ import { visitPrescriptionsQuery } from '../api/prescriptions'
 import { visitQuery, visitsTodayQuery } from '../api/visits'
 import { uuidv7 } from '../ids'
 import { nameIn } from '../names'
-import { unitAfter } from '../units'
+import { CorrectInvoiceDialog } from './CorrectInvoiceDialog'
 import { ChangeProblem, useChanges } from './changes'
 import { DiscountDialog } from './DiscountDialog'
+import { invoiceLines, invoiceTableLabels, invoiceTotals } from './invoice-table'
 import { LoadProblem } from './load-problem'
 import { awaitsDispensing } from './prescription-changes'
+import { Replaces, VoidInvoiceDialog } from './VoidInvoiceDialog'
 
 /**
  * The visit page's invoice card (#25; spec #18, "Web app": the invoice card; stories 56 to 61), as the design system's
@@ -51,12 +49,14 @@ import { awaitsDispensing } from './prescription-changes'
  * so and offers the invoice as it now stands. A medicine dispensed (#45) is a line with its unit and its batch, fixed
  * while the services can still change; until the invoice is issued, the card warns how many medications of the visit's
  * prescriptions are not yet dispensed, and stops nothing. Discount opens `DiscountDialog.tsx` (#60): a line's own
- * discount is told under its name, the whole invoice's as rows above Total.
+ * discount is told under its name, the whole invoice's as rows above Total. Once issued, Correct invoice opens
+ * `CorrectInvoiceDialog.tsx` (#63): the draft in its place then takes the card, saying what it corrects, which opens as it
+ * was issued.
  */
 
 /** An invoice's state as its card names it: a draft, or once issued what its payments cover (story 69). */
-function stateOf(invoice: Invoice): 'draft' | 'unpaid' | 'partlyPaid' | 'paid' {
-  if (invoice.status === 'draft') return 'draft'
+function stateOf(invoice: Invoice): 'draft' | 'unpaid' | 'partlyPaid' | 'paid' | 'void' {
+  if (invoice.status !== 'issued') return invoice.status
   if (invoice.remainderMinor <= 0) return 'paid'
   return invoice.paidMinor > 0 ? 'partlyPaid' : 'unpaid'
 }
@@ -74,6 +74,8 @@ export function InvoiceCard({ me, visit }: { me: Me; visit: Visit }) {
   const [draftId] = useState(uuidv7)
   const [issuing, setIssuing] = useState(false)
   const [discounting, setDiscounting] = useState(false)
+  const [correcting, setCorrecting] = useState(false)
+  const [shown, setShown] = useState<Invoice['replaces'] & object>()
   const [chosen, setChosen] = useState<string | null>(null)
   const { send, problem, clearProblem } = useChanges<Invoice>((answer) =>
     queryClient.setQueryData(invoiceQuery.queryKey, answer),
@@ -178,6 +180,24 @@ export function InvoiceCard({ me, visit }: { me: Me; visit: Visit }) {
     void queryClient.invalidateQueries({ queryKey: visitQuery(me, visit.id).queryKey })
   }
 
+  /** The issued invoice corrected into a draft (#63), which takes its place in the card. */
+  const correct = async (correction: InvoiceCorrection) => {
+    const corrected = await send(async () => {
+      const stored = latest()
+      if (!stored) throw new Error('an invoice corrected that is not there')
+      return api.POST('/api/p/{practiceId}/invoices/{invoiceId}/correct', {
+        params: { ...changeParams(stored), path: { practiceId: me.practice.id, invoiceId: stored.id } },
+        body: correction,
+      })
+    })
+    if (!corrected) return false
+    toast({ title: t('toast.invoice.corrected'), status: 'success' })
+    void refreshList()
+    // The owner no longer owes it: the header's Balance due, or a Prepayment.
+    void queryClient.invalidateQueries({ queryKey: visitQuery(me, visit.id).queryKey })
+    return true
+  }
+
   /** After a 412: the invoice as it now stands, and the problem gone. */
   const reload = async () => {
     await invoice.refetch()
@@ -199,48 +219,6 @@ export function InvoiceCard({ me, visit }: { me: Me; visit: Visit }) {
   const language = i18n.language
   const issued = current?.status === 'issued'
   const title = issued && current.number ? t('invoice.numbered', { number: current.number }) : t('invoice.title')
-  /** The percentage only when it was given as one. */
-  const discountLabel = ({ percent, reason }: GivenDiscount) =>
-    percent === null
-      ? t('discount.given', { reason })
-      : t('discount.givenPercent', { percent: formatNumber(percent), reason })
-  const lines: InvoiceLine[] = (current?.lines ?? []).map((line) => ({
-    id: line.id,
-    name: nameIn(line.description, language),
-    quantity: line.quantity,
-    unit: line.unit ? unitAfter(t, formatNumber(line.quantity), line.unit) : undefined,
-    detail:
-      [
-        ...(line.batch
-          ? [
-              t('batch.numbered', { number: line.batch.number }),
-              t('batch.expiry', { date: formatDate(line.batch.expiryOn) }),
-            ]
-          : []),
-        ...(line.discount ? [discountLabel(line.discount)] : []),
-      ].join(' · ') || undefined,
-    price: line.unitPriceMinor,
-    // The whole invoice's discount is a row of its own under the lines, which then show what they come to before it.
-    amount: current?.discount ? line.grossMinor : line.totalMinor,
-    fixed: line.actId !== null,
-  }))
-  const totals: InvoiceTotal[] = current
-    ? [
-        ...(current.discount
-          ? [
-              { id: 'subtotal', label: t('invoice.subtotal'), amount: current.subtotalMinor },
-              { id: 'discount', label: discountLabel(current.discount), amount: -current.discount.amountMinor },
-            ]
-          : []),
-        { id: 'total', label: t('invoice.total'), amount: current.totalMinor, strong: true },
-        ...(issued
-          ? [
-              { id: 'paid', label: t('invoice.paid'), amount: current.paidMinor },
-              { id: 'balance', label: t('invoice.balanceDue'), amount: current.remainderMinor, strong: true },
-            ]
-          : []),
-      ]
-    : []
   // The search covers the three names (the ticket's path): the label is the name in the person's language, and the
   // description, which the Combobox searches too, the price and then the other two names.
   const options = (services.data ?? []).map((service) => {
@@ -272,10 +250,14 @@ export function InvoiceCard({ me, visit }: { me: Me; visit: Visit }) {
               {t('invoice.issue')}
             </Button>
           </>
+        ) : issued && can(me.practice.roles, 'invoiceAndTakePayment') ? (
+          <Button variant="ghost" onClick={() => setCorrecting(true)}>
+            {t('correction.open')}
+          </Button>
         ) : undefined
       }
     >
-      {discounting ? null : <ChangeProblem problem={problem} onReload={() => void reload()} />}
+      {discounting || correcting ? null : <ChangeProblem problem={problem} onReload={() => void reload()} />}
       {waiting > 0 ? (
         // Layout glue, as the search below it.
         <div style={{ padding: '0 var(--space-4) var(--space-3)' }}>
@@ -307,20 +289,29 @@ export function InvoiceCard({ me, visit }: { me: Me; visit: Visit }) {
       ) : null}
       <InvoiceTable
         caption={title}
-        lines={lines}
-        totals={totals}
+        lines={current ? invoiceLines(t, language, current) : []}
+        totals={current ? invoiceTotals(t, current) : []}
         currency={current?.currency ?? 'AZN'}
-        labels={{
-          item: t('invoice.column.item'),
-          quantity: t('invoice.column.quantity'),
-          price: t('invoice.column.price'),
-          amount: t('invoice.column.amount'),
-          remove: t('invoice.remove'),
-        }}
+        labels={invoiceTableLabels(t)}
         emptyText={t('empty.invoiceLines.title')}
         onQuantityChange={editable && current ? setQuantity : undefined}
         onRemove={editable && current ? remove : undefined}
       />
+      {current?.replaces ? (
+        // Layout glue, as the search above.
+        <div style={{ padding: '0 var(--space-4) var(--space-3)' }}>
+          <Replaces replaced={current.replaces} onShow={setShown} />
+        </div>
+      ) : null}
+      {shown ? <VoidInvoiceDialog me={me} replaced={shown} onClose={() => setShown(undefined)} /> : null}
+      {correcting && issued && current.number ? (
+        <CorrectInvoiceDialog
+          invoice={{ ...current, number: current.number }}
+          onClose={() => setCorrecting(false)}
+          onCorrect={correct}
+          problem={<ChangeProblem problem={problem} onReload={() => void reload()} />}
+        />
+      ) : null}
       {discounting && editable && current ? (
         <DiscountDialog
           invoice={current}

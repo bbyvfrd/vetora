@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm'
 import {
+  type AnyPgColumn,
   bigint,
   check,
   date,
@@ -50,7 +51,7 @@ export const invoiceNumberSeq = pgTable(
   ],
 )
 
-/** draft while lines are added; issued (frozen, charged); void (feature 8) and discarded (a cancelled visit's draft) are final. */
+/** draft while lines are added; issued (frozen, charged); void (corrected, #63) and discarded (a cancelled visit's draft) are final. */
 export const INVOICE_STATUSES = ['draft', 'issued', 'void', 'discarded'] as const
 
 /**
@@ -59,9 +60,10 @@ export const INVOICE_STATUSES = ['draft', 'issued', 'void', 'discarded'] as cons
  * and `issued_at` in one statement, and the deferred `assert_invoice()` refuses a commit that leaves an issued invoice
  * without exactly one charge `ledger_entry` equal to its live lines' total, or with no live line. Needs neither a
  * patient nor a visit (BL-1). `client_id`, `patient_id` and `encounter_id` are other modules' tables: plain uuids here,
- * their keys in the migration. One live invoice per visit (the grilling's money cut): a void one leaves room for its
- * replacement. `due_on`, `void_reason`, `replaced_by_invoice_id` (feature 8) and `admission_id`, `boarding_stay_id`,
- * `appointment_id`, `estimate_id` (slices 8, 10, 5) arrive as nullable forward columns with the work that sets them.
+ * their keys in the migration. One live invoice per visit (the grilling's money cut): an issued one is only ever voided
+ * with its replacement, a draft that takes its lines (ADR 0012), which the deferred `assert_void()` holds, with the
+ * charge reversed and what was paid of it released (#63). `due_on`, `admission_id`, `boarding_stay_id`, `appointment_id`
+ * and `estimate_id` (slices 8, 10, 5) arrive as nullable forward columns with the work that sets them.
  */
 export const invoice = pgTable(
   'invoice',
@@ -85,9 +87,18 @@ export const invoice = pgTable(
     discountPercent: numeric('discount_percent', { mode: 'number' }),
     discountMinor: minorUnits('discount_minor'),
     discountReason: text('discount_reason'),
+    /** Why it was corrected, and the invoice in its place; set when it turns void (#63). */
+    voidReason: text('void_reason'),
+    /** Its key is in the migration, checked at commit: the void one leaves its place before the new one takes it. */
+    replacedByInvoiceId: uuid('replaced_by_invoice_id'),
     ...standardColumns(),
   },
   (table) => [
+    check(
+      'invoice_void_check',
+      sql`case when ${table.status} = 'void' then coalesce(${table.voidReason}, '') ~ '\\S' and ${table.replacedByInvoiceId} is not null else num_nonnulls(${table.voidReason}, ${table.replacedByInvoiceId}) = 0 end`,
+    ),
+    uniqueIndex('invoice_replaced_by_idx').on(table.replacedByInvoiceId),
     check(
       'invoice_discount_check',
       sql`num_nonnulls(${table.discountPercent}, ${table.discountMinor}) <= 1 and ${table.discountPercent} > 0 and ${table.discountPercent} <= 100 and ${table.discountMinor} > 0`,
@@ -207,9 +218,9 @@ export const invoiceLine = pgTable(
     index('invoice_line_service_idx').on(table.serviceId),
     index('invoice_line_product_idx').on(table.productId),
     index('invoice_line_lot_idx').on(table.lotId),
-    /** Charged once. */
-    uniqueIndex('invoice_line_dispense_event_idx').on(table.dispenseEventId),
-    uniqueIndex('invoice_line_administration_idx').on(table.administrationId),
+    /** Charged once on an invoice, and on one live invoice: assert_dispense() and assert_administration() (ADR 0012). */
+    uniqueIndex('invoice_line_dispense_event_idx').on(table.dispenseEventId, table.invoiceId),
+    uniqueIndex('invoice_line_administration_idx').on(table.administrationId, table.invoiceId),
   ],
 )
 
@@ -266,18 +277,21 @@ export const ledgerEntry = pgTable(
     index('ledger_entry_client_idx').on(table.clientId),
     index('ledger_entry_invoice_idx').on(table.invoiceId),
     uniqueIndex('ledger_entry_payment_idx').on(table.paymentId),
+    /** An invoice is voided once. */
+    uniqueIndex('ledger_entry_charge_reversal_idx').on(table.invoiceId).where(sql`${table.kind} = 'charge_reversal'`),
   ],
 )
 
 /**
  * Money taken from a client (docs/domain.md §7.3: Payment; BL-5), append only and location scoped (IN-5): never
- * changed, a refund being a negative payment of its own (feature 8). `occurred_at` is the database clock when it was
+ * changed, a refund being a negative payment of its own that names the one it gives back (#63, ADR 0012). `occurred_at` is the database clock when it was
  * taken, never in the future (the CHECK) and within the back dating window (assert_backdate_limit()); `business_date`
  * is that instant's day in the practice's time zone, written by the handler (spec 0002, "Value sourcing": Record a
  * payment), the day the cash day close (slice 3, with its lock trigger) will count it in. Its ledger entry moves the
  * client's balance: the deferred `assert_payment()` refuses a commit without exactly one, of the payment's client and
  * currency and its amount negated. `client_id` is the Client module's table, a plain uuid here with its key in the
- * migration; a counter sale's payment has none. `note` waits for the work that writes one.
+ * migration; a counter sale's payment has none. What is
+ * refunded of a payment and what it settles never exceed it, and a refund settles nothing: the deferred `assert_refund()`.
  */
 export const payment = pgTable(
   'payment',
@@ -288,13 +302,17 @@ export const payment = pgTable(
       .references(() => location.id),
     clientId: uuid('client_id'),
     method: text('method', { enum: PAYMENT_METHODS }).notNull(),
-    /** Positive; a refund (feature 8) is negative. */
+    /** Positive; a refund is negative. */
     amountMinor: minorUnits('amount_minor').notNull(),
     currency: currencyCode('currency').notNull().default(sql`'AZN'`),
     occurredAt: timestamp('occurred_at', { withTimezone: true }).notNull().defaultNow(),
     businessDate: date('business_date').notNull(),
     /** The cash handed over, when it was written down: what is above the amount is the change (#61, ADR 0012). */
     receivedMinor: minorUnits('received_minor'),
+    /** The payment a refund gives back, whole or in part; null for a payment. */
+    refundOfPaymentId: uuid('refund_of_payment_id').references((): AnyPgColumn => payment.id),
+    /** Why it was refunded. */
+    note: text('note'),
     receivedBy: uuid('received_by')
       .notNull()
       .references(() => staffMember.id),
@@ -307,10 +325,13 @@ export const payment = pgTable(
       'payment_received_check',
       sql`${table.receivedMinor} is null or (${table.method} = 'cash' and ${table.amountMinor} > 0 and ${table.receivedMinor} >= ${table.amountMinor})`,
     ),
+    check('payment_refund_check', sql`(${table.amountMinor} < 0) = (${table.refundOfPaymentId} is not null)`),
+    check('payment_refund_note_check', sql`${table.refundOfPaymentId} is null or coalesce(${table.note}, '') ~ '\\S'`),
     check('payment_occurred_at_check', sql`${table.occurredAt} <= now()`),
     /** A location's day, which the day close sums (slice 3). */
     index('payment_location_day_idx').on(table.locationId, table.businessDate),
     index('payment_client_idx').on(table.clientId),
+    index('payment_refund_of_payment_idx').on(table.refundOfPaymentId),
     index('payment_received_by_idx').on(table.receivedBy),
   ],
 )
@@ -321,7 +342,8 @@ export const payment = pgTable(
  * allocations between zero and its total and each payment's within its amount, and refuses an allocation to an
  * invoice that is not issued or of another client or currency; it locks the invoice and the payment first, so two
  * payments committing at once are counted one after the other (the handler also locks the invoice before it writes).
- * A negative allocation reverses one (`reverses_allocation_id` arrives with void and refund, feature 8).
+ * A negative allocation releases one, whole or in part, of the same payment and invoice (a composite key), when the
+ * payment is refunded or the invoice corrected (#63); it never releases more than it settled (`assert_allocation()`).
  */
 export const paymentAllocation = pgTable(
   'payment_allocation',
@@ -334,10 +356,23 @@ export const paymentAllocation = pgTable(
       .notNull()
       .references(() => invoice.id),
     amountMinor: minorUnits('amount_minor').notNull(),
+    /** The allocation a negative one releases. */
+    reversesAllocationId: uuid('reverses_allocation_id'),
     ...standardColumns(),
   },
   (table) => [
     check('payment_allocation_amount_check', sql`${table.amountMinor} <> 0`),
+    check(
+      'payment_allocation_reverses_check',
+      sql`(${table.amountMinor} < 0) = (${table.reversesAllocationId} is not null)`,
+    ),
+    unique('payment_allocation_payment_invoice_key').on(table.id, table.paymentId, table.invoiceId),
+    foreignKey({
+      name: 'payment_allocation_reverses_fkey',
+      columns: [table.reversesAllocationId, table.paymentId, table.invoiceId],
+      foreignColumns: [table.id, table.paymentId, table.invoiceId],
+    }),
+    index('payment_allocation_reverses_idx').on(table.reversesAllocationId),
     index('payment_allocation_payment_idx').on(table.paymentId),
     index('payment_allocation_invoice_idx').on(table.invoiceId),
   ],

@@ -108,6 +108,7 @@ function invoiceOf(status: Invoice['status'], paidMinor = 0): Invoice {
     totalMinor: 4350,
     paidMinor,
     remainderMinor: 4350 - paidMinor,
+    replaces: null,
   }
 }
 

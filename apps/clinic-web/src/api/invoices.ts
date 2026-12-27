@@ -21,6 +21,19 @@ export const servicesQuery = (me: Me) =>
     staleTime: 5 * 60_000,
   })
 
+/** An invoice by its id: a void one, which no visit's card shows (#63). */
+export const invoiceQuery = (me: Me, invoiceId: string) =>
+  queryOptions({
+    queryKey: ['invoice', me.practice.id, invoiceId] as const,
+    queryFn: async (): Promise<Invoice> => {
+      const { data, response } = await api.GET('/api/p/{practiceId}/invoices/{invoiceId}', {
+        params: { ...practiceParams(me), path: { practiceId: me.practice.id, invoiceId } },
+      })
+      if (!data) throw new Error(`invoice answered ${response.status}`)
+      return data
+    },
+  })
+
 export const visitInvoiceQuery = (me: Me, visitId: string) =>
   queryOptions({
     queryKey: ['visit-invoice', me.practice.id, visitId] as const,

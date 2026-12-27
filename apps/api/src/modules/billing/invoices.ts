@@ -1,4 +1,4 @@
-import { and, asc, eq, getTableColumns, inArray, isNull, ne, sql } from 'drizzle-orm'
+import { and, asc, eq, getTableColumns, inArray, isNull, sql } from 'drizzle-orm'
 import type { CurrencyCode, STOCK_UNITS } from '../../platform/db/domains.js'
 import { practiceContext } from '../../platform/request-context.js'
 import {
@@ -38,7 +38,7 @@ export type GivenDiscount = { percent: number | null; amountMinor: bigint; reaso
 /** An invoice as the card shows it: its live lines, and its totals worked out from them. */
 export type InvoiceView = {
   id: string
-  status: 'draft' | 'issued'
+  status: 'draft' | 'issued' | 'void'
   version: number
   number: string | null
   issuedAt: Date | null
@@ -69,6 +69,8 @@ export type InvoiceView = {
   totalMinor: bigint
   paidMinor: bigint
   remainderMinor: bigint
+  /** The invoice it corrects, and why (#63). */
+  replaces: { id: string; number: string; reason: string } | null
 }
 
 /** How a change against a version ended: the invoice as it now stands, a stale version, or no such invoice. */
@@ -99,12 +101,8 @@ export type CreateOutcome =
 /** The invoice by id with its live lines and totals; undefined when there is none, or it was discarded. */
 export async function readInvoice(id: string): Promise<InvoiceView | undefined> {
   const { db } = practiceContext()
-  const [row] = await db
-    .select()
-    .from(invoice)
-    .where(and(eq(invoice.id, id), ne(invoice.status, 'discarded')))
-  // A void invoice (feature 8) is not live either; nothing makes one yet.
-  if (!row || (row.status !== 'draft' && row.status !== 'issued')) return undefined
+  const [row] = await db.select().from(invoice).where(eq(invoice.id, id))
+  if (!row || row.status === 'discarded') return undefined
   const lines = await db
     .select({ ...getTableColumns(invoiceLine), gross: grossOf })
     .from(invoiceLine)
@@ -149,7 +147,20 @@ export async function readInvoice(id: string): Promise<InvoiceView | undefined> 
     totalMinor,
     paidMinor,
     remainderMinor: totalMinor - paidMinor,
+    replaces: await replacedBy(id),
   }
+}
+
+/** The void invoice another took the place of, with why (invoice_void_check: it has both, and it was issued). */
+async function replacedBy(id: string): Promise<InvoiceView['replaces']> {
+  const { db } = practiceContext()
+  const [row] = await db
+    .select({ id: invoice.id, number: invoice.number, reason: invoice.voidReason })
+    .from(invoice)
+    .where(eq(invoice.replacedByInvoiceId, id))
+  if (!row) return null
+  if (row.number === null || row.reason === null) throw new Error('a void invoice without its number or its reason')
+  return { id: row.id, number: row.number, reason: row.reason }
 }
 
 /** A line of a kind nothing writes yet would need its own words on the card. */
@@ -329,7 +340,7 @@ export async function addLine(
 
 /**
  * The visit's draft invoice, locked, for a medicine to be charged on (spec #41, "Dispensing, giving and the invoice"):
- * made when the visit has none. `issued` when its invoice is: a charge after issue waits for feature 8.
+ * made when the visit has none. `issued` when its invoice is: it is corrected first (#63).
  */
 export async function lockVisitDraft(visit: {
   id: string

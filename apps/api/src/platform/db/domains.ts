@@ -8,6 +8,7 @@ import {
   allocatePayment as contractAllocatePayment,
   calculateDose as contractCalculateDose,
   owedInAll as contractOwedInAll,
+  splitRefund as contractSplitRefund,
 } from '@vetora/contracts'
 import { sql } from 'drizzle-orm'
 import { customType } from 'drizzle-orm/pg-core'
@@ -93,6 +94,8 @@ export const PAYMENT_METHODS = CONTRACT_PAYMENT_METHODS
 export const allocatePayment = contractAllocatePayment
 /** @public */
 export const owedInAll = contractOwedInAll
+/** @public */
+export const splitRefund = contractSplitRefund
 
 /**
  * The dose calculator's arithmetic (RX-5), the web app's own from @vetora/contracts, for the module that stores a dose.

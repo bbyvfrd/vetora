@@ -2753,7 +2753,8 @@
                           "type": "string",
                           "enum": [
                             "draft",
-                            "issued"
+                            "issued",
+                            "void"
                           ]
                         },
                         "version": {
@@ -2993,6 +2994,29 @@
                         },
                         "remainderMinor": {
                           "type": "integer"
+                        },
+                        "replaces": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "number": {
+                              "type": "string"
+                            },
+                            "reason": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "number",
+                            "reason"
+                          ]
                         }
                       },
                       "required": [
@@ -3010,7 +3034,8 @@
                         "discount",
                         "totalMinor",
                         "paidMinor",
-                        "remainderMinor"
+                        "remainderMinor",
+                        "replaces"
                       ]
                     }
                   },
@@ -3138,7 +3163,8 @@
                       "type": "string",
                       "enum": [
                         "draft",
-                        "issued"
+                        "issued",
+                        "void"
                       ]
                     },
                     "version": {
@@ -3378,6 +3404,29 @@
                     },
                     "remainderMinor": {
                       "type": "integer"
+                    },
+                    "replaces": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "number": {
+                          "type": "string"
+                        },
+                        "reason": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "number",
+                        "reason"
+                      ]
                     }
                   },
                   "required": [
@@ -3395,7 +3444,8 @@
                     "discount",
                     "totalMinor",
                     "paidMinor",
-                    "remainderMinor"
+                    "remainderMinor",
+                    "replaces"
                   ]
                 }
               }
@@ -3415,6 +3465,359 @@
           },
           "409": {
             "description": "The patient or client is not the visit's, the visit already has an invoice, or an id is another invoice's or line's (problem details)"
+          },
+          "503": {
+            "description": "The practice is being updated (problem details)"
+          }
+        }
+      },
+      "get": {
+        "summary": "An invoice",
+        "description": "An invoice by its id, a void one as it was issued, with its lines, its totals and what it replaced.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "practiceId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "invoiceId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "vetora-location",
+            "in": "header"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The invoice",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "draft",
+                        "issued",
+                        "void"
+                      ]
+                    },
+                    "version": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    },
+                    "number": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "issuedAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date-time"
+                    },
+                    "visitId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "uuid"
+                    },
+                    "patientId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "uuid"
+                    },
+                    "clientId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "uuid"
+                    },
+                    "currency": {
+                      "type": "string",
+                      "enum": [
+                        "AZN"
+                      ]
+                    },
+                    "lines": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "service",
+                              "dispense",
+                              "administration"
+                            ]
+                          },
+                          "serviceId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "uuid"
+                          },
+                          "description": {
+                            "type": "object",
+                            "properties": {
+                              "az": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "ru": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "en": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "az",
+                              "ru",
+                              "en"
+                            ]
+                          },
+                          "quantity": {
+                            "type": "number",
+                            "exclusiveMinimum": 0
+                          },
+                          "unit": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "enum": [
+                              "ml",
+                              "tablet",
+                              "piece",
+                              "gram",
+                              "ampoule",
+                              null
+                            ]
+                          },
+                          "batch": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "number": {
+                                "type": "string"
+                              },
+                              "expiryOn": {
+                                "type": "string",
+                                "format": "date"
+                              }
+                            },
+                            "required": [
+                              "number",
+                              "expiryOn"
+                            ]
+                          },
+                          "actId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "uuid"
+                          },
+                          "unitPriceMinor": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "grossMinor": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "discount": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "percent": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ],
+                                "exclusiveMinimum": 0
+                              },
+                              "amountMinor": {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              "reason": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "percent",
+                              "amountMinor",
+                              "reason"
+                            ]
+                          },
+                          "totalMinor": {
+                            "type": "integer",
+                            "minimum": 0
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "kind",
+                          "serviceId",
+                          "description",
+                          "quantity",
+                          "unit",
+                          "batch",
+                          "actId",
+                          "unitPriceMinor",
+                          "grossMinor",
+                          "discount",
+                          "totalMinor"
+                        ]
+                      }
+                    },
+                    "subtotalMinor": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "discount": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "percent": {
+                          "type": [
+                            "number",
+                            "null"
+                          ],
+                          "exclusiveMinimum": 0
+                        },
+                        "amountMinor": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "reason": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "percent",
+                        "amountMinor",
+                        "reason"
+                      ]
+                    },
+                    "totalMinor": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "paidMinor": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "remainderMinor": {
+                      "type": "integer"
+                    },
+                    "replaces": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "number": {
+                          "type": "string"
+                        },
+                        "reason": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "number",
+                        "reason"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "status",
+                    "version",
+                    "number",
+                    "issuedAt",
+                    "visitId",
+                    "patientId",
+                    "clientId",
+                    "currency",
+                    "lines",
+                    "subtotalMinor",
+                    "discount",
+                    "totalMinor",
+                    "paidMinor",
+                    "remainderMinor",
+                    "replaces"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed, or no location header or one not of this practice (problem details)"
+          },
+          "401": {
+            "description": "No session (problem details)"
+          },
+          "403": {
+            "description": "Not a member, a practice not active, or an action the roles may not perform (problem details)"
+          },
+          "404": {
+            "description": "No such invoice, or a discarded one (problem details)"
           },
           "503": {
             "description": "The practice is being updated (problem details)"
@@ -3514,7 +3917,8 @@
                       "type": "string",
                       "enum": [
                         "draft",
-                        "issued"
+                        "issued",
+                        "void"
                       ]
                     },
                     "version": {
@@ -3754,6 +4158,29 @@
                     },
                     "remainderMinor": {
                       "type": "integer"
+                    },
+                    "replaces": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "number": {
+                          "type": "string"
+                        },
+                        "reason": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "number",
+                        "reason"
+                      ]
                     }
                   },
                   "required": [
@@ -3771,7 +4198,8 @@
                     "discount",
                     "totalMinor",
                     "paidMinor",
-                    "remainderMinor"
+                    "remainderMinor",
+                    "replaces"
                   ]
                 }
               }
@@ -3888,7 +4316,8 @@
                       "type": "string",
                       "enum": [
                         "draft",
-                        "issued"
+                        "issued",
+                        "void"
                       ]
                     },
                     "version": {
@@ -4128,6 +4557,29 @@
                     },
                     "remainderMinor": {
                       "type": "integer"
+                    },
+                    "replaces": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "number": {
+                          "type": "string"
+                        },
+                        "reason": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "number",
+                        "reason"
+                      ]
                     }
                   },
                   "required": [
@@ -4145,7 +4597,8 @@
                     "discount",
                     "totalMinor",
                     "paidMinor",
-                    "remainderMinor"
+                    "remainderMinor",
+                    "replaces"
                   ]
                 }
               }
@@ -4315,7 +4768,8 @@
                       "type": "string",
                       "enum": [
                         "draft",
-                        "issued"
+                        "issued",
+                        "void"
                       ]
                     },
                     "version": {
@@ -4555,6 +5009,29 @@
                     },
                     "remainderMinor": {
                       "type": "integer"
+                    },
+                    "replaces": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "number": {
+                          "type": "string"
+                        },
+                        "reason": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "number",
+                        "reason"
+                      ]
                     }
                   },
                   "required": [
@@ -4572,7 +5049,8 @@
                     "discount",
                     "totalMinor",
                     "paidMinor",
-                    "remainderMinor"
+                    "remainderMinor",
+                    "replaces"
                   ]
                 }
               }
@@ -4733,7 +5211,8 @@
                       "type": "string",
                       "enum": [
                         "draft",
-                        "issued"
+                        "issued",
+                        "void"
                       ]
                     },
                     "version": {
@@ -4973,6 +5452,29 @@
                     },
                     "remainderMinor": {
                       "type": "integer"
+                    },
+                    "replaces": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "number": {
+                          "type": "string"
+                        },
+                        "reason": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "number",
+                        "reason"
+                      ]
                     }
                   },
                   "required": [
@@ -4990,7 +5492,8 @@
                     "discount",
                     "totalMinor",
                     "paidMinor",
-                    "remainderMinor"
+                    "remainderMinor",
+                    "replaces"
                   ]
                 }
               }
@@ -5087,7 +5590,8 @@
                       "type": "string",
                       "enum": [
                         "draft",
-                        "issued"
+                        "issued",
+                        "void"
                       ]
                     },
                     "version": {
@@ -5327,6 +5831,29 @@
                     },
                     "remainderMinor": {
                       "type": "integer"
+                    },
+                    "replaces": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "number": {
+                          "type": "string"
+                        },
+                        "reason": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "number",
+                        "reason"
+                      ]
                     }
                   },
                   "required": [
@@ -5344,7 +5871,8 @@
                     "discount",
                     "totalMinor",
                     "paidMinor",
-                    "remainderMinor"
+                    "remainderMinor",
+                    "replaces"
                   ]
                 }
               }
@@ -5432,7 +5960,8 @@
                       "type": "string",
                       "enum": [
                         "draft",
-                        "issued"
+                        "issued",
+                        "void"
                       ]
                     },
                     "version": {
@@ -5672,6 +6201,29 @@
                     },
                     "remainderMinor": {
                       "type": "integer"
+                    },
+                    "replaces": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "number": {
+                          "type": "string"
+                        },
+                        "reason": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "number",
+                        "reason"
+                      ]
                     }
                   },
                   "required": [
@@ -5689,7 +6241,8 @@
                     "discount",
                     "totalMinor",
                     "paidMinor",
-                    "remainderMinor"
+                    "remainderMinor",
+                    "replaces"
                   ]
                 }
               }
@@ -5709,6 +6262,401 @@
           },
           "409": {
             "description": "Refused by a rule of the record: issued, or issued without a line (problem details naming the rule)"
+          },
+          "412": {
+            "description": "Another change came first: the version is stale (problem details)"
+          },
+          "503": {
+            "description": "The practice is being updated (problem details)"
+          }
+        }
+      }
+    },
+    "/api/p/{practiceId}/invoices/{invoiceId}/correct": {
+      "post": {
+        "summary": "Correct an issued invoice",
+        "description": "Voids the issued invoice against its version in If-Match, with why, and opens a draft in its place with the same lines and discounts, in one transaction: the client's charge is reversed and what was paid of the invoice is theirs again, which settles the draft once it is issued. The void invoice stays as it was issued. The draft's id is a UUID v7 the client generates: the same request again changes nothing.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "practiceId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "invoiceId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "vetora-location",
+            "in": "header"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^\"[1-9]\\d*\"$"
+            },
+            "required": true,
+            "name": "if-match",
+            "in": "header"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  }
+                },
+                "required": [
+                  "id",
+                  "reason"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Corrected: the draft in its place",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "draft",
+                        "issued",
+                        "void"
+                      ]
+                    },
+                    "version": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    },
+                    "number": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "issuedAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date-time"
+                    },
+                    "visitId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "uuid"
+                    },
+                    "patientId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "uuid"
+                    },
+                    "clientId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "uuid"
+                    },
+                    "currency": {
+                      "type": "string",
+                      "enum": [
+                        "AZN"
+                      ]
+                    },
+                    "lines": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "service",
+                              "dispense",
+                              "administration"
+                            ]
+                          },
+                          "serviceId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "uuid"
+                          },
+                          "description": {
+                            "type": "object",
+                            "properties": {
+                              "az": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "ru": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "en": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "az",
+                              "ru",
+                              "en"
+                            ]
+                          },
+                          "quantity": {
+                            "type": "number",
+                            "exclusiveMinimum": 0
+                          },
+                          "unit": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "enum": [
+                              "ml",
+                              "tablet",
+                              "piece",
+                              "gram",
+                              "ampoule",
+                              null
+                            ]
+                          },
+                          "batch": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "number": {
+                                "type": "string"
+                              },
+                              "expiryOn": {
+                                "type": "string",
+                                "format": "date"
+                              }
+                            },
+                            "required": [
+                              "number",
+                              "expiryOn"
+                            ]
+                          },
+                          "actId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "uuid"
+                          },
+                          "unitPriceMinor": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "grossMinor": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "discount": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "percent": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ],
+                                "exclusiveMinimum": 0
+                              },
+                              "amountMinor": {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              "reason": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "percent",
+                              "amountMinor",
+                              "reason"
+                            ]
+                          },
+                          "totalMinor": {
+                            "type": "integer",
+                            "minimum": 0
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "kind",
+                          "serviceId",
+                          "description",
+                          "quantity",
+                          "unit",
+                          "batch",
+                          "actId",
+                          "unitPriceMinor",
+                          "grossMinor",
+                          "discount",
+                          "totalMinor"
+                        ]
+                      }
+                    },
+                    "subtotalMinor": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "discount": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "percent": {
+                          "type": [
+                            "number",
+                            "null"
+                          ],
+                          "exclusiveMinimum": 0
+                        },
+                        "amountMinor": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "reason": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "percent",
+                        "amountMinor",
+                        "reason"
+                      ]
+                    },
+                    "totalMinor": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "paidMinor": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "remainderMinor": {
+                      "type": "integer"
+                    },
+                    "replaces": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "number": {
+                          "type": "string"
+                        },
+                        "reason": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "number",
+                        "reason"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "status",
+                    "version",
+                    "number",
+                    "issuedAt",
+                    "visitId",
+                    "patientId",
+                    "clientId",
+                    "currency",
+                    "lines",
+                    "subtotalMinor",
+                    "discount",
+                    "totalMinor",
+                    "paidMinor",
+                    "remainderMinor",
+                    "replaces"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed, or no location header or one not of this practice (problem details)"
+          },
+          "401": {
+            "description": "No session (problem details)"
+          },
+          "403": {
+            "description": "Not a member, a practice not active, or an action the roles may not perform (problem details)"
+          },
+          "404": {
+            "description": "No such invoice, or a discarded one (problem details)"
+          },
+          "409": {
+            "description": "The invoice is a draft, which is edited instead, or the draft's id is another invoice"
           },
           "412": {
             "description": "Another change came first: the version is stale (problem details)"
@@ -5950,7 +6898,8 @@
                       "type": "string",
                       "enum": [
                         "draft",
-                        "issued"
+                        "issued",
+                        "void"
                       ]
                     },
                     "version": {
@@ -6190,6 +7139,29 @@
                     },
                     "remainderMinor": {
                       "type": "integer"
+                    },
+                    "replaces": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "number": {
+                          "type": "string"
+                        },
+                        "reason": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "number",
+                        "reason"
+                      ]
                     }
                   },
                   "required": [
@@ -6207,7 +7179,8 @@
                     "discount",
                     "totalMinor",
                     "paidMinor",
-                    "remainderMinor"
+                    "remainderMinor",
+                    "replaces"
                   ]
                 }
               }
@@ -6633,13 +7606,49 @@
                                   "id",
                                   "number"
                                 ]
+                              },
+                              "unusedMinor": {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              "settled": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "invoiceId": {
+                                      "type": "string",
+                                      "format": "uuid"
+                                    },
+                                    "number": {
+                                      "type": "string"
+                                    },
+                                    "remainderMinor": {
+                                      "type": "integer",
+                                      "exclusiveMinimum": 0
+                                    }
+                                  },
+                                  "required": [
+                                    "invoiceId",
+                                    "number",
+                                    "remainderMinor"
+                                  ]
+                                }
                               }
                             },
                             "required": [
                               "id",
                               "method",
                               "receivedBy",
-                              "fiscalReceipt"
+                              "fiscalReceipt",
+                              "unusedMinor",
+                              "settled"
+                            ]
+                          },
+                          "reason": {
+                            "type": [
+                              "string",
+                              "null"
                             ]
                           }
                         },
@@ -6650,7 +7659,8 @@
                           "amountMinor",
                           "balanceAfterMinor",
                           "invoice",
-                          "payment"
+                          "payment",
+                          "reason"
                         ]
                       }
                     }
@@ -6996,13 +8006,49 @@
                                   "id",
                                   "number"
                                 ]
+                              },
+                              "unusedMinor": {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              "settled": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "invoiceId": {
+                                      "type": "string",
+                                      "format": "uuid"
+                                    },
+                                    "number": {
+                                      "type": "string"
+                                    },
+                                    "remainderMinor": {
+                                      "type": "integer",
+                                      "exclusiveMinimum": 0
+                                    }
+                                  },
+                                  "required": [
+                                    "invoiceId",
+                                    "number",
+                                    "remainderMinor"
+                                  ]
+                                }
                               }
                             },
                             "required": [
                               "id",
                               "method",
                               "receivedBy",
-                              "fiscalReceipt"
+                              "fiscalReceipt",
+                              "unusedMinor",
+                              "settled"
+                            ]
+                          },
+                          "reason": {
+                            "type": [
+                              "string",
+                              "null"
                             ]
                           }
                         },
@@ -7013,7 +8059,8 @@
                           "amountMinor",
                           "balanceAfterMinor",
                           "invoice",
-                          "payment"
+                          "payment",
+                          "reason"
                         ]
                       }
                     }
@@ -7159,6 +8206,393 @@
           },
           "409": {
             "description": "Another number was recorded since the person read it (problem details naming `replacesId` in `errors`), or the receipt id is another receipt"
+          },
+          "503": {
+            "description": "The practice is being updated (problem details)"
+          }
+        }
+      }
+    },
+    "/api/p/{practiceId}/payments/{paymentId}/refunds/{refundId}": {
+      "put": {
+        "summary": "Refund a payment",
+        "description": "Gives a payment back, whole or in part, with why, as a payment of its own below zero: what no invoice took of it first, then what it settled, the newest invoice first, which the client owes again. The refund id is a UUID v7 the client generates: the same request again changes nothing.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "practiceId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "paymentId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "refundId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "vetora-location",
+            "in": "header"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "amountMinor": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 100000000
+                  },
+                  "method": {
+                    "type": "string",
+                    "enum": [
+                      "cash",
+                      "card",
+                      "transfer"
+                    ]
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  }
+                },
+                "required": [
+                  "amountMinor",
+                  "method",
+                  "reason"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Refunded: the account as it now stands",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "client": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "firstName": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "lastName": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "patronymic": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "phone": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "firstName",
+                        "lastName",
+                        "patronymic",
+                        "phone"
+                      ]
+                    },
+                    "balanceMinor": {
+                      "type": "integer"
+                    },
+                    "debt": {
+                      "type": "object",
+                      "properties": {
+                        "unpaid": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "invoiceId": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "visitId": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "format": "uuid"
+                              },
+                              "number": {
+                                "type": "string"
+                              },
+                              "issuedAt": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "remainderMinor": {
+                                "type": "integer",
+                                "exclusiveMinimum": 0
+                              }
+                            },
+                            "required": [
+                              "invoiceId",
+                              "visitId",
+                              "number",
+                              "issuedAt",
+                              "remainderMinor"
+                            ]
+                          }
+                        },
+                        "prepaymentMinor": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "currency": {
+                          "type": "string",
+                          "enum": [
+                            "AZN"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "unpaid",
+                        "prepaymentMinor",
+                        "currency"
+                      ]
+                    },
+                    "entries": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "charge",
+                              "charge_reversal",
+                              "payment",
+                              "refund",
+                              "adjustment",
+                              "opening_balance",
+                              "write_off"
+                            ]
+                          },
+                          "occurredAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "amountMinor": {
+                            "type": "integer"
+                          },
+                          "balanceAfterMinor": {
+                            "type": "integer"
+                          },
+                          "invoice": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "number": {
+                                "type": "string"
+                              },
+                              "visitId": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "format": "uuid"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "number",
+                              "visitId"
+                            ]
+                          },
+                          "payment": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "method": {
+                                "type": "string",
+                                "enum": [
+                                  "cash",
+                                  "card",
+                                  "transfer"
+                                ]
+                              },
+                              "receivedBy": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "displayName": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "displayName"
+                                ]
+                              },
+                              "fiscalReceipt": {
+                                "type": [
+                                  "object",
+                                  "null"
+                                ],
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "number": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 40
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "number"
+                                ]
+                              },
+                              "unusedMinor": {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              "settled": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "invoiceId": {
+                                      "type": "string",
+                                      "format": "uuid"
+                                    },
+                                    "number": {
+                                      "type": "string"
+                                    },
+                                    "remainderMinor": {
+                                      "type": "integer",
+                                      "exclusiveMinimum": 0
+                                    }
+                                  },
+                                  "required": [
+                                    "invoiceId",
+                                    "number",
+                                    "remainderMinor"
+                                  ]
+                                }
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "method",
+                              "receivedBy",
+                              "fiscalReceipt",
+                              "unusedMinor",
+                              "settled"
+                            ]
+                          },
+                          "reason": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "kind",
+                          "occurredAt",
+                          "amountMinor",
+                          "balanceAfterMinor",
+                          "invoice",
+                          "payment",
+                          "reason"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "client",
+                    "balanceMinor",
+                    "debt",
+                    "entries"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed, or no location header or one not of this practice (problem details)"
+          },
+          "401": {
+            "description": "No session (problem details)"
+          },
+          "403": {
+            "description": "Not a member, a practice not active, or an action the roles may not perform (problem details)"
+          },
+          "404": {
+            "description": "No such payment, or a refund itself (problem details)"
+          },
+          "409": {
+            "description": "More than what is left of the payment (problem details naming `amountMinor` in `errors`), or the refund id is another payment"
           },
           "503": {
             "description": "The practice is being updated (problem details)"

@@ -5,7 +5,7 @@ import { practiceContext } from '../../platform/request-context.js'
 import { currentReceipts, type Receipt } from './fiscal-receipts.js'
 import type { PaymentMethod } from './payments.js'
 import { invoice, type LEDGER_ENTRY_KINDS, ledgerEntry, payment } from './schema.js'
-import { type ClientDebt, clientDebt } from './settlement.js'
+import { type ClientDebt, clientDebt, standingAllocations, unusedPayments } from './settlement.js'
 
 /**
  * A client's account (BL-6; #62; spec #59, stories 8 and 9; spec 0002, "Value sourcing": Show a client's balance): the
@@ -55,7 +55,29 @@ export type AccountEntry = {
     method: PaymentMethod
     receivedBy: { id: string; displayName: string }
     fiscalReceipt: Receipt | null
+    /** What a refund takes back first, and what it then releases, the newest invoice first (#63). */
+    unusedMinor: bigint
+    settled: Settled[]
   } | null
+  /** Why a payment was refunded or an invoice corrected. */
+  reason: string | null
+}
+
+/** What a payment still settles of one invoice. */
+export type Settled = { invoiceId: string; number: string; remainderMinor: bigint }
+
+/** What each of the client's payments settles, by the payment's id. */
+async function settledByPayment(clientId: string): Promise<Map<string, Settled[]>> {
+  const byPayment = new Map<string, Settled[]>()
+  for (const { paymentId, invoiceId, number, standingMinor } of await standingAllocations({ clientId })) {
+    const settled = byPayment.get(paymentId) ?? []
+    byPayment.set(paymentId, settled)
+    // One invoice's allocations come one after the other.
+    const last = settled.at(-1)
+    if (last?.invoiceId === invoiceId) last.remainderMinor += standingMinor
+    else settled.push({ invoiceId, number, remainderMinor: standingMinor })
+  }
+  return byPayment
 }
 
 export type Account = { balanceMinor: bigint; debt: ClientDebt; entries: AccountEntry[] }
@@ -70,7 +92,9 @@ export async function clientAccount(clientId: string): Promise<Account> {
       occurredAt: ledgerEntry.occurredAt,
       amountMinor: ledgerEntry.amountMinor,
       invoice: { id: invoice.id, number: invoice.number, visitId: invoice.encounterId },
+      voidReason: invoice.voidReason,
       payment: { id: payment.id, method: payment.method },
+      note: payment.note,
       receivedBy: { id: staffMember.id, displayName: staffMember.displayName },
     })
     .from(ledgerEntry)
@@ -80,6 +104,8 @@ export async function clientAccount(clientId: string): Promise<Account> {
     .where(eq(ledgerEntry.clientId, clientId))
     .orderBy(asc(ledgerEntry.occurredAt), asc(ledgerEntry.id))
   const receipts = await currentReceipts(rows.flatMap((row) => row.payment?.id ?? []))
+  const settled = await settledByPayment(clientId)
+  const unused = new Map((await unusedPayments(clientId)).map(({ id, unusedMinor }) => [id, unusedMinor]))
   let balanceMinor = 0n
   const entries = rows.map((row): AccountEntry => {
     balanceMinor += row.amountMinor
@@ -94,7 +120,18 @@ export async function clientAccount(clientId: string): Promise<Account> {
       amountMinor: row.amountMinor,
       balanceAfterMinor: balanceMinor,
       invoice: charged ? { ...charged, number: charged.number as string } : null,
-      payment: paid && receivedBy ? { ...paid, receivedBy, fiscalReceipt: receipts.get(paid.id) ?? null } : null,
+      payment:
+        paid && receivedBy
+          ? {
+              ...paid,
+              receivedBy,
+              fiscalReceipt: receipts.get(paid.id) ?? null,
+              unusedMinor: unused.get(paid.id) ?? 0n,
+              settled: settled.get(paid.id) ?? [],
+            }
+          : null,
+      // The charge of a void invoice stands as it was; its reversal says why.
+      reason: row.kind === 'charge_reversal' ? row.voidReason : row.note,
     }
   })
   return { balanceMinor, debt: await clientDebt(clientId), entries }

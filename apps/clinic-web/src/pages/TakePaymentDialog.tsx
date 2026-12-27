@@ -6,7 +6,7 @@ import {
   FiscalReceiptNumber,
   type Invoice,
   type Me,
-  NewPayment,
+  type NewPayment,
   type Owed,
   owedInAll,
   PAYMENT_MAX_MINOR,
@@ -38,6 +38,7 @@ import { practiceParams } from '../api/practice'
 import { visitQuery, visitsTodayQuery } from '../api/visits'
 import { uuidv7 } from '../ids'
 import { LoadProblem } from './load-problem'
+import { typedAmount } from './typed-amount'
 
 /**
  * The take payment dialog (#26; spec #18, "Web app": the take payment dialog; stories 62 to 66): the amount prefilled
@@ -51,20 +52,6 @@ import { LoadProblem } from './load-problem'
  * today are asked again. From the client's page (#62) there is no invoice: the amount starts at all they owe, which
  * settles their oldest invoices, and the answer is their account. The fiscal receipt's number can be typed with it.
  */
-
-/** A typed amount of money as minor units, held to the contract's own bounds. */
-const typedAmount = (currency: Invoice['currency']) =>
-  z
-    .string()
-    .transform((text, ctx) => {
-      const minor = parseMinorUnits(text, currency)
-      if (minor === null) {
-        ctx.addIssue({ code: 'custom', message: 'not an amount' })
-        return z.NEVER
-      }
-      return minor
-    })
-    .pipe(NewPayment.shape.amountMinor)
 
 /** The form's fields; what was received is optional, and only cash's. */
 const paymentFields = (currency: Invoice['currency']) =>

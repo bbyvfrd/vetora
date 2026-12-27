@@ -225,7 +225,8 @@
       "draft": "Qaralama",
       "unpaid": "Ödənilməyib",
       "partlyPaid": "Qismən ödənilib",
-      "paid": "Ödənilib"
+      "paid": "Ödənilib",
+      "void": "Ləğv edilib"
     },
     "addService": "Xidmət əlavə et",
     "issue": "Hesab-fakturanı rəsmiləşdir",
@@ -382,6 +383,10 @@
     "receiptChanged": {
       "title": "Çek nömrəsi artıq dəyişib",
       "body": "Başqa əməkdaş nömrəni qeydə alıb. İndi duran nömrəni yoxlayın."
+    },
+    "refundAbove": {
+      "title": "Bu ödənişdən qalan məbləğ dəyişib",
+      "body": "Başqa əməkdaş onun bir hissəsini qaytarıb. Məbləği yoxlayın və yenidən cəhd edin."
     }
   },
   "notice": {
@@ -424,7 +429,8 @@
     "discountReason": "Endirimin səbəbini daxil edin",
     "receivedMin": "{{amount}} məbləğindən az olmayan məbləğ daxil edin",
     "amountMax": "Ən çoxu {{amount}} daxil edin",
-    "receiptNumber": "Çekin nömrəsini daxil edin"
+    "receiptNumber": "Çekin nömrəsini daxil edin",
+    "reason": "Səbəbi daxil edin"
   },
   "unit": {
     "kg": "kq",
@@ -498,10 +504,12 @@
       "cancelled": "Qəbul ləğv edildi"
     },
     "invoice": {
-      "issued": "Hesab-faktura rəsmiləşdirildi"
+      "issued": "Hesab-faktura rəsmiləşdirildi",
+      "corrected": "Düzəliş üçün qaralama açıldı"
     },
     "payment": {
-      "recorded": "Ödəniş qeydə alındı"
+      "recorded": "Ödəniş qeydə alındı",
+      "refunded": "Ödəniş qaytarıldı"
     },
     "prescription": {
       "issued": "Resept rəsmiləşdirildi",
@@ -589,5 +597,23 @@
     "numbered": "Kassa çeki № {{number}}",
     "add": "Çek nömrəsi əlavə et",
     "correct": "Çek nömrəsini düzəlt"
+  },
+  "refund": {
+    "open": "Qaytar",
+    "title": "Ödənişi qaytar",
+    "left": "Bu ödənişdən qaytarıla bilər: {{amount}}",
+    "method": "Qaytarma üsulu",
+    "reason": "Qaytarma səbəbi",
+    "fromPrepayment": "Avansdan qaytarılır: {{amount}}",
+    "fromInvoice": "Yenidən borc olur, hesab-faktura № {{number}}: {{amount}}",
+    "after": "Qaytarmadan sonra"
+  },
+  "correction": {
+    "open": "Hesab-fakturanı düzəlt",
+    "explain": "Hesab-faktura № {{number}} ləğv ediləcək və oxunaqlı qalacaq. Onun yerinə eyni sətirlərlə qaralama açılacaq.",
+    "paid": "Ödənilmiş {{amount}} yeni hesab-faktura rəsmiləşdiriləndə ona keçəcək.",
+    "medicines": "Buraxılmış və verilmiş dərmanlar siyahıda qalır: onlar artıq anbardan çıxıb.",
+    "reason": "Düzəlişin səbəbi",
+    "replaces": "Hesab-faktura № {{number}} əvəzinə: {{reason}}"
   }
 }

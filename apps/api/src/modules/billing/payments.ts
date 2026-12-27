@@ -78,24 +78,28 @@ async function paymentTaken(
   return status === 'issued' && remainderMinor === 0n ? 'this' : 'other'
 }
 
+/** A payment, or below zero a refund, with what it says beside its amount. */
+type PaymentRow = Pick<typeof payment.$inferInsert, 'method' | 'amountMinor' | 'currency'> & {
+  id: string
+  clientId: string
+  receivedMinor?: bigint | null
+  refundOfPaymentId?: string
+  note?: string
+}
+
 /**
- * Write a payment with its ledger entry and the number of its fiscal receipt, when it was given; false when its id came in beside this request, for another client, whose lock
- * this one does not hold. The moment it was taken is now, and the practice's day of that moment is the one the day
- * close counts it in (spec 0002, "Value sourcing": Record a payment).
+ * Write a payment, or a refund (#63), with its ledger entry; false when its id came in beside this request, for another
+ * client, whose lock this one does not hold. The moment it was taken is now, and the practice's day of that moment is
+ * the one the day close counts it in (spec 0002, "Value sourcing": Record a payment).
  */
-async function recordPayment(input: PaymentInput, clientId: string, currency: CurrencyCode): Promise<boolean> {
+export async function writePayment(row: PaymentRow): Promise<boolean> {
   const { db, location, actor } = practiceContext()
   const occurredAt = sql`now()`
   const inserted = await db
     .insert(payment)
     .values({
-      id: input.id,
+      ...row,
       locationId: location.id,
-      clientId,
-      method: input.method,
-      amountMinor: input.amountMinor,
-      receivedMinor: input.receivedMinor,
-      currency,
       occurredAt,
       businessDate: practiceDayOf(occurredAt),
       receivedBy: actor.id,
@@ -104,12 +108,19 @@ async function recordPayment(input: PaymentInput, clientId: string, currency: Cu
     .returning({ id: payment.id })
   if (inserted.length === 0) return false
   await db.insert(ledgerEntry).values({
-    clientId,
-    kind: 'payment',
-    amountMinor: -input.amountMinor,
-    currency,
-    paymentId: input.id,
+    clientId: row.clientId,
+    kind: row.amountMinor < 0n ? 'refund' : 'payment',
+    amountMinor: -row.amountMinor,
+    currency: row.currency,
+    paymentId: row.id,
   })
+  return true
+}
+
+/** Record a payment as it was taken, with the number of its fiscal receipt when it was given; false as writePayment(). */
+async function recordPayment(input: PaymentInput, clientId: string, currency: CurrencyCode): Promise<boolean> {
+  const { id, method, amountMinor, receivedMinor } = input
+  if (!(await writePayment({ id, clientId, method, amountMinor, receivedMinor, currency }))) return false
   if (input.fiscalReceiptNumber !== null) await recordFirstReceipt(input.id, input.fiscalReceiptNumber)
   return true
 }

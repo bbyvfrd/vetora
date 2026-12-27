@@ -3,7 +3,7 @@
  * the take payment dialog shows by. Amounts are whole minor units.
  */
 
-/** Something still owed: an issued invoice, or the draft a payment will issue. */
+/** Something still owed: an issued invoice, or the draft a payment will issue; for a refund, what a payment settled of one. */
 export type Owed = { invoiceId: string; remainderMinor: number }
 
 /**
@@ -20,6 +20,16 @@ export function allocatePayment(amountMinor: number, owed: readonly Owed[]) {
     return { invoiceId, remainderMinor: remainderMinor - taken }
   })
   return { allocations, owed: rest.filter(({ remainderMinor }) => remainderMinor > 0), leftMinor }
+}
+
+/**
+ * What a refund of `amountMinor` takes back of a payment (#63, ADR 0012): what no invoice took of it first, then what it
+ * settled, in the order given, the newest invoice first; each of these the client owes again.
+ */
+export function splitRefund(amountMinor: number, unusedMinor: number, settled: readonly Owed[]) {
+  const fromUnusedMinor = Math.min(amountMinor, unusedMinor)
+  const { allocations, leftMinor } = allocatePayment(amountMinor - fromUnusedMinor, settled)
+  return { fromUnusedMinor, released: allocations, aboveMinor: leftMinor }
 }
 
 /**

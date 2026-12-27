@@ -6,7 +6,14 @@ import { type Action, can, joinRoles, parseRoles, STAFF_ROLES, type StaffRole } 
  * changed row in the code disagrees with this one.
  */
 const allowedBySpec: Record<StaffRole, Action[]> = {
-  manager: ['registerClientsAndPatients', 'invoiceAndTakePayment', 'readRecords', 'readMedicines', 'readRegister'],
+  manager: [
+    'registerClientsAndPatients',
+    'invoiceAndTakePayment',
+    'refundPayments',
+    'readRecords',
+    'readMedicines',
+    'readRegister',
+  ],
   veterinarian: [
     'registerClientsAndPatients',
     'recordWeight',
@@ -36,6 +43,7 @@ const allowedBySpec: Record<StaffRole, Action[]> = {
     'registerClientsAndPatients',
     'recordWeight',
     'invoiceAndTakePayment',
+    'refundPayments',
     'readRecords',
     'dispense',
     'readMedicines',
@@ -49,6 +57,7 @@ const actions: Action[] = [
   'recordVitalSignsAndNote',
   'conductEncounter',
   'invoiceAndTakePayment',
+  'refundPayments',
   'readRecords',
   'prescribe',
   'dispense',

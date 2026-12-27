@@ -699,6 +699,65 @@ describe.skipIf(!databaseTestsEnabled())('taking medicines from a lot (#45, #46,
       expect(ruleOf(await refusalOf(discarded))).toBe('vetora.incomplete_administration')
     })
 
+    it('RX-3, HS-3, ADR 0012: a corrected invoice hands every medicine on to the one in its place, which charges it alone (#63)', async () => {
+      const visit = await prescribed()
+      const lotId = await lotOf()
+      const { eventId } = await dispense(visit, lotId, 2)
+      const { id: givenId } = await give(visit, lotId, 1)
+      await as(async (client) => {
+        await client.query(
+          `update ${schema}.invoice set status = 'issued', number = ${schema}.next_invoice_number(), issued_at = now() where id = $1`,
+          [visit.invoiceId],
+        )
+        await client.query(
+          `insert into ${schema}.ledger_entry (client_id, kind, amount_minor, invoice_id)
+           select client_id, 'charge', (select sum(total_minor) from ${schema}.invoice_line where invoice_id = v.id), id
+           from ${schema}.invoice v where id = $1`,
+          [visit.invoiceId],
+        )
+      })
+      /** Correct it, handing on only what `of` names; the draft's id. */
+      const correct = (of: { dispensed?: boolean; given?: boolean }) =>
+        as(async (client) => {
+          const newId = randomUUID()
+          await client.query(
+            `update ${schema}.invoice set status = 'void', void_reason = 'Wrong price', replaced_by_invoice_id = $2 where id = $1`,
+            [visit.invoiceId, newId],
+          )
+          await client.query(
+            `insert into ${schema}.ledger_entry (client_id, kind, amount_minor, invoice_id)
+             select client_id, 'charge_reversal', -amount_minor, invoice_id from ${schema}.ledger_entry
+             where invoice_id = $1 and kind = 'charge'`,
+            [visit.invoiceId],
+          )
+          await client.query(
+            `insert into ${schema}.invoice (id, location_id, client_id, patient_id, encounter_id)
+             select $2, location_id, client_id, patient_id, encounter_id from ${schema}.invoice where id = $1`,
+            [visit.invoiceId, newId],
+          )
+          if (of.dispensed) await insertCharge(client, { invoiceId: newId }, eventId, lotId, 2)
+          if (of.given) await chargeGiven(client, newId, givenId, lotId, 1)
+          return newId
+        })
+      for (const of of [{}, { dispensed: true }, { given: true }]) {
+        const refused = await refusalOf(correct(of))
+        expect(ruleOf(refused), JSON.stringify(of)).toBe('vetora.incomplete_void')
+        expect(missingRowOf(refused)).toBe('invoice_line')
+      }
+      await correct({ dispensed: true, given: true })
+
+      // Not on a second live invoice too, another visit's here.
+      const elsewhere = await visited()
+      const twice = [
+        [() => as((client) => insertCharge(client, elsewhere, eventId, lotId, 2)), 'vetora.incomplete_dispense'],
+        [
+          () => as((client) => chargeGiven(client, elsewhere.invoiceId, givenId, lotId, 1)),
+          'vetora.incomplete_administration',
+        ],
+      ] as const
+      for (const [charge, rule] of twice) expect(ruleOf(await refusalOf(charge()))).toBe(rule)
+    })
+
     it('it moves stock once and is charged once', async () => {
       const visit = await visited()
       const lotId = await lotOf()
