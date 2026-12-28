@@ -82,18 +82,54 @@ export async function keepDraft(draft: KeptDraft): Promise<void> {
   await inStore('readwrite', (store) => store.put(draft))
 }
 
+const lastWordsOf = (personId: string) => `vetora.draft.${personId}.`
+const lastWordsKey = (personId: string, visitId: string) => `${lastWordsOf(personId)}${visitId}`
+
+/**
+ * Keep `draft` as the page ends: a write to IndexedDB may not outlive it, and an older copy would then be offered over
+ * the text that was typed last. Local storage is written before this returns; keptDraft() takes the newer of the two.
+ */
+export function keepDraftAtOnce(draft: KeptDraft): void {
+  try {
+    localStorage.setItem(lastWordsKey(draft.personId, draft.visitId), JSON.stringify(draft))
+  } catch {
+    // no storage: as inStore()
+  }
+}
+
+function lastWords(personId: string, visitId: string): KeptDraft | undefined {
+  try {
+    return JSON.parse(localStorage.getItem(lastWordsKey(personId, visitId)) ?? 'null') ?? undefined
+  } catch {
+    return undefined
+  }
+}
+
+/** Delete what keepDraftAtOnce() wrote under the keys that start so. */
+function forgetLastWords(start: string): void {
+  try {
+    for (const key of Object.keys(localStorage)) if (key.startsWith(start)) localStorage.removeItem(key)
+  } catch {
+    // no storage: as inStore()
+  }
+}
+
 /** The copy this person kept of this visit's note, if any. */
 export async function keptDraft(personId: string, visitId: string): Promise<KeptDraft | undefined> {
-  return (await inStore('readonly', (store) => store.get([personId, visitId]))) as KeptDraft | undefined
+  const kept = (await inStore('readonly', (store) => store.get([personId, visitId]))) as KeptDraft | undefined
+  const last = lastWords(personId, visitId)
+  return last && (!kept || last.keptAt >= kept.keptAt) ? last : kept
 }
 
 /** Delete this person's copy of this visit's note. */
 export async function forgetDraft(personId: string, visitId: string): Promise<void> {
+  forgetLastWords(lastWordsKey(personId, visitId))
   await inStore('readwrite', (store) => store.delete([personId, visitId]))
 }
 
 /** Delete every copy this person kept, at sign out. */
 export async function forgetDraftsOf(personId: string): Promise<void> {
+  forgetLastWords(lastWordsOf(personId))
   // Every key [personId, visitId] lies between [personId] and [personId, []]: an array sorts after any string.
   await inStore('readwrite', (store) => store.delete(IDBKeyRange.bound([personId], [personId, []])))
 }

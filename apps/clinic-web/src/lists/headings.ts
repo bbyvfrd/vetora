@@ -13,8 +13,9 @@ const HEADINGS: Record<ListField, string> = {
     'sahibin tam adı,ad soyad,soyad ad,soyadı adı,ad soyad ata adı,soyad ad ata adı,владелец,хозяин,клиент,фио,' +
     'фио владельца,фио клиента,фио хозяина,владелец фио,фамилия имя,фамилия имя отчество',
   lastName:
-    'last name,surname,family name,owners last name,soyad,soyadı,sahibin soyadı,фамилия,фамилия владельца,фамилия клиента',
-  firstName: 'first name,given name,owners first name,ad,adı,sahibin adı,имя,имя владельца,имя клиента',
+    'last name,surname,family name,owners last name,owner last name,client last name,soyad,soyadı,sahibin soyadı,фамилия,фамилия владельца,фамилия клиента',
+  firstName:
+    'first name,given name,owners first name,owner first name,client first name,ad,adı,sahibin adı,имя,имя владельца,имя клиента',
   patronymic:
     'patronymic,middle name,owners patronymic,ata adı,atasının adı,sahibin ata adı,отчество,отчество владельца',
   phone:

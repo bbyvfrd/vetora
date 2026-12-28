@@ -238,7 +238,7 @@ function PaymentForm({ me, clientId, invoice, debt, onClose }: TakePaymentDialog
         await readAgain()
         return setProblem('debt-changed')
       }
-      toast({ title: t('toast.payment.recorded'), status: 'success' })
+      toast({ id: 'payment', title: t('toast.payment.recorded'), status: 'success' })
       refreshRest()
       onClose()
     },

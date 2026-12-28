@@ -36,7 +36,7 @@ export function ExpectedCard({ me, onOpen }: { me: Me; onOpen: (appointmentId: s
       key: 'patient',
       header: t('visitsToday.patient'),
       render: ({ id, patient, client, type, reason }) => (
-        <>
+        <div style={names}>
           <Button variant="ghost" size="sm" style={flush} onClick={() => onOpen(id)}>
             {patient.name}
           </Button>
@@ -44,7 +44,7 @@ export function ExpectedCard({ me, onOpen }: { me: Me; onOpen: (appointmentId: s
           {fullName(client)}
           <br />
           <small>{[nameIn(type.name, i18n.language), reason].filter(Boolean).join(' · ')}</small>
-        </>
+        </div>
       ),
     },
     { key: 'vet', header: t('visitsToday.vet'), render: ({ veterinarian }) => veterinarian.displayName },

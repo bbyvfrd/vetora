@@ -766,6 +766,7 @@
     "duration": "Müddəti dəqiqə ilə daxil edin: 5-dən 480-ə qədər, 5-ə bölünən",
     "problem": "Problemin adını yazın",
     "alert": "Nəyə diqqət etmək lazım olduğunu yazın",
+    "alertKind": "Növünü seçin",
     "deathDate": "Ölüm tarixi gələcəkdə ola bilməz",
     "owner": "Yeni sahibi seçin",
     "birthBeforeDeath": "Doğum tarixi ölüm tarixindən sonra ola bilməz",

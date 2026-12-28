@@ -273,8 +273,11 @@ describe('A patient’s page (#84, #85, seam 3)', () => {
     })
     await user.click(screen.getByRole('button', { name: 'Xüsusi qeyd əlavə et' }))
     const dialog = screen.getByRole('dialog')
-    await user.selectOptions(within(dialog).getByRole('combobox'), 'allergy')
     await user.type(within(dialog).getByRole('textbox'), 'penisillin')
+    // Its kind is chosen, never taken for granted.
+    await user.click(within(dialog).getByRole('button', { name: 'Yadda saxla' }))
+    expect(await within(dialog).findByText('Növünü seçin')).toBeVisible()
+    await user.selectOptions(within(dialog).getByRole('combobox'), 'allergy')
     expect(violationsOf(await axe(document.body, axeOptions))).toEqual([])
     await user.click(within(dialog).getByRole('button', { name: 'Yadda saxla' }))
     await waitFor(() => expect(screen.getAllByText('Allergiya: penisillin')).toHaveLength(2))

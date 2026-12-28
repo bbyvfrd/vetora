@@ -38,7 +38,7 @@ import { lastWeightQuery, observationsQuery } from '../api/observations'
 import { practiceParams } from '../api/practice'
 import { doseBasisKey } from '../api/prescriptions'
 import { visitQuery, visitsTodayQuery } from '../api/visits'
-import { forgetDraft, keepDraft, keptDraft } from '../drafts'
+import { forgetDraft, keepDraft, keepDraftAtOnce, keptDraft } from '../drafts'
 import { uuidv7 } from '../ids'
 import { fullName } from '../names'
 import { meQuery } from '../session'
@@ -257,15 +257,16 @@ function useNote(me: Me, visit: Visit, initiallyKept: Note | null) {
     header: { ...practiceParams(me).header, 'if-match': versionTag(server.current.version) },
   })
 
-  /** Keep what is typed on this computer, or delete the copy once the server holds the same text. */
-  function keepNow() {
+  /** Keep what is typed on this computer, or delete the copy once the server holds the same text; `ending` with the page. */
+  function keepNow({ ending = false } = {}) {
     clearTimeout(keepTimer.current)
     if (closed.current || phaseNow.current === 'offer') return
     const note = typed.current
     const { note: saved, version } = server.current
-    void (sameNote(note, saved)
-      ? forgetDraft(me.id, visit.id)
-      : keepDraft({ personId: me.id, visitId: visit.id, note, baseVersion: version, keptAt: new Date().toISOString() }))
+    if (sameNote(note, saved)) return void forgetDraft(me.id, visit.id)
+    const draft = { personId: me.id, visitId: visit.id, note, baseVersion: version, keptAt: new Date().toISOString() }
+    if (ending) keepDraftAtOnce(draft)
+    void keepDraft(draft)
   }
 
   /** Ask for a save once the text has been still `still` ms, or 30 s after the first unsaved change, never within 30 s of the last save. */
@@ -393,7 +394,7 @@ function useNote(me: Me, visit: Visit, initiallyKept: Note | null) {
   useEffect(() => {
     left.current = false
     const leave = () => {
-      keepNow()
+      keepNow({ ending: true })
       void save({ leaving: true })
     }
     const hidden = () => {

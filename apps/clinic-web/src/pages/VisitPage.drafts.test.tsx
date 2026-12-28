@@ -4,7 +4,7 @@ import type { Visit, VisitNote } from '@vetora/contracts'
 import { languages } from '@vetora/i18n'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
-import { type KeptDraft, keepDraft, keptDraft } from '../drafts'
+import { forgetDraftsOf, type KeptDraft, keepDraft, keepDraftAtOnce, keptDraft } from '../drafts'
 import { setLanguage } from '../i18n'
 import { type Answer, axeOptions, meOf, problemAnswer, renderApp, stubApi, violationsOf } from '../test-support'
 
@@ -467,6 +467,29 @@ describe('the draft note survives a dropped connection (#24, seam 3)', () => {
     expect(screen.queryByRole('region', { name: words.kept })).toBeNull()
     expect(server.saves).toEqual([])
     expect(await keptDraft(me.id, visitId)).toBeUndefined()
+  })
+
+  it('the text a page ended with stands before an older copy: IndexedDB may not take the last write', async () => {
+    stubServer({ note: { ...emptyNote, treatment: 'One two' }, version: 3 })
+    // The last save reached the server as the page ended; the write to IndexedDB did not, and left the text before it.
+    await keepDraft({ ...kept(me.id, visitId, { treatment: 'One' }, 2), keptAt: '2026-10-27T05:10:00.000Z' })
+    keepDraftAtOnce({ ...kept(me.id, visitId, { treatment: 'One two' }, 2), keptAt: '2026-10-27T05:10:02.000Z' })
+
+    const { words } = await openVisit()
+    expect(sectionField(words.sections[4])).toHaveValue('One two')
+    expect(screen.queryByRole('region', { name: words.kept })).toBeNull()
+    await waitFor(async () => expect(await keptDraft(me.id, visitId)).toBeUndefined())
+  })
+
+  it('a page that ends keeps its last text at once, and signing out deletes it', async () => {
+    stubServer(undefined)
+    const { words } = await openVisit()
+    typeInto(sectionField(words.sections[4]), 'Unsaved')
+    fireEvent(window, new Event('pagehide'))
+    const written = Object.values({ ...localStorage }).filter((value) => value.includes('Unsaved'))
+    expect(written).toHaveLength(1)
+    await forgetDraftsOf(me.id)
+    expect(Object.values({ ...localStorage }).join()).not.toContain('Unsaved')
   })
 
   it('a kept copy equal to the saved note is deleted without a word', async () => {
