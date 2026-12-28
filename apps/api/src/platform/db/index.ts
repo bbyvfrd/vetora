@@ -43,7 +43,7 @@ export function direct(): pg.Pool {
  * none is exported by both). The practice tables are unqualified: a request reaches them only after SET LOCAL ROLE and
  * search_path (the request context, slice 1).
  */
-const relations = defineRelations({ ...controlSchema, ...practiceSchema })
+export const relations = defineRelations({ ...controlSchema, ...practiceSchema })
 
 const connect = () => drizzle({ client: pooled(), relations })
 

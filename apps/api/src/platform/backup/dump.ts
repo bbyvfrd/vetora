@@ -10,17 +10,18 @@ import { Decrypter, Encrypter } from 'age-encryption'
  * streams out of the one and decrypted as it streams into the other, so nothing readable is ever on the disk.
  */
 
-/** A Postgres client program ended with an error; the message is its own first one, without the data it may quote. */
+/** A Postgres client program ended with an error; the message is its own first one, without what it quotes. */
 export class ClientError extends Error {}
 
 /** Start one of the two on a database; the password travels in its environment, where no process list shows it. */
-function start(program: 'pg_dump' | 'pg_restore', url: string, args: string[]) {
+function start(program: 'pg_dump' | 'pg_restore', url: string, args: string[], signal?: AbortSignal) {
   const address = new URL(url)
   const password = decodeURIComponent(address.password)
   address.password = ''
   const child = spawn(program, [`--dbname=${address}`, '--no-password', ...args], {
     env: { ...process.env, PGPASSWORD: password },
     stdio: ['pipe', 'pipe', 'pipe'],
+    signal,
   })
   let said = ''
   child.stderr.setEncoding('utf8').on('data', (text: string) => {
@@ -31,12 +32,21 @@ function start(program: 'pg_dump' | 'pg_restore', url: string, args: string[]) {
     child.on('close', (code) => {
       if (code === 0) return resolve()
       const first = said.split('\n').find((line) => line.includes('error:'))
-      reject(new ClientError(`${program} ended with ${code}: ${first?.replace(/"[^"]*$/, '') ?? 'it said nothing'}`))
+      reject(
+        new ClientError(`${program} ended with ${code}: ${first?.replace(/"[^"]*"?/g, '"…"') ?? 'it said nothing'}`),
+      )
     })
   })
   // Awaited further down; until then a failure is no unhandled rejection.
   ended.catch(() => undefined)
   return { child, ended }
+}
+
+/** An encrypter to the operator's public key. */
+export function encrypterTo(recipient: string): Encrypter {
+  const encrypter = new Encrypter()
+  encrypter.addRecipient(recipient)
+  return encrypter
 }
 
 /** Dump `what` (`--schema=…`, `--extension=…`) as one snapshot sees it into an encrypted file; its size and hash. */
@@ -46,12 +56,10 @@ export async function dumpInto(
 ): Promise<{ bytes: number; sha256: string }> {
   const { child, ended } = start('pg_dump', url, ['--format=custom', `--snapshot=${snapshot}`, ...what])
   child.stdin.end()
-  const encrypter = new Encrypter()
-  encrypter.addRecipient(recipient)
   const hash = createHash('sha256')
   let bytes = 0
   try {
-    const encrypted = await encrypter.encrypt(Readable.toWeb(child.stdout) as ReadableStream<Uint8Array>)
+    const encrypted = await encrypterTo(recipient).encrypt(Readable.toWeb(child.stdout) as ReadableStream<Uint8Array>)
     await pipeline(
       Readable.fromWeb(encrypted as Parameters<typeof Readable.fromWeb>[0]),
       async function* (chunks: AsyncIterable<Uint8Array>) {
@@ -101,10 +109,10 @@ async function decrypted(path: string, decrypter: Decrypter): Promise<ReadableSt
 /** Restore an encrypted dump in one transaction: all of it, or nothing. */
 export async function restoreFrom(
   path: string,
-  { url, decrypter }: { url: string; decrypter: Decrypter },
+  { url, decrypter, signal }: { url: string; decrypter: Decrypter; signal?: AbortSignal },
 ): Promise<void> {
   const readable = await decrypted(path, decrypter)
-  const { child, ended } = start('pg_restore', url, ['--single-transaction', '--exit-on-error'])
+  const { child, ended } = start('pg_restore', url, ['--single-transaction', '--exit-on-error'], signal)
   child.stdout.resume()
   try {
     await readable.pipeTo(Writable.toWeb(child.stdin) as WritableStream<Uint8Array>)

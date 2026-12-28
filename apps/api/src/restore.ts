@@ -3,6 +3,7 @@ import { WrongKey } from './platform/backup/dump.js'
 import {
   type BackupSource,
   backupsIn,
+  putBack,
   restoreEverything,
   restoreFiles,
   restorePractice,
@@ -17,6 +18,8 @@ import { readSecret } from './platform/prompt.js'
  *
  *   restore --list                                    the backups there are, the newest first
  *   restore --from <backup|latest> --practice <code>  one clinic as it was, beside the others at work
+ *   restore --put-back --practice <code>              what the last restore of a clinic put aside, when it was cut off
+ *                                                     or was a mistake; what is there now is put aside instead
  *   restore --from <backup|latest> --everything       the whole database, into an empty one
  *   restore --files [--practice <code>]               the patients' files that are missing from their bucket
  *
@@ -24,19 +27,42 @@ import { readSecret } from './platform/prompt.js'
  * input, and is never an argument. On a server:
  * `kamal app exec --interactive --roles backup 'node apps/api/dist/restore.js --list'`.
  *
- * Exit codes: 0 done, 1 nothing was changed, or what was begun is undone, 2 a migration, a backup being made or another
+ * Stopped (Ctrl-C, a lost terminal), it undoes what it began. Exit codes: 0 done, 1 nothing was changed, or what was
+ * begun is undone, 2 a migration, a backup being made or another
  * restore holds the lock.
  */
 const log = baseLog.child({ command: 'restore' })
 
 const USAGE =
-  'usage: restore --list | --from <backup|latest> (--practice <code> | --everything) | --files [--practice <code>]; with --offsite from the second provider'
+  'usage: restore --list | --from <backup|latest> (--practice <code> | --everything) | --files [--practice <code>] | --put-back --practice <code>; with --offsite from the second provider'
 
 type Task =
   | { kind: 'list' }
   | { kind: 'practice'; from: string; practice: string }
   | { kind: 'everything'; from: string }
   | { kind: 'files'; practice?: string }
+  | { kind: 'put-back'; practice: string }
+
+const KINDS = ['list', 'everything', 'files', 'put-back'] as const
+
+/** The task, when it has the backup and the practice it needs and no others. */
+function taskOf(
+  kind: Task['kind'],
+  { from, practice, offsite }: { from?: string; practice?: string; offsite: boolean },
+): Task | undefined {
+  switch (kind) {
+    case 'list':
+      return from || practice ? undefined : { kind }
+    case 'files':
+      return from ? undefined : { kind, practice }
+    case 'everything':
+      return from && !practice ? { kind, from } : undefined
+    case 'practice':
+      return from && practice ? { kind, from, practice } : undefined
+    case 'put-back':
+      return practice && !from && !offsite ? { kind, practice } : undefined
+  }
+}
 
 /** What the arguments ask for, or undefined when they ask for nothing or for two things. */
 function readArguments(argv: string[]): { task: Task; offsite: boolean } | undefined {
@@ -49,19 +75,14 @@ function readArguments(argv: string[]): { task: Task; offsite: boolean } | undef
         practice: { type: 'string' },
         everything: { type: 'boolean', default: false },
         files: { type: 'boolean', default: false },
+        'put-back': { type: 'boolean', default: false },
         offsite: { type: 'boolean', default: false },
       },
       strict: true,
     })
-    const { list, from, practice, everything, files, offsite } = values
-    const tasks: Task[] = []
-    if (list && !from && !practice) tasks.push({ kind: 'list' })
-    if (files && !from) tasks.push({ kind: 'files', practice })
-    if (from && practice) tasks.push({ kind: 'practice', from, practice })
-    if (from && everything) tasks.push({ kind: 'everything', from })
-    const [task, another] = tasks
-    const asked = [list, files, everything].filter(Boolean).length
-    return task && !another && asked <= 1 && !(task.kind === 'practice' && asked) ? { task, offsite } : undefined
+    const [kind = 'practice', another] = KINDS.filter((name) => values[name])
+    const task = another ? undefined : taskOf(kind, values)
+    return task && { task, offsite: values.offsite }
   } catch {
     return undefined
   }
@@ -74,6 +95,8 @@ async function main(): Promise<number> {
     return 1
   }
   const { task, offsite } = asked
+  const url = loadMigratorConfig().DATABASE_URL_MIGRATOR
+  if (task.kind === 'put-back') return bringBack(url, task.practice)
   const destination = loadBackupConfig().destinations[offsite ? 1 : 0]
   if (!destination) {
     log.fatal('there is no second provider: the OFFSITE_S3_ variables are not set')
@@ -82,10 +105,14 @@ async function main(): Promise<number> {
   const vault = openVault(destination)
 
   if (task.kind === 'list') {
-    for (const name of await backupsIn(vault)) process.stdout.write(`${name}\n`)
+    const names = await backupsIn(vault)
+    const manifests = await Promise.all(names.map(vault.manifest))
+    for (const [index, name] of names.entries()) {
+      const { takenAt, practices, version } = manifests[index] ?? {}
+      process.stdout.write(`${[name, takenAt, `${practices?.length} clinics`, `version ${version}`].join('\t')}\n`)
+    }
     return 0
   }
-  const url = loadMigratorConfig().DATABASE_URL_MIGRATOR
   if (task.kind === 'files') return bringFiles(vault, url, task.practice)
 
   const name = task.from === 'latest' ? (await backupsIn(vault))[0] : task.from
@@ -109,40 +136,82 @@ async function bringFiles(vault: BackupSource['vault'], url: string, practice: s
     url,
     practice,
   })
-  if (outcome.status === 'not-registered') {
-    log.fatal({ practice }, 'no practice has that code')
-    return 1
-  }
+  if (outcome.status === 'not-registered') return unknownPractice(practice ?? '')
   log.info({ files: outcome.files }, 'the files that were missing are back')
   return 0
 }
 
+/** Aborts when the command is told to stop, so that a restore undoes what it began before the process ends. */
+function toldToStop(): AbortSignal {
+  const controller = new AbortController()
+  for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) {
+    process.on(signal, () => {
+      if (!controller.signal.aborted) log.warn('told to stop: putting back what was there')
+      controller.abort(new Error('the restore was stopped'))
+    })
+  }
+  return controller.signal
+}
+
+function unknownPractice(practice: string): number {
+  log.fatal({ practice }, 'no practice has that code')
+  return 1
+}
+
+function lockHeld(): number {
+  log.warn('a migration, a backup being made or another restore is under way: try again when it has ended')
+  return 2
+}
+
+/** Says where what a practice held before is kept, and how to be rid of it. */
+function sayPutAside(putAside: string[]): void {
+  for (const schema of putAside) log.info(`kept aside; once nothing in it is missed: drop schema "${schema}" cascade`)
+}
+
+async function bringBack(url: string, practice: string): Promise<number> {
+  const outcome = await putBack({ url, practice, log })
+  switch (outcome.status) {
+    case 'put-back':
+      log.info({ practice, from: outcome.from }, 'the practice is as it was before the restore, and at work')
+      sayPutAside(outcome.putAside)
+      return 0
+    case 'not-registered':
+      return unknownPractice(practice)
+    case 'nothing-there':
+      log.fatal({ practice }, 'nothing of the practice is put aside: restore it from a backup')
+      return 1
+    case 'lock-held':
+      return lockHeld()
+  }
+}
+
 async function bringPractice(source: BackupSource, url: string, practice: string): Promise<number> {
-  const outcome = await restorePractice({ ...source, url, practice, log })
+  const outcome = await restorePractice({ ...source, url, practice, log, signal: toldToStop() })
   switch (outcome.status) {
     case 'restored': {
       const { putAside, newerLogins } = outcome
       if (newerLogins.length > 0) {
         log.warn({ practice, logins: newerLogins }, 'these logins are newer than the backup: add their staff again')
       }
-      log.info({ practice, putAside }, 'the practice is as the backup has it, and at work')
-      if (putAside) log.info(`once nothing in it is missed: drop schema "${putAside}" cascade`)
+      log.info({ practice }, 'the practice is as the backup has it, and at work')
+      sayPutAside(putAside)
       return 0
     }
     case 'not-registered':
-      log.fatal({ practice }, 'no practice has that code')
+      return unknownPractice(practice)
+    case 'interrupted':
+      log.fatal({ practice }, 'an earlier restore of it was cut off half way: run --put-back first')
       return 1
     case 'not-in-backup':
       log.fatal({ practice, backup: source.name }, 'the practice is not in that backup')
       return 1
     case 'lock-held':
-      log.warn('a migration or another restore is under way')
-      return 2
+      return lockHeld()
   }
 }
 
 async function bringEverything(source: BackupSource, url: string): Promise<number> {
-  const outcome = await restoreEverything({ ...source, url, log })
+  const outcome = await restoreEverything({ ...source, url, log, signal: toldToStop() })
   switch (outcome.status) {
     case 'restored':
       log.info({ practices: outcome.practices }, 'the database is as the backup has it; everyone signs in anew')
@@ -151,8 +220,7 @@ async function bringEverything(source: BackupSource, url: string): Promise<numbe
       log.fatal('the database is not empty: --everything goes into one that has the base roles and nothing else')
       return 1
     case 'lock-held':
-      log.warn('a migration or another restore is under way')
-      return 2
+      return lockHeld()
   }
 }
 

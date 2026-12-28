@@ -10,10 +10,14 @@ import { configVariables } from './config.js'
  * `BETTER_AUTH_SECRET` (#19) and `DATABASE_URL_MIGRATOR` (#2) both reached the Kamal secrets without the workflow.
  */
 
+type Env = { clear?: Record<string, unknown>; secret?: string[] }
+
 type KamalConfig = {
   registry?: { password?: string[] }
   builder?: { secrets?: string[] }
-  env?: { clear?: Record<string, unknown>; secret?: string[] }
+  env?: Env
+  /** The roles of the image; `backup` has variables of its own (ADR 0023). */
+  servers?: { backup?: { env?: Env } }
 }
 
 type Workflow = { jobs: Record<string, { env?: Record<string, unknown> }> }
@@ -28,11 +32,14 @@ const destinations = ['staging', 'production'].map((name) => ({
   config: kamal(`apps/api/config/deploy.${name}.yml`),
 }))
 
+/** What a config sets for every role, and for the backup role besides. */
+const envsOf = (config: KamalConfig) => [config.env, config.servers?.backup?.env].filter((env) => env !== undefined)
+
 /** The names a Kamal config reads from the secrets files: the registry password, the build secrets, the runtime secrets. */
 const secretsOf = (config: KamalConfig) => [
   ...(config.registry?.password ?? []),
   ...(config.builder?.secrets ?? []),
-  ...(config.env?.secret ?? []),
+  ...envsOf(config).flatMap((env) => env.secret ?? []),
 ]
 
 /** `.kamal/secrets-common`: each line `NAME=$VARIABLE`, the name Kamal sees and the variables of the shell it reads. */
@@ -76,13 +83,20 @@ describe('the deploy files name every variable the API reads', () => {
     'gives every variable of config.ts a value on $name, in env.clear or env.secret',
     ({ config }) => {
       const set = new Set([
-        ...Object.keys(api.env?.clear ?? {}),
-        ...(api.env?.secret ?? []),
-        ...Object.keys(config.env?.clear ?? {}),
+        ...secretsOf(api),
+        ...[api, config].flatMap(envsOf).flatMap((env) => Object.keys(env.clear ?? {})),
       ])
       expect(missing(configVariables, set)).toEqual([])
     },
   )
+
+  it('gives what only the backups read to the backup role alone, so the API never holds a key to them', () => {
+    const everywhere = [api, ...destinations.map(({ config }) => config)].flatMap(({ env }) => [
+      ...(env?.secret ?? []),
+      ...Object.keys(env?.clear ?? {}),
+    ])
+    expect(everywhere.filter((name) => /BACKUP|OFFSITE/.test(name))).toEqual([])
+  })
 
   it('defines every secret the two Kamal configs name in .kamal/secrets-common', () => {
     const defined = new Set(secretsCommon.map((secret) => secret.name))

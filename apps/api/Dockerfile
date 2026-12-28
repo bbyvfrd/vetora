@@ -21,6 +21,13 @@ COPY --from=prune /app/out/full/ .
 RUN pnpm turbo run build --filter=@vetora/api
 
 FROM base AS deploy
+# pg_dump and pg_restore of the server's own major version, for the backup role and restore (ADR 0023): Debian's is older,
+# and an older pg_dump refuses a newer server.
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends ca-certificates postgresql-common \
+  && /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y \
+  && apt-get install -y --no-install-recommends postgresql-client-18 \
+  && rm -rf /var/lib/apt/lists/*
 ENV NODE_ENV=production
 # Readable stack traces from the shipped source maps without uploading them anywhere.
 ENV NODE_OPTIONS=--enable-source-maps

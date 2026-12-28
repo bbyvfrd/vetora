@@ -7,7 +7,7 @@ import { HANDLE, PRACTICE_CODE } from '../auth/names.js'
 import { uuidv7 } from '../ids.js'
 import { log as baseLog } from '../log.js'
 import { LANG_CODES } from './domains.js'
-import { MIGRATE_LOCK_KEY, migratePractice, PRACTICE_MIGRATIONS_FOLDER } from './migrator.js'
+import { migratePractice, PRACTICE_MIGRATIONS_FOLDER, takeMigrateLock } from './migrator.js'
 import { FIRST_ROOM, STORE_NAMES } from './new-location.js'
 
 /**
@@ -90,11 +90,7 @@ export async function provisionPractice(options: ProvisionOptions): Promise<Prov
   const client = new pg.Client({ connectionString: options.url, application_name: 'vetora-provision-practice' })
   await client.connect()
   try {
-    // The same session lock migrate takes: released with the connection, so a crash never leaves it behind.
-    const lock = await client.query<{ locked: boolean }>('select pg_try_advisory_lock($1) as locked', [
-      MIGRATE_LOCK_KEY,
-    ])
-    if (!lock.rows[0]?.locked) {
+    if (!(await takeMigrateLock(client))) {
       log.warn({ slug: input.slug }, 'another migrate or provision-practice run holds the lock')
       return { status: 'lock-held' }
     }

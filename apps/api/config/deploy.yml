@@ -19,6 +19,22 @@ builder:
 ssh:
   user: deploy
 
+# The hosts are the destination's: `web` answers requests, `backup` makes the nightly backups (ADR 0023).
+servers:
+  backup:
+    cmd: node apps/api/dist/backup.js
+    env:
+      secret:
+        - DATABASE_URL_BACKUP
+        # The keys to the bucket of backups in the second region, and to the second provider's (empty until there is one).
+        - BACKUP_S3_ACCESS_KEY_ID
+        - BACKUP_S3_SECRET_ACCESS_KEY
+        - OFFSITE_S3_ACCESS_KEY_ID
+        - OFFSITE_S3_SECRET_ACCESS_KEY
+    options:
+      # A dump streams through; this much is far more than it holds at once.
+      memory: 512m
+
 # One origin: kamal-proxy sends /api/* here unchanged (the API serves its routes under /api itself)
 # and everything else to the web service, which is the only one that sets ssl.
 proxy:

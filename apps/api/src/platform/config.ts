@@ -62,10 +62,14 @@ const migratorSchema = z.object({
 
 export type MigratorConfig = z.infer<typeof migratorSchema>
 
-/** What the backup process, `restore` and `key-events` read (ADR 0023), and the running API never does. */
-const backupSchema = z.object({
+/** What `key-events` reads of every clinic, and the running API never does (ADR 0023). */
+const readerSchema = z.object({
   /** vetora_backup on a direct connection: reads everything, writes nothing. */
   DATABASE_URL_BACKUP: z.string().min(1),
+})
+
+/** What the backup process and `restore` read besides. */
+const backupSchema = readerSchema.extend({
   /** The public key backups are encrypted to (`age-keygen`); the private one is the operator's and on no server. */
   BACKUP_RECIPIENT: z.string().startsWith('age1'),
 })
@@ -85,6 +89,11 @@ export const configVariables = [
 /** Parse the command's environment. Throws ConfigError naming the variable (never its value). */
 export function loadMigratorConfig(env: NodeJS.ProcessEnv = process.env): MigratorConfig {
   return parse(migratorSchema, env)
+}
+
+/** Parse the environment of a command that only reads. Throws ConfigError naming the variable (never its value). */
+export function loadReaderConfig(env: NodeJS.ProcessEnv = process.env): z.infer<typeof readerSchema> {
+  return parse(readerSchema, env)
 }
 
 export type BackupConfig = z.infer<typeof backupSchema> & {

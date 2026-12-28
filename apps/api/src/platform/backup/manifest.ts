@@ -31,6 +31,8 @@ export const Manifest = z.object({
   version: z.string(),
   /** `ext` and `control`: the extensions, the practices, the logins. */
   foundation: Dump,
+  /** The role of every practice in the registry, one that is being provisioned included: `ext` grants them its use. */
+  roles: z.array(z.string()),
   practices: z.array(PracticeDump),
 })
 

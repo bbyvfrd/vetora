@@ -74,4 +74,6 @@ _Avoid_: email, login (the pair, not the part)
 
 2026-12-27 (tickets #114 and #115, owner daily view): no new model terms. **Revenue** (Gəlir, Выручка) is what was invoiced, less corrections, and never what was paid (ADR 0022). The design system glossary (artifact version 55) gained it with Dashboard (Əsas səhifə, Главная), Client debt (Müştərilərin borcu, Долг клиентов), Stock at cost (Anbarın maya dəyəri, Себестоимость склада) and the four periods. Claude's drafts, for jeff to look over.
 
+2026-12-28 (tickets #118 to #121, monitoring and backups): no new model terms. The design system glossary (artifact version 56) gained the message of a page that failed (Bu səhifədə xəta baş verdi, На этой странице произошла ошибка); Claude's draft, for you to confirm.
+
 Last fold: 2026-10-22, from the `/grill-with-docs` session; see domain.md's change log, `docs/adr/0001-administration-belongs-to-dispensing.md`, and `docs/research/2026-10-22-grilling-domain-terms.md` for the spec and scope edits it implies.

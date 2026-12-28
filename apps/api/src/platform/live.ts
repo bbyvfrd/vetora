@@ -44,13 +44,15 @@ async function connect(): Promise<() => Promise<void>> {
   let check: NodeJS.Timeout | undefined
   // pg reports a lost connection by an error, an end, or both; the second must not end what the next connection serves.
   let closed = false
+  // One that never came about is the caller's to report, who is told of it.
+  let connected = false
   const close = async () => {
     closed = true
     clearInterval(check)
     await client.end()
   }
   const onLost = (error: unknown = new Error('the connection ended')) => {
-    if (closed) return
+    if (closed || !connected) return
     reportError('live updates lost their connection', error)
     endAll()
     close().catch(() => undefined)
@@ -58,6 +60,7 @@ async function connect(): Promise<() => Promise<void>> {
   client.on('error', onLost)
   client.on('end', () => onLost())
   await client.connect()
+  connected = true
   await client.query(`listen ${CHANNEL}`)
   check = setInterval(() => void client.query('select 1').catch(onLost), CHECK_MS)
   check.unref()

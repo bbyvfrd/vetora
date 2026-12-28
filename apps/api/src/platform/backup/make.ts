@@ -1,14 +1,13 @@
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { Encrypter } from 'age-encryption'
 import pg from 'pg'
 import type { Logger } from 'pino'
 import type { BackupConfig, BucketConfig } from '../config.js'
-import { MIGRATE_LOCK_KEY } from '../db/migrator.js'
+import { MIGRATE_LOCK_KEY, takeMigrateLock } from '../db/migrator.js'
 import { MIGRATIONS_TABLE } from '../db/table-classes.js'
 import { expectedAt, reportError } from '../reports.js'
-import { dumpInto } from './dump.js'
+import { dumpInto, encrypterTo } from './dump.js'
 import {
   BACKUP_LOCK_KEY,
   backupName,
@@ -44,15 +43,26 @@ export type MakeOptions = {
 
 export type Made =
   | { status: 'made'; name: string; practices: number; bytes: number; files: number }
-  /** Another process makes one, or a migration or a restore is under way. */
+  /** Another process makes one, or a migration, a new clinic or a restore is under way. */
   | { status: 'busy' }
+  /** The database has no clinic: a new one, or one that lost them. Nothing is stored, so nothing looks like a backup. */
+  | { status: 'no-practices' }
 
-/** Whether every destination has the backup of that moment. */
-export async function isMade(config: BackupConfig, at: Date): Promise<boolean> {
-  const manifests = await Promise.all(
-    config.destinations.map((destination) => openVault(destination).manifest(backupName(at))),
-  )
-  return manifests.every((manifest) => manifest !== undefined)
+/**
+ * The destinations that lack the backup of that moment, by name. One that does not answer is reported and left out: the
+ * others get theirs meanwhile, and it is asked again at the next look.
+ */
+export async function lacking(config: BackupConfig, at: Date, log: Logger): Promise<string[]> {
+  const looks = config.destinations.map(async (destination) => {
+    const vault = openVault(destination)
+    try {
+      return (await vault.manifest(backupName(at))) ? [] : [vault.name]
+    } catch (error) {
+      reportError('a backup destination does not answer', error, { destination: vault.name }, log)
+      return []
+    }
+  })
+  return (await Promise.all(looks)).flat()
 }
 
 export async function makeBackup(options: MakeOptions): Promise<Made> {
@@ -61,23 +71,32 @@ export async function makeBackup(options: MakeOptions): Promise<Made> {
     application_name: 'vetora-backup',
   })
   await client.connect()
+  // A connection lost between two queries fails the next one, which says so.
+  client.on('error', () => undefined)
   try {
-    if (!(await isFree(client))) return { status: 'busy' }
+    const { rows } = await client.query<{ locked: boolean }>('select pg_try_advisory_lock($1) as locked', [
+      BACKUP_LOCK_KEY,
+    ])
+    // Shared until the dumps are done: a table rewritten under a snapshot looks empty to it, to the count as well.
+    if (!rows[0]?.locked || !(await takeMigrateLock(client, 'shared'))) return { status: 'busy' }
+    if ((await practicesOf(client)).length === 0) return { status: 'no-practices' }
     return await expectedAt('nightly-backup', DUE_CRONTAB, () => make(client, options))
   } finally {
     await client.end()
   }
 }
 
-/** Take the backups' lock, which the connection holds to its end, and see that no migration or restore is under way. */
-async function isFree(client: pg.Client): Promise<boolean> {
-  const { rows } = await client.query<{ free: boolean }>(
-    `select pg_try_advisory_lock($1) and pg_try_advisory_lock_shared($2) as free`,
-    [BACKUP_LOCK_KEY, MIGRATE_LOCK_KEY],
+type Registered = { id: string; slug: string; schema: string; role: string }
+
+/** The practices a backup is made of. One still being provisioned has nothing in it, and may lack its grants. */
+async function practicesOf(client: pg.Client): Promise<Registered[]> {
+  const registry = await client.query<{ found: string | null }>("select to_regclass('control.practice') as found")
+  if (!registry.rows[0]?.found) return []
+  const { rows } = await client.query<Registered>(
+    `select id, slug, schema_name as schema, role_name as role
+       from control.practice where status <> 'provisioning' order by created_at, id`,
   )
-  // Only looked at: a deploy during a backup goes ahead, and a dump it disturbs fails and is made again.
-  if (rows[0]?.free) await client.query('select pg_advisory_unlock_shared($1)', [MIGRATE_LOCK_KEY])
-  return rows[0]?.free ?? false
+  return rows
 }
 
 async function make(client: pg.Client, { config, files, at, version, log }: MakeOptions): Promise<Made> {
@@ -85,28 +104,41 @@ async function make(client: pg.Client, { config, files, at, version, log }: Make
   const vaults = config.destinations.map(openVault)
   const folder = await mkdtemp(join(tmpdir(), 'vetora-backup-'))
   try {
-    const { foundation, practices } = await dumpAll(client, config, folder, log)
-    const manifest: Manifest = { takenAt: new Date().toISOString(), version, foundation, practices }
+    const dumped = await dumpAll(client, config, folder, log)
+    await client.query('select pg_advisory_unlock_shared($1)', [MIGRATE_LOCK_KEY])
+    const manifest: Manifest = { takenAt: new Date().toISOString(), version, ...dumped }
+    const failures: unknown[] = []
+    let copied = 0
     for (const vault of vaults) {
-      // A destination that has it keeps it: another dump under the same name would not be its manifest's.
-      for (const place of [name, monthlyName(at)]) {
-        if (await vault.manifest(place)) continue
-        for (const { file, sha256 } of [foundation, ...practices]) {
-          await vault.storeFile(`${place}/${file}`, join(folder, file), sha256)
-        }
-        await vault.storeBytes(
-          manifestKey(place),
-          new TextEncoder().encode(JSON.stringify(manifest, null, 2)),
-          'application/json',
-        )
-        log.info({ destination: vault.name, backup: place }, 'backup stored')
+      // One that fails keeps none of the others from theirs: that is what the second is for.
+      try {
+        await store(vault, folder, [name, monthlyName(at)], manifest, log)
+        copied += await copyFiles(openVault(files), vault, config.BACKUP_RECIPIENT, log)
+      } catch (error) {
+        failures.push(error)
       }
     }
-    const copied = await copyFiles(openVault(files), vaults, config.BACKUP_RECIPIENT, log)
-    const bytes = [foundation, ...practices].reduce((sum, dump) => sum + dump.bytes, 0)
-    return { status: 'made', name, practices: practices.length, bytes, files: copied }
+    if (failures.length > 1) throw new AggregateError(failures, 'no destination took the backup')
+    if (failures.length > 0) throw failures[0]
+    const dumps = [manifest.foundation, ...manifest.practices]
+    const bytes = dumps.reduce((sum, dump) => sum + dump.bytes, 0)
+    return { status: 'made', name, practices: manifest.practices.length, bytes, files: copied }
   } finally {
     await rm(folder, { recursive: true, force: true })
+  }
+}
+
+/** Store the dumps under each name the vault has no backup of, the manifest last. */
+async function store(vault: Vault, folder: string, names: string[], manifest: Manifest, log: Logger): Promise<void> {
+  for (const name of names) {
+    // What is there stays: another dump under the same name would not be its manifest's.
+    if (await vault.manifest(name)) continue
+    for (const { file, sha256 } of [manifest.foundation, ...manifest.practices]) {
+      await vault.storeFile(`${name}/${file}`, join(folder, file), sha256)
+    }
+    const written = new TextEncoder().encode(JSON.stringify(manifest, null, 2))
+    await vault.storeBytes(manifestKey(name), written, 'application/json')
+    log.info({ destination: vault.name, backup: name }, 'backup stored')
   }
 }
 
@@ -129,12 +161,8 @@ async function dumpAll(client: pg.Client, config: BackupConfig, folder: string, 
     '--schema=control',
     ...EXTENSIONS.map((extension) => `--extension=${extension}`),
   ])
-  const registered = await client.query<{ id: string; slug: string; schema: string; role: string }>(
-    `select id, slug, schema_name as schema, role_name as role
-       from control.practice where status <> 'provisioning' order by created_at, id`,
-  )
   const practices: PracticeDump[] = []
-  for (const { id: practiceId, slug, schema, role } of registered.rows) {
+  for (const { id: practiceId, slug, schema, role } of await practicesOf(client)) {
     const newest = await client.query<{ name: string }>(
       `select name from ${pg.escapeIdentifier(schema)}.${MIGRATIONS_TABLE} order by id desc limit 1`,
     )
@@ -148,30 +176,43 @@ async function dumpAll(client: pg.Client, config: BackupConfig, folder: string, 
       ...(await dump(`${schema}.age`, schema, [`--schema=${pg.escapeIdentifier(schema)}`])),
     })
   }
+  const roles = await client.query<{ role: string }>('select role_name as role from control.practice order by role')
   await client.query('commit')
-  return { foundation, practices }
+  return { foundation, roles: roles.rows.map(({ role }) => role), practices }
 }
 
+/** Files that fail one after the other before the storage, not the files, is taken to be what is wrong. */
+const GIVE_UP_AFTER = 10
+
 /**
- * Copy to each destination the files it lacks, encrypted, under the keys they have. The backup counts without them: what
+ * Copy to a destination the files it lacks, encrypted, under the keys they have. The backup counts without them: what
  * could not be copied is reported, and is still missing, so copied, the next night.
  */
-async function copyFiles(from: Vault, vaults: Vault[], recipient: string, log: Logger): Promise<number> {
+async function copyFiles(from: Vault, to: Vault, recipient: string, log: Logger): Promise<number> {
   let copied = 0
+  let failed = 0
+  let inARow = 0
+  let last: unknown
   try {
-    const keys = await from.keys('')
-    for (const vault of vaults) {
-      const there = new Set(await vault.keys(FILES))
-      for (const key of keys.filter((key) => !there.has(`${FILES}${key}`))) {
+    const there = new Set(await to.keys(FILES))
+    for (const key of await from.keys('')) {
+      if (there.has(`${FILES}${key}`)) continue
+      try {
         const { bytes, type } = await from.readBytes(key)
-        const encrypter = new Encrypter()
-        encrypter.addRecipient(recipient)
-        await vault.storeCopy(`${FILES}${key}`, new Uint8Array(await encrypter.encrypt(bytes)), type)
+        await to.storeCopy(`${FILES}${key}`, new Uint8Array(await encrypterTo(recipient).encrypt(bytes)), type)
         copied += 1
+        inARow = 0
+      } catch (error) {
+        last = error
+        failed += 1
+        inARow += 1
+        if (inARow === GIVE_UP_AFTER) break
       }
     }
   } catch (error) {
-    reportError('files could not be copied into the backup', error, { copied }, log)
+    last = error
   }
+  if (last)
+    reportError('files could not be copied into the backup', last, { destination: to.name, copied, failed }, log)
   return copied
 }

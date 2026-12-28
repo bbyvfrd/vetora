@@ -1,5 +1,6 @@
 import { readdirSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { Decrypter, generateIdentity, identityToRecipient } from 'age-encryption'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
@@ -15,6 +16,7 @@ import {
 } from '../../test-support.js'
 import { type BackupConfig, loadConfig } from '../config.js'
 import { MIGRATE_LOCK_KEY, migrate, PRACTICE_MIGRATIONS_FOLDER } from '../db/migrator.js'
+import { provisionInput, provisionPractice } from '../db/provisioning.js'
 import {
   connectTestClient,
   databaseTestsEnabled,
@@ -26,9 +28,10 @@ import {
 } from '../db/test-support.js'
 import { log } from '../log.js'
 import { forgetPractice } from '../practice-registry.js'
-import { isMade, makeBackup } from './make.js'
+import { dumpInto } from './dump.js'
+import { lacking, makeBackup } from './make.js'
 import { BACKUP_LOCK_KEY, backupName, lastDue, type Manifest } from './manifest.js'
-import { backupsIn, restoreEverything, restoreFiles, restorePractice } from './restore.js'
+import { backupsIn, putBack, restoreEverything, restoreFiles, restorePractice } from './restore.js'
 import { openVault } from './vault.js'
 
 /**
@@ -90,6 +93,10 @@ describe.skipIf(!databaseTestsEnabled())('backups and restores', () => {
       ])
     ).rows.map((row) => row.name)
 
+  const dropped = async (schemas: string[]) => {
+    for (const schema of schemas) await admin.query(`drop schema "${schema}" cascade`)
+  }
+
   beforeAll(async () => {
     await resetTestDatabase()
     await migrate({ url: urls.migrator })
@@ -126,9 +133,9 @@ describe.skipIf(!databaseTestsEnabled())('backups and restores', () => {
 
   describe('a backup', () => {
     it('is one encrypted dump for the foundation and one for each practice in every destination, and a manifest that counts them', async () => {
-      expect(await isMade(config, NIGHT)).toBe(false)
+      expect(await lacking(config, NIGHT, log)).toEqual(['backups', 'offsite'])
       expect(await make()).toMatchObject({ status: 'made', name: DAILY, practices: 2, files: 6 })
-      expect(await isMade(config, NIGHT)).toBe(true)
+      expect(await lacking(config, NIGHT, log)).toEqual([])
 
       for (const place of [`/backups/${DAILY}/`, `/offsite/${DAILY}/`]) {
         expect(paths(place)).toEqual(
@@ -175,22 +182,59 @@ describe.skipIf(!databaseTestsEnabled())('backups and restores', () => {
       expect(stored(`/backups/${MONTHLY}/foundation.age`)).toBe(before)
     })
 
-    it('goes only where it is missing: a destination that did not answer gets it at the next try', async () => {
-      const at = new Date('2026-12-28T22:00:00Z')
-      storage.down = 'offsite'
-      await expect(make(at)).rejects.toThrow('offsite')
+    it('goes only where it is missing: a destination that was away gets it at the next try, and keeps no other from its own', async () => {
+      for (const [away, there] of [
+        ['offsite', 'backups'],
+        ['backups', 'offsite'],
+      ] as const) {
+        const at = new Date(away === 'offsite' ? '2026-12-28T22:00:00Z' : '2026-12-25T22:00:00Z')
+        storage.down = away
+        // Nobody can say whether the one away has it, and the other is told to be without.
+        expect(await lacking(config, at, log)).toEqual([there])
+        await expect(make(at)).rejects.toThrow(away)
+        expect(await lacking(config, at, log)).toEqual([])
+        storage.down = false
+        const manifest = stored(`/${there}/${backupName(at)}/manifest.json`)
+        expect(await lacking(config, at, log)).toEqual([away])
+        expect(await make(at)).toMatchObject({ status: 'made' })
+        expect(await lacking(config, at, log)).toEqual([])
+        expect(stored(`/${there}/${backupName(at)}/manifest.json`)).toBe(manifest)
+      }
+    })
+
+    it('copies the other files when one cannot be read, and that one the night after', async () => {
+      const path = `/${files.S3_BUCKET}/${alfa.practiceId}/one`
+      const copy = `/backups/files/${alfa.practiceId}/one`
+      storage.stored.delete(copy)
+      storage.stored.delete(`/backups/files/${beta.practiceId}/three`)
+      storage.down = path
+      expect(await make(new Date('2026-12-24T22:00:00Z'))).toMatchObject({ status: 'made', files: 1 })
+      expect(storage.stored.has(copy)).toBe(false)
       storage.down = false
-      const there = stored('/backups/daily/2026-12-28T2200Z/manifest.json')
-      expect(await isMade(config, at)).toBe(false)
-      expect(await make(at)).toMatchObject({ status: 'made' })
-      expect(await isMade(config, at)).toBe(true)
-      expect(stored('/backups/daily/2026-12-28T2200Z/manifest.json')).toBe(there)
+      expect(await make(new Date('2026-12-23T22:00:00Z'))).toMatchObject({ status: 'made', files: 1 })
+      expect(storage.stored.has(copy)).toBe(true)
+    })
+
+    it('holds off a migration while it dumps, so that no table is rewritten under it', async () => {
+      const backup = make(new Date('2026-12-22T22:00:00Z'))
+      const shared = `select 1 from pg_locks where locktype = 'advisory' and mode = 'ShareLock' and granted`
+      await expect.poll(async () => (await admin.query(shared)).rowCount, { interval: 5 }).toBe(1)
+      expect((await migrate({ url: urls.migrator })).status).toBe('lock-held')
+      expect(await backup).toMatchObject({ status: 'made' })
+      expect((await migrate({ url: urls.migrator })).status).toBe('applied')
     })
 
     it('counts without its files: those that could not be copied are copied the next night', async () => {
       storage.down = files.S3_BUCKET
       const at = new Date('2026-12-29T22:00:00Z')
       expect(await make(at)).toMatchObject({ status: 'made', files: 0 })
+    })
+
+    it('says what the Postgres client said, without the value it quotes', async () => {
+      const what = { url: urls.backup, snapshot: 'Leyla', what: ['--schema=ext'], recipient: config.BACKUP_RECIPIENT }
+      await expect(dumpInto(join(tmpdir(), 'vetora-no-dump'), what)).rejects.toThrow(
+        /invalid snapshot identifier: "…"$/,
+      )
     })
 
     it('waits for a migration, and for another backup', async () => {
@@ -209,6 +253,10 @@ describe.skipIf(!databaseTestsEnabled())('backups and restores', () => {
         'daily/2026-12-28T2200Z',
         'daily/2026-12-27T2200Z',
         DAILY,
+        'daily/2026-12-25T2200Z',
+        'daily/2026-12-24T2200Z',
+        'daily/2026-12-23T2200Z',
+        'daily/2026-12-22T2200Z',
         MONTHLY,
       ])
     })
@@ -289,7 +337,7 @@ describe.skipIf(!databaseTestsEnabled())('backups and restores', () => {
       const outcome = await restoring
       expect(outcome).toEqual({
         status: 'restored',
-        putAside: expect.stringMatching(/^before_\d{8}T\d{4}_/),
+        putAside: [expect.stringMatching(/^before_\d{8}T\d{9}_/)],
         newerLogins: [expect.any(String)],
       })
       forgetPractice()
@@ -306,7 +354,55 @@ describe.skipIf(!databaseTestsEnabled())('backups and restores', () => {
       expect(kept.rows).toEqual([{ name: 'Damaged' }])
       const added = await alfa.addStaff('after.wards', ['receptionist'])
       expect((await alfa.request(added, '/settings')).status).toBeLessThan(500)
-      await admin.query(`drop schema "${aside}" cascade`)
+      await dropped([aside ?? ''])
+    })
+
+    it('is put back when the operator stops the restore, while it waits and while it restores', async () => {
+      const stopped = async (settleMs: number, when: () => Promise<boolean>) => {
+        const controller = new AbortController()
+        const restoring = restorePractice({ ...(await source()), settleMs, signal: controller.signal })
+        restoring.catch(() => undefined)
+        await expect.poll(when, { timeout: 10_000, interval: 5 }).toBe(true)
+        controller.abort(new Error('stopped'))
+        await expect(restoring).rejects.toThrow()
+        expect(await schemasLike('before%')).toEqual([])
+        expect(await statusOf(alfa)).toBe('active')
+        forgetPractice()
+        expect((await settingsOf(alfa)).status).toBe(200)
+      }
+      await stopped(60_000, async () => (await statusOf(alfa)) === 'suspended')
+      await stopped(0, async () => (await schemasLike('before%')).length > 0)
+    })
+
+    it('is brought back by hand after a restore that was cut off, and is not restored over before that', async () => {
+      const aside = `before_20261228T090000000_${alfa.practiceId}`
+      const suspend = `update control.practice set status = 'suspended' where id = $1`
+      // Cut off while it waited: only switched off.
+      await admin.query(suspend, [alfa.practiceId])
+      const by = { url: urls.migrator, practice: alfa.slug, settleMs: 0, log }
+      expect(await putBack(by)).toEqual({ status: 'put-back', from: undefined, putAside: [] })
+      expect(await statusOf(alfa)).toBe('active')
+
+      // Cut off after it put the clinic's records aside, with half of something in their place.
+      await rename(alfa, 'The real one')
+      await admin.query(suspend, [alfa.practiceId])
+      await admin.query(`alter schema "${alfa.schema}" rename to "${aside}"`)
+      await admin.query(`create schema "${alfa.schema}"`)
+      expect(await restorePractice(await source())).toEqual({ status: 'interrupted' })
+      const back = await putBack(by)
+      expect(back).toEqual({ status: 'put-back', from: aside, putAside: [expect.stringMatching(/^before_/)] })
+      forgetPractice()
+      expect((await settingsOf(alfa)).body).toContain('The real one')
+
+      // A restore that was a mistake: what is there now is put aside, and nothing dropped.
+      const restored = await restorePractice(await source())
+      expect(restored).toMatchObject({ status: 'restored' })
+      if (restored.status !== 'restored') return
+      expect(await putBack(by)).toMatchObject({ status: 'put-back', from: restored.putAside[0] })
+      forgetPractice()
+      expect((await settingsOf(alfa)).body).toContain('The real one')
+      expect(await putBack({ ...by, practice: 'nobody' })).toEqual({ status: 'not-registered' })
+      await dropped(await schemasLike('before%'))
     })
 
     it('is brought up to the migrations and the grants of the code when the backup is older', async () => {
@@ -326,7 +422,7 @@ describe.skipIf(!databaseTestsEnabled())('backups and restores', () => {
         const outcome = await restorePractice({ ...(await source()), practiceFolder: newer })
         expect((await admin.query(isThere)).rows).toEqual([{ there: true, granted: true }])
         expect(await statusOf(alfa)).toBe('active')
-        await admin.query(`drop schema "${outcome.status === 'restored' ? outcome.putAside : ''}" cascade`)
+        if (outcome.status === 'restored') await dropped(outcome.putAside)
       } finally {
         for (const folder of [newer, failing]) rmSync(folder, { recursive: true })
       }
@@ -420,6 +516,7 @@ describe.skipIf(!databaseTestsEnabled())('backups and restores', () => {
       [['--from', 'latest']],
       [['--list', '--files']],
       [['--from', 'latest', '--practice', 'a', '--everything']],
+      [['--put-back']],
     ])('restore asks for one thing at a time: %j', async (args) => {
       const run = await runCommand('restore', args, await env())
       expect(run.code).toBe(1)
@@ -432,7 +529,7 @@ describe.skipIf(!databaseTestsEnabled())('backups and restores', () => {
         runCommand('restore', ['--from', 'daily/1999-01-01T2200Z', '--practice', alfa.slug], await env()),
         runCommand('restore', ['--list', '--offsite'], await env()),
       ])
-      expect(list.stdout.split('\n')).toContain(DAILY)
+      expect(list.stdout).toMatch(new RegExp(`^${DAILY}\t2026-\\S+\t2 clinics\tversion test$`, 'm'))
       expect(list.code).toBe(0)
       expect([unknown.code, offsite.code]).toEqual([1, 1])
       expect(said(offsite).at(-1)).toMatch(/second provider/)
@@ -460,6 +557,41 @@ describe.skipIf(!databaseTestsEnabled())('backups and restores', () => {
       const names = await admin.query(`select name from "${beta.schema}".location`)
       expect(names.rows).not.toEqual([{ name: 'Renamed since' }])
     }, 60_000)
+
+    it('restores everything that was backed up while a clinic was being set up, which can then be finished', async () => {
+      const half = {
+        slug: 'half',
+        name: 'Half',
+        managerHandle: 'dr.half',
+        managerName: 'Dr Half',
+        locationName: 'Main',
+      }
+      const provision = (password: string) =>
+        provisionPractice({
+          url: urls.migrator,
+          input: provisionInput.parse(half),
+          managerPassword: async () => password,
+        })
+      expect((await provision('short')).status).toBe('password-rejected')
+      const at = new Date('2026-12-21T22:00:00Z')
+      expect(await make(at)).toMatchObject({ status: 'made', practices: 2 })
+
+      await resetTestDatabase()
+      const manifest = await vault().manifest(backupName(at))
+      if (!manifest) throw new Error('no manifest')
+      const everything = { vault: vault(), name: backupName(at), manifest, identity, url: urls.migrator, log }
+      expect(await restoreEverything(everything)).toEqual({ status: 'restored', practices: 2 })
+      expect((await provision(TEST_PASSWORD)).status).toBe('provisioned')
+    }, 60_000)
+
+    it('makes nothing of a database without a clinic, which would look like the newest backup', async () => {
+      await resetTestDatabase()
+      const puts = storage.puts
+      expect(await make(new Date('2027-01-05T22:00:00Z'))).toEqual({ status: 'no-practices' })
+      await migrate({ url: urls.migrator })
+      expect(await make(new Date('2027-01-05T22:00:00Z'))).toEqual({ status: 'no-practices' })
+      expect(storage.puts).toBe(puts)
+    })
 
     it('leaves the database empty when everything does not come back', async () => {
       await resetTestDatabase()

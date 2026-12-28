@@ -1,6 +1,21 @@
-# Staging destination: FRA1, made up data only. Fill the two placeholders after infra/digitalocean.sh has run.
+# Staging destination: FRA1, made up data only. Fill the placeholders after infra/digitalocean.sh has run.
 servers:
-  - STAGING_DROPLET_IP
+  web:
+    - STAGING_DROPLET_IP
+  backup:
+    hosts:
+      - STAGING_DROPLET_IP
+    env:
+      clear:
+        # The public key of `age-keygen`; the private one is on no server (infra/digitalocean.sh backups, infra/runbook.md).
+        BACKUP_RECIPIENT: STAGING_BACKUP_PUBLIC_KEY
+        BACKUP_S3_ENDPOINT: https://ams3.digitaloceanspaces.com
+        BACKUP_S3_REGION: ams3
+        BACKUP_S3_BUCKET: vetora-staging-backups
+        # The second provider: empty means there is none yet.
+        OFFSITE_S3_ENDPOINT: ""
+        OFFSITE_S3_REGION: ""
+        OFFSITE_S3_BUCKET: ""
 proxy:
   host: staging.vetora.example
 env:

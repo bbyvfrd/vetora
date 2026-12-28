@@ -60,17 +60,25 @@ export type MigrateOutcome =
   /** `--practice <slug>` named a slug the registry does not hold. */
   | { status: 'not-registered'; slug: string }
 
+/**
+ * Take the lock for the connection, or not when somebody has it: a session lock, released with the connection, so a
+ * crash never leaves it behind. A backup shares it, which keeps every schema as it is while it reads.
+ */
+export async function takeMigrateLock(client: pg.Client, how: 'alone' | 'shared' = 'alone'): Promise<boolean> {
+  const { rows } = await client.query<{ locked: boolean }>(
+    `select ${how === 'alone' ? 'pg_try_advisory_lock' : 'pg_try_advisory_lock_shared'}($1) as locked`,
+    [MIGRATE_LOCK_KEY],
+  )
+  return rows[0]?.locked ?? false
+}
+
 export async function migrate(options: MigrateOptions): Promise<MigrateOutcome> {
   const log = options.log ?? migrateLog
   const controlFolder = options.controlFolder ?? CONTROL_MIGRATIONS_FOLDER
   const client = new pg.Client({ connectionString: options.url, application_name: 'vetora-migrate' })
   await client.connect()
   try {
-    // A session lock: released with the connection, so a crash never leaves it behind.
-    const lock = await client.query<{ locked: boolean }>('select pg_try_advisory_lock($1) as locked', [
-      MIGRATE_LOCK_KEY,
-    ])
-    if (!lock.rows[0]?.locked) {
+    if (!(await takeMigrateLock(client))) {
       log.warn('another migrate holds the lock')
       return { status: 'lock-held' }
     }

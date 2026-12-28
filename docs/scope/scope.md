@@ -29,7 +29,7 @@ _These are recommendations to keep your build orderly, not requirements. You dec
 | 15 | Practice settings | Slice 7 | done |
 | 16 | Client and pet import | Slice 7 | done |
 | 17 | Owner daily view | Slice 7 | done |
-| 18 | Monitoring and backups | Slice 7 | planned |
+| 18 | Monitoring and backups | Slice 7 | done |
 | 19 | Estimates and consent | Slice 8 | planned |
 | 20 | Admissions and treatment sheet | Slice 8 | planned |
 | 21 | Ward board and handover | Slice 8 | planned |
@@ -161,9 +161,11 @@ One screen for the manager, usually the clinic's owner: today's revenue by line 
 
 _Spec #113, tickets #114 and #115, grilled on 2026-12-27 (`docs/research/2026-12-27-grilling-feature-17.md`, ADR 0022): the Dashboard, for managers alone, counts from the ledger, the payments and the deliveries each time it is read, for today, yesterday, this week or this month, every branch at once; the invoices behind the revenue open under it. Comparisons with an earlier period, charts and profit are left out._
 
-### 18. Monitoring and backups
+### 18. Monitoring and backups · done
 Get ready for real clinic data: error monitoring, automated backups with a rehearsed restore, and a few key events (visits finalised, items dispensed, invoices paid) (basis: the stack spec picks the tools, so no new decision).
 **Done when:** a production error reaches you within minutes; a restore from backup has been rehearsed once; key events are counted per clinic.
+Done on 2026-12-28 · spec #117, tickets #118 to #121 · [ADR 0023](../adr/0023-backups-are-made-by-a-second-process-and-only-you-can-read-them.md) · code in `apps/api/src/platform/backup/`, `apps/api/src/platform/reports.ts`, the commands `backup`, `restore`, `key-events` and `report-test-error`, `apps/clinic-web/src/pages/PageFailed.tsx` and `src/sentry.ts` · procedures and the record of rehearsals in [`infra/runbook.md`](../../infra/runbook.md)
+_Deferred to the hosted deploy, with the accounts it needs: the Sentry projects, the alerts, the second provider for backups, the standby database node, and a rehearsal there._
 
 ## Slice 8: Стационар
 

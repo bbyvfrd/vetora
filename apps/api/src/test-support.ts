@@ -296,6 +296,7 @@ export type Command =
   | 'migrate'
   | 'backup'
   | 'restore'
+  | 'key-events'
   | 'provision-practice'
   | 'add-staff'
   | 'report-test-error'
@@ -381,7 +382,7 @@ export function commandEnv(urls: TestDatabaseUrls, logLevel: 'info' | 'silent' =
 /**
  * An object storage of a test file's own, listening where the configuration says (vitest.config.ts): what was stored,
  * by path (`/<bucket>/<key>`), with the headers it came with; and `down`, which makes it refuse, all of it or the bucket
- * named, as a storage that has failed does.
+ * or the path named, as a storage that has failed does.
  */
 export async function startStorage() {
   const stored = new Map<string, { bytes: Buffer; type?: string; copyOf?: string; sha256?: string; signed: boolean }>()
@@ -395,7 +396,8 @@ export async function startStorage() {
     const chunks: Buffer[] = []
     for await (const chunk of request) chunks.push(chunk as Buffer)
     const { pathname, searchParams } = new URL(request.url ?? '/', 'http://storage')
-    if (storage.down === true || pathname.split('/')[1] === storage.down) return response.writeHead(503).end()
+    if (storage.down === true || pathname === storage.down || pathname.split('/')[1] === storage.down)
+      return response.writeHead(503).end()
     if (request.method === 'PUT') {
       storage.puts += 1
       stored.set(pathname, {
@@ -448,7 +450,7 @@ export async function startRenderer() {
 
 /**
  * A receiver of error reports in Sentry's place, on a port of its own: `dsn` is its address, `sent` everything that
- * arrived as text, `events` the reports among it, and `answer` the status it gives.
+ * arrived as text, `items()` those of one type among it, and `refuse()` changes the status it gives.
  */
 export async function startReceiver() {
   const received = {
