@@ -775,6 +775,7 @@
     "duration": "Enter the duration in minutes, from 5 to 480 in steps of 5",
     "problem": "Enter the problem",
     "alert": "Enter what to watch out for",
+    "alertKind": "Choose the kind",
     "deathDate": "The date of death cannot be in the future",
     "owner": "Choose the new owner",
     "birthBeforeDeath": "The date of birth cannot be after the date of death",

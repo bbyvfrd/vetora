@@ -8,6 +8,7 @@ import { fullName } from '../names'
 import { wallClock } from '../time'
 import { InvoiceBadge } from './invoice-state'
 import { LoadProblem } from './load-problem'
+import { names } from './stacked'
 
 /**
  * Visits today (spec #18, "Web app"; story 28): the day's visits at the person's location, newest first, each with its
@@ -32,7 +33,11 @@ export function VisitsTodayCard({ me }: { me: Me }) {
       render: (row: Row) => formatTime(wallClock(row.startedAt, me.practice.timeZone)),
     },
     { key: 'patient', header: t('visitsToday.patient'), render: (row: Row) => row.patient.name },
-    { key: 'client', header: t('visitsToday.client'), render: (row: Row) => fullName(row.client) },
+    {
+      key: 'client',
+      header: t('visitsToday.client'),
+      render: (row: Row) => <div style={names}>{fullName(row.client)}</div>,
+    },
     { key: 'vet', header: t('visitsToday.vet'), render: (row: Row) => row.veterinarian.displayName },
     {
       key: 'status',

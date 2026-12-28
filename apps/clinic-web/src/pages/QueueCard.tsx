@@ -25,7 +25,7 @@ import { weightIn } from '../units'
 import { LoadProblem } from './load-problem'
 import { useNow } from './now'
 import { alertBadges } from './patient-facts'
-import { rowActions, stacked } from './stacked'
+import { names, rowActions, stacked } from './stacked'
 import { settle, TurnProblem, useStartVisit } from './turns'
 import { WeighDialog } from './WeighDialog'
 
@@ -65,7 +65,7 @@ export function QueueCard({ me }: { me: Me }) {
       key: 'patient',
       header: t('visitsToday.patient'),
       render: ({ patient, client, kind, reason, appointment, weightKg }) => (
-        <>
+        <div style={names}>
           <Link className="vt-link" to="/patients/$patientId" params={{ patientId: patient.id }}>
             {patient.name}
           </Link>
@@ -98,7 +98,7 @@ export function QueueCard({ me }: { me: Me }) {
               .filter(Boolean)
               .join(' · ')}
           </small>
-        </>
+        </div>
       ),
     },
     {

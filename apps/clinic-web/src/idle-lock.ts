@@ -8,7 +8,7 @@ import { useEffect } from 'react'
  */
 
 const activeKey = 'vetora.lastActive'
-/** Written when a tab locks or opens the computer, so the others hear it (the storage event). */
+/** Written when a tab locks or opens the computer, or signs out, so the others hear it (the storage event). */
 const lockKey = 'vetora.lock'
 
 /** Often enough for minutes, seldom enough for a pointer that moves. */
@@ -53,14 +53,17 @@ export const rememberPlace = (personId: string, href: string): void => {
 }
 export const placeOf = (personId: string): string | undefined => (left?.personId === personId ? left.href : undefined)
 
-/** Tell the other tabs that the computer is locked, or open again. */
-export const tellTabs = (state: 'locked' | 'open'): void => write(lockKey, `${state} ${Date.now()}`)
+/** What one tab did to the whole computer. */
+export type TabsState = 'locked' | 'open' | 'signedOut'
 
-/** Hear the other tabs lock the computer or open it. */
-export function useOtherTabs(onState: (state: 'locked' | 'open') => void): void {
+/** Tell the other tabs that the computer is locked, open again, or signed out of. */
+export const tellTabs = (state: TabsState): void => write(lockKey, `${state} ${Date.now()}`)
+
+/** Hear the other tabs lock the computer, open it or sign out. */
+export function useOtherTabs(onState: (state: TabsState) => void): void {
   useEffect(() => {
     const hear = ({ key, newValue }: StorageEvent) => {
-      if (key === lockKey && newValue) onState(newValue.startsWith('locked') ? 'locked' : 'open')
+      if (key === lockKey && newValue) onState(newValue.split(' ')[0] as TabsState)
     }
     window.addEventListener('storage', hear)
     return () => window.removeEventListener('storage', hear)

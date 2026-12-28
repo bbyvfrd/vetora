@@ -21,6 +21,7 @@ pnpm local:setup                   # this checkout's .env files, .claude/launch.
 pnpm local:up                      # Postgres 18 and an S3 compatible server (compose.yaml) on this checkout's ports
 pnpm dev                           # API on :3000, web on :5173, the PDF renderer on :3100 in the main folder (the web app proxies /api);
                                    # printing needs a browser once: pnpm --filter @vetora/renderer browser
+pnpm local:demo                    # beside a running pnpm dev: a made up clinic with a working day in it, and who signs in how
 ```
 
 Parallel work runs in worktrees under `.claude/worktrees/`, each on its own ports and database (`pnpm local:status` shows which): `docs/agents/worktrees.md`.

@@ -25,6 +25,7 @@ Agent context for this repo, read by the Matt Pocock engineering skills (`/ask-m
 pnpm local:setup && pnpm local:up        # Node 24, pnpm 10, Docker: this checkout's .env files, launch.json and dependencies, then Postgres 18 and an S3 server (compose.yaml) on its slot's ports
 pnpm local:status                        # the slot: ports and Compose project (slot 0, the main folder: API :3000, renderer :3100, web :5173, Postgres :5432); local:destroy drops its containers and data, local:gc cleans up after removed worktrees
 pnpm dev                                 # API, web and renderer on the slot's ports (Vite proxies /api); builds the packages first
+pnpm local:demo                          # beside a running pnpm dev: migrates, then makes the clinic `demo` with a working day in it and prints who signs in how
 pnpm build && pnpm typecheck             # every workspace, through Turborepo
 pnpm lint                                # read only: Biome (format, lint, import order), then the AGENTS.md size budget, infra/check-context-size.sh (pnpm lint:fix applies Biome's safe fixes)
 pnpm test                                # Vitest in every workspace, after building contracts, i18n, ui and documents; pnpm test:watch keeps it running

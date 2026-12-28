@@ -154,7 +154,7 @@ function AlertDialog({ failed, sending, onSave, onClose }: AlertDialogProps) {
   const [id] = useState(uuidv7)
   const { control, handleSubmit, formState } = useForm<NewAlert>({
     resolver: zodResolver(NewAlert),
-    defaultValues: { kind: 'behaviour', text: '' },
+    defaultValues: { text: '' },
   })
   return (
     <Dialog
@@ -177,11 +177,14 @@ function AlertDialog({ failed, sending, onSave, onClose }: AlertDialogProps) {
         <Controller
           control={control}
           name="kind"
-          render={({ field }) => (
+          render={({ field, fieldState }) => (
             <Select
               label={t('alert.kindTitle')}
               required
+              placeholder={t('action.select')}
               {...field}
+              value={field.value ?? ''}
+              error={fieldState.error && t('field.alertKind')}
               options={ALERT_KINDS.map((kind) => ({ value: kind, label: t(`alert.kind.${kind}`) }))}
             />
           )}
