@@ -91,7 +91,7 @@ export async function provisionPractice(options: ProvisionOptions): Promise<Prov
   await client.connect()
   try {
     if (!(await takeMigrateLock(client))) {
-      log.warn({ slug: input.slug }, 'another migrate or provision-practice run holds the lock')
+      log.warn({ slug: input.slug }, 'a migrate, another provision-practice, a backup or a restore holds the lock')
       return { status: 'lock-held' }
     }
     const started = performance.now()

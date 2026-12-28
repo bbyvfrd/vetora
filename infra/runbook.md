@@ -40,9 +40,9 @@ api --roles backup 'node apps/api/dist/restore.js --list'   # the backups there 
 api --interactive --roles backup 'node apps/api/dist/restore.js --from daily/2026-12-26T2200Z --practice alfa'
 ```
 
-It takes the newest backup with `--from latest`. The clinic cannot work for about a minute; tell them first. What they did after that backup is gone from their screens: visits, payments, **and the numbers of documents issued since, which will be given out a second time**, so go through those with them. It is kept, under the name the command prints (`before_…`), to look things up in; the same line says how to drop it. A clinic you had switched off yourself is switched on. When it warns of logins newer than the backup, add those staff again (`add-staff`).
+It takes the newest backup with `--from latest`. The clinic cannot work for about a minute; tell them first. What they did after that backup is gone from their screens: visits, payments, **and the numbers of documents issued since, which will be given out a second time**, so go through those with them. It is kept, under the name the command prints (`before_…`), to look things up in; the same line says how to drop it. A clinic you had switched off yourself stays switched off. When it warns of logins newer than the backup, add those staff again (`add-staff`).
 
-**When a restore was cut off** and could say nothing more (the server stopped, the database's connection was lost), or was a mistake, this brings back what the clinic had before it. What is there now is put aside in its turn, and nothing is dropped:
+**When a restore was cut off** and could say nothing more (the server stopped, the database's connection was lost), this brings the clinic back to before it. When none was cut off, it takes back the last one, as a mistake, as long as what that put aside is still there; what is there now is put aside in its turn, so running it again undoes it:
 
 ```bash
 api --roles backup 'node apps/api/dist/restore.js --put-back --practice alfa'
@@ -57,7 +57,7 @@ api --interactive --roles backup 'node apps/api/dist/restore.js --files --practi
 **Everything**, when the database is lost:
 
 1. A new cluster beside the lost one: `export DB_CLUSTER=vetora-staging-db-2`, then `infra/digitalocean.sh database`, `roles` and `firewall`. Put its URLs into the secrets and deploy (`kamal deploy`). The API answers 503 until the next step, and the backup role makes no backup of a database without a clinic.
-2. `api --interactive --roles backup 'node apps/api/dist/restore.js --from latest --everything'`. It goes into an empty database only; if somebody ran `migrate` there first, drop the schemas `control` and `ext`. A clinic that was being set up that night is finished by running `provision-practice` for it again.
+2. `api --interactive --roles backup 'node apps/api/dist/restore.js --from latest --everything'`. It goes into an empty database only; if somebody ran `migrate` there first, or this was cut off half way, drop the schemas `control`, `ext` and every `p_…` in it, and begin again. A clinic that was being set up that night is finished by running `provision-practice` for it again.
 3. When the bucket of files is lost too: move `infra/.state/staging.files-key` away, run `infra/digitalocean.sh files`, put the new key into the secrets, deploy, and then `restore.js --files`.
 4. Everyone signs in again, with the password they had.
 

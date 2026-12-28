@@ -104,7 +104,11 @@ export function openVault(config: BucketConfig) {
         await answer.body?.cancel()
         return undefined
       }
-      return Manifest.parse(await answer.json())
+      try {
+        return Manifest.parse(await answer.json())
+      } catch (cause) {
+        throw new VaultError(`${bucket.name}: the manifest of ${name} cannot be read`, { cause })
+      }
     },
 
     /** Every key under a prefix. */

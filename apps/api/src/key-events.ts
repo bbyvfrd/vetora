@@ -22,7 +22,7 @@ const log = baseLog.child({ command: 'key-events' })
 const USAGE = 'usage: key-events [--from <YYYY-MM-DD>] [--to <YYYY-MM-DD>] [--practice <code>]'
 
 const input = z
-  .strictObject({ from: z.iso.date().optional(), to: z.iso.date().optional(), practice: z.string().optional() })
+  .strictObject({ from: z.iso.date().optional(), to: z.iso.date().optional(), practice: z.string().min(1).optional() })
   .refine(({ from, to }) => !from || !to || from <= to)
 
 function readArguments() {

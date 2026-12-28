@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { Decrypter, generateIdentity, identityToRecipient } from 'age-encryption'
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, beforeEach, describe, expect, it, onTestFinished } from 'vitest'
 import {
   type ApiPractice,
   type CommandRun,
@@ -232,9 +232,9 @@ describe.skipIf(!databaseTestsEnabled())('backups and restores', () => {
 
     it('says what the Postgres client said, without the value it quotes', async () => {
       const what = { url: urls.backup, snapshot: 'Leyla', what: ['--schema=ext'], recipient: config.BACKUP_RECIPIENT }
-      await expect(dumpInto(join(tmpdir(), 'vetora-no-dump'), what)).rejects.toThrow(
-        /invalid snapshot identifier: "…"$/,
-      )
+      const path = join(tmpdir(), 'vetora-no-dump')
+      onTestFinished(() => rmSync(path, { force: true }))
+      await expect(dumpInto(path, what)).rejects.toThrow(/invalid snapshot identifier: "…"$/)
     })
 
     it('waits for a migration, and for another backup', async () => {
@@ -337,6 +337,7 @@ describe.skipIf(!databaseTestsEnabled())('backups and restores', () => {
       const outcome = await restoring
       expect(outcome).toEqual({
         status: 'restored',
+        atWork: true,
         putAside: [expect.stringMatching(/^before_\d{8}T\d{9}_/)],
         newerLogins: [expect.any(String)],
       })
@@ -374,35 +375,98 @@ describe.skipIf(!databaseTestsEnabled())('backups and restores', () => {
       await stopped(0, async () => (await schemasLike('before%')).length > 0)
     })
 
+    /** As a process that was killed leaves it: marked, switched off, and as far as `sql` takes it. */
+    const cutOff = async (undertaking: string, sql: string) => {
+      await admin.query(`comment on schema "${alfa.schema}" is 'vetora:${undertaking}:active'`)
+      await admin.query(`update control.practice set status = 'suspended' where id = $1`, [alfa.practiceId])
+      await admin.query(sql)
+    }
+    const by = () => ({ url: urls.migrator, practice: alfa.slug, settleMs: 0, log })
+    const nameOfAlfa = async () => {
+      forgetPractice()
+      expect((await settingsOf(alfa)).status).toBe(200)
+      return (await admin.query(`select name from "${alfa.schema}".location`)).rows[0]?.name
+    }
+
     it('is brought back by hand after a restore that was cut off, and is not restored over before that', async () => {
+      const older = `before_20261227T090000000_${alfa.practiceId}`
       const aside = `before_20261228T090000000_${alfa.practiceId}`
-      const suspend = `update control.practice set status = 'suspended' where id = $1`
-      // Cut off while it waited: only switched off.
-      await admin.query(suspend, [alfa.practiceId])
-      const by = { url: urls.migrator, practice: alfa.slug, settleMs: 0, log }
-      expect(await putBack(by)).toEqual({ status: 'put-back', from: undefined, putAside: [] })
-      expect(await statusOf(alfa)).toBe('active')
-
-      // Cut off after it put the clinic's records aside, with half of something in their place.
       await rename(alfa, 'The real one')
-      await admin.query(suspend, [alfa.practiceId])
-      await admin.query(`alter schema "${alfa.schema}" rename to "${aside}"`)
-      await admin.query(`create schema "${alfa.schema}"`)
-      expect(await restorePractice(await source())).toEqual({ status: 'interrupted' })
-      const back = await putBack(by)
-      expect(back).toEqual({ status: 'put-back', from: aside, putAside: [expect.stringMatching(/^before_/)] })
-      forgetPractice()
-      expect((await settingsOf(alfa)).body).toContain('The real one')
+      // An earlier restore's, which is not what is to come back.
+      await admin.query(`create schema "${older}"`)
+      const putAside = [older]
+      const back = { status: 'put-back', interrupted: true }
 
-      // A restore that was a mistake: what is there now is put aside, and nothing dropped.
-      const restored = await restorePractice(await source())
-      expect(restored).toMatchObject({ status: 'restored' })
-      if (restored.status !== 'restored') return
-      expect(await putBack(by)).toMatchObject({ status: 'put-back', from: restored.putAside[0] })
-      forgetPractice()
-      expect((await settingsOf(alfa)).body).toContain('The real one')
-      expect(await putBack({ ...by, practice: 'nobody' })).toEqual({ status: 'not-registered' })
+      // While it waited: the clinic was only switched off.
+      await cutOff('restore', 'select 1')
+      expect(await restorePractice(await source())).toEqual({ status: 'interrupted' })
+      expect(await putBack(by())).toEqual({ ...back, putAside })
+      expect(await nameOfAlfa()).toBe('The real one')
+
+      // While it restored: half of something is in the place of the clinic's records, with the mark of an older backup.
+      await cutOff(
+        'restore',
+        `alter schema "${alfa.schema}" rename to "${aside}"; create schema "${alfa.schema}";
+         comment on schema "${alfa.schema}" is 'vetora:restore:active'`,
+      )
+      expect(await restorePractice(await source())).toEqual({ status: 'interrupted' })
+      expect(await putBack(by())).toEqual({ ...back, putAside })
+      expect(await nameOfAlfa()).toBe('The real one')
+
+      // While it put back a restore that was a mistake: what it brought is put aside again.
+      await cutOff(
+        'put-back',
+        `alter schema "${alfa.schema}" rename to "${aside}"; alter schema "${older}" rename to "${alfa.schema}"`,
+      )
+      expect(await putBack(by())).toEqual({ ...back, putAside: [expect.stringMatching(/^before_/)] })
+      expect(await nameOfAlfa()).toBe('The real one')
       await dropped(await schemasLike('before%'))
+    })
+
+    it('is put back after a restore that was a mistake, and that can be taken back too', async () => {
+      const restored = await restorePractice(await source())
+      expect(restored).toMatchObject({ status: 'restored', atWork: true })
+      expect(await nameOfAlfa()).not.toBe('The real one')
+      for (const real of [true, false, true]) {
+        expect(await putBack(by())).toMatchObject({ status: 'put-back', interrupted: false })
+        expect((await nameOfAlfa()) === 'The real one').toBe(real)
+      }
+      await dropped(await schemasLike('before%'))
+    })
+
+    it('is not touched by a put-back that has nothing to put back, fails or is stopped', async () => {
+      const suspend = `update control.practice set status = $2 where id = $1`
+      await admin.query(suspend, [alfa.practiceId, 'suspended'])
+      expect(await putBack(by())).toEqual({ status: 'nothing-aside' })
+      expect(await statusOf(alfa)).toBe('suspended')
+      await admin.query(suspend, [alfa.practiceId, 'active'])
+      expect(await putBack({ ...by(), practice: 'nobody' })).toEqual({ status: 'not-registered' })
+
+      // What is aside cannot be brought up to the code's migrations.
+      const older = `before_20261227T090000000_${alfa.practiceId}`
+      await admin.query(`create schema "${older}" authorization vetora_migrator`)
+      await admin.query(`create table "${older}".location (id int)`)
+      await expect(putBack(by())).rejects.toThrow()
+      expect([await statusOf(alfa), await nameOfAlfa()]).toEqual(['active', 'The real one'])
+
+      const controller = new AbortController()
+      const stopped = putBack({ ...by(), settleMs: 60_000, signal: controller.signal })
+      stopped.catch(() => undefined)
+      await expect.poll(() => statusOf(alfa)).toBe('suspended')
+      controller.abort(new Error('stopped'))
+      await expect(stopped).rejects.toThrow()
+      expect([await statusOf(alfa), await nameOfAlfa()]).toEqual(['active', 'The real one'])
+      await dropped(await schemasLike('before%'))
+    })
+
+    it('stays switched off when it was, and comes back when its schema is gone', async () => {
+      await admin.query(`update control.practice set status = 'suspended' where id = $1`, [alfa.practiceId])
+      await admin.query(`alter schema "${alfa.schema}" rename to "gone"`)
+      expect(await restorePractice(await source())).toMatchObject({ status: 'restored', atWork: false })
+      expect(await statusOf(alfa)).toBe('suspended')
+      await admin.query(`update control.practice set status = 'active' where id = $1`, [alfa.practiceId])
+      expect(await nameOfAlfa()).not.toBe('The real one')
+      await dropped(['gone', ...(await schemasLike('before%'))])
     })
 
     it('is brought up to the migrations and the grants of the code when the backup is older', async () => {
@@ -524,12 +588,16 @@ describe.skipIf(!databaseTestsEnabled())('backups and restores', () => {
     })
 
     it('restore lists the backups, and says when there is no such one or no second provider', async () => {
+      const broken = '/backups/daily/1998-01-01T2200Z/manifest.json'
+      storage.stored.set(broken, { bytes: Buffer.from('{"half'), signed: true })
+      onTestFinished(() => void storage.stored.delete(broken))
       const [list, unknown, offsite] = await Promise.all([
         runCommand('restore', ['--list'], await env()),
         runCommand('restore', ['--from', 'daily/1999-01-01T2200Z', '--practice', alfa.slug], await env()),
         runCommand('restore', ['--list', '--offsite'], await env()),
       ])
       expect(list.stdout).toMatch(new RegExp(`^${DAILY}\t2026-\\S+\t2 clinics\tversion test$`, 'm'))
+      expect(list.stdout).toMatch(/^daily\/1998-01-01T2200Z\tits manifest cannot be read$/m)
       expect(list.code).toBe(0)
       expect([unknown.code, offsite.code]).toEqual([1, 1])
       expect(said(offsite).at(-1)).toMatch(/second provider/)

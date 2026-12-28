@@ -18,8 +18,8 @@ import { readSecret } from './platform/prompt.js'
  *
  *   restore --list                                    the backups there are, the newest first
  *   restore --from <backup|latest> --practice <code>  one clinic as it was, beside the others at work
- *   restore --put-back --practice <code>              what the last restore of a clinic put aside, when it was cut off
- *                                                     or was a mistake; what is there now is put aside instead
+ *   restore --put-back --practice <code>              a clinic as it was before a restore that was cut off, or before its
+ *                                                     last one, when that was a mistake; nothing is dropped
  *   restore --from <backup|latest> --everything       the whole database, into an empty one
  *   restore --files [--practice <code>]               the patients' files that are missing from their bucket
  *
@@ -106,11 +106,12 @@ async function main(): Promise<number> {
 
   if (task.kind === 'list') {
     const names = await backupsIn(vault)
-    const manifests = await Promise.all(names.map(vault.manifest))
-    for (const [index, name] of names.entries()) {
-      const { takenAt, practices, version } = manifests[index] ?? {}
-      process.stdout.write(`${[name, takenAt, `${practices?.length} clinics`, `version ${version}`].join('\t')}\n`)
-    }
+    const lines = names.map(async (name) => {
+      const manifest = await vault.manifest(name).catch(() => undefined)
+      if (!manifest) return [name, 'its manifest cannot be read']
+      return [name, manifest.takenAt, `${manifest.practices.length} clinics`, `version ${manifest.version}`]
+    })
+    for (const line of await Promise.all(lines)) process.stdout.write(`${line.join('\t')}\n`)
     return 0
   }
   if (task.kind === 'files') return bringFiles(vault, url, task.practice)
@@ -169,16 +170,24 @@ function sayPutAside(putAside: string[]): void {
 }
 
 async function bringBack(url: string, practice: string): Promise<number> {
-  const outcome = await putBack({ url, practice, log })
+  const outcome = await putBack({ url, practice, log, signal: toldToStop() })
   switch (outcome.status) {
     case 'put-back':
-      log.info({ practice, from: outcome.from }, 'the practice is as it was before the restore, and at work')
+      log.info(
+        { practice },
+        outcome.interrupted
+          ? 'the practice is as it was before the restore that was cut off; its staff can go on within half a minute'
+          : 'the practice is as it was before its last restore; its staff can go on within half a minute',
+      )
       sayPutAside(outcome.putAside)
       return 0
     case 'not-registered':
       return unknownPractice(practice)
-    case 'nothing-there':
-      log.fatal({ practice }, 'nothing of the practice is put aside: restore it from a backup')
+    case 'nothing-aside':
+      log.fatal(
+        { practice },
+        'no restore of the practice was cut off, and none left anything aside: nothing was changed',
+      )
       return 1
     case 'lock-held':
       return lockHeld()
@@ -189,11 +198,16 @@ async function bringPractice(source: BackupSource, url: string, practice: string
   const outcome = await restorePractice({ ...source, url, practice, log, signal: toldToStop() })
   switch (outcome.status) {
     case 'restored': {
-      const { putAside, newerLogins } = outcome
+      const { atWork, putAside, newerLogins } = outcome
       if (newerLogins.length > 0) {
         log.warn({ practice, logins: newerLogins }, 'these logins are newer than the backup: add their staff again')
       }
-      log.info({ practice }, 'the practice is as the backup has it, and at work')
+      log.info(
+        { practice },
+        atWork
+          ? 'the practice is as the backup has it; its staff can go on within half a minute'
+          : 'the practice is as the backup has it, and still switched off, as it was',
+      )
       sayPutAside(putAside)
       return 0
     }

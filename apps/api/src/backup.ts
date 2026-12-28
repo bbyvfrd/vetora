@@ -73,5 +73,7 @@ async function main(): Promise<number> {
   return now ? make(configs, new Date()) : watch(configs)
 }
 
-process.exitCode = await main()
+const code = await main()
 await reportsSent()
+// Ended here: a report that Sentry never answers would keep the process waiting for it.
+process.exit(code)

@@ -109,6 +109,20 @@ it('is shown again once it works', async () => {
   expect(await screen.findByRole('heading', { level: 1, name: 'Today' })).toBeVisible()
 })
 
+it('is shown again to somebody who went on and comes back once it works', async () => {
+  const user = userEvent.setup()
+  const me = meOf({ language: 'en' })
+  stubBoth(brokenToday('en'))
+  const { router } = renderApp('/', reportBroken)
+  await screen.findByText(words.en.title)
+  await user.click(screen.getByRole('link', { name: words.en.patients }))
+  await waitFor(() => expect(router.state.location.pathname).toBe('/patients'))
+  stubBoth({ 'GET /api/me': () => Response.json(me), ...quietSchedule(me) })
+  await user.click(screen.getByRole('link', { name: 'Today' }))
+  expect(await screen.findByRole('heading', { level: 1, name: 'Today' })).toBeVisible()
+  expect(screen.queryByText(words.en.title)).toBeNull()
+})
+
 it('reports nothing when the API does not answer', async () => {
   stubBoth({ 'GET /api/me': () => 'offline' })
   renderApp('/', reportBroken)

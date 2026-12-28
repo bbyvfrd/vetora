@@ -609,7 +609,10 @@ describe.skipIf(!databaseTestsEnabled())(
       try {
         const locked = await migrate()
         expect(locked.code).toBe(2)
-        expect(locked.lines.at(-1)).toMatchObject({ level: LEVEL.warn, msg: 'another migrate holds the lock' })
+        expect(locked.lines.at(-1)).toMatchObject({
+          level: LEVEL.warn,
+          msg: 'another migrate, a backup or a restore holds the lock',
+        })
         const lockedProvision = await provision(alfa)
         expect(lockedProvision.code).toBe(2)
         expect(lockedProvision.lines.at(-1)).toMatchObject({ level: LEVEL.warn, slug: 'alfa' })

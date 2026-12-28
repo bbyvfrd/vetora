@@ -1,6 +1,8 @@
+import { once } from 'node:events'
+import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { serve } from '@hono/node-server'
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, beforeEach, describe, expect, it, onTestFinished } from 'vitest'
 import { app } from '../app.js'
 import { call, runCommand, startReceiver } from '../test-support.js'
 import { reportsSent, startReporting } from './reports.js'
@@ -88,5 +90,17 @@ describe('error reports', () => {
       const silent = await runCommand('report-test-error', [], { SENTRY_DSN_API: 'http://key@127.0.0.1:1/1' })
       expect(silent).toMatchObject({ code: 1, lines: [{ msg: 'Sentry did not answer' }] })
     }, 30_000)
+
+    it('ends when Sentry takes the report and never answers', async () => {
+      const mute = createServer(() => undefined).listen(0, '127.0.0.1')
+      onTestFinished(() => {
+        mute.closeAllConnections()
+        mute.close()
+      })
+      await once(mute, 'listening')
+      const { port } = mute.address() as AddressInfo
+      const run = await runCommand('report-test-error', [], { SENTRY_DSN_API: `http://key@127.0.0.1:${port}/1` })
+      expect(run).toMatchObject({ code: 1, lines: [{ msg: 'Sentry did not answer' }] })
+    }, 20_000)
   })
 })

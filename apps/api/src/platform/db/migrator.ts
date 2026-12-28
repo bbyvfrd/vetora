@@ -79,7 +79,7 @@ export async function migrate(options: MigrateOptions): Promise<MigrateOutcome> 
   await client.connect()
   try {
     if (!(await takeMigrateLock(client))) {
-      log.warn('another migrate holds the lock')
+      log.warn('another migrate, a backup or a restore holds the lock')
       return { status: 'lock-held' }
     }
     return await run(client, {

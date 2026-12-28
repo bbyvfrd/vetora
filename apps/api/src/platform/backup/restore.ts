@@ -104,9 +104,11 @@ async function withWorkplace<T>(url: string, work: (client: pg.Client, folder: s
   }
 }
 
-async function practiceWithCode(client: pg.Client, slug: string) {
-  const { rows } = await client.query<{ id: string; schema: string; role: string; status: string }>(
-    'select id, schema_name as schema, role_name as role, status from control.practice where slug = $1',
+type Practice = { id: string; slug: string; schema: string; role: string; status: string }
+
+async function practiceWithCode(client: pg.Client, slug: string): Promise<Practice | undefined> {
+  const { rows } = await client.query<Practice>(
+    'select id, slug, schema_name as schema, role_name as role, status from control.practice where slug = $1',
     [slug],
   )
   return rows[0]
@@ -136,9 +138,94 @@ async function hasSchema(client: pg.Client, name: string): Promise<boolean> {
 const setStatus = (client: pg.Client, practiceId: string, status: string) =>
   client.query('update control.practice set status = $2, updated_at = now() where id = $1', [practiceId, status])
 
+async function inTransaction(client: pg.Client, work: () => Promise<void>): Promise<void> {
+  await client.query('begin')
+  try {
+    await work()
+    await client.query('commit')
+  } catch (error) {
+    await client.query('rollback')
+    throw error
+  }
+}
+
+/** What changes a practice's schemas under it, for as long as it has not ended. */
+type Undertaking = 'restore' | 'put-back'
+
+/**
+ * The mark of an undertaking that has not ended: a comment on the schema that held the practice when it began, which
+ * goes with it when it is renamed. It says what is to be put back, whoever was cut off, and the status to put back with it.
+ */
+async function begin(client: pg.Client, { id, schema, status }: Practice, undertaking: Undertaking): Promise<void> {
+  await inTransaction(client, async () => {
+    // A practice whose schema is gone altogether has an empty one put aside, to carry the mark.
+    await client.query(`create schema if not exists ${pg.escapeIdentifier(schema)}`)
+    const mark = pg.escapeLiteral(`vetora:${undertaking}:${status}`)
+    await client.query(`comment on schema ${pg.escapeIdentifier(schema)} is ${mark}`)
+    await setStatus(client, id, 'suspended')
+  })
+}
+
+async function unmark(client: pg.Client, schema: string): Promise<void> {
+  await client.query(`comment on schema ${pg.escapeIdentifier(schema)} is null`)
+}
+
+/** The mark on one of a practice's schemas, when something was begun and has not ended. */
+async function markOf(client: pg.Client, { id, schema }: Practice) {
+  const { rows } = await client.query<{ name: string; mark: string }>(
+    `select nspname as name, obj_description(oid, 'pg_namespace') as mark from pg_namespace
+      where nspname = any($1) and obj_description(oid, 'pg_namespace') like 'vetora:%'
+      order by nspname = $2`,
+    // What is put aside first: a backup made after a restore was cut off holds that one's mark.
+    [[schema, ...(await asideOf(client, id))], schema],
+  )
+  const [marked] = rows
+  if (!marked) return undefined
+  const [, undertaking, status] = marked.mark.split(':') as [string, Undertaking, string]
+  return { schema: marked.name, undertaking, status }
+}
+
+/** Put a practice back to where it was when something was begun that did not end; false when nothing was. */
+async function undo(client: pg.Client, practice: Practice): Promise<boolean> {
+  const marked = await markOf(client, practice)
+  if (!marked) return false
+  const { id, schema } = practice
+  await inTransaction(client, async () => {
+    if (marked.schema !== schema) {
+      if (await hasSchema(client, schema)) {
+        // What a restore put there is still in the backup; what a put-back did is nowhere else.
+        if (marked.undertaking === 'restore') await client.query(`drop schema ${pg.escapeIdentifier(schema)} cascade`)
+        else await renameSchema(client, schema, newAside(id))
+      }
+      await renameSchema(client, marked.schema, schema)
+    }
+    await unmark(client, schema)
+    await setStatus(client, id, marked.status)
+  })
+  return true
+}
+
+/** Undo what `error` cut short, on a connection of its own: the one at hand may be what failed. */
+async function undoAfter(
+  error: unknown,
+  practice: Practice,
+  { url, log }: Pick<RestoreOptions, 'url' | 'log'>,
+): Promise<never> {
+  await withWorkplace(url, async (client) => {
+    await undo(client, practice)
+    log.info({ practice: practice.slug }, 'the practice is as it was')
+  }).catch((failure: unknown) => {
+    const err = scrubError(failure)
+    log.error({ practice: practice.slug, err }, 'IT COULD NOT BE PUT BACK: run restore --put-back')
+  })
+  throw scrubError(error)
+}
+
 export type PracticeRestored =
   | {
       status: 'restored'
+      /** False when it was switched off before this too: it stays so. */
+      atWork: boolean
       /** The schemas that hold what the practice was before this and earlier restores, the newest first. */
       putAside: string[]
       /** Members of the practice whose login is newer than the backup, by id: they have no staff member in it. */
@@ -152,7 +239,7 @@ export type PracticeRestored =
 
 /**
  * Restore one practice to a backup under its own name, beside the others at work: switched off, its schema put aside
- * under another name, restored, counted, brought up to the code's migrations and grants, switched on. Whatever fails,
+ * under another name, restored, counted, brought up to the code's migrations and grants, switched on if it was. Whatever fails,
  * what was put aside comes back as it was, and the error is thrown.
  */
 export async function restorePractice(
@@ -169,18 +256,16 @@ export async function restorePractice(
     if (!(await takeMigrateLock(client))) return { status: 'lock-held' }
 
     // Read again now that no other restore can change it.
-    const { id, schema, role, status } = (await practiceWithCode(client, slug)) ?? known
-    if (status === 'suspended' && (await asideOf(client, id)).length > 0) return { status: 'interrupted' }
-
-    const aside = newAside(id)
+    const practice = (await practiceWithCode(client, slug)) ?? known
+    if (await markOf(client, practice)) return { status: 'interrupted' }
+    const { id, schema, role, status } = practice
+    await begin(client, practice, 'restore')
     try {
-      await setStatus(client, id, 'suspended')
       log.info({ practice: slug, settleMs }, 'practice switched off; waiting until every request has ended')
       await setTimeout(settleMs, undefined, { signal })
-      if (await hasSchema(client, schema)) {
-        await renameSchema(client, schema, aside)
-        log.info({ practice: slug, schema: aside }, 'what the practice held is put aside')
-      }
+      const aside = newAside(id)
+      await renameSchema(client, schema, aside)
+      log.info({ practice: slug, schema: aside }, 'what the practice held is put aside')
       await restoreDump(client, options, { path: join(folder, dump.file), schema, rows: dump.rows, decrypter })
       const run = await migratePractice(client, { slug, schema, role }, { practiceFolder, log })
       if (run.status === 'failed') throw rootCause(run.error)
@@ -190,72 +275,69 @@ export async function restorePractice(
         [id],
       )
       signal?.throwIfAborted()
-      await setStatus(client, id, 'active')
-      const newerLogins = newer.rows.map((member) => member.id)
-      return { status: 'restored', putAside: await asideOf(client, id), newerLogins }
-    } catch (error) {
-      // On a connection of its own: the one at hand may be what failed.
-      await withWorkplace(url, async (fresh) => {
-        if (await hasSchema(fresh, aside)) {
-          await fresh.query(`drop schema if exists ${pg.escapeIdentifier(schema)} cascade`)
-          await renameSchema(fresh, aside, schema)
-        }
-        await setStatus(fresh, id, status)
-        log.info({ practice: slug, status }, 'the practice is as it was')
-      }).catch((failure: unknown) => {
-        log.error({ practice: slug, err: scrubError(failure) }, 'IT COULD NOT BE PUT BACK: run restore --put-back')
+      await inTransaction(client, async () => {
+        await unmark(client, aside)
+        await unmark(client, schema)
+        await setStatus(client, id, status)
       })
-      throw scrubError(error)
+      const newerLogins = newer.rows.map((member) => member.id)
+      return { status: 'restored', atWork: status === 'active', putAside: await asideOf(client, id), newerLogins }
+    } catch (error) {
+      return await undoAfter(error, practice, options)
     }
   })
 }
 
 export type PutBack =
-  | { status: 'put-back'; from: string | undefined; putAside: string[] }
+  /** `interrupted`: what was put back is from before a restore, or a put-back, that was cut off. */
+  | { status: 'put-back'; interrupted: boolean; putAside: string[] }
   | { status: 'not-registered' }
-  /** Nothing was put aside, and the practice has no schema either: only a backup can bring it back. */
-  | { status: 'nothing-there' }
+  /** No restore of it was cut off, and none left anything aside. */
+  | { status: 'nothing-aside' }
   | { status: 'lock-held' }
 
 /**
- * Bring back what the last restore of a practice put aside, and put aside what is there now: after a restore that was cut
- * off before it could undo itself, or one that turned out to be a mistake. Nothing is dropped. Cut off before it put
- * anything aside, the practice is only switched on again.
+ * Bring a practice back to before a restore: one that was cut off before it could undo itself, or, when none was, the
+ * last one, which turned out to be a mistake. For a mistake what is there now is put aside in its turn, nothing is
+ * dropped, and a failure is undone as a restore's is.
  */
-export async function putBack({
-  url,
-  practice: slug,
-  settleMs = SETTLE_MS,
-  log,
-}: Pick<RestoreOptions, 'url' | 'log'> & { practice: string; settleMs?: number }): Promise<PutBack> {
+export async function putBack(
+  options: Pick<RestoreOptions, 'url' | 'log' | 'signal'> & { practice: string; settleMs?: number },
+): Promise<PutBack> {
+  const { url, practice: slug, settleMs = SETTLE_MS, log, signal } = options
   return withWorkplace(url, async (client) => {
     if (!(await takeMigrateLock(client))) return { status: 'lock-held' }
     const practice = await practiceWithCode(client, slug)
     if (!practice) return { status: 'not-registered' }
-    const { id, schema, role } = practice
-    const [last] = await asideOf(client, id)
-    const present = await hasSchema(client, schema)
-    if (!last && !present) return { status: 'nothing-there' }
-    if (last) {
-      if (practice.status !== 'suspended') {
-        await setStatus(client, id, 'suspended')
-        await setTimeout(settleMs)
-      }
-      // Both names change or neither does.
-      await client.query('begin')
-      if (present) await renameSchema(client, schema, newAside(id))
-      await renameSchema(client, last, schema)
-      await client.query('commit')
-      // A deploy may have passed it by meanwhile.
-      const run = await migratePractice(
-        client,
-        { slug, schema, role },
-        { practiceFolder: PRACTICE_MIGRATIONS_FOLDER, log },
-      )
-      if (run.status === 'failed') throw rootCause(run.error)
+    const { id, schema, role, status } = practice
+    if (await undo(client, practice)) {
+      return { status: 'put-back', interrupted: true, putAside: await asideOf(client, id) }
     }
-    await setStatus(client, id, 'active')
-    return { status: 'put-back', from: last, putAside: await asideOf(client, id) }
+    const [last] = await asideOf(client, id)
+    if (!last) return { status: 'nothing-aside' }
+
+    await begin(client, practice, 'put-back')
+    try {
+      log.info({ practice: slug, settleMs }, 'practice switched off; waiting until every request has ended')
+      await setTimeout(settleMs, undefined, { signal })
+      const aside = newAside(id)
+      await inTransaction(client, async () => {
+        await renameSchema(client, schema, aside)
+        await renameSchema(client, last, schema)
+      })
+      // A deploy may have passed it by meanwhile.
+      const folder = { practiceFolder: PRACTICE_MIGRATIONS_FOLDER, log }
+      const run = await migratePractice(client, { slug, schema, role }, folder)
+      if (run.status === 'failed') throw rootCause(run.error)
+      signal?.throwIfAborted()
+      await inTransaction(client, async () => {
+        await unmark(client, aside)
+        await setStatus(client, id, status)
+      })
+      return { status: 'put-back', interrupted: false, putAside: await asideOf(client, id) }
+    } catch (error) {
+      return await undoAfter(error, practice, options)
+    }
   })
 }
 
