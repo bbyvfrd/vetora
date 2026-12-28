@@ -1,4 +1,4 @@
-import { useSuspenseQuery } from '@tanstack/react-query'
+import { useQueryClient, useSuspenseQuery } from '@tanstack/react-query'
 import {
   createFileRoute,
   type ErrorComponentProps,
@@ -14,6 +14,7 @@ import { type MouseEvent, useCallback, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLocationOf } from '../api/practice'
 import logo from '../assets/vetora-logo-horizontal-reversed.svg'
+import { startKeeping } from '../drafts'
 import { setLanguage } from '../i18n'
 import { leftAlone, rememberPlace, useIdleLock, useOtherTabs } from '../idle-lock'
 import { PageFailed } from '../pages/PageFailed'
@@ -33,6 +34,7 @@ export const Route = createFileRoute('/_app')({
       rememberPlace(me.id, location.href)
       throw redirect({ to: '/locked' })
     }
+    startKeeping()
   },
   component: AppLayout,
   errorComponent: FrameFailed,
@@ -89,6 +91,7 @@ function AppLayout() {
   }, [i18n.language, me.language])
 
   const router = useRouter()
+  const queryClient = useQueryClient()
   const toLock = useCallback(
     (heard?: true) => {
       rememberPlace(me.id, router.state.location.href)
@@ -102,8 +105,10 @@ function AppLayout() {
     useCallback(
       (state) => {
         if (state === 'locked') toLock(true)
+        // This page's person signed out in another tab: nothing of theirs stays on the screen here either.
+        if (state === 'signedOut') void navigate({ to: '/sign-in', replace: true }).then(() => queryClient.clear())
       },
-      [toLock],
+      [toLock, navigate, queryClient],
     ),
   )
 

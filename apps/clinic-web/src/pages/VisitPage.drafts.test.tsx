@@ -4,7 +4,15 @@ import type { Visit, VisitNote } from '@vetora/contracts'
 import { languages } from '@vetora/i18n'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
-import { forgetDraftsOf, type KeptDraft, keepDraft, keepDraftAtOnce, keptDraft } from '../drafts'
+import {
+  forgetDraft,
+  forgetDraftsOf,
+  type KeptDraft,
+  keepDraft,
+  keepDraftAtOnce,
+  keptDraft,
+  startKeeping,
+} from '../drafts'
 import { setLanguage } from '../i18n'
 import { type Answer, axeOptions, meOf, problemAnswer, renderApp, stubApi, violationsOf } from '../test-support'
 
@@ -490,6 +498,40 @@ describe('the draft note survives a dropped connection (#24, seam 3)', () => {
     expect(written).toHaveLength(1)
     await forgetDraftsOf(me.id)
     expect(Object.values({ ...localStorage }).join()).not.toContain('Unsaved')
+  })
+
+  it('a delete the page did not outlive still counts: typing that was undone is not offered', async () => {
+    const oops = kept(me.id, visitId, { treatment: 'One oops' })
+    await keepDraft(oops)
+    const before = { ...localStorage }
+    const deleted = forgetDraft(me.id, visitId)
+    const atOnce = { ...localStorage }
+    await deleted
+    expect({ ...localStorage }).toEqual(before)
+
+    // As if the page had ended there: IndexedDB still holds the text, and local storage what was said at once.
+    await keepDraft(oops)
+    for (const [key, value] of Object.entries(atOnce)) localStorage.setItem(key, value)
+    expect(await keptDraft(me.id, visitId)).toBeUndefined()
+  })
+
+  it('signing out in another tab leaves this page and keeps none of its text', async () => {
+    stubServer(undefined)
+    const { words, router } = await openVisit()
+    typeInto(sectionField(words.sections[4]), 'Unsaved')
+    // What the other tab does.
+    await forgetDraftsOf(me.id)
+    act(() => {
+      window.dispatchEvent(new StorageEvent('storage', { key: 'vetora.lock', newValue: 'signedOut 1' }))
+    })
+    await waitFor(() => expect(router.state.location.pathname).toBe('/sign-in'))
+    expect(Object.values({ ...localStorage }).join()).not.toContain('Unsaved')
+    expect(await keptDraft(me.id, visitId)).toBeUndefined()
+
+    // Signed in again, the same person's text is kept as before.
+    startKeeping()
+    await keepDraft(kept(me.id, visitId, { treatment: 'Again' }))
+    expect((await keptDraft(me.id, visitId))?.note.treatment).toBe('Again')
   })
 
   it('a kept copy equal to the saved note is deleted without a word', async () => {

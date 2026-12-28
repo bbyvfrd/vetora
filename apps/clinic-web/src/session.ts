@@ -3,7 +3,7 @@ import type { Me } from '@vetora/contracts'
 import { api } from './api/client'
 import { titleOf } from './api/refusals'
 import { forgetDraftsOf } from './drafts'
-import { noteActivity } from './idle-lock'
+import { noteActivity, tellTabs } from './idle-lock'
 
 /**
  * Who is signed in, and signing in and out (spec #18, "Web app"): `/api/me` is the app's first call after sign in and
@@ -130,9 +130,10 @@ export async function endSession(): Promise<void> {
 /**
  * End the session; the page goes to the sign in page whatever the answer, since the session is no use either way.
  * Every draft note this person kept on this computer goes with it (#24): the next person at the desk never sees them.
- * A session that ends on its own keeps them, for the same person's next sign in.
+ * A session that ends on its own keeps them, for the same person's next sign in. The other tabs leave their pages too.
  */
 export async function signOut(personId: string): Promise<void> {
   await forgetDraftsOf(personId)
   await endSession()
+  tellTabs('signedOut')
 }

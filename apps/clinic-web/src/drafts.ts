@@ -77,27 +77,58 @@ function inStore(mode: IDBTransactionMode, work: (store: IDBObjectStore) => IDBR
   return done
 }
 
+/** Holds the person who signed out here, until somebody's signed in page opens again. */
+const signedOutKey = 'vetora.signedOut'
+
+/** Whether this person signed out, perhaps in another tab, whose page may still be closing: nothing of theirs is kept. */
+function hasSignedOut(personId: string): boolean {
+  try {
+    return localStorage.getItem(signedOutKey) === personId
+  } catch {
+    return false
+  }
+}
+
+/** Somebody is signed in: what they type is kept again. */
+export function startKeeping(): void {
+  try {
+    localStorage.removeItem(signedOutKey)
+  } catch {
+    // no storage: as inStore()
+  }
+}
+
 /** Keep `draft` on this computer, over any earlier copy of the same person and visit. */
 export async function keepDraft(draft: KeptDraft): Promise<void> {
+  if (hasSignedOut(draft.personId)) return
   await inStore('readwrite', (store) => store.put(draft))
 }
 
 const lastWordsOf = (personId: string) => `vetora.draft.${personId}.`
 const lastWordsKey = (personId: string, visitId: string) => `${lastWordsOf(personId)}${visitId}`
 
+/** What a page last said of a visit's copy: the copy itself, or that there is none any more. */
+type LastWords = KeptDraft | { note: null; keptAt: string }
+
+function sayLast(personId: string, visitId: string, words: LastWords): string {
+  const said = JSON.stringify(words)
+  try {
+    localStorage.setItem(lastWordsKey(personId, visitId), said)
+  } catch {
+    // no storage: as inStore()
+  }
+  return said
+}
+
 /**
  * Keep `draft` as the page ends: a write to IndexedDB may not outlive it, and an older copy would then be offered over
  * the text that was typed last. Local storage is written before this returns; keptDraft() takes the newer of the two.
  */
 export function keepDraftAtOnce(draft: KeptDraft): void {
-  try {
-    localStorage.setItem(lastWordsKey(draft.personId, draft.visitId), JSON.stringify(draft))
-  } catch {
-    // no storage: as inStore()
-  }
+  if (!hasSignedOut(draft.personId)) sayLast(draft.personId, draft.visitId, draft)
 }
 
-function lastWords(personId: string, visitId: string): KeptDraft | undefined {
+function lastWords(personId: string, visitId: string): LastWords | undefined {
   try {
     return JSON.parse(localStorage.getItem(lastWordsKey(personId, visitId)) ?? 'null') ?? undefined
   } catch {
@@ -105,31 +136,37 @@ function lastWords(personId: string, visitId: string): KeptDraft | undefined {
   }
 }
 
-/** Delete what keepDraftAtOnce() wrote under the keys that start so. */
-function forgetLastWords(start: string): void {
+/** The copy this person kept of this visit's note, if any. */
+export async function keptDraft(personId: string, visitId: string): Promise<KeptDraft | undefined> {
+  const kept = (await inStore('readonly', (store) => store.get([personId, visitId]))) as KeptDraft | undefined
+  const last = lastWords(personId, visitId)
+  if (!last || (kept && kept.keptAt > last.keptAt)) return kept
+  return last.note ? last : undefined
+}
+
+/**
+ * Delete this person's copy of this visit's note. The delete may not outlive the page either, so local storage says at
+ * once that there is none, until it is done.
+ */
+export async function forgetDraft(personId: string, visitId: string): Promise<void> {
+  const said = sayLast(personId, visitId, { note: null, keptAt: new Date().toISOString() })
+  await inStore('readwrite', (store) => store.delete([personId, visitId]))
   try {
-    for (const key of Object.keys(localStorage)) if (key.startsWith(start)) localStorage.removeItem(key)
+    const key = lastWordsKey(personId, visitId)
+    if (localStorage.getItem(key) === said) localStorage.removeItem(key)
   } catch {
     // no storage: as inStore()
   }
 }
 
-/** The copy this person kept of this visit's note, if any. */
-export async function keptDraft(personId: string, visitId: string): Promise<KeptDraft | undefined> {
-  const kept = (await inStore('readonly', (store) => store.get([personId, visitId]))) as KeptDraft | undefined
-  const last = lastWords(personId, visitId)
-  return last && (!kept || last.keptAt >= kept.keptAt) ? last : kept
-}
-
-/** Delete this person's copy of this visit's note. */
-export async function forgetDraft(personId: string, visitId: string): Promise<void> {
-  forgetLastWords(lastWordsKey(personId, visitId))
-  await inStore('readwrite', (store) => store.delete([personId, visitId]))
-}
-
-/** Delete every copy this person kept, at sign out. */
+/** Delete every copy this person kept, at sign out, and keep none until startKeeping(). */
 export async function forgetDraftsOf(personId: string): Promise<void> {
-  forgetLastWords(lastWordsOf(personId))
+  try {
+    localStorage.setItem(signedOutKey, personId)
+    for (const key of Object.keys(localStorage)) if (key.startsWith(lastWordsOf(personId))) localStorage.removeItem(key)
+  } catch {
+    // no storage: as inStore()
+  }
   // Every key [personId, visitId] lies between [personId] and [personId, []]: an array sorts after any string.
   await inStore('readwrite', (store) => store.delete(IDBKeyRange.bound([personId], [personId, []])))
 }
