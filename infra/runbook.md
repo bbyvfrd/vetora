@@ -22,6 +22,7 @@ api() { kamal app exec -c apps/api/config/deploy.yml -d staging "$@"; }
 | The uptime check says down | `kamal app details` and `kamal app logs` of the API (`-c apps/api/config/deploy.yml`); DigitalOcean's status page; the database's page | An API that does not start names what is missing in its log. A bad deploy: `kamal rollback <version>`. The database is away: wait for the standby, or restore everything below |
 | An error in Sentry | The request id in it: `kamal app logs --grep <id>` | A practice is `500` for everyone after a deploy: `api 'node apps/api/dist/migrate.js'` |
 | `nightly-backup` missed or failed | `kamal app logs --roles backup` | It tries again every quarter of an hour, so look first whether it has made up for it: `api --roles backup 'node apps/api/dist/restore.js --list'`. Not running: `kamal app boot --roles backup` |
+| "a practice is not in the backup" | The schema it names, and what it says. Was a restore of that clinic cut off? | The others have their backup. Bring the clinic back (below), then `api --roles backup 'node apps/api/dist/backup.js --now'`. Until then its newest backup is an earlier one, and those are deleted after 30 days |
 | "files could not be copied into the backup" | The same log | The dumps are there; the files are copied the next night. Two nights in a row: is the files' bucket there, and its key? |
 | Memory or disk over 80 percent | `docker stats` and `df -h` on the droplet; `kamal prune all` frees old images | The renderer is the largest; the droplet can be resized |
 | The certificate expires | kamal-proxy renews by itself: `kamal proxy logs` | Port 80 has to be open, and the host has to point here |
@@ -57,7 +58,7 @@ api --interactive --roles backup 'node apps/api/dist/restore.js --files --practi
 **Everything**, when the database is lost:
 
 1. A new cluster beside the lost one: `export DB_CLUSTER=vetora-staging-db-2`, then `infra/digitalocean.sh database`, `roles` and `firewall`. Put its URLs into the secrets and deploy (`kamal deploy`). The API answers 503 until the next step, and the backup role makes no backup of a database without a clinic.
-2. `api --interactive --roles backup 'node apps/api/dist/restore.js --from latest --everything'`. It goes into an empty database only; if somebody ran `migrate` there first, or this was cut off half way, drop the schemas `control`, `ext` and every `p_…` in it, and begin again. A clinic that was being set up that night is finished by running `provision-practice` for it again.
+2. `api --interactive --roles backup 'node apps/api/dist/restore.js --from latest --everything'`. It goes into an empty database only; if somebody ran `migrate` there first, or this was cut off half way, drop the schemas `control`, `ext` and every `p_…` in it, and begin again. A clinic that was being set up that night is finished by running `provision-practice` for it again. A clinic it calls empty was not in that backup: restore it from an earlier one, before anybody works in it.
 3. When the bucket of files is lost too: move `infra/.state/staging.files-key` away, run `infra/digitalocean.sh files`, put the new key into the secrets, deploy, and then `restore.js --files`.
 4. Everyone signs in again, with the password they had.
 

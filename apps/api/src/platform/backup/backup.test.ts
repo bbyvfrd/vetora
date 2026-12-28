@@ -466,7 +466,9 @@ describe.skipIf(!databaseTestsEnabled())('backups and restores', () => {
       expect(await statusOf(alfa)).toBe('suspended')
       await admin.query(`update control.practice set status = 'active' where id = $1`, [alfa.practiceId])
       expect(await nameOfAlfa()).not.toBe('The real one')
-      await dropped(['gone', ...(await schemasLike('before%'))])
+      // Nothing was there to put aside.
+      expect(await schemasLike('before%')).toEqual([])
+      await dropped(['gone'])
     })
 
     it('is brought up to the migrations and the grants of the code when the backup is older', async () => {
@@ -648,9 +650,46 @@ describe.skipIf(!databaseTestsEnabled())('backups and restores', () => {
       const manifest = await vault().manifest(backupName(at))
       if (!manifest) throw new Error('no manifest')
       const everything = { vault: vault(), name: backupName(at), manifest, identity, url: urls.migrator, log }
-      expect(await restoreEverything(everything)).toEqual({ status: 'restored', practices: 2 })
+      expect(await restoreEverything(everything)).toEqual({
+        status: 'restored',
+        practices: 2,
+        empty: [],
+        switchedOff: [],
+      })
       expect((await provision(TEST_PASSWORD)).status).toBe('provisioned')
     }, 60_000)
+
+    it('leaves out a clinic that cannot be read, so the others have their backup, and says so again when it is restored', async () => {
+      // A restore of the one was cut off with its records aside; that of the other while it waited.
+      await admin.query(`alter schema "${alfa.schema}" rename to "gone"`)
+      await admin.query(`comment on schema "${beta.schema}" is 'vetora:restore:active'`)
+      await admin.query(`update control.practice set status = 'suspended' where slug = any($1)`, [
+        [alfa.slug, beta.slug],
+      ])
+      const at = new Date('2027-02-03T22:00:00Z')
+      const name = backupName(at)
+      expect(await make(at)).toMatchObject({ status: 'made', unreadable: [alfa.schema] })
+      expect(stored(`/backups/${name}/manifest.json`)).toBeDefined()
+      expect(paths('/backups/monthly/2027-02')).toEqual([])
+      await dropped(['gone'])
+
+      await resetTestDatabase()
+      const manifest = await vault().manifest(name)
+      if (!manifest) throw new Error('no manifest')
+      expect(
+        await restoreEverything({ vault: vault(), name, manifest, identity, url: urls.migrator, log }),
+      ).toMatchObject({ status: 'restored', empty: [alfa.slug], switchedOff: [alfa.slug] })
+      expect(await statusOf(beta)).toBe('active')
+    }, 60_000)
+
+    it('makes no backup when not one clinic can be read', async () => {
+      const schemas = (await admin.query('select schema_name as name from control.practice')).rows
+      for (const { name } of schemas) await admin.query(`alter schema "${name}" rename to "x${name}"`)
+      const puts = storage.puts
+      await expect(make(new Date('2027-02-04T22:00:00Z'))).rejects.toThrow()
+      expect(storage.puts).toBe(puts)
+      await dropped(schemas.map(({ name }) => `x${name}`))
+    })
 
     it('makes nothing of a database without a clinic, which would look like the newest backup', async () => {
       await resetTestDatabase()

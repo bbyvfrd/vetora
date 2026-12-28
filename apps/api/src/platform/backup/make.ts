@@ -42,7 +42,15 @@ export type MakeOptions = {
 }
 
 export type Made =
-  | { status: 'made'; name: string; practices: number; bytes: number; files: number }
+  | {
+      status: 'made'
+      name: string
+      practices: number
+      /** Schemas of the practices that could not be dumped: this backup lacks them. */
+      unreadable: string[]
+      bytes: number
+      files: number
+    }
   /** Another process makes one, or a migration, a new clinic or a restore is under way. */
   | { status: 'busy' }
   /** The database has no clinic: a new one, or one that lost them. Nothing is stored, so nothing looks like a backup. */
@@ -104,15 +112,17 @@ async function make(client: pg.Client, { config, files, at, version, log }: Make
   const vaults = config.destinations.map(openVault)
   const folder = await mkdtemp(join(tmpdir(), 'vetora-backup-'))
   try {
-    const dumped = await dumpAll(client, config, folder, log)
+    const { unreadable, ...dumped } = await dumpAll(client, config, folder, log)
     await client.query('select pg_advisory_unlock_shared($1)', [MIGRATE_LOCK_KEY])
     const manifest: Manifest = { takenAt: new Date().toISOString(), version, ...dumped }
+    // The month's is the first that has every practice.
+    const names = unreadable.length > 0 ? [name] : [name, monthlyName(at)]
     const failures: unknown[] = []
     let copied = 0
     for (const vault of vaults) {
       // One that fails keeps none of the others from theirs: that is what the second is for.
       try {
-        await store(vault, folder, [name, monthlyName(at)], manifest, log)
+        await store(vault, folder, names, manifest, log)
         copied += await copyFiles(openVault(files), vault, config.BACKUP_RECIPIENT, log)
       } catch (error) {
         failures.push(error)
@@ -122,7 +132,7 @@ async function make(client: pg.Client, { config, files, at, version, log }: Make
     if (failures.length > 0) throw failures[0]
     const dumps = [manifest.foundation, ...manifest.practices]
     const bytes = dumps.reduce((sum, dump) => sum + dump.bytes, 0)
-    return { status: 'made', name, practices: manifest.practices.length, bytes, files: copied }
+    return { status: 'made', name, practices: manifest.practices.length, unreadable, bytes, files: copied }
   } finally {
     await rm(folder, { recursive: true, force: true })
   }
@@ -142,7 +152,10 @@ async function store(vault: Vault, folder: string, names: string[], manifest: Ma
   }
 }
 
-/** Dump the foundation and every practice into the folder, all as one snapshot sees them, and count their rows. */
+/**
+ * Dump the foundation and every practice into the folder, all as one snapshot sees them, and count their rows. A practice
+ * that cannot be read, such as one whose restore was cut off, is reported and left out: the others get their backup.
+ */
 async function dumpAll(client: pg.Client, config: BackupConfig, folder: string, log: Logger) {
   await client.query('begin isolation level repeatable read read only')
   const exported = await client.query<{ snapshot: string }>('select pg_export_snapshot() as snapshot')
@@ -162,23 +175,35 @@ async function dumpAll(client: pg.Client, config: BackupConfig, folder: string, 
     ...EXTENSIONS.map((extension) => `--extension=${extension}`),
   ])
   const practices: PracticeDump[] = []
+  const unreadable: string[] = []
+  let last: unknown
   for (const { id: practiceId, slug, schema, role } of await practicesOf(client)) {
-    const newest = await client.query<{ name: string }>(
-      `select name from ${pg.escapeIdentifier(schema)}.${MIGRATIONS_TABLE} order by id desc limit 1`,
-    )
-    practices.push({
-      practiceId,
-      slug,
-      schema,
-      role,
-      migration: newest.rows[0]?.name ?? '',
-      // Quoted: pg_dump reads a bare name as a pattern.
-      ...(await dump(`${schema}.age`, schema, [`--schema=${pg.escapeIdentifier(schema)}`])),
-    })
+    await client.query('savepoint practice')
+    try {
+      const newest = await client.query<{ name: string }>(
+        `select name from ${pg.escapeIdentifier(schema)}.${MIGRATIONS_TABLE} order by id desc limit 1`,
+      )
+      practices.push({
+        practiceId,
+        slug,
+        schema,
+        role,
+        migration: newest.rows[0]?.name ?? '',
+        // Quoted: pg_dump reads a bare name as a pattern.
+        ...(await dump(`${schema}.age`, schema, [`--schema=${pg.escapeIdentifier(schema)}`])),
+      })
+    } catch (error) {
+      last = error
+      await client.query('rollback to savepoint practice')
+      reportError('a practice is not in the backup', error, { schema }, log)
+      unreadable.push(schema)
+    }
   }
+  // Not one of them: what is wrong is not a practice, and nothing is to look like a backup.
+  if (practices.length === 0) throw last
   const roles = await client.query<{ role: string }>('select role_name as role from control.practice order by role')
   await client.query('commit')
-  return { foundation, roles: roles.rows.map(({ role }) => role), practices }
+  return { foundation, roles: roles.rows.map(({ role }) => role), practices, unreadable }
 }
 
 /** Files that fail one after the other before the storage, not the files, is taken to be what is wrong. */

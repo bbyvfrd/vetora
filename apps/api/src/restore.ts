@@ -229,6 +229,16 @@ async function bringEverything(source: BackupSource, url: string): Promise<numbe
   switch (outcome.status) {
     case 'restored':
       log.info({ practices: outcome.practices }, 'the database is as the backup has it; everyone signs in anew')
+      if (outcome.switchedOff.length > 0) {
+        log.warn({ practices: outcome.switchedOff }, 'these practices are switched off, as they were at the backup')
+      }
+      if (outcome.empty.length > 0) {
+        log.error(
+          { practices: outcome.empty },
+          'THESE PRACTICES ARE EMPTY: restore each of them from an earlier backup',
+        )
+        return 1
+      }
       return 0
     case 'not-empty':
       log.fatal('the database is not empty: --everything goes into one that has the base roles and nothing else')

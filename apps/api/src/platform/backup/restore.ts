@@ -170,6 +170,21 @@ async function unmark(client: pg.Client, schema: string): Promise<void> {
   await client.query(`comment on schema ${pg.escapeIdentifier(schema)} is null`)
 }
 
+/**
+ * End what was begun on a schema that is kept: its mark goes. An empty one goes with it: begin() made it, in the place
+ * of one that was gone.
+ */
+async function settle(client: pg.Client, schema: string): Promise<void> {
+  const { rows } = await client.query<{ empty: boolean }>(
+    `select not exists (
+       select from pg_depend where refclassid = 'pg_namespace'::regclass and refobjid = to_regnamespace($1)
+     ) as empty`,
+    [pg.escapeIdentifier(schema)],
+  )
+  if (rows[0]?.empty) await client.query(`drop schema ${pg.escapeIdentifier(schema)}`)
+  else await unmark(client, schema)
+}
+
 /** The mark on one of a practice's schemas, when something was begun and has not ended. */
 async function markOf(client: pg.Client, { id, schema }: Practice) {
   const { rows } = await client.query<{ name: string; mark: string }>(
@@ -199,7 +214,7 @@ async function undo(client: pg.Client, practice: Practice): Promise<boolean> {
       }
       await renameSchema(client, marked.schema, schema)
     }
-    await unmark(client, schema)
+    await settle(client, schema)
     await setStatus(client, id, marked.status)
   })
   return true
@@ -276,7 +291,7 @@ export async function restorePractice(
       )
       signal?.throwIfAborted()
       await inTransaction(client, async () => {
-        await unmark(client, aside)
+        await settle(client, aside)
         await unmark(client, schema)
         await setStatus(client, id, status)
       })
@@ -342,7 +357,14 @@ export async function putBack(
 }
 
 export type EverythingRestored =
-  | { status: 'restored'; practices: number }
+  | {
+      status: 'restored'
+      practices: number
+      /** Codes of the practices that the backup lacks (make.ts reported it): nothing is in them. */
+      empty: string[]
+      /** Codes of the practices that are switched off, as they were at the backup. */
+      switchedOff: string[]
+    }
   /** The database holds something already: nothing was touched. */
   | { status: 'not-empty' }
   | { status: 'lock-held' }
@@ -368,21 +390,33 @@ export async function restoreEverything(options: RestoreOptions): Promise<Everyt
       for (const { file, schema, rows } of all) {
         await restoreDump(client, options, { path: join(folder, file), schema, rows, decrypter })
       }
-      // A practice that was being provisioned is in the registry and in no dump: provision-practice, run again, fills it.
-      const unfinished = await client.query<{ schema: string }>(
-        "select schema_name as schema from control.practice where status = 'provisioning'",
+      const registered = await client.query<Practice>(
+        'select id, slug, schema_name as schema, role_name as role, status from control.practice order by slug',
       )
-      for (const { schema } of unfinished.rows) {
+      const dumped = new Set(practices.map(({ practiceId }) => practiceId))
+      const undumped = registered.rows.filter(({ id }) => !dumped.has(id))
+      for (const { schema } of undumped) {
         begun.push(schema)
         await client.query(`create schema ${pg.escapeIdentifier(schema)}`)
       }
+      // One whose restore was under way as the backup was made: that ended with the database it was in.
+      for (const practice of registered.rows) await undo(client, practice)
       // A session signed out or taken away since the backup would be alive again: everyone signs in anew.
       await client.query('delete from control.session')
       await client.query('select pg_advisory_unlock($1)', [MIGRATE_LOCK_KEY])
       const run = await migrate({ url, log })
       if (run.status === 'failed') throw rootCause(run.error)
       if (run.status === 'lock-held') log.warn('somebody else migrates: run migrate once more when that has ended')
-      return { status: 'restored', practices: practices.length }
+      const off = await client.query<{ slug: string }>(
+        "select slug from control.practice where status = 'suspended' order by slug",
+      )
+      return {
+        status: 'restored',
+        practices: practices.length,
+        // One that was being provisioned is in no dump either: provision-practice, run again, fills it.
+        empty: undumped.flatMap(({ slug, status }) => (status === 'provisioning' ? [] : [slug])),
+        switchedOff: off.rows.map(({ slug }) => slug),
+      }
     } catch (error) {
       await withWorkplace(url, async (fresh) => {
         for (const schema of [...schemas, ...begun]) {

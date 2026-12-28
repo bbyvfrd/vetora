@@ -12,7 +12,7 @@ import { reportError, reportsSent } from './platform/reports.js'
  * failed, is made up for. On a server it is the `backup` role of the Kamal config; `backup --now` makes one at once, for
  * the moment before something risky, and ends: `kamal app exec --roles backup 'node apps/api/dist/backup.js --now'`.
  *
- * Exit codes of `--now`: 0 the backup is made, 1 it is not everywhere, 2 another one, a migration or a restore is under way.
+ * Exit codes of `--now`: 0 the backup is made, 1 it is not everywhere or lacks a practice, 2 another one, a migration or a restore is under way.
  */
 const log = baseLog.child({ command: 'backup' })
 
@@ -34,7 +34,7 @@ async function make({ config, files }: Configs, at: Date): Promise<number> {
     }
     const { status, ...made } = outcome
     log.info(made, 'backup made')
-    return 0
+    return made.unreadable.length > 0 ? 1 : 0
   } catch (error) {
     reportError('the backup was not made', error, { backup: backupName(at) }, log)
     return 1
