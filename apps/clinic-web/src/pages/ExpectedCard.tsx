@@ -8,10 +8,16 @@ import { fullName, nameIn } from '../names'
 import { wallClock } from '../time'
 import { LoadProblem } from './load-problem'
 import { useToday } from './now'
+import { names } from './stacked'
 import { TurnProblem, useCheckIn, useStartVisit } from './turns'
 
-/** Layout glue: the name in line with what stands under it. */
-const flush: CSSProperties = { marginInlineStart: 'calc(-1 * var(--space-2))' }
+/** Layout glue: the name in line with what stands under it, and a long one on several lines. */
+const flush: CSSProperties = {
+  marginInlineStart: 'calc(-1 * var(--space-2))',
+  height: 'auto',
+  textAlign: 'start',
+  whiteSpace: 'normal',
+}
 
 /**
  * The day's appointments nobody has arrived for yet (#81; spec #79, stories 7 and 11), by time, late ones first of all:
