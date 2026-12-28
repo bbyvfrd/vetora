@@ -1,6 +1,7 @@
 import { FILE_LINK_SECONDS } from '@vetora/contracts'
-import { AwsClient } from 'aws4fetch'
+import { type Bucket, openBucket } from './bucket.js'
 import { loadConfig } from './config.js'
+import { reportError } from './reports.js'
 import { practiceContext } from './request-context.js'
 
 /**
@@ -17,17 +18,10 @@ const STORE_WITHIN_MS = 20_000
 /** Far longer than half a megabyte takes; a page waits for it. */
 const READ_WITHIN_MS = 5_000
 
-let client: AwsClient | undefined
-function storage() {
-  const { S3_ENDPOINT, S3_REGION, S3_BUCKET, S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY } = loadConfig()
-  client ??= new AwsClient({
-    accessKeyId: S3_ACCESS_KEY_ID,
-    secretAccessKey: S3_SECRET_ACCESS_KEY,
-    region: S3_REGION,
-    service: 's3',
-    retries: 0,
-  })
-  return { client, at: (key: string) => new URL(`${S3_ENDPOINT.replace(/\/$/, '')}/${S3_BUCKET}/${key}`) }
+let files: Bucket | undefined
+function storage(): Bucket {
+  files ??= openBucket(loadConfig())
+  return files
 }
 
 /** The hash of some bytes, as the storage checks it and a row keeps it. */
@@ -60,11 +54,9 @@ export async function storeObject(
   })
   await answer?.body?.cancel()
   if (answer?.ok) return
-  practiceContext().log.error(
-    { status: answer?.status, cause: failure instanceof Error ? failure.name : undefined },
-    'a file could not be stored',
-  )
-  throw new StorageUnavailable('the object storage did not take the file')
+  const unavailable = new StorageUnavailable('the object storage did not take the file', { cause: failure })
+  reportError('a file could not be stored', unavailable, { status: answer?.status }, practiceContext().log)
+  throw unavailable
 }
 
 /** The bytes of an object, for what the API hands on itself (a logo on a document). */
@@ -80,11 +72,9 @@ export async function readObject(key: string): Promise<Uint8Array<ArrayBuffer>> 
       return undefined
     })
   if (answer?.status === 200) return answer.bytes
-  practiceContext().log.error(
-    { status: answer?.status, cause: failure instanceof Error ? failure.name : undefined },
-    'a file could not be read',
-  )
-  throw new StorageUnavailable('the object storage did not give the file')
+  const unavailable = new StorageUnavailable('the object storage did not give the file', { cause: failure })
+  reportError('a file could not be read', unavailable, { status: answer?.status }, practiceContext().log)
+  throw unavailable
 }
 
 /** A link that shows the object in the browser and stops working after five minutes; no copy stays on the computer. */

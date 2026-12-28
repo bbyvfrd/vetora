@@ -28,13 +28,23 @@ export class Locked extends Error {
   }
 }
 
+/** `/api/me` could not be read: no connection, or an API that does not answer. The API's own trouble is reported there. */
+export class Unanswered extends Error {
+  constructor(options?: ErrorOptions) {
+    super('/api/me was not answered', options)
+    this.name = 'Unanswered'
+  }
+}
+
 export const meQuery = queryOptions({
   queryKey: ['me'] as const,
   queryFn: async (): Promise<Me> => {
-    const { data, response } = await api.GET('/api/me')
+    const { data, response } = await api.GET('/api/me').catch((cause: unknown) => {
+      throw new Unanswered({ cause })
+    })
     if (response.status === 401) throw new SignedOut()
     if (response.status === 423) throw new Locked()
-    if (!data) throw new Error(`/api/me answered ${response.status}`)
+    if (!data) throw new Unanswered()
     return data
   },
   // Asked again when the window regains focus after this long, which also finds a session that has ended.

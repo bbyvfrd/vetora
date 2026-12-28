@@ -1,6 +1,7 @@
 import type { QueryClient } from '@tanstack/react-query'
 import { createRouter, type RouterHistory } from '@tanstack/react-router'
 import { whenLocked, whenRefused, whenUnauthorized } from './api/client'
+import { PageFailed } from './pages/PageFailed'
 import { routeTree } from './routeTree.gen'
 import { meQuery } from './session'
 
@@ -13,7 +14,12 @@ import { meQuery } from './session'
  * manager changed the person's roles while they worked: who they are is asked again, and a page no longer theirs left.
  */
 export function createAppRouter(queryClient: QueryClient, history?: RouterHistory) {
-  const router = createRouter({ routeTree, context: { queryClient }, ...(history ? { history } : {}) })
+  const router = createRouter({
+    routeTree,
+    context: { queryClient },
+    defaultErrorComponent: PageFailed,
+    ...(history ? { history } : {}),
+  })
   whenUnauthorized(() => {
     if (queryClient.getQueryData(meQuery.queryKey) === undefined) return
     queryClient.clear()

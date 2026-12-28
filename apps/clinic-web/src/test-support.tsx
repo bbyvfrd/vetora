@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { createMemoryHistory, RouterProvider } from '@tanstack/react-router'
-import { render } from '@testing-library/react'
+import { type RenderOptions, render } from '@testing-library/react'
 import type { Appointments, Me, Queue, ScheduleSetup } from '@vetora/contracts'
 import type { Mock } from 'vitest'
 import type { axe } from 'vitest-axe'
@@ -103,14 +103,15 @@ export const quietSchedule = (me: Me): Routes => ({
     } satisfies ScheduleSetup),
 })
 
-/** Mount the app at `path` as main.tsx does, without error reporting. */
-export function renderApp(path: string) {
+/** Mount the app at `path` as main.tsx does, without error reporting unless given what React hands on when a page breaks. */
+export function renderApp(path: string, { onCaughtError }: Pick<RenderOptions, 'onCaughtError'> = {}) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   const router = createAppRouter(queryClient, createMemoryHistory({ initialEntries: [path] }))
   render(
     <QueryClientProvider client={queryClient}>
       <RouterProvider router={router} />
     </QueryClientProvider>,
+    { onCaughtError },
   )
   return { router, queryClient }
 }

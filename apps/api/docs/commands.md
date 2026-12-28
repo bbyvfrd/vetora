@@ -23,3 +23,20 @@ pnpm --filter @vetora/api receive-stock -- --practice alfa --file delivery.json 
 ```
 
 Each reads one JSON file, all of it or none: a refusal names the entry or the line, counted from 0, or the path of the field in the file, never the value. `src/file-command.ts` is the part they share. A relative path is read from `apps/api`, where pnpm runs the script.
+
+## Monitoring and backups
+
+```bash
+pnpm --filter @vetora/api report-test-error                       # one error to Sentry, to prove the way to the operator's inbox
+pnpm --filter @vetora/api backup -- --now                         # a backup of now; without --now the process that makes a missing night, and stays (the `backup` role on a server)
+pnpm --filter @vetora/api restore -- --list                       # --from <backup|latest> with --practice <code> or --everything; --files [--practice <code>], --put-back --practice <code>; --offsite for the second provider; asks for the private key
+pnpm --filter @vetora/api key-events                              # [--from <day>] [--to <day>] [--practice <code>]: what each clinic did by week, tab separated
+```
+
+`infra/runbook.md` says when to use which, and ADR 0023 why they are as they are. Rules for whoever changes them:
+
+- Their engines are in `src/platform/backup/`: `make.ts` and `restore.ts` over `dump.ts` (`pg_dump` and `pg_restore` joined to age), `vault.ts` (a bucket that nothing here can delete from) and `manifest.ts`.
+- The Postgres client has the server's major version: the image installs it (`apps/api/Dockerfile`), and locally and in the tests `infra/pg-client` runs the compose container's. A new major changes the image, `compose.yaml` and the cluster together.
+- A backup shares the migrate lock while it dumps: a table rewritten under its snapshot would look empty to the dump and to the count alike. So `migrate` answers 2 for that minute.
+- The configuration is `loadBackupConfig()`, given to the `backup` role alone; the API never holds a key to a backup.
+- A schema, a role or an extension that a practice needs beyond its own schema has to be in the foundation's dump, or be made by `restoreEverything()`; `backup.test.ts` restores everything into an empty database.

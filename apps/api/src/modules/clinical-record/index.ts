@@ -4,10 +4,12 @@
  * a location (#22); the care relationship a prescription is issued under (#43); a vital sign recorded on a visit, the
  * visit's readings, and the patient's last weight (#23); visits by id, for the controlled drug register (#56);
  * a weight taken in the Queue, and the visit an appointment led to (#80, #81); a patient's visits and weights over time,
- * and who was seen last (#84); a visit's diagnoses, and what is said of it once it is completed (#86). Every function runs in the request's transaction.
+ * and who was seen last (#84); a visit's diagnoses, and what is said of it once it is completed (#86). The visits completed by week, for
+ * the operator's counts (#121). Every other function runs in the request's transaction.
  */
 
 export { amendmentsOf, amendVisit } from './amendments.js'
+export { visitsCompleted } from './completed-visits.js'
 export { addDiagnosis, diagnosesOf, removeDiagnosis, storedDiagnosis } from './diagnoses.js'
 export {
   type CancelOutcome,

@@ -121,6 +121,12 @@ export const practiceDayOf = (instant: SQL) =>
   sql<string>`(${instant} at time zone (select ${practiceSettings.timeZone} from ${practiceSettings}))::date`
 
 /**
+ * The Monday of the week an instant falls in where the practice is, `YYYY-MM-DD`. Read inside a practice transaction.
+ * @public
+ */
+export const practiceWeekOf = (instant: SQL) => sql<string>`date_trunc('week', ${practiceDayOf(instant)})::date::text`
+
+/**
  * IN-5: a practice has a location from day one; provisioning seeds the default one.
  * @public
  */

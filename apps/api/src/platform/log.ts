@@ -40,8 +40,27 @@ export function scrubError(error: unknown): unknown {
       if (key in level) delete (level as Record<string, unknown>)[key]
     }
     scrubQueryParams(level)
+    scrubQuotedValue(level)
   }
   return error
+}
+
+/** A message without what follows `start`, in the message and in the stack, which repeats it. */
+function cutMessage(error: Error, start: number): void {
+  const message = error.message.slice(0, start)
+  if (error.stack?.includes(error.message)) error.stack = error.stack.replace(error.message, message)
+  error.message = message
+}
+
+/**
+ * Two messages quote what somebody typed: Postgres on a value it cannot read (class 22, `invalid input syntax for type
+ * date: "…"`), and JSON.parse on text that is no JSON (`Unexpected token …, "…" is not valid JSON`).
+ */
+function scrubQuotedValue(level: object): void {
+  if (!(level instanceof Error)) return
+  const quotes = level instanceof SyntaxError || ('code' in level && /^22/.test(String(level.code)))
+  const cut = quotes ? level.message.search(/[:,]? ?["']/) : -1
+  if (cut !== -1) cutMessage(level, cut)
 }
 
 /**
@@ -53,10 +72,7 @@ function scrubQueryParams(level: object): void {
   delete (level as { params?: unknown }).params
   if (!(level instanceof Error)) return
   const cut = level.message.indexOf('\nparams: ')
-  if (cut === -1) return
-  const message = level.message.slice(0, cut)
-  if (level.stack?.includes(level.message)) level.stack = level.stack.replace(level.message, message)
-  level.message = message
+  if (cut !== -1) cutMessage(level, cut)
 }
 
 /** The innermost cause: the Postgres error inside Drizzle's wrapper, whose `code` and message say what failed. */

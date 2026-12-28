@@ -7,7 +7,7 @@ import { HANDLE, PRACTICE_CODE } from '../auth/names.js'
 import { uuidv7 } from '../ids.js'
 import { log as baseLog } from '../log.js'
 import { LANG_CODES } from './domains.js'
-import { MIGRATE_LOCK_KEY, migratePractice, PRACTICE_MIGRATIONS_FOLDER } from './migrator.js'
+import { migratePractice, PRACTICE_MIGRATIONS_FOLDER, takeMigrateLock } from './migrator.js'
 import { FIRST_ROOM, STORE_NAMES } from './new-location.js'
 
 /**
@@ -90,12 +90,8 @@ export async function provisionPractice(options: ProvisionOptions): Promise<Prov
   const client = new pg.Client({ connectionString: options.url, application_name: 'vetora-provision-practice' })
   await client.connect()
   try {
-    // The same session lock migrate takes: released with the connection, so a crash never leaves it behind.
-    const lock = await client.query<{ locked: boolean }>('select pg_try_advisory_lock($1) as locked', [
-      MIGRATE_LOCK_KEY,
-    ])
-    if (!lock.rows[0]?.locked) {
-      log.warn({ slug: input.slug }, 'another migrate or provision-practice run holds the lock')
+    if (!(await takeMigrateLock(client))) {
+      log.warn({ slug: input.slug }, 'a migrate, another provision-practice, a backup or a restore holds the lock')
       return { status: 'lock-held' }
     }
     const started = performance.now()
@@ -183,7 +179,7 @@ async function registerPractice(client: pg.Client, slug: string, name: string): 
  * The practice role, NOLOGIN, with vetora_app a member that does not inherit it and may SET ROLE to it (spec 0002,
  * "Security model": Roles; Postgres 16 syntax). Creating needs CREATEROLE, which the infra script gave the migrator.
  */
-async function ensureRole(client: pg.Client, role: string): Promise<void> {
+export async function ensureRole(client: pg.Client, role: string): Promise<void> {
   const roleId = pg.escapeIdentifier(role)
   const found = await client.query('select 1 from pg_roles where rolname = $1', [role])
   if (found.rowCount === 0) await client.query(`create role ${roleId} nologin`)

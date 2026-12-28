@@ -22,12 +22,12 @@ Each file's own comments say what it owns and why; this index finds the file.
 | `src/app.ts` | The `OpenAPIHono` app: middleware, every route, the 404 and 500 handlers |
 | `src/http/` | Routes and middleware: `auth.ts` the four Better Auth routes (the allowlist), `me.ts` `/api/me`, `practice-context.ts` the request context, then a file per ticket's routes (`registration.ts` to `events.ts`, the live updates; `walk.test.ts` the whole visit) |
 | `src/openapi.ts` | Writes `packages/contracts/openapi.json` (`pnpm openapi` at the root) |
-| `src/migrate.ts`, `provision-practice.ts`, `add-staff.ts`, `reset-password.ts`, `unlock-login.ts`, `reset-two-factor.ts`, `load-services.ts`, `load-products.ts`, `receive-stock.ts` | The operator commands (`docs/commands.md`): arguments and exit codes over their engines; `file-command.ts` is what the three that read a file share |
+| `src/migrate.ts`, `provision-practice.ts`, `add-staff.ts`, `reset-password.ts`, `unlock-login.ts`, `reset-two-factor.ts`, `load-services.ts`, `load-products.ts`, `receive-stock.ts`, `backup.ts`, `restore.ts`, `key-events.ts` | The operator commands (`docs/commands.md`): arguments and exit codes over their engines; `file-command.ts` is what the three that read a file share |
 | `src/check-migrations.ts`, `src/platform/db/migration-order.ts` | The order half of `db:check` and its check (ADR 0002) |
 | `src/modules/` | One folder per bounded context (`README.md`); `identity-access/` holds the staff service, `client/` and `patient/` registration, `scheduling/` appointments and arrivals, `clinical-record/` the visit and its vital signs, `inventory/` prices, products, stock and the controlled drug register, `prescription-dispensing/` prescriptions, doses and what is given, `preventive-care/` what is due, `billing/` invoices and payments |
 | `src/platform/live.ts` | `subscribe()`: which topics change in a practice, heard from the database |
 | `src/platform/request-context.ts`, `practice-registry.ts` | `practiceContext()`, what a practice route's code reads; the registry cache (`docs/practice-routes.md`) |
-| `src/platform/config.ts` | The validated environment: `loadConfig()`, `loadMigratorConfig()`, `configVariables` |
+| `src/platform/config.ts` | The validated environment: `loadConfig()`, `configVariables` |
 | `src/platform/auth/` | Better Auth: the instance (`auth.ts`), logins and passwords, the naming rules, the sign in lock, what `auth:check` loads |
 | `src/platform/db/index.ts` | `db()` and the pools, the only place the API creates a database client |
 | `src/platform/db/migrator.ts`, `provisioning.ts`, `grants.ts` | The migrate engine, the provision engine, the grants pass each practice migration runs |
@@ -37,7 +37,8 @@ Each file's own comments say what it owns and why; this index finds the file.
 | `src/platform/db/command-session.ts`, `practice-transaction.ts` | A command's migrator session; `inPractice()`, one transaction in a practice's role |
 | `src/platform/db/test-database.ts`, `test-support.ts`, `test-setup.ts`, `src/test-support.ts` | The test database and its reset; the database tests' helpers; the API seam's (`provisionApiPractice()`, `call()`, `runCommand()`) |
 | `src/rehearsal.test.ts` | The two practice rehearsal through the shipped commands, one walk in order |
-| `src/platform/log.ts`, `problem.ts`, `prompt.ts`, `ids.ts` | The logger (redacted, synchronous, `scrubError()`), problem details, the password prompt, `uuidv7()` |
+| `src/platform/log.ts`, `reports.ts`, `problem.ts`, `prompt.ts`, `ids.ts` | The logger (`scrubError()`), `reportError()` to Sentry, problem details, the password prompt, `uuidv7()` |
+| `src/platform/backup/` | Backups and restores (ADR 0023; `docs/commands.md`) |
 | `src/platform/storage.ts`, `files.ts`, `documents.ts`, `renderer.ts` | The object storage; attached files (#87); issued documents (#96) |
 | `drizzle/control/`, `drizzle/practice/` | The migration sets, their SQL finished by hand (`docs/database.md`) |
 | `.env.example` | Every variable the API and its commands read; `pnpm local:setup` writes `.env` from it |
@@ -49,10 +50,10 @@ pnpm --filter @vetora/api dev         # node --watch through tsx, reads .env (th
 pnpm --filter @vetora/api build       # tsc -p tsconfig.build.json to dist/, tests left out
 pnpm --filter @vetora/api typecheck
 pnpm exec vitest run --project @vetora/api   # at the root; pnpm test runs every workspace
-pnpm exec vitest run --project @vetora/api apps/api/src/rehearsal.test.ts   # the two practice rehearsal through the commands, whole: its cases are one walk
+pnpm exec vitest run --project @vetora/api apps/api/src/rehearsal.test.ts   # whole: its cases are one walk
 pnpm openapi                          # at the root: builds, writes openapi.json, regenerates the contracts types
-pnpm --filter @vetora/api migrate     # reads .env when present; the control set, then every practice schema in registry order, the grants pass inside each schema's transaction; --dry-run lists and changes nothing, --practice <slug> limits the loop
-pnpm --filter @vetora/api auth:check  # auth check schema: Better Auth's configuration against the control tables, no database needed; CI runs it beside db:check
+pnpm --filter @vetora/api migrate     # reads .env when present; the control set, then every practice schema in registry order, the grants pass in each schema's transaction; --dry-run lists and changes nothing, --practice <slug> limits the loop
+pnpm --filter @vetora/api auth:check  # auth check schema: Better Auth's configuration against the control tables, no database needed
 pnpm --filter @vetora/api db:check    # the migration sets in order; db:generate, psql and a run against vetora_test are in docs/database.md, Commands
 pnpm --filter @vetora/api provision-practice -- …   # and docs/commands.md lists the others
 kamal deploy -c apps/api/config/deploy.yml -d staging   # at the root; a destination is always required

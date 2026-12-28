@@ -690,6 +690,10 @@
     "importUsed": {
       "title": "Bu idxalı geri qaytarmaq olmur",
       "body": "Onun müştəriləri və ya pasiyentləri ilə artıq işlənib: qəbul, ödəniş, borc və ya yeni pasiyent var. Borc siyahısı sonra idxal olunubsa, əvvəlcə onu geri qaytarın."
+    },
+    "page": {
+      "title": "Bu səhifədə xəta baş verdi",
+      "body": "Yenidən cəhd edin. Yadda saxladığınız heç nə itməyib."
     }
   },
   "notice": {

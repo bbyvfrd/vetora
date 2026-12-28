@@ -37,7 +37,7 @@ Each file's own comments say what it owns and why; this index finds the file.
 | `src/idle-lock.ts` | When a computer left alone locks (ADR 0019) |
 | `src/lists/` | A clinic's Excel or CSV read, columns known by heading (ADR 0021) |
 | `src/i18n.ts`, `src/i18next.d.ts` | i18next and the per browser language; the typed translation keys |
-| `src/sentry.ts` | Sentry from `/config.json`, every option off |
+| `src/sentry.ts` | Sentry from `/config.json`, all options off |
 | `src/assets/`, `index.html`, `public/` | The logos, the favicon set and the manifest from the artifact; `public/config.json`, the local runtime config |
 | `vite.config.ts` | The router plugin, the dev port and `/api` proxy from the root `.env`, source maps in CI, the `test` block |
 | `docker/` | nginx (`/up`, caching, 404 for `.map`, `index.html` for every route) and `/config.json` written at container start |

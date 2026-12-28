@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# The Postgres client of this checkout's compose container, for a computer without one of the server's version: the
+# tests and the local `backup` and `restore` find it on their PATH as pg_dump, and as pg_restore, a link to it. The
+# server's image carries its own (apps/api/Dockerfile).
+set -euo pipefail
+program="$(basename "$0")"
+cd "$(dirname "$0")/../.."
+args=()
+for arg in "$@"; do
+  # Inside the container the server is on its own port, whatever this checkout's slot publishes.
+  [[ $arg == --dbname=* ]] && arg="$(sed -E 's#@(localhost|127\.0\.0\.1):[0-9]+/#@localhost:5432/#' <<<"$arg")"
+  args+=("$arg")
+done
+exec docker compose exec -T -e PGPASSWORD postgres "$program" "${args[@]}"

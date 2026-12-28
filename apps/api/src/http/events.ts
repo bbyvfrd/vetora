@@ -2,8 +2,8 @@ import { createRoute, type RouteHandler, z } from '@hono/zod-openapi'
 import { type LiveTopic, PracticePath } from '@vetora/contracts'
 import { streamSSE } from 'hono/streaming'
 import { type LiveSubscriber, subscribe } from '../platform/live.js'
-import { log, scrubError } from '../platform/log.js'
 import { problem } from '../platform/problem.js'
+import { reportError } from '../platform/reports.js'
 import type { Env } from './env.js'
 import { admit, refusals } from './practice-context.js'
 
@@ -54,7 +54,7 @@ export const getEvents: RouteHandler<typeof eventsRoute, Env> = async (c) => {
   try {
     stop = await subscribe(subscriber)
   } catch (error) {
-    log.warn({ requestId: c.get('requestId'), err: scrubError(error) }, 'live updates could not be listened to')
+    reportError('live updates could not be listened to', error, { requestId: c.get('requestId') })
     return problem(c, 503, 'Live updates are not to be had')
   }
   // Nothing between here and the browser may hold the stream back.

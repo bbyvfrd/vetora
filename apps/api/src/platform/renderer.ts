@@ -1,6 +1,7 @@
 import { DOCUMENT_TEMPLATE_VERSION, type DocumentContents, type RenderRequest } from '@vetora/contracts'
 import { loadConfig } from './config.js'
 import type { LangCode } from './db/domains.js'
+import { reportError } from './reports.js'
 import { practiceContext } from './request-context.js'
 
 /**
@@ -36,9 +37,7 @@ export async function printDocument(
       return undefined
     })
   if (answer?.status === 200) return answer.bytes
-  log.error(
-    { status: answer?.status, cause: failure instanceof Error ? failure.name : undefined, kind: contents.kind },
-    'a document could not be printed',
-  )
-  throw new RendererUnavailable('the renderer did not print the document')
+  const unavailable = new RendererUnavailable('the renderer did not print the document', { cause: failure })
+  reportError('a document could not be printed', unavailable, { status: answer?.status, kind: contents.kind }, log)
+  throw unavailable
 }

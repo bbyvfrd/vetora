@@ -56,3 +56,13 @@ jobs:
           # The compose init script's local values (infra/postgres/init/01-vetora.sql); the tests use vetora_test.
           DATABASE_URL_MIGRATOR: postgres://vetora_migrator:vetora_migrator@localhost:5432/vetora
           DATABASE_URL_DIRECT: postgres://vetora_app:vetora_app@localhost:5432/vetora
+
+  api-image:
+    # The image the server runs, with the Postgres client the backups need (ADR 0023): built here, or a base image that
+    # moved on is found out by the first night without a backup.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build -f apps/api/Dockerfile -t vetora-api .
+      - run: docker run --rm vetora-api pg_dump --version | tee /dev/stderr | grep -q ' 18\.'
+      - run: docker run --rm vetora-api pg_restore --version | tee /dev/stderr | grep -q ' 18\.'

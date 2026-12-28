@@ -16,6 +16,8 @@ export type TestDatabaseUrls = {
   migrator: string
   /** vetora_app on vetora_test: what the API would see. */
   app: string
+  /** vetora_backup on vetora_test, with the password the compose init script gives it (infra/postgres/init). */
+  backup: string
 }
 
 /** True when DATABASE_URL_MIGRATOR and DATABASE_URL_DIRECT are set: the database tests run, otherwise they are skipped. */
@@ -30,7 +32,14 @@ export function testDatabaseUrls(env: NodeJS.ProcessEnv = process.env): TestData
   if (!migrator || !app) {
     throw new Error('The database tests need DATABASE_URL_MIGRATOR and DATABASE_URL_DIRECT')
   }
-  return { migrator: withDatabase(migrator, TEST_DATABASE), app: withDatabase(app, TEST_DATABASE) }
+  const backup = new URL(withDatabase(migrator, TEST_DATABASE))
+  backup.username = 'vetora_backup'
+  backup.password = 'vetora_backup'
+  return {
+    migrator: withDatabase(migrator, TEST_DATABASE),
+    app: withDatabase(app, TEST_DATABASE),
+    backup: backup.toString(),
+  }
 }
 
 function withDatabase(url: string, database: string): string {
