@@ -364,6 +364,12 @@ describe('the Schedule and booking on it (#80, seam 3)', () => {
     expect(await screen.findByRole('button', { name: /Reks/ })).toBeInTheDocument()
   })
 
+  it('a free day takes the focus, so the arrow keys scroll it', async () => {
+    stubSchedule(receptionist, { [`GET ${practicePath}/appointments`]: () => Response.json({ appointments: [] }) })
+    renderApp('/schedule')
+    expect(await grid('Təqvim, 26 oktyabr, bazar ertəsi')).toHaveAttribute('tabindex', '0')
+  })
+
   it.each(['/schedule', '/schedule/new', '/schedule/setup'])('sends a groomer home from %s', async (path) => {
     stubSchedule(meOf({ practice: { ...me.practice, roles: ['groomer'] } }))
     const { router } = renderApp(path)

@@ -212,6 +212,8 @@ export function Schedule({
       className={cx('vt-sched', compact && 'is-compact', className)}
       role="group"
       aria-label={label}
+      // Without an appointment to focus in it, the arrow keys could not scroll a free day.
+      tabIndex={events.length === 0 ? 0 : undefined}
       style={{ ...vars, maxHeight }}
       onKeyDown={onKeyDown}
     >
