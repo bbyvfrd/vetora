@@ -1,6 +1,6 @@
 import { FILE_LINK_SECONDS } from '@vetora/contracts'
 import { type Bucket, openBucket } from './bucket.js'
-import { filesBucket } from './config.js'
+import { loadConfig } from './config.js'
 import { reportError } from './reports.js'
 import { practiceContext } from './request-context.js'
 
@@ -20,7 +20,7 @@ const READ_WITHIN_MS = 5_000
 
 let files: Bucket | undefined
 function storage(): Bucket {
-  files ??= openBucket(filesBucket())
+  files ??= openBucket(loadConfig())
   return files
 }
 

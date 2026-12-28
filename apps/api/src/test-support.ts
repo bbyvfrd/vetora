@@ -294,6 +294,8 @@ export type CommandRun = {
 /** The shipped commands, as `kamal app exec` runs them (`node apps/api/dist/<command>.js` in the image). */
 export type Command =
   | 'migrate'
+  | 'backup'
+  | 'restore'
   | 'provision-practice'
   | 'add-staff'
   | 'report-test-error'
@@ -307,13 +309,15 @@ export type Command =
 /**
  * One command as a subprocess, in an environment of its own: the variables given and PATH, never this process's
  * database URLs, which point at vetora. `stdin` is written to its standard input, which is not a terminal, so a
- * password prompt reads its first line (src/platform/prompt.ts).
+ * password prompt reads its first line (src/platform/prompt.ts). One that never ends by itself is told to, as a deploy
+ * does it, once `until` holds.
  */
 export function runCommand(
   command: Command,
   args: string[],
   env: Record<string, string>,
   stdin?: string,
+  until?: () => boolean,
 ): Promise<CommandRun> {
   return new Promise((resolve, reject) => {
     const child = spawn(process.execPath, ['--import=tsx', `src/${command}.ts`, ...args], {
@@ -321,6 +325,7 @@ export function runCommand(
       env: { PATH: process.env.PATH ?? '', ...env },
       stdio: ['pipe', 'pipe', 'pipe'],
     })
+    const watch = until && setInterval(() => until() && child.kill('SIGTERM'), 100)
     let stdout = ''
     let stderr = ''
     child.stdout.setEncoding('utf8')
@@ -333,6 +338,7 @@ export function runCommand(
     })
     child.on('error', reject)
     child.on('close', (code) => {
+      clearInterval(watch)
       const lines = stdout
         .split('\n')
         .filter((line) => line.startsWith('{'))
@@ -374,29 +380,50 @@ export function commandEnv(urls: TestDatabaseUrls, logLevel: 'info' | 'silent' =
 
 /**
  * An object storage of a test file's own, listening where the configuration says (vitest.config.ts): what was stored,
- * by path, with the headers it came with; and `down`, which makes it refuse, as a storage that has failed does.
+ * by path (`/<bucket>/<key>`), with the headers it came with; and `down`, which makes it refuse, all of it or the bucket
+ * named, as a storage that has failed does.
  */
 export async function startStorage() {
-  const stored = new Map<string, { bytes: Buffer; type?: string; sha256?: string; signed: boolean }>()
-  const storage = { stored, down: false, puts: 0, close: () => new Promise((done) => server.close(done)) }
+  const stored = new Map<string, { bytes: Buffer; type?: string; copyOf?: string; sha256?: string; signed: boolean }>()
+  const storage = {
+    stored,
+    down: false as boolean | string,
+    puts: 0,
+    close: () => new Promise((done) => server.close(done)),
+  }
   const server = createServer(async (request, response) => {
     const chunks: Buffer[] = []
     for await (const chunk of request) chunks.push(chunk as Buffer)
-    if (storage.down) return response.writeHead(503).end()
-    const { pathname } = new URL(request.url ?? '/', 'http://storage')
+    const { pathname, searchParams } = new URL(request.url ?? '/', 'http://storage')
+    if (storage.down === true || pathname.split('/')[1] === storage.down) return response.writeHead(503).end()
     if (request.method === 'PUT') {
       storage.puts += 1
       stored.set(pathname, {
         bytes: Buffer.concat(chunks),
         type: request.headers['content-type'],
+        copyOf: request.headers['x-amz-meta-type'] as string | undefined,
         sha256: request.headers['x-amz-content-sha256'] as string,
         signed: request.headers.authorization?.startsWith('AWS4-HMAC-SHA256 ') ?? false,
       })
       return response.writeHead(200).end()
     }
+    if (searchParams.has('list-type')) return response.writeHead(200).end(listing(pathname, searchParams))
     const found = stored.get(pathname)
-    return found ? response.writeHead(200).end(found.bytes) : response.writeHead(404).end()
+    if (!found) return response.writeHead(404).end()
+    const headers = { 'content-type': found.type ?? '', ...(found.copyOf ? { 'x-amz-meta-type': found.copyOf } : {}) }
+    return response.writeHead(200, headers).end(found.bytes)
   })
+  /** The keys of a bucket under a prefix, two at a time, so that whoever lists them has to ask on. */
+  function listing(bucket: string, asked: URLSearchParams): string {
+    const under = `${bucket}${asked.get('prefix') ?? ''}`
+    const all = [...stored.keys()].filter((path) => path.startsWith(under)).sort()
+    const start = Number(asked.get('continuation-token') ?? 0)
+    const keys = all
+      .slice(start, start + 2)
+      .map((path) => `<Contents><Key>${path.slice(bucket.length)}</Key></Contents>`)
+    const next = start + 2 < all.length ? `<NextContinuationToken>${start + 2}</NextContinuationToken>` : ''
+    return `<ListBucketResult>${keys.join('')}${next}</ListBucketResult>`
+  }
   await new Promise<void>((done) => server.listen(Number(new URL(process.env.S3_ENDPOINT ?? '').port), done))
   return storage
 }

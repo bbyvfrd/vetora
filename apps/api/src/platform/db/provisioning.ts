@@ -183,7 +183,7 @@ async function registerPractice(client: pg.Client, slug: string, name: string): 
  * The practice role, NOLOGIN, with vetora_app a member that does not inherit it and may SET ROLE to it (spec 0002,
  * "Security model": Roles; Postgres 16 syntax). Creating needs CREATEROLE, which the infra script gave the migrator.
  */
-async function ensureRole(client: pg.Client, role: string): Promise<void> {
+export async function ensureRole(client: pg.Client, role: string): Promise<void> {
   const roleId = pg.escapeIdentifier(role)
   const found = await client.query('select 1 from pg_roles where rolname = $1', [role])
   if (found.rowCount === 0) await client.query(`create role ${roleId} nologin`)

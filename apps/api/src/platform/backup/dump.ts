@@ -85,15 +85,25 @@ export function withIdentity(identity: string): Decrypter {
   return decrypter
 }
 
+/** Decrypt a dump to its end and keep nothing of it: the key opens it, and it is whole. */
+export async function opens(path: string, decrypter: Decrypter): Promise<void> {
+  const readable = await decrypted(path, decrypter)
+  await readable.pipeTo(new WritableStream())
+}
+
+async function decrypted(path: string, decrypter: Decrypter): Promise<ReadableStream<Uint8Array>> {
+  const file = Readable.toWeb(createReadStream(path)) as ReadableStream<Uint8Array>
+  return decrypter.decrypt(file).catch((cause: unknown) => {
+    throw new WrongKey('the private key does not open this backup', { cause })
+  })
+}
+
 /** Restore an encrypted dump in one transaction: all of it, or nothing. */
 export async function restoreFrom(
   path: string,
   { url, decrypter }: { url: string; decrypter: Decrypter },
 ): Promise<void> {
-  const file = Readable.toWeb(createReadStream(path)) as ReadableStream<Uint8Array>
-  const readable = await decrypter.decrypt(file).catch((cause: unknown) => {
-    throw new WrongKey('the private key does not open this backup', { cause })
-  })
+  const readable = await decrypted(path, decrypter)
   const { child, ended } = start('pg_restore', url, ['--single-transaction', '--exit-on-error'])
   child.stdout.resume()
   try {

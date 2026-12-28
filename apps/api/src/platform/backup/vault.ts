@@ -3,7 +3,7 @@ import { createWriteStream, openAsBlob } from 'node:fs'
 import { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 import { openBucket } from '../bucket.js'
-import type { BucketSettings } from '../config.js'
+import type { BucketConfig } from '../config.js'
 import { Manifest, manifestKey } from './manifest.js'
 
 /** Far longer than a clinic's dump takes to a neighbouring region; nobody waits for it. */
@@ -15,14 +15,16 @@ const TYPE_HEADER = 'x-amz-meta-type'
 /** A storage did not do what a backup or a restore asked of it. */
 export class VaultError extends Error {}
 
+const hashOf = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex')
+
 /**
  * A bucket as backups use it (ADR 0023): whole objects by key, checked by their hash. It has no way to delete: what is
  * old is deleted by the bucket's own rules.
  */
 export type Vault = ReturnType<typeof openVault>
 
-export function openVault(settings: BucketSettings) {
-  const bucket = openBucket(settings)
+export function openVault(config: BucketConfig) {
+  const bucket = openBucket(config)
 
   /** Ask the bucket; a 404 is an answer, any other refusal and silence are not. */
   async function ask(url: URL, init: { method?: string; headers?: Record<string, string>; body?: Blob } = {}) {
@@ -39,9 +41,12 @@ export function openVault(settings: BucketSettings) {
     return answer
   }
 
-  async function store(key: string, body: Blob, sha256: string, type?: string): Promise<void> {
-    const headers = { 'x-amz-content-sha256': sha256, ...(type ? { [TYPE_HEADER]: type } : {}) }
-    const answer = await ask(bucket.at(key), { method: 'PUT', headers, body })
+  async function store(key: string, body: Blob, sha256: string, headers: Record<string, string>): Promise<void> {
+    const answer = await ask(bucket.at(key), {
+      method: 'PUT',
+      headers: { ...headers, 'x-amz-content-sha256': sha256 },
+      body,
+    })
     await answer.body?.cancel()
     if (!answer.ok) throw new VaultError(`PUT ${bucket.name}: ${answer.status}`)
   }
@@ -57,11 +62,15 @@ export function openVault(settings: BucketSettings) {
     name: bucket.name,
 
     /** Store a file from the disk, its hash checked by the storage. */
-    storeFile: async (key: string, path: string, sha256: string) => store(key, await openAsBlob(path), sha256),
+    storeFile: async (key: string, path: string, sha256: string) => store(key, await openAsBlob(path), sha256, {}),
 
-    /** Store some bytes, and remember what type the object was that they are a copy of. */
-    storeBytes: (key: string, bytes: Uint8Array<ArrayBuffer>, type?: string) =>
-      store(key, new Blob([bytes]), createHash('sha256').update(bytes).digest('hex'), type),
+    /** Store some bytes of a type. */
+    storeBytes: (key: string, bytes: Uint8Array<ArrayBuffer>, type: string) =>
+      store(key, new Blob([bytes]), hashOf(bytes), { 'content-type': type }),
+
+    /** Store the encrypted copy of an object, which remembers the type the object had. */
+    storeCopy: (key: string, bytes: Uint8Array<ArrayBuffer>, type: string) =>
+      store(key, new Blob([bytes]), hashOf(bytes), { [TYPE_HEADER]: type }),
 
     /** An object's bytes, and the type it had, or the type of what it is a copy of. */
     readBytes: async (key: string) => {

@@ -1,7 +1,7 @@
 import { createInterface } from 'node:readline'
 
 /**
- * Passwords for the operator commands (spec #18, "Commands"; story 15): never an argument, so none lands in shell
+ * Passwords and keys for the operator commands (spec #18, "Commands"; story 15): never an argument, so none lands in shell
  * history or a process listing. On a terminal the command asks at a hidden prompt, twice; when standard input is not a
  * terminal (`kamal app exec` with a pipe, the tests) its first line is the password. The prompt goes to stderr, so
  * stdout keeps what a script reads (the practice id).
@@ -21,6 +21,11 @@ export async function readPassword(purpose: string): Promise<string> {
   const again = await hidden(`Type ${purpose} again: `)
   if (first !== again) throw new PasswordMismatch()
   return first
+}
+
+/** Read a secret that proves itself, so that typing it once is enough: a key that opens something, or does not. */
+export function readSecret(purpose: string): Promise<string> {
+  return process.stdin.isTTY ? hidden(`Paste ${purpose}: `) : firstLine()
 }
 
 /** The first line of a piped standard input, or '' when it is empty. */
@@ -54,7 +59,7 @@ function hidden(label: string): Promise<string> {
         }
         if (char === '\u0003') {
           done()
-          reject(new Error('cancelled at the password prompt'))
+          reject(new Error('cancelled at the prompt'))
           return
         }
         value = char === '\u007f' || char === '\b' ? value.slice(0, -1) : value + char

@@ -66,6 +66,21 @@ export async function reportsSent(): Promise<void> {
   await Sentry.flush(LEAVE_WITHIN_MS)
 }
 
+/**
+ * Work that has to happen by the clock: the monitor of that name hears of its start and its end, so the operator hears of
+ * a time that passed without it, and of a failure at once.
+ */
+export function expectedAt<T>(monitor: string, crontab: string, work: () => Promise<T>): Promise<T> {
+  return Sentry.withMonitor(monitor, work, {
+    schedule: { type: 'crontab', value: crontab },
+    timezone: 'Etc/UTC',
+    // Minutes: how late it may start, and how long it may take.
+    checkinMargin: 60,
+    maxRuntime: 120,
+    failureIssueThreshold: 1,
+  })
+}
+
 /** How a test report went: taken by Sentry, refused with a status, or without an answer. */
 export type TestReport = 'taken' | 'no-address' | 'no-answer' | { refused: number }
 

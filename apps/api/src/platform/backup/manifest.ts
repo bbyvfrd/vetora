@@ -2,7 +2,8 @@ import { z } from 'zod'
 
 /** One encrypted `pg_dump` of a backup, and what must be in it. */
 const Dump = z.object({
-  key: z.string(),
+  /** Its name beside the manifest. */
+  file: z.string(),
   bytes: z.number().int().positive(),
   /** Of the encrypted file, as it was stored. */
   sha256: z.string().length(64),
@@ -16,6 +17,8 @@ const PracticeDump = Dump.extend({
   slug: z.string(),
   schema: z.string(),
   role: z.string(),
+  /** The newest migration its schema had. */
+  migration: z.string(),
 })
 
 /**
@@ -40,6 +43,9 @@ export const DAILY = 'daily/'
 export const MONTHLY = 'monthly/'
 /** The files patients' records point to, each once, under the key it has in their own bucket. */
 export const FILES = 'files/'
+
+/** The backup process, `backup --now` and nothing else hold this advisory lock: one backup is made at a time. */
+export const BACKUP_LOCK_KEY = 20261227
 
 export const manifestKey = (name: string) => `${name}/manifest.json`
 
