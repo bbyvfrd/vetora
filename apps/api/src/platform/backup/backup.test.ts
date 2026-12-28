@@ -179,6 +179,7 @@ describe.skipIf(!databaseTestsEnabled())('backups and restores', () => {
 
       const next = new Date('2026-12-27T22:00:00Z')
       expect(await make(next)).toMatchObject({ status: 'made', name: 'daily/2026-12-27T2200Z', files: 0 })
+      expect(await make(next)).toEqual({ status: 'there-already' })
       expect(stored(`/backups/${MONTHLY}/foundation.age`)).toBe(before)
     })
 

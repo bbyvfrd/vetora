@@ -53,6 +53,8 @@ export type Made =
     }
   /** Another process makes one, or a migration, a new clinic or a restore is under way. */
   | { status: 'busy' }
+  /** Every destination has one of that moment, which stays as it is: names go by the minute. */
+  | { status: 'there-already' }
   /** The database has no clinic: a new one, or one that lost them. Nothing is stored, so nothing looks like a backup. */
   | { status: 'no-practices' }
 
@@ -119,10 +121,11 @@ async function make(client: pg.Client, { config, files, at, version, log }: Make
     const names = unreadable.length > 0 ? [name] : [name, monthlyName(at)]
     const failures: unknown[] = []
     let copied = 0
+    let stored = 0
     for (const vault of vaults) {
       // One that fails keeps none of the others from theirs: that is what the second is for.
       try {
-        await store(vault, folder, names, manifest, log)
+        if (await store(vault, folder, names, manifest, log)) stored += 1
         copied += await copyFiles(openVault(files), vault, config.BACKUP_RECIPIENT, log)
       } catch (error) {
         failures.push(error)
@@ -130,6 +133,7 @@ async function make(client: pg.Client, { config, files, at, version, log }: Make
     }
     if (failures.length > 1) throw new AggregateError(failures, 'no destination took the backup')
     if (failures.length > 0) throw failures[0]
+    if (stored === 0) return { status: 'there-already' }
     const dumps = [manifest.foundation, ...manifest.practices]
     const bytes = dumps.reduce((sum, dump) => sum + dump.bytes, 0)
     return { status: 'made', name, practices: manifest.practices.length, unreadable, bytes, files: copied }
@@ -138,8 +142,9 @@ async function make(client: pg.Client, { config, files, at, version, log }: Make
   }
 }
 
-/** Store the dumps under each name the vault has no backup of, the manifest last. */
-async function store(vault: Vault, folder: string, names: string[], manifest: Manifest, log: Logger): Promise<void> {
+/** Store the dumps under each name the vault has no backup of, the manifest last; whether the first was. */
+async function store(vault: Vault, folder: string, names: string[], manifest: Manifest, log: Logger): Promise<boolean> {
+  let stored = false
   for (const name of names) {
     // What is there stays: another dump under the same name would not be its manifest's.
     if (await vault.manifest(name)) continue
@@ -149,7 +154,10 @@ async function store(vault: Vault, folder: string, names: string[], manifest: Ma
     const written = new TextEncoder().encode(JSON.stringify(manifest, null, 2))
     await vault.storeBytes(manifestKey(name), written, 'application/json')
     log.info({ destination: vault.name, backup: name }, 'backup stored')
+    // The month's alone is not the backup that was asked for.
+    stored ||= name === names[0]
   }
+  return stored
 }
 
 /**
