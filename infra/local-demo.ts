@@ -121,6 +121,7 @@ const lot = (name: string, lotNumber: string, expiresIn: number, quantity: numbe
 })
 
 await fetch(`${api}/api/health`).catch(() => stop(`The app does not answer on ${api}. Start it first: pnpm dev`))
+command('migrate', [])
 const there = execFileSync(
   'docker',
   [
@@ -144,7 +145,6 @@ if (there.split('\n').includes(SLUG)) {
 }
 
 console.log('Making the clinic, its staff, prices and stock …')
-command('migrate', [])
 command(
   'provision-practice',
   [
